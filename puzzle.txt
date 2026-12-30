@@ -1,0 +1,6 @@
+Alice, Bob, and Claire have toys: Alice has a kite, Bob has a drum, and Claire has a lamp.
+First, Alice and Bob swap toys. Then, Bob and Claire swap toys. At the end, Bob has
+Options:
+(A) kite
+(B) drum
+(C) lamp

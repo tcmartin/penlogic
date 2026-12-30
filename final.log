@@ -1,0 +1,36 @@
+task                                        qwen v1 plain manual full strict_manual strict answered
+boolean_expressions                         29 40 40 40 40 40 40 40
+causal_judgement                            11 29 29 29 29 0 0 0
+date_understanding                          20 13 26 26 26 24 24 31
+disambiguation_qa                           22 13 13 13 13 0 0 0
+dyck_languages                              1 40 40 40 40 40 40 40
+formal_fallacies                            19 17 17 17 17 0 0 0
+geometric_shapes                            8 25 33 33 33 33 33 39
+hyperbaton                                  22 35 21 30 35 26 32 32
+logical_deduction_five_objects              12 40 40 40 40 40 40 40
+logical_deduction_seven_objects             7 40 40 40 40 40 40 40
+logical_deduction_three_objects             19 40 40 40 40 40 40 40
+movie_recommendation                        27 9 9 9 9 0 0 0
+multistep_arithmetic_two                    0 40 40 40 40 40 40 40
+navigate                                    24 40 40 40 40 40 40 40
+object_counting                             19 32 32 32 32 32 32 40
+penguins_in_a_table                         15 10 24 24 24 22 22 34
+reasoning_about_colored_objects             18 8 36 36 36 35 35 35
+ruin_names                                  16 16 16 16 16 0 0 0
+salient_translation_error_detection         13 5 5 5 5 0 0 0
+snarks                                      23 17 17 17 17 0 0 0
+sports_understanding                        18 22 22 22 22 0 0 0
+temporal_sequences                          10 40 40 40 40 40 40 40
+tracking_shuffled_objects_five_objects      10 40 40 40 40 40 40 40
+tracking_shuffled_objects_seven_objects     5 40 40 40 40 40 40 40
+tracking_shuffled_objects_three_objects     14 40 40 40 40 40 40 40
+web_of_lies                                 22 40 40 40 40 40 40 40
+word_sorting                                4 40 40 40 40 40 40 40
+1080 Counter({'full': 834, 'manual': 829, 'plain': 820, 'v1': 771, 'answered': 731, 'strict': 698, 'strict_manual': 692, 'won': 464, 'qwen': 408, 'lost': 174})
+solve.py 8d0774eedc5704cfd05c43683303db90120911b1d3acda1cd91345c93ab22d7a
+extra.py 404c13fa092ad6f20cff95618f8e6ea9bc08949bf9254b5dab8fb931d29a57de
+seeds.py 5ee29c0ecbb57bcca6053f123d89060359e9f8a421a61dd8493c4e2f3cc94222
+bench.py 4f7e9a9f691c235258b1572320be2c42b6a2a1af7821b2b4818a8287b73a1a78
+lexicon.json 67d29ff98a3079bd66f7b788d04d1a64fcc4034dddee04e76dfa53620d202baa
+llm_direct_dev.jsonl f3ee7ab0558520f55a515fc1850f2c3f875fab3f1dad033fc0dd076a54c904dc
+grade.py 98f59e07fc67aef729d13821a879fbbfc676cd1f2ff13939fee034aa8b413d4e
