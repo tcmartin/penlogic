@@ -1,0 +1,17 @@
+{
+  "discarded": "drop",
+  "dropped": "drop",
+  "gave": "give",
+  "got": "take",
+  "grabbed": "take",
+  "handed": "give",
+  "journeyed": "move",
+  "left": "drop",
+  "moved": "move",
+  "passed": "give",
+  "picked": "take",
+  "put": "drop",
+  "took": "take",
+  "travelled": "move",
+  "went": "move"
+}
