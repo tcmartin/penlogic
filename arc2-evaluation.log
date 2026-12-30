@@ -1,0 +1,5 @@
+grid_eval.py 430fd031993c2c33474eec979568c394be31e46fdebc290b85101bdfb76025d4
+grids.py 1fcc125d9f02fca7db52900d185aec55f0333b08914530b0576f3aa548af60d7
+solved 0 of 120 seconds 21.24
+attempts Counter({'cells': 81, 'identity-fallback': 39}) solved Counter()
+

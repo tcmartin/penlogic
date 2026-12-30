@@ -7,6 +7,12 @@ from stories import parse, answer
 from language_eval import rows, UNSEEN
 
 
+def canonical(line):
+    # Restore a fronted prepositional phrase to the end of its clause.
+    match = re.fullmatch(r"((?:to|into|in|at) [^,]+),\s*(.+?)[.]?", line.strip(), re.I)
+    return f"{match[2]} {match[1].lower()}." if match else line
+
+
 def frame(line):
     # Keep function words and the number of arguments. Ignore entity names.
     _, _, verb, args = parse(line)
@@ -39,9 +45,11 @@ def adapt(lines, q, rules, frames):
 def probe(root):
     rules = json.loads(Path(__file__).with_name("verbs.json").read_text())
     frames = infer(root, rules)
-    print("task n renamed unseen_verbs adapted fronted_destination")
+    cached = json.loads(Path(__file__).with_name("frames.json").read_text())
+    assert frames == {(n, tuple(w)): op for n, w, op in cached}
+    print("task n renamed unseen_verbs adapted fronted_destination canonicalized")
     for task in UNSEEN:
-        totals = [0] * 5
+        totals = [0] * 6
         for lines, q, y in rows(root, task, "test"):
             words = sorted(
                 {
@@ -101,6 +109,7 @@ def probe(root):
                     answer(changed, question, rules) == y,
                     adapt(changed, question, rules, frames) == y,
                     adapt(fronted, question, rules, frames) == y,
+                    adapt(list(map(canonical, fronted)), question, rules, frames) == y,
                 ]
             ):
                 totals[i] += v

@@ -1,5 +1,6 @@
 # PenLogic
 
+[Follow-up experiments on bAbI and ARC](GENERALIZATION.md)
 [Read the experiment](BLOG.md) · [Results by task](final.log) · [Try the puzzle](puzzle.txt)
 
 A Python program for structured reasoning questions. The frozen version scored **698/1,080 (64.6%)** on a local split of BIG-Bench Hard. A saved Qwen3.5-0.8B direct-answer run scored **408/1,080 (37.8%)**. Both saw familiar formats. PenLogic abstained 349 times, all counted as misses.

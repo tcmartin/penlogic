@@ -4,9 +4,9 @@ from collections import Counter
 from grids import solve_task, grid
 
 
-def evaluate(folder):
+def evaluate(folder, expected=400):
     files = sorted(folder.glob("*.json"))
-    assert len(files) == 400
+    assert len(files) == expected
     good = Counter()
     tried = Counter()
     start = time.monotonic()
@@ -39,4 +39,4 @@ def evaluate(folder):
 if __name__ == "__main__":
     for path in [Path(__file__), Path(__file__).with_name("grids.py")]:
         print(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
-    evaluate(Path(sys.argv[1]))
+    evaluate(Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv)>2 else 400)
