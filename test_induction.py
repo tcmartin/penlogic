@@ -39,3 +39,23 @@ class Discovery(unittest.TestCase):
         demos = [((1, 2), (4, 7)), ((2, 3, 4), (7, 10, 13)), ((4,), (13,))]
         p, _ = induce(demos, 1)
         self.assertEqual(run(p, tuple(range(20))), tuple(3 * v + 1 for v in range(20)))
+
+
+class DemoCLI(unittest.TestCase):
+    def test_bundled(self):
+        from discover import discover
+        import json
+        from pathlib import Path
+
+        data = json.loads(Path(__file__).with_name("example.json").read_text())
+        for mode in ["reuse", "fragments"]:
+            self.assertEqual(
+                discover(data, mode=mode)["predictions"][0], (1, 4, 9, 3, 2)
+            )
+        self.assertIsNone(discover(data, mode="scratch")["python"])
+
+    def test_reject_non_numbers(self):
+        from discover import numbers
+
+        with self.assertRaises(ValueError):
+            numbers(["not an integer"])

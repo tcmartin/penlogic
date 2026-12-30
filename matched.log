@@ -1,0 +1,14 @@
+fragments depth 2 perfect 44
+fragments depth 6 perfect 57
+low remove 200 200
+low rotate 200 200
+low duplicate_prefix 200 200
+low swap_next 0 200
+high remove 200 200
+high rotate 200 200
+high duplicate_prefix 200 200
+high swap_next 0 200
+middle remove 200 200
+middle rotate 200 200
+middle duplicate_prefix 200 200
+middle swap_next 0 200
