@@ -1,0 +1,14 @@
+list_eval.py f4be451233bd7cf642cba38325c483e407273a6ee4377d8b316e6d5c3347d543
+induction.py a80d0a8846bc9f1e964e098950254cc078564056431829d589f0f2e633774ce3
+fit library tasks 100 fit 74 perfect 72 correct 1759 of 2400 work 608747 seconds 0.879
+templates 16
+single tasks 50 fit 6 perfect 6 correct 144 of 1200 work 39671 seconds 0.224
+single_reuse tasks 50 fit 7 perfect 7 correct 168 of 1200 work 56877 seconds 0.388
+short tasks 50 fit 7 perfect 7 correct 168 of 1200 work 59103 seconds 0.231
+scrambled tasks 50 fit 9 perfect 9 correct 216 of 1200 work 78491 seconds 0.389
+short_reuse tasks 50 fit 9 perfect 9 correct 216 of 1200 work 80262 seconds 0.404
+deep tasks 50 fit 13 perfect 13 correct 312 of 1200 work 326149 seconds 0.411
+deep_reuse tasks 50 fit 13 perfect 13 correct 312 of 1200 work 439346 seconds 0.637
+single gains [170] losses []
+short gains [187, 196] losses []
+deep gains [] losses []
