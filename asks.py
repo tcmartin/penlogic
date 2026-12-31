@@ -130,7 +130,7 @@ def pq(phrase, sol, me="Me"):
 
 
 STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,:\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here)\b)"
-                   r"[A-Za-z][a-z]+(?: and [A-Za-z][a-z]+)? (?:went|go|ran|moved|travelled|traveled|journeyed|walked|headed|got|took|grabbed|picked|dropped|"
+                   r"[A-Za-z][a-z]+(?: and [A-Za-z][a-z]+)? (?:went|ran|moved|travelled|traveled|journeyed|walked|headed|got|took|grabbed|picked|dropped|"
                    r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)(?: back| up| down)? (?:(?:to|into|in) )?(?:the )?[a-z]+(?: to (?:the )?[a-z]+)?", re.I)
 
 
@@ -158,7 +158,7 @@ def filler(cl):
     or a statement about the user (already remembered)."""
     if any(re.search(p, cl, re.I) for p, k in MEM if k in ("age", "fav", "work", "home", "origin")):
         return True
-    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*", "", cl.strip(), flags=re.I)
+    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(\d\)|\bq\d\b", "", cl.strip(), flags=re.I)
     s = re.sub(FRAME, "", s, flags=re.I)
     if not s.strip(" .!?"):
         return True

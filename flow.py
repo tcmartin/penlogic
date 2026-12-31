@@ -983,6 +983,8 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
             err = f"{cl!r}: {type(e).__name__} {e}"
             for m in re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR + r"|(?<=:\s)", cl, re.I):    # a preamble before the request
                 try:
+                    if not asks.filler(cl[:m.start()]):
+                        continue          # the dropped part must ask for nothing itself
                     v, is_out, verdict = fl.clause(cl[m.start():])
                     break
                 except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError):
