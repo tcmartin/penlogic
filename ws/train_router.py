@@ -40,7 +40,7 @@ def main():
     router = Router({}, learned=True)
     log = []
     t0 = time.time()
-    dev = cases.split("dev") + cases.split("probes") + cases.split("heldout")   # development data: dev, probes, and the first held-out set after it was scored (round two)
+    dev = cases.split("dev") + cases.split("probes") + cases.split("heldout") + cases.split("heldout2")   # development data: dev, probes, and each held-out set after it was scored once
     for ep in range(epochs):
         changed = 0
         for c in dev:

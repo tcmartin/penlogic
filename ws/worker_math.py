@@ -46,6 +46,7 @@ def plain(text):
     low = re.sub(r"\bthe product of (.+?) and (.+)$", r"(\1)*(\2)", low)
     low = re.sub(r"\bthe sum of (.+?) and (.+)$", r"(\1)+(\2)", low)
     low = re.sub(r"\bthe difference (?:between|of) (.+?) and (.+)$", r"(\1)-(\2)", low)
+    low = re.sub(r"\s*(?:to|raised to) the (?:power|exponent) of\s*", "**", low)
     for a, b in ((r"\bsquared\b", "**2"), (r"\bcubed\b", "**3"), (r"\^", "**"), (r"\btimes\b|×|\bmultiplied by\b", "*"),
                  (r"\bplus\b|\badded to\b", "+"), (r"\bminus\b", "-"), (r"\bdivided by\b|÷", "/"), (r"\bover\b", "/")):
         low = re.sub(a, b, low)

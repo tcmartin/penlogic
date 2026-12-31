@@ -1,0 +1,39 @@
+wrong  v4     "6 is even. (The photo's label may be wrong: the classifier was unsure.)"  expect ['8 is even']
+wrong  v7     "1. (The photo's label may be wrong: the classifier was unsure.)"  expect ['2']
+wrong  v9     "French horn; 21. (The photo's label may be wrong: the classifier was unsure.)"  expect ['29']
+dev-learned: 52/55 pass, 3 wrong, 0 refused
+wrong  p22    'def f(arg0):\n    return int(str(arg0)[0]); 1.'  expect ['10']
+wrong  p55    '18; eighteen.'  expect ['two']
+wrong  p62    "42. (The photo's label may be wrong: the classifier was unsure.)"  expect ['43']
+probes-learned: 59/62 pass, 3 wrong, 0 refused
+wrong  v6     'golf ball; 4.'  expect ['6']
+wrong  v11    "17. (The photo's label may be wrong: the classifier was unsure.)"  expect ['9']
+wrong  v13    'KCURT EGABRAG.'  expect ['ETUHCARAP']
+wrong  v16    "6. (The photo's label may be wrong: the classifier was unsure.)"  expect ['4']
+wrong  a9     "16. (The photo's label may be wrong: the classifier was unsure.)"  expect ['9']
+wrong  x1     "5; 12. (The photo's label may be wrong: the classifier was unsure.)"  expect ['17']
+wrong  x13    "parachute; they are the same length (9 letters). (The photo's label may be wrong: the clas"  expect ['cassette player']
+heldout-learned: 50/57 pass, 7 wrong, 0 refused
+refuse h41    "I can't answer that: I couldn't work out every part of the request."  expect ['5']
+heldout2-learned: 59/60 pass, 0 wrong, 1 refused
+wrong  r-vis2 "garbage truck. (The photo's label may be wrong: the classifier was unsure.)"  expect ['golf ball']
+regress-learned: 27/28 pass, 1 wrong, 0 refused
+memory        8/8
+story         5/6
+reasoning     6/6
+lists         3/3
+smalltalk     3/3
+tools         4/6
+no_tool       2/2
+knowledge     0/6
+writing       1/4
+total        32/44
+golden: 155/168 pass, 2 wrong, 11 refused  (7s)
+sizes: flow.py 49998 B (budget 50000), pipeline.py 23875 B (budget 24000)
+baseline: 155 pass, 2 wrong. now +0 new passes, 0 regressions
+GATE: PASS
+......
+----------------------------------------------------------------------
+Ran 6 tests in 3.278s
+
+OK

@@ -90,7 +90,9 @@ def extract_examples(text, ws):
     ex, spans = read_call_examples(text)
     if len(ex) < 2:
         ex, spans = [], []
-        for m in re.finditer(LIT + r"\s*(?:->|→|=>|\binto\b)\s*" + LIT, text):
+        mapping = re.search(r"\b(?:maps?|turns?|sends?|converts?|changes?|transforms?)\b", text, re.I)
+        arrow = r"\s*(?:->|→|=>|\binto\b" + (r"|\bto\b|\bgives\b|\bbecomes\b|\breturns\b" if mapping else "") + r")\s*"
+        for m in re.finditer(LIT + arrow + LIT, text):
             a, b = lit(m.group(1)), lit(m.group(2))
             if a is None or b is None or is_grid(a):
                 continue
@@ -159,6 +161,8 @@ EXTRACTORS = [extract_grids, extract_examples, extract_problem, extract_age]
 # ---------------------------------------------------------------------------- the grammar, extended
 def normalise(s):
     """Wording that flow.py's grammar almost covers: move it to the form flow knows."""
+    s = re.sub(r"\bmultiply (.+?) by itself\b", r"square \1", s, flags=re.I)
+    s = re.sub(r"\b(.+?) (?:times|multiplied by) itself\b", r"\1 squared", s, flags=re.I)
     s = re.sub(r"\s*,?\s+when (?:it is |it's |it is )?(?:written|spelled|spelt) out(?: in words)?", " written out", s, flags=re.I)
     s = re.sub(r"\s*,?\s+when (?:it is |it's )?(?:written|spelled|spelt) (?:in words|as a word)", " written out", s, flags=re.I)
     s = re.sub(r"\b(?:written|spelled|spelt) (in words|as a word)\b", r"\1", s, flags=re.I)

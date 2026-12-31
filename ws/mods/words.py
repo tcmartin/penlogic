@@ -28,7 +28,7 @@ def apply(name, v):
 
 
 @op("words.transform", ins=("text",), out="word",
-    cues="write spell give say tell put backwards reverse reversed words word capital capitals letters spelled out")
+    cues="write spell give say tell put backwards reverse reversed words word capital capitals letters spelled out double triple halve square cube add subtract multiply divide")
 def transform(ws, phrase):
     """'write X spelled out', 'give X in capital letters as a word', 'X backwards in words'"""
     s = phrase.strip().rstrip("?.!")
@@ -43,7 +43,15 @@ def transform(ws, phrase):
         s = s[:m.start()].strip()
     if not names:
         return None
-    v = ws.sub(s)
+    try:
+        v = ws.sub(s)
+    except Fail:
+        s = re.sub(r"^(?:(?:and|then|now|so)\s+)+", "", s, flags=re.I)
+        if not re.match(r"(?:double|triple|halve|square|cube|reverse|add|subtract|multiply|divide)\b", s, re.I):
+            raise
+        v, _, verdict = ws.flow.clause1(s)     # "double it, in words": the transform applies to an instruction's result
+        if v is None:
+            raise
     # a number asked for in letters is written as a word first ("in capital letters as a word")
     if "words" in names:
         names.remove("words")
@@ -184,3 +192,17 @@ def longer(ws, phrase):
         return f"they are the same length ({la} letters)"
     want_more = (m.group(1) or "").lower() == "longer" or (m.group(2) or "").lower() == "more"
     return a if (la > lb) == want_more else b
+
+
+@op("compare.letters", ins=("text",), out="word", cues="longer shorter than letters is more fewer")
+def longer_than(ws, phrase):
+    """'Is the label of this photo longer than 8 letters?'"""
+    m = re.fullmatch(r"(?:is|are) (.+?) (longer|shorter) than (\w+)(?: letters| characters)?", phrase.strip(), re.I)
+    if not m:
+        return None
+    w, n = ws.word_or_value(m.group(1)), as_num(ws.sub(m.group(3)))
+    if not isinstance(w, str) or n is None:
+        raise Fail("not a word length comparison")
+    k = letters(w)
+    yes = k > n if m.group(2).lower() == "longer" else k < n
+    return f"{k} letters, so {'yes' if yes else 'no'}"

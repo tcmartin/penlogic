@@ -61,7 +61,7 @@ CUES = {"-": r"\b(?:ate|eats?|eaten|gave|gives?|sold|sells?|lost|loses?|left|rem
 
 MATHY = re.compile(r"\d\s*[a-z]\b|=|\^|%|\bsquared\b|\bcubed\b|\bsolve\b|\bcompute\b|\bevaluate\b|\bcalculate\b|"
                    r"\bdivisors?\b|\bcommon (?:divisor|multiple|factor)\b|\bremainder\b|\bproduct of\b|\bfactorial\b|"
-                   r"\bprime\b|\bmodulo\b|\bsquare root\b|\b(?:lcm|gcd|hcf|gcf)\b|[-+*/]\s*\(?\d", re.I)
+                   r"\bprime\b|\bmodulo\b|\bsquare root\b|\b(?:lcm|gcd|hcf|gcf)\b|\bpower of\b|[-+*/]\s*\(?\d", re.I)
 
 
 @op("math.expression", ins=("text",), out="number",
