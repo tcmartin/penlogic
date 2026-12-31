@@ -305,6 +305,10 @@ def respond(messages, tools_spec=None, state=None):
         calls = tools.predict([{"role": "user", "content": text}], funcs)
         if calls:
             return "", calls
+    composed = cross(messages, state, text)
+    if composed:
+        remember(state, text)
+        return composed, []
     for step in (recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
                  lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk):
         out = step(state, text)
@@ -317,6 +321,35 @@ def respond(messages, tools_spec=None, state=None):
     if tools_spec:
         return "None of the tools you gave me fit that request, and I can't answer it on my own.", []
     return "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", []
+
+
+def cross(messages, state, text):
+    """Questions that need several modules: hand them to the shared workspace in compose.py."""
+    from compose import compose
+    ctx = {"story": list(state.get("story", []))}
+    # this turn's own story sentences count too
+    for s in re.split(r"(?<=[.?!])\s+", text.strip()):
+        if EVENT.match(s) and not s.endswith("?"):
+            ctx["story"].append(s)
+    for m in reversed(messages):
+        if m.get("role") == "tool":
+            try:
+                d = json.loads(m.get("content") or "{}")
+                if isinstance(d, dict):
+                    ctx["tool"] = d
+            except (json.JSONDecodeError, TypeError):
+                pass
+            break
+    pairs = re.findall(r"\[([\d,\s]*)\]\s*(?:->|→|=>)\s*\[([\d,\s-]*)\]", text)
+    if pairs:
+        conv = lambda s: tuple(int(x) for x in re.findall(r"-?\d+", s))
+        ctx["list_demos"] = [(conv(a), conv(b)) for a, b in pairs]
+    # ask only the last sentence that is a question or instruction
+    sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
+    q = sents[-1] if sents else text
+    remember(state, text)
+    out = compose(q, state, ctx)
+    return out[0] if out else None
 
 
 def replay(history):
