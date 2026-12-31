@@ -613,21 +613,17 @@ class Flow:
             return s
 
     # ---------------------------------------------------------------- clauses
-    POSTFIX = [
-        (r",?\s*(?:times|multiplied by)\s+(.+)$", lambda v, a: v * a),
-        (r",?\s*(?:plus|added to)\s+(.+)$", lambda v, a: v + a),
-        (r",?\s*(?:minus|less)\s+(.+)$", lambda v, a: v - a),
-        (r",?\s*divided by\s+(.+)$", lambda v, a: v / a),
-        (r",?\s*squared$", lambda v, a: v * v),
-        (r",?\s*cubed$", lambda v, a: v ** 3),
-        (r",?\s*doubled$", lambda v, a: v * 2),
-        (r",?\s*halved$", lambda v, a: v / 2),
-    ]
-    WORDFIX = [
-        (r",?\s*(?:spelled|spelt|written|read) (?:backwards?|in reverse)$|,?\s*reversed$", lambda v: str(v)[::-1].lower()),
-        (r",?\s*in (?:capitals|capital letters|upper ?case|caps)$", lambda v: str(v).upper()),
-        (r",?\s*(?:as a word|in words|written out)$", lambda v: words(as_num(v)) if is_num(v) else None),
-    ]
+    def runop(self, v, t):
+        """Apply one running-value operation ("times 3", "squared", "in words", "+28", "letter count") to v."""
+        t = re.sub(RUNW, lambda m: {"mu": "* ", "ti": "* ", "di": "/ ", "ad": "+ ", "pl": "+ "}.get(m.group(0)[:2], "- "), t.lower().strip(" =?,"))
+        for p, f in RUN:
+            m = re.fullmatch(p, t)
+            try:
+                r = m and f(v() if callable(v) else v, *[g if len(g) == 1 and g.isalpha() else as_num(self.np(g)) for g in m.groups()])
+            except (Fail, TypeError):
+                continue
+            if r is not None:
+                return clean(r)
 
     def clause(self, raw):
         """Return (value, is_output, verdict_text), applying any trailing operation to the rest."""
@@ -639,30 +635,16 @@ class Flow:
             s = s[:m.start()] + s[m.end():]
             raw = s
         s = re.sub(r"^(?:(?:and|then|also)\s+)?(?:tell me|give me|say|let me know)\s+(?=how|what|which|the)", "", s, flags=re.I)
-        for pat, f in self.POSTFIX:
-            m = re.search(pat, s, re.I)
-            if m and m.start() > 0 and re.match(r"(?:how many|what|which|count|the|where)\b", s, re.I) and s[:m.start()].count("(") == s[:m.start()].count(")"):
-                head = s[:m.start()]
-                if re.search(r"\b(?:multiply|divide|add|subtract)\b", head, re.I):
-                    continue
+        ops = r"(?:times|multiplied by|plus|added to|minus|less|divided by)\s|squared$|cubed$|doubled$|halved$|(?:spelled|spelt|written|read) (?:backwards?|in reverse)$|reversed$|in (?:capitals|capital letters|upper ?case|caps)$|as a word$|in words$|written out$"
+        for m in reversed(list(re.finditer(r",?\s+(?=" + ops + ")", s, re.I))):      # the rightmost operation applies last
+            h = s[:m.start()]
+            if re.match(r"(?:how many|what|which|who|count|the|where)\b", s, re.I) and h.count("(") == h.count(")") and not re.search(r"\b(?:multiply|divide|add|subtract)\b", h, re.I):
                 try:
-                    v, out, verdict = self.clause1(head)
+                    r = self.runop(self.clause1(h)[0], s[m.end():])
+                    if r is not None:
+                        return r, True, None
                 except Fail:
-                    continue
-                a = as_num(self.np(m.group(1))) if m.groups() else None
-                if not is_num(v) or (m.groups() and a is None):
-                    continue
-                return clean(f(as_num(v), a)), True, None
-        for pat, f in self.WORDFIX:
-            m = re.search(pat, s, re.I)
-            if m and m.start() > 0 and re.match(r"(?:how many|what|which|who|count|the|where)\b", s, re.I):
-                try:
-                    v, out, verdict = self.clause1(s[:m.start()])
-                except Fail:
-                    continue
-                r = f(v)
-                if r is not None:
-                    return r, True, None
+                    pass
         return self.clause1(raw)
 
     def clause1(self, raw):
@@ -815,14 +797,12 @@ class Flow:
         if m:
             return self.apply_rule(self.last(list)), False, None
         # arithmetic instructions on the running value or on named values
-        for p, f in RUN:
-            m = re.fullmatch(p, re.sub(RUNW, lambda m: {"mu": "* ", "ti": "* ", "di": "/ ", "ad": "+ ", "pl": "+ "}.get(m.group(0)[:2], "- "), low.strip(" =?")))
-            try:
-                v = m and f(self.last(), *[g if len(g) == 1 and g.isalpha() else as_num(self.np(g)) for g in m.groups()])
-            except (Fail, TypeError):
-                continue
-            if v is not None:
-                return clean(v), False, None
+        try:
+            v = self.runop(self.last, low)
+        except Fail:
+            v = None
+        if v is not None:
+            return v, False, None
         V = r"(.+?)"
         arith = [
             (r"(?:multiply|times) " + V + r" (?:by|and|with) " + V, lambda a, b: a * b),
@@ -940,7 +920,7 @@ def split_clauses(q):
 import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
 N_ = lambda v: as_num(v) if is_num(v) else None
-RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|(?:add|plus)(?! up\b| the results?\b| them\b| all\b)|subtract|minus|take away|take off) "
+RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|multiplied by|times|divided by|added to|less|(?:add|plus)(?! up\b| the results?\b| them\b| all\b)|subtract|minus|take away|take off) "
 RUN = [(r"(?:then |take |what is |count )?(?:the |its )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
        (r"(?:then |take |what is |count )?(?:the |its )?(?:vowel count|number of vowels|vowels)(?: in it)?", lambda v: sum(c in "aeiou" for c in str(v).lower())),
        (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
@@ -948,7 +928,7 @@ RUN = [(r"(?:then |take |what is |count )?(?:the |its )?(?:letter count|number o
        (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
        (r"\+\s*((?:(?! to ).)+)", lambda v, a: N_(v) + a), (r"[-−]\s*((?:(?! from ).)+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
        (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
-       (r"(?:in )?(?:all )?(?:caps|capitals|upper ?case)", lambda v: str(v).upper()), (r"reversed|backwards", lambda v: str(v)[::-1].lower())]
+       (r"(?:in )?(?:all )?(?:caps|capitals|capital letters|upper ?case)", lambda v: str(v).upper()), (r"reversed|(?:spelled |spelt |written |read )?(?:backwards?|in reverse)", lambda v: str(v)[::-1].lower())]
 LAST_FAIL = [None]
 LAST_VALUES, LAST_PARTS = [], [0]
 
