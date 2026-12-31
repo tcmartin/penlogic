@@ -17,8 +17,10 @@ task ──► families.run_all ──► candidate programs, each verified on e
      ──► rank candidates by priority, keep the first two distinct predictions per test input
 ```
 
-Every candidate must reproduce all demonstration outputs exactly. The only unverified candidates are
-"lenient" cell rules, which fill unseen cases with the input colour; they rank last.
+Every candidate must reproduce all demonstration outputs exactly. The only candidates that go beyond
+what the demonstrations verify are "lenient" cell rules (unseen cases keep the input colour), cell
+tables that back off to a smaller key for unseen cases, and count lookups; they rank last.
+When several different families produce the same prediction, it moves up (agreement bonus).
 
 ## Building blocks
 
