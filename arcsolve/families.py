@@ -1192,25 +1192,37 @@ def _move_toward(g, mc, tc, bg):
     return G(m)
 
 
-def _move_each_toward(g, mc, tc, bg):
+def _move_each_toward(g, mc, tc, bg, diag8=False, recolor=False, delete=False):
+    """Each object of colour mc moves straight (4 or 8 directions) toward the nearest cell of colour tc
+    (tc == -1: another object of the same colour) and stops on contact; optionally takes the target's
+    colour, and objects with no target in line are optionally deleted."""
     h, w = shape(g)
-    tgt = {(y, x) for y in range(h) for x in range(w) if g[y][x] == tc}
-    if not tgt:
-        return None
     obs = [o for o in objects(g, bg, True, False) if o.color == mc]
     if not obs:
         return None
+    if tc == -1:
+        mov_ids = {id(o) for o in obs if o.size == 1}
+        tgt_all = {p for o in obs if id(o) not in mov_ids for p in o.pts}
+        obs = [o for o in obs if id(o) in mov_ids]
+        tgt = tgt_all
+    else:
+        tgt = {(y, x) for y in range(h) for x in range(w) if g[y][x] == tc}
+    if not tgt or not obs:
+        return None
     m = [list(r) for r in g]
     moves = []
+    dirs = DIRS8 if diag8 else DIRS8[:4]
     for o in obs:
         best = None
-        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for d in dirs:
             for k in range(1, 31):
                 if any((y + d[0] * k, x + d[1] * k) in tgt for y, x in o.pts):
                     if best is None or k < best[0]:
                         best = (k, d)
                     break
         if best is None:
+            if delete:
+                moves.append((o, (0, 0), None))
             continue
         k, d = best
         moves.append((o, d, k - 1))
@@ -1220,11 +1232,35 @@ def _move_each_toward(g, mc, tc, bg):
         for y, x in o.pts:
             m[y][x] = bg
     for o, d, k in moves:
+        if k is None:
+            continue
+        col = tc if (recolor and tc >= 0) else mc
         for y, x in o.pts:
             a, b = y + d[0] * k, x + d[1] * k
             if 0 <= a < h and 0 <= b < w:
-                m[a][b] = mc
+                m[a][b] = col
     return G(m)
+
+
+def _move_all(g, tc, bg, **kw):
+    """Apply _move_each_toward for every non-bg colour except tc (tc == -1: each colour toward its own)."""
+    cs = sorted(set(cells(g)) - {bg, tc})
+    cur = g
+    any_ok = False
+    for c in cs:
+        z = _move_each_toward(cur, c, tc, bg, **kw)
+        if z is not None:
+            cur = z
+            any_ok = True
+        elif kw.get("delete") and tc == -1:
+            # no same-colour line: delete single cells of this colour
+            m = [list(r) for r in cur]
+            for o in objects(cur, bg, True, False):
+                if o.color == c and o.size == 1:
+                    for y, x in o.pts:
+                        m[y][x] = bg
+            cur = G(m)
+    return cur if any_ok else None
 
 
 def _step_toward(g, mc, tc, bg):
@@ -1255,15 +1291,32 @@ def move_toward(tin, tout, qs):
     cols = set(cells(tin[0]))
     for a in tin[1:]:
         cols &= set(cells(a))
+    import functools
+    variants = [_move_toward, _move_each_toward, _step_toward]
+    for d8 in (False, True):
+        for rc in (False, True):
+            for dl in (False, True):
+                if d8 or rc or dl:
+                    variants.append(functools.partial(_move_each_toward, diag8=d8, recolor=rc, delete=dl))
+    for tc in sorted(cols) + [-1]:
+        for d8 in (False, True):
+            for rc in (False, True):
+                for dl in (False, True):
+                    f = lambda g, tc=tc, d8=d8, rc=rc, dl=dl: _move_all(g, tc, bg_of(g), diag8=d8, recolor=rc, delete=dl)
+                    if all(f(a) == b for a, b in zip(tin, tout)):
+                        preds = [f(q) for q in qs]
+                        if all(p is not None for p in preds):
+                            yield 9, f"toward-all:{tc}:{d8}{rc}{dl}", preds
+                            return
     for mc in sorted(cols):
-        for tc in sorted(cols):
+        for tc in sorted(cols) + [-1]:
             if mc == tc:
                 continue
-            for fn in (_move_toward, _move_each_toward, _step_toward):
+            for fn in (variants if tc >= 0 else variants[3:] + [_move_each_toward]):
                 if all(fn(a, mc, tc, bg_of(a)) == b for a, b in zip(tin, tout)):
                     preds = [fn(q, mc, tc, bg_of(q)) for q in qs]
                     if all(p is not None for p in preds):
-                        yield 9, f"toward:{fn.__name__}:{mc}->{tc}", preds
+                        yield 9, f"toward:{getattr(fn, '__name__', 'each')}:{getattr(fn, 'keywords', '')}:{mc}->{tc}", preds
                         return
 
 
