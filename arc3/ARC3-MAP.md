@@ -27,13 +27,13 @@ frame ──► PERCEPTION ──────────────► state k
 | Part | Code | What it does now | Known gaps |
 |---|---|---|---|
 | Perception | `components`, `update_volatile`, `key` | Single-colour regions; edge-band and 1-px line changes become a volatile mask (step bars), whole rows or columns at a time | Lives/HUD panels inside the play area are not separated from the world; selection highlights are not recognised |
-| Action-effect model | `find_motion`, `learn_motion`, `Stats` | Rigid-motion detection per key, avatar template, colours entered vs blocked per position, click-kind response rates (final or animation frames) | Only one moving object per step; no model of *what else* changed (doors, toggles, HUD); no selection model |
+| Action-effect model | `find_motion`, `learn_motion`, `Stats`, `memo` | Shape-based motion per key (handles turning objects, mirror images, step sizes that change), avatar template, colours entered vs blocked, dead cells; click kinds and keys are credited only when they reach a never-seen state; a click on a spot that looks the same as before is predicted to do what it did then; keys that return to the previous state are marked as undo | No model of *what else* changed (doors, toggles, HUD); no selection model |
 | Experience graph | `edges`, `adj`, `path_to_frontier`, `td` (horizon.Planner) | Hashed states, death edges, RESET edge to level start; TD backups give deaths -1 and unusual world changes +0.3, and frontier choice adds 0.3 x state value | Graph resets each level |
 | Goal proposer | `targets` | Rare colours, avatar colours, exact-fit slots; visited set reset when the world reacts | No notion of reference/target pairs (match-the-example goals) |
 | Planner | `plan_to` | A* over avatar positions with learned walls, unknown-colour cost, dead and blocked moves | No planning over world state (toggles, ghosts, selections) |
 | Explorer | `explore`, `candidates`, `recent_penalty` | Untried actions by learned response rate; regions that just appeared get a bonus; recently clicked objects get a penalty (re-clicking usually undoes); in avatar games movement keys are left to the planner and the explorer walks to unseen positions | Still blind to what the clicks should achieve (group E) |
-| Arbiter | `act` | Probe each key at most twice per level, then navigate, then explore; after reaching a target try untried non-movement keys there; stall detector and cooldown | — |
-| Credit + memory | `credit`, `mem["w"]` | Eligibility trace over option features, pushed towards 1 on a level clear, slight decay on failure | Not yet trained across development games |
+| Arbiter | `act` | Probe each key once per level (movement keys twice if something already moved), then navigate, then explore; after reaching a target try untried non-movement keys there; re-learn the avatar by moving when it changes shape; stall detector and cooldown | — |
+| Credit + memory | `credit`, `mem["w"]` | Eligibility trace over option features, pushed towards 1 on a level clear, slight decay on failure; within a game only | Cross-game training hurt (see log), so none is shipped |
 
 ## What goes wrong, grouped by missing capability
 
@@ -81,3 +81,9 @@ Most budget is lost to C and E. B already clears levels in tu93 and ls20.
   cells in sc25). This is a weak form of group E: it finds what is editable, not what to make.
 - A turn in place still sometimes registers as a one-pixel diagonal move; the next real move of
   that key overrides it.
+- Animation-only responses are not credited by default: in lf52 refused clicks play a 28-pixel,
+  16-frame animation, the same size as tn36's Run button. Crediting them made the agent click
+  empty cells for most of its budget.
+- lf52 (peg jumps) remains a deep search with dead ends. The explorer finds the first jumps but
+  wanders among known states afterwards; group H needs dead-end detection that does not also
+  cost the games where restarting is wasteful.

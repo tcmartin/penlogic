@@ -176,7 +176,7 @@ class Agent:
         self.rng = random.Random(seed)
         self.baselines = baselines
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
-                           unknown_cost=3.0, target_patience=40, odd_bonus=0.15, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False)
+                           unknown_cost=3.0, target_patience=40, odd_bonus=0.15, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=True)
         if params:
             self.params.update(params)
         self.mem = memory if memory is not None else {}
@@ -192,6 +192,7 @@ class Agent:
         self.level = -1
         self.undo_keys = set()
         self.prev_state = None
+        self.prev_action = (0,)
         self.legal_simple = set()
         self.guess_ok = {}
         self.trace = []  # features of options used in this level, newest last
@@ -321,7 +322,7 @@ class Agent:
 
     def memo_value(self, s, a):
         k = self.patch.get((s, a))
-        if k is None or k not in self.memo:
+        if not self.params["memo"] or k is None or k not in self.memo:
             return 0.0
         tries, hits = self.memo[k]
         return 0.1 if hits else -0.6
@@ -330,7 +331,7 @@ class Agent:
         p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(kind)
         if kind[3]:
             # Things that just appeared are often the next thing to press.
-            p += 0.25 if self.click_kind.n.get(kind) is None else 0.05
+            p += 0.25 if self.click_kind.n.get(kind) is None else self.params["fresh_tie"]
         if kind[4] and self.click_kind.n.get(kind) is None:
             p += self.params["odd_bonus"]
         return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
@@ -353,7 +354,8 @@ class Agent:
         return 0.0
 
     def explore(self, s, cands, f=None):
-        mv = self.moves() if self.avatar is not None else {}
+        # While the avatar is lost, movement keys are ordinary actions to explore.
+        mv = self.moves() if self.avatar is not None and not self.lost else {}
         if self.stale >= self.params["stuck_reset"] and self.since_reset > 0 and len(mv) < 2:
             # Many actions without reaching any new state: probably a dead end. Start the
             # level again; the graph keeps everything learned so far.
@@ -687,7 +689,7 @@ class Agent:
         # Probe each simple action once so movement can be learned.
         for a, k, ft in cands:
             if k[0] == "simple" and a[0] not in self.disp and a not in self.tried[s] \
-                    and self.probes[a[0]] < (2 if a[0] in (1, 2, 3, 4) and self.disp else 1) \
+                    and self.probes[a[0]] < (2 if self.disp else 1) \
                     and a[0] not in self.undo_keys:
                 self.probes[a[0]] += 1
                 self.why = "probe"
@@ -777,18 +779,22 @@ class Agent:
         if pk is not None:
             tr, hi = self.memo.get(pk, (0, 0))
             self.memo[pk] = (tr + 1, hi + int(changed))
-        if a[0] != 6 and changed and t == self.prev_state:
+        # A key that returns to the previous state right after a click is an undo key. (Arrow
+        # keys also return after their opposite, so only clicks count as evidence.)
+        if a[0] != 6 and changed and t == self.prev_state and self.prev_action[0] == 6:
             self.undo_keys.add(a[0])
         self.prev_state = s
+        self.prev_action = a
         self.stale = 0 if novel else self.stale + 1
         kind = self.kind_of(s, a)
         if kind and a not in self.tried[s]:
             if kind[0] == "simple":
-                self.simple.add(kind[1], changed and novel)
+                self.simple.add(kind[1], (changed and novel) if self.params["credit_novel"] else changed)
             else:
                 # Credit clicks that reach new states; re-selecting things that only cycle
                 # between known states loses value.
-                hit = (changed and novel) or (anim and not changed and self.params["anim_credit"])
+                resp = (changed and novel) if self.params["credit_novel"] else changed
+                hit = resp or (anim and not changed and self.params["anim_credit"])
                 self.click_color.add(kind[1], hit)
                 self.click_kind.add(kind, hit)
         before = self.av_pos
