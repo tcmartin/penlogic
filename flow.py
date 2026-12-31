@@ -267,7 +267,7 @@ class Flow:
 		d = self.derived(low, keys)
 		if d is not None:
 			return d
-		# match the phrase's words to field names by stem or by the models' word neighbours (two hops)
+		# field names by stem or word neighbours (two hops)
 		flat = {}
 		def walk(t, pre):
 			for k, v in t.items():

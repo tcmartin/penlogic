@@ -110,8 +110,8 @@ def carry(f, w):
 	return as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))
 
 
-def puz(f, q, *a):
-	v = f.logicref(q, q % a if a else q)
+def puz(f, q):
+	v = f.logicref(q, q)
 	if v is None:
 		raise F.Fail("puzzle")
 	return v
@@ -182,14 +182,11 @@ OPS = [
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", carry),
 	(r"(?:the )?(?:things|items|objects) (?:held|carried) by", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
-	(CNT + TW + r"(?: people| ones| individuals| ppl| are there)?|" + TW, ":n", lambda f: puz(f, "how many t")),
-	(CNT + FW + r"(?: people| ones| individuals| ppl| are there)?|" + FW, ":n", lambda f: puz(f, "how many f")),
-	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that )?(?:always )?" + TW + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f: puz(f, "the t one")),
-	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that )?(?:always )?" + FW + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f: puz(f, "the f one")),
-	(r"(?:how many )?(?:of )?" + TW, "o:n", lambda f, o: puz(f, "how many of %s are t", ", ".join(o))),
-	(r"(?:how many )?(?:of )?" + FW, "o:n", lambda f, o: puz(f, "how many of %s are f", ", ".join(o))),
-	(r"(?:an? |the )?" + TW, "w:y", lambda f, w: Y(puz(f, "is %s t", wd(w).lower()))),
-	(r"(?:an? |the )?" + FW, "w:y", lambda f, w: Y(puz(f, "is %s f", wd(w).lower()))),
+] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (        # the truth-teller puzzle, for each kind
+	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
+	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that )?(?:always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
+	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
+	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
 	(r"plus|\+|added to|add|more than|sum of", "nn:n", lambda f, a, b: num(a) + num(b)),
 	(r"minus|less|subtract(?:ed)?|take away|taken away|take off|−|-(?= ?\d)", "nn:n", lambda f, a, b: num(a) - num(b)),
 	(r"(?:the )?(?:difference|gap) (?:between|of)", "nn:n", lambda f, a, b: abs(num(a) - num(b))),
@@ -305,12 +302,12 @@ def tokens(f, s, text):
 	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
 	cut = lambda a, b: any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
-	while i < len(wl):           # values: the longest piece flow.np can evaluate (the old grammar as a proposer)
+	while i < len(wl):           # values: the longest piece flow.np reads
 		a, got = wl[i][0], None
 		for j in range(min(len(wl), i + 14), i, -1):
 			b = wl[j - 1][1]
 			w0 = low[a:b].split()[0]
-			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0 in tw or re.search(r"\w", w0) and asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for p in (REFS,) for m in re.finditer(r"(?<![\w'])" + p + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
+			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0 in tw or re.search(r"\w", w0) and asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for m in re.finditer(r"(?<![\w'])" + REFS + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
 				continue
 			if j > i + 1 and (POST.search(low[a:b]) or INFIX.search(low[a:b], 1) or not f.strict and set(low[a:b].split()) & CONN - {"of", "in"}):
 				continue
@@ -338,12 +335,12 @@ def tokens(f, s, text):
 	taken = lambda a, b: any(a < y and x < b for x, y, *_ in spans)
 	for a, b, e in sorted(ops, key=lambda x: (x[0] - x[1], x[0])):
 		same = [x for x in spans if x[0] <= a and re.fullmatch(r"(?:(?:is|are|a|an|the) )*", low[x[0]:a]) and b == x[1] and x[2] == "op" and e[0] not in [g[0] for g in x[3]]]
-		if same:              # a cue inside a longer one: another reading of the same words
+		if same:              # another reading of the same words
 			same[0][3].append(e)
 		elif not taken(a, b):
 			spans.append((a, b, "op", [e], ""))
 	ops = sorted((x for x in spans if x[2] == "op"), key=lambda x: x[0])
-	for x, y in zip(ops, ops[1:]):        # the same operation named twice in a row ("apply the rule") is one
+	for x, y in zip(ops, ops[1:]):        # "apply the rule": one operation
 		if [e[1] for e in x[3]] == [e[1] for e in y[3]] and not re.search(r"\w", low[x[1]:y[0]].replace("the", "")):
 			spans.remove(y)
 	for a, b in wl:
@@ -354,7 +351,7 @@ def tokens(f, s, text):
 			spans.append((a, b, "c", w, ""))
 		elif w in people or w in things:
 			spans.append((a, b, "v", w.capitalize() if w in people else w, "ent"))
-		elif w not in NOISE and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):    # an imperative verb
+		elif w not in NOISE and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):
 			spans.append((a, b, "w", s[a:b].strip("'\"").removesuffix("'s"), ""))
 	return sorted(spans, key=lambda x: x[0])
 
@@ -387,7 +384,7 @@ def parse_tokens(f, toks, hist, ctx):
 		if key[0] and (key not in C[i][j] or C[i][j][key][0] > c):
 			C[i][j][key] = (c, v)
 
-	def imp(t):         # implicit argument: the running value, then values spotted elsewhere, nearest first
+	def imp(t):         # implicit: running value, then context
 		h, x = [(r, v) for r, v in enumerate(reversed(hist[-3:])) if fits(v, t)], [v for v in ctx if kind(v) == t][:2]
 		return [(COST["imp"] + COST["ref"] * r, v) for r, v in h] + [(COST["ctx"] + COST["ref"] * r, v) for r, v in enumerate(x)]
 
@@ -421,7 +418,7 @@ def parse_tokens(f, toks, hist, ctx):
 				add(i, j, v, c + COST["skipref"] * (toks[i][2] == "r"))
 			for c, v in cell(i, j - 1) if skip(j - 1) else ():
 				add(i, j, v, c + COST["skipref"] * (toks[j - 1][2] == "r"))
-			for k in range(i + 1, j):          # a month and day, or a date, with a year
+			for k in range(i + 1, j):          # a date with a year
 				for c1, v1 in cell(i, k):
 					for c2, v2 in cell(k, j):
 						if kind(v1) in "md" and kind(v2) == "n" and 1900 < v2 < 2200:
@@ -430,11 +427,11 @@ def parse_tokens(f, toks, hist, ctx):
 							except ValueError:
 								pass
 			fr = any(toks[q][2] == "c" and toks[q][3] == "from" for q in range(i, j))
-			for o, (x, y) in ((i, (i + 1, j)), (j - 1, (i, j - 1))):      # operations at the edges: prefix and postfix
+			for o, (x, y) in ((i, (i + 1, j)), (j - 1, (i, j - 1))):      # prefix and postfix
 				for e in toks[o][3] if toks[o][2] == "op" else ():
 					sig, side = e[0].split(":")[0], COST["side"] * (o == j - 1)
 					if len(sig) == 1:
-						late = COST["scope"] * (o == j - 1 and i > 0 and (comma(o) or j == n))     # a modifier at the end takes the whole phrase
+						late = COST["scope"] * (o == j - 1 and i > 0 and (comma(o) or j == n))
 						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
 						use(i, j, e, [cell(x, y)], (side * (sig != "w") if o == i else late) + COST["scope"] * wide)
 					elif len(sig) == 2:
@@ -444,7 +441,7 @@ def parse_tokens(f, toks, hist, ctx):
 							use(i, j, e, [imp(sig[0]), cell(x, y)], .2 * (o != i))
 						if o != i or sig[0] != sig[1]:
 							use(i, j, e, [cell(x, y), imp(sig[1])], .2 * (o != i))
-			for k in range(i + 1, j - 1):        # binary operations inside: infix
+			for k in range(i + 1, j - 1):        # infix
 				for e in toks[k][3] if toks[k][2] == "op" else ():
 					if len(e[0].split(":")[0]) == 2:
 						loose = e[1] in HIGH and any(g[1] in LOW for q in range(i, j) if q != k and toks[q][2] == "op" for g in toks[q][3])
