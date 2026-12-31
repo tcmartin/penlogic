@@ -46,6 +46,15 @@ def _sel_rules(feats_list):
             idx = [i for i, f in enumerate(fs) if vals[f[k]] == 1]
             return idx[0] if len(idx) == 1 else None
         yield (k, "unique"), uniq
+    # the unique object whose feature equals a value (taken from the first demonstration's objects)
+    for k in ("color", "size", "h", "w", "ncol", "holes", "symlr", "symud", "symT", "border"):
+        if k not in keys:
+            continue
+        for v in sorted({f[k] for f in feats_list[0]}):
+            def eq(fs, k=k, v=v):
+                idx = [i for i, f in enumerate(fs) if f[k] == v]
+                return idx[0] if len(idx) == 1 else None
+            yield (k, "eq", v), eq
 
 
 def seg_configs():
