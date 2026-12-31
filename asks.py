@@ -10,7 +10,7 @@ import re
 
 STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", "one", "it", "they", "he", "she",
          "nobody", "all", "both", "and", "of", "them", "people", "person", "that", "this", "is", "are", "exactly",
-         "either", "neither", "here", "below", "rest", "knights", "knaves", "island", "only", "so", "then", "t", "f", "ts", "fs"}
+         "either", "neither", "here", "below", "rest", "or", "always", "knights", "knaves", "island", "only", "so", "then", "t", "f", "ts", "fs"}
 
 
 def tf(s):
@@ -129,7 +129,7 @@ def pq(phrase, sol, me="Me"):
     return None
 
 
-STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here)\b)"
+STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,:\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here)\b)"
                    r"[A-Za-z][a-z]+(?: and [A-Za-z][a-z]+)? (?:went|go|ran|moved|travelled|traveled|journeyed|walked|headed|got|took|grabbed|picked|dropped|"
                    r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)\b(?: back| up| down)? (?:to|the|up|down|into|in|back)\b.*", re.I)
 
@@ -183,7 +183,7 @@ def context(s):
         return "story"
     if PAIR.search(s) and not re.search(r"\?|\b(?:what|how|which)\b", PAIR.sub("", s), re.I):
         return "demo"
-    if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK, s, re.I):
+    if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK + r"|\b(?:take|add|subtract|multiply|divide|write|spell|count|what|how|which|start with|begin with|work out|pick)\b", s, re.I):
         return None
     if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)):
         return "puzzle"
@@ -302,7 +302,7 @@ def remember(state, text):
                 elif key == "name" and g[0].lower() in ("not", "sorry", "back"):
                     continue
                 else:
-                    f[key] = g[0].strip()
+                    f[key] = re.sub(r"\s+(?:originally|now|these days|currently|btw)$", "", g[0].strip(), flags=re.I)
         m = re.fullmatch(r"\W*(?:hi|hello|hey)?[,\s]*i'?m ([a-z]+)\W*", s, re.I)
         if m and m.group(1).lower() not in words_known():
             f["name"] = m.group(1).capitalize()

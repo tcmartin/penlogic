@@ -264,6 +264,8 @@ class Flow:
                 ref = {"its": None, "their": None, "his": None, "her": None}.get(m.group(1), None)
                 return letters(self.last(str) if m.group(1) not in ("its", "their") else self.last())
             g = next(x for x in m.groups() if x is not None)
+            if re.search(r" (?:plus|minus|times|added to|multiplied by|divided by|less) ", g):
+                continue          # "the digits of X plus Y": the operator binds looser than "of"
             start = low.index(g)
             try:
                 v = f(self.word_np(s[start:start + len(g)]) if i < 6 else self.np(s[start:start + len(g)]))
