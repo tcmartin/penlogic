@@ -226,7 +226,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
     try:
         flow.LAST_VALUES[:] = []
-        return flow.run(canon_memory(" ".join(keep)), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+        return flow.run(canon_memory(spell(" ".join(keep))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
     except Exception:
         return None
 
@@ -328,3 +328,32 @@ def many(text):
     req = " ".join(x for x in sentences(text) if not context(x))
     n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
     return n > 1
+
+
+# ------------------------------------------------------------------ spelling: map typos onto the grammar's own words
+def vocab():
+    if not hasattr(vocab, "v"):
+        import pathlib
+        src = "".join((pathlib.Path(__file__).parent / f).read_text() for f in ("flow.py", "asks.py"))
+        vocab.v = {w for lit in re.findall(r'r"((?:[^"\\]|\\.)*)"', src) for w in re.findall(r"\b[a-z]{3,}\b", lit)} - {"teh", "favroite"}
+    return vocab.v
+
+
+def edits(w):
+    """Words one transposition, deletion or insertion away."""
+    out = {w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)} | {w[:i] + w[i + 1:] for i in range(len(w))}
+    return out | {w[:i] + c + w[i:] for i in range(len(w) + 1) for c in "abcdefghijklmnopqrstuvwxyz"}
+
+
+def spell(text):
+    text = re.sub(r"\br\b(?!')", "are", re.sub(r"\bu\b(?!')", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I)))
+    v, known = vocab(), words_known()
+
+    def fix(m):
+        w = m.group(0)
+        lw = w.lower()
+        if lw in v or lw in known or len(w) < 4:
+            return w
+        c = edits(lw) & (set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
+        return (c.pop().capitalize() if w[0].isupper() else c.pop()) if len(c) == 1 else w
+    return re.sub(r"[A-Za-z]{3,}", fix, text)
