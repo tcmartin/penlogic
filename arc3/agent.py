@@ -21,7 +21,7 @@ weights live in a memory dict that persists across levels and, if given, across 
 from collections import defaultdict, deque, Counter
 import hashlib, heapq, random
 import numpy as np
-from scipy.ndimage import label
+from scipy.ndimage import label, binary_dilation
 
 RESET = (0,)
 BAND = 4
@@ -144,6 +144,12 @@ def find_motion(f0, f1, diff):
     box = np.zeros_like(m1)
     box[ys.min():ys.max() + 1, xs.min():xs.max() + 1] = True
     m1 |= box & np.isin(f1, list(cols)) & (f1 != floor)
+    # Grow to the whole connected object (markings included) unless that swallows the scene.
+    lab, n = label(f1 != floor, structure=EIGHT)
+    ids = set(np.unique(lab[m1]).tolist()) - {0}
+    grown = np.isin(lab, list(ids))
+    if grown.sum() <= 2.5 * m1.sum():
+        m1 = grown
     return dy, dx, m1
 
 
@@ -220,7 +226,9 @@ class Agent:
         self.blocked_moves = Counter()  # (pos, action) -> times it did nothing
         self.goal_pos = set()
         self.last_diff = np.zeros((64, 64), bool)
+        self.rest_hist = defaultdict(list)
         self.last_click = None
+        self.last_was_move = False
         self.probes = Counter()
         self.seen_pos = set()
         self.interact = 0
@@ -465,6 +473,12 @@ class Agent:
                     heapq.heappush(pq, (nd, v))
         return None
 
+    def moved_with_avatar(self, c):
+        """True if this region changed on the last avatar move (it is driven by us, not a goal)."""
+        if not self.last_was_move:
+            return False
+        return bool(self.last_diff[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1].sum() >= 0.5 * c["area"])
+
     def reached(self, box):
         ry, rx = self.av_offsets()
         h, w = int(ry.max()) + 1, int(rx.max()) + 1
@@ -495,7 +509,7 @@ class Agent:
                     continue
                 if same[(c["color"], h - 1, w - 1)] > 2:
                     continue  # repeated tiles are floor, not a slot
-                if (c["y0"], c["x0"]) == tuple(self.av_pos):
+                if (c["y0"], c["x0"]) == tuple(self.av_pos) or self.moved_with_avatar(c):
                     continue
                 key = ("fit", c["y0"], c["x0"])
                 if key in self.visited:
@@ -504,9 +518,20 @@ class Agent:
                 score = 0.1 + sum(self.w(ft) for ft in feats) / len(feats)
                 score -= 0.002 * (abs(c["y0"] - self.av_pos[0]) + abs(c["x0"] - self.av_pos[1]))
                 out.append((score, key, (c["y0"], c["y1"], c["x0"], c["x1"], True), feats))
+        if self.avatar is not None and self.av_pos is not None:
+            ry, rx = self.av_offsets()
+            ay0, ax0 = self.av_pos
+            ay1, ax1 = ay0 + int(ry.max()), ax0 + int(rx.max())
+        else:
+            ay0 = ax0 = 99
+            ay1 = ax1 = -99
         for c in comps:
             col = c["color"]
             share = total[col] / f.size
+            if c["y0"] >= ay0 - 1 and c["y1"] <= ay1 + 1 and c["x0"] >= ax0 - 1 and c["x1"] <= ax1 + 1:
+                continue  # part of the avatar (markings move with it)
+            if self.moved_with_avatar(c):
+                continue
             if share > 0.2 or c["area"] > 300:
                 continue
             if self.passable[col] > 0 and self.blocking[col] == 0 and share > 0.005:
@@ -639,6 +664,7 @@ class Agent:
         diff &= ~self.vol
         self.last_diff = diff.copy()
         self.last_click = (a[1], a[2]) if a[0] == 6 else None
+        self.last_was_move = a[0] in self.moves()
         anim = False
         if len(nxt.frame) > 1:
             anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
@@ -663,7 +689,12 @@ class Agent:
             after = self.locate(f1)
             rest = diff & ~self.avatar_mask(before) & ~self.avatar_mask(after)
             self.why = getattr(self, "why", "") + f" rest={int(rest.sum())} before={before} after={after}"
-            if rest.sum() > 6:
+            r = int(rest.sum())
+            hist = self.rest_hist[a[0]]
+            usual = sorted(hist)[len(hist) // 2] if len(hist) >= 3 else 0
+            hist.append(r)
+            if r > 6 and r > 2 * usual + 6:
+                # Unusual reaction: the world changed, so earlier targets are worth revisiting.
                 self.visited = {self.goal[0]} if self.goal else set()
                 self.goal = None
 
@@ -678,12 +709,16 @@ class Agent:
         for i in range(1, n + 1):
             m = ids == i
             ys, xs = np.nonzero(m)
-            hit = not (m & ~band).any()
-            if hit:
-                m = np.zeros_like(m)
-                if ys.min() >= 64 - BAND or ys.max() < BAND:
+            hit = False
+            if not (m & ~band).any():
+                horiz = ys.min() >= 64 - BAND or ys.max() < BAND
+                if horiz and ys.max() - ys.min() <= 2:
+                    hit = True
+                    m = np.zeros_like(m)
                     m[ys.min():ys.max() + 1, :] = True
-                else:
+                elif not horiz and xs.max() - xs.min() <= 2:
+                    hit = True
+                    m = np.zeros_like(m)
                     m[:, xs.min():xs.max() + 1] = True
             if not hit and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
                 k = ("r", int(ys.min())) if ys.max() == ys.min() else ("c", int(xs.min()))
@@ -703,6 +738,22 @@ class Agent:
 
     def learn_motion(self, act, f0, f1, diff):
         mot = find_motion(f0, f1, diff)
+        if mot is None and diff.any():
+            # Several things changed (e.g. a mirror image moving the other way): try each
+            # cluster of changes, preferring the one where the avatar was.
+            lab, n = label(binary_dilation(diff, iterations=3), structure=EIGHT)
+            lab = lab * diff
+            own = self.avatar_mask(self.av_pos)
+            best = None
+            for i in range(1, min(n, 6) + 1):
+                part = lab == i
+                m = find_motion(f0, f1, part)
+                if m is None:
+                    continue
+                score = (part & own).sum() * 1000 + part.sum()
+                if best is None or score > best[0]:
+                    best = (score, m)
+            mot = best[1] if best else None
         if mot is None:
             mv = self.moves()
             if act in mv and self.av_pos is not None:
