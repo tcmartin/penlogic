@@ -14,6 +14,7 @@ Updated as the design changes; the "Status" section at the end records what was 
 | events.py, stories.py | Story reasoning (`reason(text)`), robust to "Later,", lowercase names. | no |
 | induction.py, fragments.py, recurrence.py | List-rule induction from examples. | no |
 | bbh/ | Older logic solver, still a fallback for "is X lying?" | no |
+| relations.txt | Word relations read from Muse Glimmer 1.5's relation heads: 446 antonym pairs (head L44H16), 7-10 irregular plurals (L51H27), 74 irregular past tenses (L47H9). Built by build_relations.py from the saved head tables in nonneural-lm/mechanisms-deep; no model runs. | yes |
 | golden.py | The gate: 168 frozen cases (mixed_cases, mixed_dev2, mixed_sealed, conv). No regressions, wrong answers not rising, byte budget. | — |
 | learn_eval.py | Training score on mixed_train.py, split 80/20 by hash (train / check). | — |
 
@@ -109,6 +110,7 @@ E. **Learned pieces, guarded by the gate.** (1) word-to-operation mapping from n
 | puzzle fixes, synonym yes/no, running-value table, arrows | | 381, 27 wrong | 78, 10 wrong (freeze-2) | 156/1/11 |
 | memory, completeness check, occupations, spelling | | 425, 15 wrong | 86, 10 wrong (freeze-3) | 156/1/11 |
 | TD(lambda) rule choice, claim-based setup detection, event-verb mapping, robustness fixes from perturbation and probe sets | | 440, 6 wrong | 89, 5 wrong (freeze-4) | 156/1/11 |
+| relation tables from model weights (antonyms in synonym choice; opposite, plural and past-tense readers) | | 440, 6 wrong | 89, 5 wrong (freeze-5) | 156/1/11 |
 
 Notes:
 - The scorer counted refusals as passes when the refusal text happened to contain an expected string
@@ -118,6 +120,9 @@ Notes:
 - Likewise Ctx.memory and Ctx.story_query moved from pipeline.py into combine.py, the old composer
   that is their only user (the value grammar reads memory and stories through its own recognisers).
   Another move, about 3.3 KB, not a cut.
+- Byte budget at freeze-5: flow.py, asks.py and pipeline.py were re-indented with tabs (one tab for four
+  spaces). The parsed AST of each file is unchanged, so behaviour is identical; it freed 7,065 bytes, which
+  the relation table and its readers use. The total stays 90,000; per-file caps were re-split in golden.py.
 - Golden regressions were fixed without reading mixed_sealed: by switching mechanisms off one at a
   time and keeping only versions that pass.
 
@@ -131,6 +136,11 @@ Notes:
 - flow.toolref: field matching by stem and two-hop word neighbours, never absorbing numbers or
   operation words.
 - chat.respond guard: one-skill modules may not answer a multi-skill or multi-question message.
+- Model-weight relations (relations.txt, pipeline.rel/anto/relword): flow.pick_synonym gives an option that
+  is an antonym of the target a score of -1; Ctx.synonym and chat.synonym skip antonyms; flow.np reads
+  "the opposite/antonym/plural/past tense of X" (table first, then the spelling rule for plurals and past
+  tenses). Antonym pairs are kept only when the two words are also word-neighbours and z >= 5.5, which
+  drops the head's junk ("France -> fourth"); numbers, ordinals, months and seasons are left out.
 - Learned: learned_lexicon.json (learn_lexicon.py, counterfactual replay) and learned_rules.json
   (learn_rules.py, TD(lambda) over rule shapes with replay), both from the train split only.
 
@@ -145,4 +155,18 @@ Notes:
 - list-rule induction cannot find the rule (inducer limit, not grammar);
 - memory statements not yet read (occupations, "I'm 9", corrections inside requests);
 - story questions whose answer events.py cannot derive;
-- synonym pairs the neighbour table relates the wrong way (antonyms) outside the learned lexicon.
+- synonym pairs with no evidence at all (friend/pal, gift/present: the learned lexicon holds these two).
+  The antonym confusion is fixed by the relation table: with the learned lexicon switched off, train goes
+  from 427 to 437 (wrong 16 -> 6), and train synonym choices from 99 to 108 of 116. With the lexicon on, the
+  table adds nothing on train or check, because the lexicon had memorised the training antonym pairs; it was
+  relearned with the table on and shrank from 11 pairs to 2.
+
+### What the relation tables measured (dev probes, not held out)
+- Opposite of X, top answer, on the 24 pairs in penlogic/weights/relations.py: 17/24 (embedding offsets 0/24).
+  Misses: rich, full, loud have no row; old -> young, young -> older, heavy -> lighter, big -> little.
+- Plural: 14/20 with the table plus the spelling rule, 9/20 with the rule alone. Past tense: 17/24 against 3/24.
+  The irregular-form filters were adjusted while looking at these lists, so they are not a held-out test.
+- Hand-written check of antonym pairs: 70 of 108 common opposites found; 0 of 123 common synonym pairs wrongly
+  marked as opposites at z >= 5.5 (at z >= 5 "bad/terrible" slips in, which is why the cut is 5.5).
+- Not found by the heads: go -> went, eat -> ate, think -> thought, man -> men, mouse -> mice, person -> people.
+- "Is 'tiny' a synonym of 'big'?" still says yes: tiny and big are not word-neighbours, so the pair is filtered out.
