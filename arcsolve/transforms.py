@@ -582,6 +582,42 @@ def project_centres(g, side):
     return G(m) if ch else None
 
 
+def _clusters(vals):
+    """Group sorted interval (lo, hi) pairs into overlapping clusters; returns cluster index per value."""
+    order = sorted(set(vals))
+    groups = []
+    for lo, hi in order:
+        if groups and lo <= groups[-1][1]:
+            groups[-1][1] = max(groups[-1][1], hi)
+        else:
+            groups.append([lo, hi])
+    def idx(v):
+        for i, (a, b) in enumerate(groups):
+            if a <= v[0] <= b:
+                return i
+        return None
+    return idx, len(groups)
+
+
+def obj_layout_grid(g, multi):
+    """Each object becomes one cell (its main colour) of a small grid that keeps the objects' row/column layout."""
+    bg = bg_of(g)
+    obs = objects(g, bg, True, multi)
+    if len(obs) < 2 or len(obs) > 30:
+        return None
+    ry, R = _clusters([(o.y0, o.y1 - 1) for o in obs])
+    rx, C = _clusters([(o.x0, o.x1 - 1) for o in obs])
+    if R * C > 30 * 30 or R > 30 or C > 30:
+        return None
+    m = [[bg] * C for _ in range(R)]
+    for o in obs:
+        i, j = ry((o.y0, o.y1 - 1)), rx((o.x0, o.x1 - 1))
+        if m[i][j] != bg:
+            return None
+        m[i][j] = o.color
+    return G(m)
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1337,7 +1373,7 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("keymask", panel_keymask), ("proj_bottom", lambda g: project_centres(g, 0)), ("proj_top", lambda g: project_centres(g, 1)),
+        ("border", border1), ("keymask", panel_keymask), ("obj_grid", lambda g: obj_layout_grid(g, False)), ("obj_grid_m", lambda g: obj_layout_grid(g, True)), ("proj_bottom", lambda g: project_centres(g, 0)), ("proj_top", lambda g: project_centres(g, 1)),
         ("proj_right", lambda g: project_centres(g, 2)), ("proj_left", lambda g: project_centres(g, 3)), ("roll_r", lambda g: roll(g, 0, 1)), ("roll_l", lambda g: roll(g, 0, -1)),
         ("roll_d", lambda g: roll(g, 1, 0)), ("roll_u", lambda g: roll(g, -1, 0)), ("corner_rays", lambda g: corner_rays(g, False)),
         ("corner_rays_in", lambda g: corner_rays(g, True)), ("center_in", lambda g: center_in_frame(g, 0, -1)),
