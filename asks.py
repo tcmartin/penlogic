@@ -170,9 +170,8 @@ def event(s):
 
 
 def events(s):
-	"""Story events inside a sentence, and the rest of it. A run-on is cut at commas, colons and
-    connectives; a piece with no subject takes the last one ("went to the den and grabbed the key");
-    particles and double objects are put in the reasoner's form."""
+	"""Story events in a run-on sentence (cut at commas and connectives; a piece with no subject takes
+    the last one), and the rest of the sentence."""
 	if story(s):
 		return [s], ""
 	ev, keep, subj, verb = [], [], None, None
@@ -264,6 +263,8 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
 	users = [spell(u, "\n".join(users)) for u in users]
 	text = users[-1] if users else text
+	if re.search(r"(?i)\b(?:wait,? no|no,? wait|no,? sorry|sorry,? no|i mean)\b", "\n".join(users)):
+		return None             # a spoken self-repair we cannot apply: refuse rather than guess
 	story_, demos = [], []
 	for u in users:
 		for s in sentences(u):

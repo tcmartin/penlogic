@@ -332,8 +332,10 @@ def respond(messages, tools_spec=None, state=None):
     guard = asks.many(text)
     for k, step in enumerate((recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
                  lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk)):
-        if guard and not (k == 1 and not asks.many(text, 0) and re.search(r"\[[\d,\s-]*\]", asks.PAIR.sub("", text))):   # the list-rule module answers every list it is asked about
+        if guard:     # (the list-rule module used to be exempt; on varied phrasing it answered one step of many)
             continue
+        if k == 7 and asks.TOPIC.search(text) or k == 0 and sum(not asks.filler(x) for x in __import__("flow").split_clauses(text)) > 1:
+            continue          # small talk and memory recall answer one thing: not when the message asks for more
         out = step(state, text)
         if out:
             noted = remember(state, text)

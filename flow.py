@@ -714,7 +714,8 @@ class Flow:
 			n = as_num(x)
 			if n is None or n != int(n):
 				raise Fail("parity of non-integer")
-			return n, False, f"{show(n)} is {'even' if n % 2 == 0 else 'odd'}"
+			p = ("even", "odd")[int(n % 2)]
+			return n, False, f"{show(n)} is {p}" + (f", so {'yes' if p == m.group(2) else 'no'}" if " " not in m.group(2) else "")
 		m = re.fullmatch(r"(?:even or odd|odd or even)", low)
 		if m:
 			n = self.last("num")
