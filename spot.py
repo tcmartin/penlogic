@@ -238,7 +238,7 @@ def kind(v):
 
 def asks_for(cl, f=None):
 	"""A request marker or any operation word: the clause may not be skipped."""
-	return re.search(r"\?|\b(?:what|which|who|whose|where|how)\b", cl) or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
+	return re.search(r"\b(?:what|which|who|whose|where|how)\b", cl, re.I) or "?" in cl and len(cl.split()) > 2 or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
 
 
 def marked(cl):
@@ -248,7 +248,7 @@ def marked(cl):
 
 
 # ------------------------------------------------------------------ tokens
-REWRITE = [(r"^\W*\+\s*", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
+REWRITE = [(r"^\W*\+\s*|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
 		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
 		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (its|their|the) digits(?: of)?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
@@ -508,8 +508,7 @@ def parse(f, cl, text, ctx=()):
 			raise F.Fail("too long")
 		if [kind(t[3]) if t[2] == "v" else t[2] for t in toks if t[2] in ("v", "r", "op")] == ["o"]:
 			return []                  # options given alone: context for later
-		if not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in toks):
-			f.chatter = True
+		f.chatter = not any(t[2] == "op" for t in toks)
 		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
 		if plans:
 			break
