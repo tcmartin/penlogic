@@ -880,6 +880,29 @@ def sym_best(g, kind, ph=False):
     return G(m)
 
 
+def obj_sym(g, kind):
+    """Complete each object's symmetry about its own best centre."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 10:
+        return None
+    m = [list(r) for r in g]
+    for o in obs:
+        pad = max(o.h, o.w)
+        y0, x0, y1, x1 = max(0, o.y0 - pad), max(0, o.x0 - pad), min(h, o.y1 + pad), min(w, o.x1 + pad)
+        sub = tuple(tuple(g[y][x] if (y, x) in set(o.pts) else bg for x in range(x0, x1)) for y in range(y0, y1))
+        z = sym_best(sub, kind) if bg == 0 else None
+        if z is None:
+            continue
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                v = z[y - y0][x - x0]
+                if v != bg and m[y][x] == bg:
+                    m[y][x] = v
+    return G(m)
+
+
 def sym_about(g, kind, rank, ph=False):
     """Reflect/rotate all non-bg cells about the centre of the bbox of one colour (rank among non-bg
     colours by frequency, -1 = least common) or of all content (rank None).
@@ -1042,7 +1065,7 @@ def build():
         ("symall_rotph", lambda g: sym_about(g, 4, None, True)), ("symall_8ph", lambda g: sym_about(g, 3, None, True)),
         ("symall_4", lambda g: sym_about(g, 2, None)), ("symbest_rotph", lambda g: sym_best(g, 4, True)),
         ("symbest_8", lambda g: sym_best(g, 3)), ("symbest_4", lambda g: sym_best(g, 2)), ("symbest_rot", lambda g: sym_best(g, 4)),
-        ("symbest_lr", lambda g: sym_best(g, 0)), ("symbest_ud", lambda g: sym_best(g, 1)), ("symab_8", lambda g: sym_about(g, 3, -1)), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
+        ("symbest_lr", lambda g: sym_best(g, 0)), ("objsym8", lambda g: obj_sym(g, 3)), ("objsym4", lambda g: obj_sym(g, 2)), ("objsymrot", lambda g: obj_sym(g, 4)), ("symbest_ud", lambda g: sym_best(g, 1)), ("symab_8", lambda g: sym_about(g, 3, -1)), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
         ("shearT0", lambda g: T(shear(T(g), 0))), ("shearT1", lambda g: T(shear(T(g), 1))),
         ("top2", lambda g: keep_top_colors(g, 2)), ("top1", lambda g: keep_top_colors(g, 1)), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
         ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
