@@ -326,11 +326,17 @@ def canon_memory(s):
     return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")
 
 
-def many(text):
-    """Does the message ask more than one thing? Then a one-skill module must not answer it alone."""
+SKILLS = [r"synonym|\bmeans?\b|same as|closest in meaning", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
+          r"\bdays\b|weekday|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b \d|\d{4}-\d\d", r"truth|liars?\b|honest|knights?|knaves?",
+          r"\b(?:add|subtract|multiply|divide|plus|minus|times|sum|product|difference|even|odd|divisible|multiple|digit)", r"letters?\b|vowels?|backwards|capitals|in words|spell|caps\b"]
+
+
+def many(text, skills=1):
+    """Does the message ask more than one thing, or one thing that needs several skills? Then a
+    one-skill module must not answer it alone."""
     req = " ".join(x for x in sentences(text) if not context(x))
     n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
-    return n > 1
+    return n > 1 or skills and sum(bool(re.search(p, req, re.I)) for p in SKILLS) > 1
 
 
 # ------------------------------------------------------------------ spelling: map typos onto the grammar's own words
@@ -342,10 +348,12 @@ def vocab():
     return vocab.v
 
 
-def edits(w):
-    """Words one transposition, deletion or insertion away."""
-    out = {w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)} | {w[:i] + w[i + 1:] for i in range(len(w))}
-    return out | {w[:i] + c + w[i:] for i in range(len(w) + 1) for c in "abcdefghijklmnopqrstuvwxyz"}
+def edits(w, ok):
+    """The unique known word one transposition away, else one deletion or insertion away."""
+    for c in ({w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)} & ok,
+              ({w[:i] + w[i + 1:] for i in range(len(w))} | {w[:i] + c + w[i:] for i in range(len(w) + 1) for c in "abcdefghijklmnopqrstuvwxyz"}) & ok):
+        if c:
+            return c.pop() if len(c) == 1 else None
 
 
 def spell(text):
@@ -357,6 +365,6 @@ def spell(text):
         lw = w.lower()
         if lw in v or lw in known or len(w) < 4:
             return w
-        c = edits(lw) & (set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
-        return (c.pop().capitalize() if w[0].isupper() else c.pop()) if len(c) == 1 else w
+        c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
+        return w if not c else c.capitalize() if w[0].isupper() else c
     return re.sub(r"[A-Za-z]{3,}", fix, text)

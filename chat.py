@@ -322,18 +322,23 @@ def respond(messages, tools_spec=None, state=None):
         remember(state, text)
         return composed, []
     import asks
-    if asks.many(text):
+    if asks.many(text, 0):
         return "I can't answer all of that, so I won't answer part of it.", []
     if re.search(r"\b(?:then|after that|next|finally)\b|;", text,re.I):
         from combine import respond as learned
         result=learned(text,state,messages,{})
         if result:return result,[]
-    for step in (recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
-                 lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk):
+    guard = asks.many(text)
+    for k, step in enumerate((recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
+                 lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk)):
+        if guard and not (k == 1 and not asks.many(text, 0)):   # the list-rule module answers every list it is asked about
+            continue
         out = step(state, text)
         if out:
             noted = remember(state, text)
             return out, []
+    if guard:
+        return "I can't answer all of that, so I won't answer part of it.", []
     noted = remember(state, text)
     if noted:
         return "Got it: " + "; ".join(noted) + ".", []
