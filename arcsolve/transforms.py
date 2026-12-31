@@ -618,6 +618,20 @@ def obj_layout_grid(g, multi):
     return G(m)
 
 
+def majority3(g):
+    """Each cell becomes the strict majority colour of its 3x3 neighbourhood (if any)."""
+    h, w = shape(g)
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            c = Counter(g[a][b] for a in range(max(0, y - 1), min(h, y + 2)) for b in range(max(0, x - 1), min(w, x + 2)))
+            v, n = c.most_common(1)[0]
+            row.append(v if 2 * n > sum(c.values()) else g[y][x])
+        out.append(tuple(row))
+    return tuple(out)
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1373,7 +1387,7 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("keymask", panel_keymask), ("obj_grid", lambda g: obj_layout_grid(g, False)), ("obj_grid_m", lambda g: obj_layout_grid(g, True)), ("proj_bottom", lambda g: project_centres(g, 0)), ("proj_top", lambda g: project_centres(g, 1)),
+        ("border", border1), ("keymask", panel_keymask), ("maj3", majority3), ("obj_grid", lambda g: obj_layout_grid(g, False)), ("obj_grid_m", lambda g: obj_layout_grid(g, True)), ("proj_bottom", lambda g: project_centres(g, 0)), ("proj_top", lambda g: project_centres(g, 1)),
         ("proj_right", lambda g: project_centres(g, 2)), ("proj_left", lambda g: project_centres(g, 3)), ("roll_r", lambda g: roll(g, 0, 1)), ("roll_l", lambda g: roll(g, 0, -1)),
         ("roll_d", lambda g: roll(g, 1, 0)), ("roll_u", lambda g: roll(g, -1, 0)), ("corner_rays", lambda g: corner_rays(g, False)),
         ("corner_rays_in", lambda g: corner_rays(g, True)), ("center_in", lambda g: center_in_frame(g, 0, -1)),
