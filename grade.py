@@ -150,6 +150,8 @@ def normalize_latex(s):
     # remove trailing unit words
     s = re.sub(r"\\text\{\s*" + _TEXT_UNITS + r"[^}]*\}\s*$", "", s).strip()
     s = re.sub(r"\s+" + _TEXT_UNITS + r"(\^\d)?\s*$", "", s).strip()
+    # "x \\in [-2,7]" -> "[-2,7]"
+    s = re.sub(r"^[a-z]\s*\\in\s*", "", s)
     # "x = 5" -> "5" (single leading variable)
     m = re.fullmatch(r"([a-zA-Z]|\\theta|\\alpha|\\beta)\s*=\s*(.+)", s)
     if m and "=" not in m.group(2):

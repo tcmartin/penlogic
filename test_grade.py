@@ -14,7 +14,7 @@ class TestGrade(unittest.TestCase):
                ("\\$18.90", "18.90"), ("90^\\circ", "90"), ("10\\%", "10"),
                ("\\text{(C)}", "C"), ("[2,5)", "[2, 5)"), ("\\pi/2", "\\frac{\\pi}{2}"),
                ("\\begin{pmatrix}1\\\\2\\end{pmatrix}", "\\begin{pmatrix} 1 \\\\ 2 \\end{pmatrix}"),
-               ("1000", "1,000"), ("5 \\text{ cm}", "5"), ("\\text{Evelyn}", "Evelyn")]
+               ("1000", "1,000"), ("5 \\text{ cm}", "5"), ("\\text{Evelyn}", "Evelyn"), ("[-2, 7]", "x \\in [-2,7]")]
         no = [("(1,2)", "(2,1)"), ("[2,5)", "(2,5)"), ("1,2", "1"), ("3", "4"),
               ("\\frac{1}{3}", "0.33"), ("x^2", "x^3")]
         for a, b in yes:
