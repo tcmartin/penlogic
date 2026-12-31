@@ -253,6 +253,7 @@ class Flow:
             (r"(?:the )?(?:sum|total) of " + X, lambda v: sum(v) if isinstance(v, list) else None),
             (r"(?:the )?(?:number|count) of (?:numbers|elements|items|entries|values|terms) (?:in|of) " + X + r"|how many (?:numbers|elements|items|entries|values|terms) (?:are )?(?:there )?in " + X, lambda v: len(v) if isinstance(v, list) else None),
             (r"(?:the )?(?:english )?word for " + X, lambda v: words(as_num(v)) if is_num(v) else None),
+            (r"(?:the )?(square|cube|double|half|triple) of " + X + r"|(twice|half|double|triple) " + X, "pow"),
             (r"(?:the )?(?:largest|biggest|maximum|highest|max|best|top|greatest) (?:number |value |one |entry |element |item )?(?:in|of) " + X, lambda v: max(v) if isinstance(v, list) else None),
             (r"(?:the )?(?:smallest|minimum|lowest|min|worst|least) (?:number |value |one |entry |element |item )?(?:in|of) " + X, lambda v: min(v) if isinstance(v, list) else None),
             (r"(?:the )?(?:first|initial|opening) (?:number|element|item|value|entry|one|term) (?:in|of) " + X, lambda v: v[0] if isinstance(v, list) and v else None),
@@ -266,6 +267,10 @@ class Flow:
             m = re.fullmatch(pat, low)
             if not m:
                 continue
+            if f == "pow":
+                g = [x for x in m.groups() if x]
+                v = N_(self.np(s[low.rindex(g[1]):]))
+                return clean({"square": v * v, "cube": v ** 3, "half": v / 2}.get(g[0], v * (3 if g[0] == "triple" else 2)))
             if f == "char":
                 g = [x for x in m.groups() if x is not None]
                 return str(self.word_np(s[low.rindex(g[1]):])).lower().count(g[0].rstrip("s'") if len(g[0]) > 1 else g[0])
