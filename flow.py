@@ -380,7 +380,7 @@ class Flow:
                 return date(*map(int, v.split("-")))
             return v
         words_ = set(re.findall(r"[a-z]+", low))
-        if words_ & {"plus", "minus", "times", "divided", "and", "over", "multiplied"}:
+        if words_ & {"plus", "minus", "times", "divided", "and", "over", "multiplied"} or re.search(r"\d", low):
             return None
         fuzzy = [(len(k), v) for k, v in keys.items() if set(k.split()) <= words_ and len(words_ - set(k.split()) - FILLER) <= 3]
         if fuzzy:
@@ -825,27 +825,25 @@ class Flow:
         if m:
             return self.apply_rule(self.last(list)), False, None
         # arithmetic instructions on the running value or on named values
+        for p, f in RUN:
+            m = re.fullmatch(p, re.sub(RUNW, lambda m: {"mu": "* ", "ti": "* ", "di": "/ ", "ad": "+ ", "pl": "+ "}.get(m.group(0)[:2], "- "), low.strip(" =?")))
+            try:
+                v = m and f(self.last(), *[as_num(self.np(g)) for g in m.groups()])
+            except (Fail, TypeError):
+                continue
+            if v is not None:
+                return clean(v), False, None
         V = r"(.+?)"
         arith = [
-            (r"(?:multiply|times) " + V + r" (?:by|and|with) " + V, lambda a, b: a * b, False),
-            (r"divide " + V + r" by " + V, lambda a, b: a / b, False),
-            (r"add " + V + r" to " + V, lambda a, b: b + a, False),
-            (r"subtract " + V + r" from " + V, lambda a, b: b - a, False),
-            (r"(?:multiply|times)(?: (?:it|that|this|the result|the count|the number|the total|that number|that count|the sum))? by " + V, lambda c, b: c * b, True),
-            (r"divide(?: (?:it|that|this|the result|the count|the number|the total|that number|the sum))? by " + V, lambda c, b: c / b, True),
-            (r"(?:add|plus) (?!up\b|the results?\b|them\b|all\b)" + V + r"(?: to (?:it|that|this|the result|the count|the number|the total|that number|the sum))?", lambda c, b: c + b, True),
-            (r"(?:subtract|minus|take away|take off) " + V + r"(?: from (?:it|that|this|the result|the count|the number|the total|that number|the sum))?", lambda c, b: c - b, True),
+            (r"(?:multiply|times) " + V + r" (?:by|and|with) " + V, lambda a, b: a * b),
+            (r"divide " + V + r" by " + V, lambda a, b: a / b),
+            (r"add " + V + r" to " + V, lambda a, b: b + a),
+            (r"subtract " + V + r" from " + V, lambda a, b: b - a),
         ]
-        for pat, f, running in arith:
+        for pat, f in arith:
             m = re.fullmatch(pat, low)
             if not m:
                 continue
-            if running:
-                c = self.last("num")
-                b = as_num(self.np(sl(m, 1)))
-                if b is None:
-                    raise Fail("arithmetic on non-number")
-                return clean(f(c, b)), False, None
             a, b = as_num(self.np(sl(m, 1))), as_num(self.np(sl(m, 2)))
             if a is None or b is None:
                 raise Fail("arithmetic on non-number")
@@ -884,13 +882,6 @@ class Flow:
         m = re.fullmatch(r"(?:write|spell|say|put) (.+?) in (?:capitals|capital letters|upper ?case|caps)", low)
         if m:
             return str(self.ref_or_np(sl(m, 1))).upper(), True, None
-        for p, f in RUN:
-            m = re.fullmatch(p, low.strip(" =?"))
-            if m:
-                v = f(self.last(), *[as_num(self.np(g)) for g in m.groups()])
-                if v is None:
-                    raise Fail("bad running op")
-                return clean(v), False, None
         if re.fullmatch(r"what (?:do|did|would) you get|what is (?:the result|that|it|the answer)|and\?|what does that (?:give|make)|what do you (?:conclude|think|say)|what is left", low):
             return self.last(), True, None
         # plain value questions
@@ -954,11 +945,12 @@ def split_clauses(q):
 import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
 N_ = lambda v: as_num(v) if is_num(v) else None
+RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|(?:add|plus)(?! up\b| the results?\b| them\b| all\b)|subtract|minus|take away|take off) "
 RUN = [(r"(?:then |take )?(?:the )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
        (r"(?:then |take )?(?:the )?(?:vowel count|number of vowels|vowels)", lambda v: sum(c in "aeiou" for c in str(v).lower())),
        (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
        (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
-       (r"\+\s*(.+)", lambda v, a: N_(v) + a), (r"[-−]\s*(.+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
+       (r"\+\s*((?:(?! to ).)+)", lambda v, a: N_(v) + a), (r"[-−]\s*((?:(?! from ).)+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
        (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
        (r"(?:in )?(?:all )?(?:caps|capitals|upper ?case)", lambda v: str(v).upper()), (r"reversed|backwards", lambda v: str(v)[::-1].lower())]
 LAST_FAIL = [None]
