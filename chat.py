@@ -159,7 +159,7 @@ def list_rule(state, text):
         import recurrence
         rule = recurrence.learn(demos)
         if not rule:
-            return "I couldn't find a rule that fits all of those examples."
+            return "I can't tell what the rule is: none I know fits all of those examples."
         desc = "output[i] = " + recurrence.describe(rule)
         if not queries:
             return f"The rule I found is {desc}."
