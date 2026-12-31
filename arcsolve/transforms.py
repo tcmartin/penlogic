@@ -675,6 +675,35 @@ def embed(g, k, corner):
     return tuple(tuple(g[y - oy][x - ox] if oy <= y < oy + h and ox <= x < ox + w else bg for x in range(W)) for y in range(H))
 
 
+def row_analogy(g):
+    """Rows that start like the fullest row, under a consistent colour renaming, are completed with it."""
+    bg = bg_of(g)
+    full_rows = [r for r in g if all(v != bg for v in r)]
+    if not full_rows:
+        return None
+    tpl = full_rows[0]
+    m = []
+    ch = False
+    for r in g:
+        if r in full_rows or all(v == bg for v in r):
+            m.append(r)
+            continue
+        mp = {}
+        good = True
+        for a, b in zip(tpl, r):
+            if b == bg:
+                continue
+            if mp.setdefault(a, b) != b:
+                good = False
+                break
+        if good and len(set(mp.values())) == len(mp) and all(a in mp for a in tpl):
+            m.append(tuple(mp[a] for a in tpl))
+            ch = True
+        else:
+            m.append(r)
+    return tuple(m) if ch else None
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -1081,7 +1110,7 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("row_maj", row_majority), ("ray_dr", lambda g: extend_lines(g, 8)), ("ray_ul", lambda g: extend_lines(g, 9)),
+        ("hist", histogram), ("row_maj", row_majority), ("row_analogy", row_analogy), ("col_analogy", lambda g: T(row_analogy(T(g))) if row_analogy(T(g)) else None), ("ray_dr", lambda g: extend_lines(g, 8)), ("ray_ul", lambda g: extend_lines(g, 9)),
         ("ray_dl", lambda g: extend_lines(g, 10)), ("ray_ur", lambda g: extend_lines(g, 11)),
         ("embed2_tl", lambda g: embed(g, 2, 0)), ("embed2_tr", lambda g: embed(g, 2, 1)), ("embed2_bl", lambda g: embed(g, 2, 2)),
         ("embed2_br", lambda g: embed(g, 2, 3)), ("halo8", lambda g: halo(g, True)), ("halo4", lambda g: halo(g, False)), ("ext_right", lambda g: extend_lattice(g, "right")),
