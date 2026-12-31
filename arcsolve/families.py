@@ -139,6 +139,32 @@ def objsel(tin, tout, qs):
                             preds.append(V(getattr(per[i][j], rep)()))
                         else:
                             yield 5 + 0.1 * vi, f"objsel:{cfg}:{rep}:{vi}:{rule}", preds
+        # selected object under one colour renaming shared by all demonstrations (e.g. recoloured crop)
+        from .search import color_map, apply_map
+        for rep in ("crop", "mask"):
+            cand = []
+            for i in range(n):
+                cand.append({j for j, o in enumerate(per[i]) if color_map(getattr(o, rep)(), tout[i], {}) is not None})
+                if not cand[-1]:
+                    break
+            if len(cand) < n:
+                continue
+            feats = [[obj_features(o, per[i], g) for o in per[i]] for i, g in enumerate(list(tin) + list(qs))]
+            for rule, sel in _sel_rules(feats):
+                js = [sel(feats[i]) for i in range(len(per))]
+                if any(js[i] not in cand[i] for i in range(n)) or any(j is None for j in js):
+                    continue
+                mp = {}
+                for i in range(n):
+                    mp = color_map(getattr(per[i][js[i]], rep)(), tout[i], mp)
+                    if mp is None:
+                        break
+                if mp is None or all(a == b for a, b in mp.items()):
+                    continue
+                preds = [apply_map(getattr(per[i][js[i]], rep)(), mp) for i in range(n, len(per))]
+                if all(p is not None for p in preds):
+                    yield 7, f"objsel-recolor:{cfg}:{rep}:{rule}", preds
+                    break
 
 
 # ---------------------------------------------------------------- local cell rules
