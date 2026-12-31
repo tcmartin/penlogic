@@ -101,6 +101,14 @@ published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-rep
 | r3 | 157.5 (51.0%) | — | cell action tables, templates, panels, translations, symmetry about a centre |
 | r4 | 172.0 (55.7%) | 12.0 | object tables, remap, compositions; count lookup over-fired (6 losses) |
 | r5 | 201.0 (65.0%) | 13.0 | taxonomy-driven mechanisms, learned order, staged search, count lookup restricted |
+| r6 | 213.0 (68.9%) | 13.0 | object stamps by reference, key masks, stencil kron, physical moves, agreement bonus |
+| r7 (freeze) | 214.5 (69.4%) | 13.0 | more budget to the staged search, order relearned from r2–r6 |
+
+Accepted trade-offs: r7 lost two tasks that r5 solved (239be575, 80af3007). Both are depth-3 search
+results that depend on how the 6-second development budget is split between search stages. 80af3007
+is found again at the 20-second scoring budget. 239be575 has several depth-3 programs that fit its
+demonstrations and disagree on the test, so which one wins is luck of the order. r4 lost six tasks to the
+count-lookup family, which was then restricted and ranked below the legacy programs; they came back in r5.
 
 ## Using the local models' weights (Qwen4-35B-A3B, Muse Glimmer 1.5)
 
