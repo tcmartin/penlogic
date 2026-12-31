@@ -1,0 +1,5 @@
+[
+  {"name":"cafe","input":"2 tea + 1 cake","answer":11},
+  {"name":"cafe","input":"1 tea + 2 cake","answer":13},
+  {"name":"signals","kind":"stencil","input":[[0,0,0,0],[0,1,0,0],[0,0,0,0],[0,0,0,0]],"answer":[[0,1,0,0],[1,0,1,0],[0,1,0,0],[0,0,0,0]]}
+]

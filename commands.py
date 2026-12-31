@@ -9,6 +9,10 @@ _go_lock = threading.Lock()
 def command(text):
     name, _, arg = text.strip().partition(" ")
     try:
+        if name in ("/infer", "/ask"):
+            from exact_memory import chat_reply
+
+            return chat_reply(name, json.loads(arg))
         if name in ("/grid", "/choice", "/boxes"):
             from reasoning import request
 
