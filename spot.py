@@ -1,18 +1,12 @@
-"""Value spotting and typed search (SYSTEM-MAP section 7).
-
-For a clause the grammar in flow.py cannot parse: find operation cues and typed values anywhere in it,
-drop every other word, and search for compositions that use them all. Arguments come from the spans
-beside an operation, or implicitly from the running value or values spotted elsewhere in the
-conversation. The cheapest plan is answered only if no plan of near cost gives a different value.
-"""
+"""Value spotting and typed search (SYSTEM-MAP section 7): find operation cues and typed values anywhere in a
+clause, drop other words, and search for compositions that use them all; refuse when near plans disagree."""
 import json, pathlib, re
 from itertools import product
 from datetime import date
 import asks, flow as F
-from pipeline import words, as_num, clean, parse_date, relword, MON
+from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS
 
-U = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-T = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)     # many patterns are built at run time; avoid recompiling them
@@ -60,7 +54,7 @@ def norm(s):
 		ws = re.split(r"[\s-]+", m.group(0).lower())
 		c = chunks(ws)
 		return str(c[0]) if len(c) == 1 else "[" + ", ".join(map(str, c)) + "]"
-	s = re.sub(NW + r"(?:[\s-]+(?:and\s+)?" + NW + r")+", run, s, flags=re.I)
+	s = re.sub(NW + r"(?:[\s-]+(?:(?<=hundred )and\s+|(?<=thousand )and\s+)?" + NW + r")+", run, s, flags=re.I)
 	s = re.sub(r"\[[^\]]*\]|(?<![\d,])\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r")){2,}\b(?![\d])", lambda m: m.group(0) if m.group(0)[0] == "[" else "[" + ", ".join(str(chunks([w.lower()])[0]) if not w.isdigit() else w for w in re.split(r",\s*", m.group(0))) + "]", s, flags=re.I)
 	V = r"\s+(?:goes to|turns into|becomes|gives)\b"
 
@@ -182,7 +176,7 @@ OPS = [
 	(r"(?:the )?(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
 	(r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)", "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None),
 	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: days(a, b)),
-	(r"where(?:abouts)?|which room|what room|(?:the )?room|location|located", "w:w", lambda f, w: f.where(f.np_or_text(wd(w)))),
+	(r"where(?:abouts)?|which room|what room|(?:the )?room|location|located", "w:w", lambda f, w: f.where(wd(w))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", carry),
 	(r"(?:the )?(?:things|items|objects) (?:held|carried) by", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
@@ -238,7 +232,7 @@ def kind(v):
 
 
 def asks_for(cl):
-	"""Does a clause ask for something: a request marker, or any operation word (then it may not be skipped)."""
+	"""A request marker or any operation word: the clause may not be skipped."""
 	return marked(cl) or any(p.search(cl) for p, _, _ in OPS)
 
 
@@ -249,32 +243,24 @@ def marked(cl):
 
 
 # ------------------------------------------------------------------ tokens
+REWRITE = [(r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
+		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
+		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
+		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (?:its|their) digits", "its digit sum"),
+		   (r"\b(?:the )?sum of the digits(?: of)?", "the digit sum of"), (r"^\W*words?\W*$", "in words"),
+		   (r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2"),
+		   (r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age"),
+		   (r"\bwhere am i\b", "where is my name"), (r"\bthe name i (?:gave|told) you\b", "my name"),
+		   (r"\bwhat (?:is|was|does) (\w+) (?:carrying|holding|carry|hold|have)\b", r"the items carried by \1"),
+		   (r"\b(?:write|spell) (?:it |this |that )?out (.+?) in words", r"\1 in words"), (r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out"),
+		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "),
+		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\s*&\s*", " and "), (r"(?<=\w)\s*=\s*(?=\w)", " is "), (r"\b(?:fav|fave)\b", "favorite"),
+		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
+
+
 def clean_clause(s):
-	s = re.sub(r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b", "", s, flags=re.I)
-	s = re.sub(r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is", s, flags=re.I)
-	s = re.sub(r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1", s, flags=re.I)
-	s = re.sub(r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", lambda m: f"subtract {m.group(1) or m.group(2)} from", s, flags=re.I)
-	s = re.sub(r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", "", s, flags=re.I)
-	s = re.sub(r"\b(?:the )?sum of (its|their|the) digits(?: of)?", lambda m: "its digit sum" if m.group(1) != "the" else "the digit sum of", s, flags=re.I)
-	s = re.sub(r"^\W*words?\W*$", "in words", s, flags=re.I)
-	s = re.sub(r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2", s, flags=re.I)
-	s = re.sub(r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age", s, flags=re.I)
-	s = re.sub(r"\bwhere am i\b", "where is my name", s, flags=re.I)
-	s = re.sub(r"\bthe name i (?:gave|told) you\b", "my name", s, flags=re.I)
-	s = re.sub(r"\bwhat (?:is|was|does) (\w+) (?:carrying|holding|carry|hold|have)\b", r"the items carried by \1", s, flags=re.I)
-	s = re.sub(r"\b(?:write|spell) (?:it |this |that )?out (.+?) in words", r"\1 in words", s, flags=re.I)
-	s = re.sub(r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out", s, flags=re.I)
-	s = re.sub(r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1", s, flags=re.I)
-	s = re.sub(r"\s*\(a, e, i, o,? (?:and )?u\)", "", s)
-	s = re.sub(r"#\s*", "number of ", s)
-	s = re.sub(r"(?<=[a-z])\s+x\s+(?=\w)", " times ", s)
-	s = re.sub(r"\s*&\s*", " and ", s)
-	s = re.sub(r"(?<=\w)\s*=\s*(?=\w)", " is ", s)
-	s = re.sub(r"\b(?:div|divisible) by\b", "divisible by", s, flags=re.I)
-	s = re.sub(r"\bdow\b", "day of the week", s, flags=re.I)
-	s = re.sub(r"\b(?:fav|fave)\b", "favorite", s, flags=re.I)
-	s = re.sub(r"(?<!my )\b(?:bday|birthday)\b", "my birthday", s, flags=re.I)
-	s = re.sub(r"\bppl\b", "people", s, flags=re.I)
+	for p, r in REWRITE:
+		s = re.sub(p, r, s, flags=re.I)
 	return s.replace("’", "'")
 
 
@@ -285,11 +271,11 @@ def flat(t, pre=()):
 
 
 def tokens(f, s, text):
-	"""(start, end, kind, payload): kind 'op' (list of entries), 'v' (value, strong), 'w' (weak word), 'r' (reference), 'c' (connector)."""
+	"""(start, end, kind, payload, source); kinds: op, v(alue), w(eak word), r(eference), c(onnector)."""
 	low = s.lower()
 	spans = []
 	for m in re.finditer(r"\[[-\d,\s]*\]", s):
-		spans.append((m.start(), m.end(), "v", [as_num(x) for x in re.findall(r"-?\d+", m.group(0))], "comp" if any(a <= m.start() + 1 and m.end() - 1 <= b for a, b in f.spot_lits) else "lit"))
+		spans.append((m.start(), m.end(), "v", [as_num(x) for x in re.findall(r"-?\d+", m.group(0))], "lit"))
 	for m in re.finditer(r"(?:(?<=\s)|^)(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?(?:(?:\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+(?=\([a-e]\)))(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?){2,6}"
 						 r"|(?<=is it )[a-z-]+(?: [a-z-]+)* or [a-z-]+|(?:(?<=of )|(?<=among ))[a-z]+ (?:and|or) [a-z]+(?= (?:are|is|tell|lie))", low):
 		o = [x.strip("'\"") for x in re.split(r"\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+|\(?[a-e]\)", m.group(0)) if x.strip("'\"")]
@@ -342,7 +328,7 @@ def tokens(f, s, text):
 				ws = set(re.findall(r"[a-z]+", low[a:b])) - {"the", "of", "in", "my", "its", "from"}
 				v = next((x for k, x in flat(f.tool) if ws and ws == set(k)), None)
 			if kind(v) and not (j == i + 1 and s[a:b][0] == "["):
-				got = (a, b, "v", v, "lit" if (re.fullmatch(r"[-\d.,\s]+|['\"].*['\"]", s[a:b]) or asks.wnum(s[a:b]) is not None) and not any(x <= a + 1 and b - 1 <= y for x, y in f.spot_lits) else "np")
+				got = (a, b, "v", v, "lit" if (re.fullmatch(r"[-\d.,\s]+|['\"].*['\"]", s[a:b]) or asks.wnum(s[a:b]) is not None) else "np")
 				break
 		if got:
 			spans[:] = [x for x in spans if not (a <= x[0] and x[1] <= got[1])] + [got]
@@ -468,8 +454,7 @@ def parse_tokens(f, toks, hist, ctx):
 
 
 def pieces(f, toks, hist, ctx, qt):
-	"""Split the tokens into consecutive complete plans (each extra piece costs more); return
-    [(cost, [values])], cheapest first."""
+	"""Consecutive complete plans, each extra piece costing more: [(cost, [values])], cheapest first."""
 	memo = {}
 
 	def go(i, h, n):
@@ -488,7 +473,7 @@ def pieces(f, toks, hist, ctx, qt):
 			if all(t[2] in "wc" for t in seg):          # nothing asked here: chatter between requests
 				out += go(i + j, h, n) if j == len(toks) - i or toks[i + j][2] not in "wc" else []
 				continue
-			bare = not any(t[2] == "op" or t[2] == "v" and t[4] in ("np", "comp") for t in seg) and any(t[2] == "v" for t in seg)
+			bare = not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in seg) and any(t[2] == "v" for t in seg)
 			for (k, _), (c, v) in sorted(C[0][j].items(), key=lambda x: x[1][0])[:3]:
 				c += COST["piece"] * (n > 0 and not (j == 1 and seg[0][2] == "r")) + COST["lit"] * bare * (qt is not None or n > 0 or j < len(toks) or f.asked or not f.start) + COST["qtype"] * (n == 0 and qt is not None and k != qt)
 				if c < 5:
@@ -507,8 +492,7 @@ def parse(f, cl, text, ctx=()):
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
-	lits = []
-	f.spot_lits, f.npc, f.asked, f.cur = lits, getattr(f, "npc", {}), "?" in cl, s
+	f.npc, f.asked, f.cur = getattr(f, "npc", {}), "?" in cl, s
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	s = s.strip().rstrip("?.!")
 	low = re.sub(asks.FRAME, "", s.lower())
@@ -562,6 +546,6 @@ def context_values(text):
 		d = parse_date(m.group(0)) if "-" not in m.group(0) else date(*map(int, m.group(0).split("-")))
 		if isinstance(d, date):
 			out.append(d)
-	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!]|$)))", text):
+	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,]|$)))", text):
 		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
 	return out[::-1]

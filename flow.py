@@ -212,21 +212,6 @@ class Flow:
 				return p
 		raise Fail("nobody holds it")
 
-	def np_or_text(self, t):
-		t = t.strip()
-		low = t.lower()
-		if re.fullmatch(r"(?:the )?\w+", low) and not re.fullmatch(REF, low):
-			# a plain story noun ("the oar", "Mary"), unless it names a tool field
-			k = low.removeprefix("the ")
-			for key, v in self.tool.items():
-				if key.lower() == k and isinstance(v, str):
-					return v
-			return t
-		try:
-			return self.np(t)
-		except Fail:
-			return t
-
 	def people(self):
 		return sorted({w for line in self.c.story for w in re.findall(r"\b([A-Z][a-z]+)\b", line)} - {"The", "Then", "After", "Afterwards", "Later", "Next", "Finally"})
 

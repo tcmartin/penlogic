@@ -210,7 +210,6 @@ def story(s):
 OPV = (r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|take|start|begin|count|add|subtract|multiply|divide|times|write|spell|give|"
 	   r"find|pick|choose|select|work|compute|calculate|use|apply|double|triple|halve|square|cube|reverse|flip|say|tell|think|name|"
 	   r"sum|total|convert|put|turn|check|determine|figure|get|report|state|show me|list|then|now|next|and|also|plus|minus)\b")
-ANCHOR = OPV.replace("is|are|does|do|did|", "").replace("|then|now|next|and|also|plus|minus", "")
 TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:synonyms?|opposite|antonym|plural|past tense|means?|meaning|letters?|vowels?|consonants|digits?|sum|total|product|"
 				   r"difference|output|rule|days|weekday|date|birthday|age|liars?|truth|honest|carrying|holding|room|backwards|"
 				   r"reverse|capitals?|even|odd|prime|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
@@ -319,8 +318,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 
 
 # ------------------------------------------------------------------ memory: statements about the user
-NUM = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+from pipeline import NUMW as NUM, TENS
 
 
 def wnum(s):
@@ -333,7 +331,7 @@ def wnum(s):
 		if w in NUM:
 			n += NUM.index(w)
 		elif w in TENS:
-			n += 20 + 10 * TENS.index(w)
+			n += 10 * TENS.index(w)
 		else:
 			return None
 	return n if s else None
@@ -404,8 +402,7 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
 		(r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
 		(r"\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b", "what is my name"),
 		(r"\bwhat i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the thing i \1"),
-		(r"\bhow old am i\b", "my age"), (r"\bwhat number of\b", "how many"), (r"\bcharacters\b", "letters"), (r"\bsum of (?:the |its )?digits\b", "digit sum"),
-		(r"\bhow many (?:things|objects|items) (?:does )?(\w+) (?:has|have|holds?|is holding|carries|is carrying)\b", r"the number of things \1 is carrying"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
+		(r"\bhow old am i\b", "my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
 		(r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
 		(r"\bmy age in years\b", "my age")]
 
