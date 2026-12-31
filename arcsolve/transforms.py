@@ -257,6 +257,20 @@ def keep_color_mask(g, rank):
     return tuple(tuple(v if v == c else bg for v in r) for r in g)
 
 
+def recolor_rank(g, rank):
+    """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
+    bg = bg_of(g)
+    cs = [(n, c) for c, n in counts(g).most_common() if c != bg]
+    if len(cs) < 2:
+        return None
+    ns = [n for n, c in cs]
+    i = rank if rank >= 0 else len(cs) + rank
+    if ns.count(ns[i]) > 1:
+        return None
+    c = cs[i][1]
+    return tuple(tuple(c if v != bg else v for v in r) for r in g)
+
+
 def remove_color(g, rank):
     bg = bg_of(g)
     cs = [c for c, n in counts(g).most_common() if c != bg]
@@ -1480,7 +1494,32 @@ def build():
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
+    L += [("recolor_major", lambda g: recolor_rank(g, 0)), ("recolor_minor", lambda g: recolor_rank(g, -1))]
+    L += load_macros(dict(L))
     return L
+
+
+def load_macros(base):
+    """Library learning: frequent sequences from solved (development and generated) tasks become single
+    transforms (arcsolve/macros.json, written by gen/learn.py)."""
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "macros.json")
+    if not os.path.exists(p):
+        return []
+    out = []
+    for path in json.load(open(p)):
+        fs = [base[n] for n in path if n in base]
+        if len(fs) != len(path):
+            continue
+
+        def f(g, fs=fs):
+            for t in fs:
+                g = t(g)
+                if g is None or not g or len(g) > 30 or len(g[0]) > 30:
+                    return None
+            return g
+        out.append(("m:" + "+".join(path), f))
+    return out
 
 
 TRANSFORMS = build()

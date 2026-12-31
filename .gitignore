@@ -12,3 +12,4 @@ arc-runs/*.log
 arc-runs/t*.json
 __pycache__/
 arc-runs/code-*/
+gen/data/

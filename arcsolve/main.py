@@ -75,6 +75,15 @@ TIMES = []  # time spent in the families before the search starts (diagnostics)
 PLAUSIBLE = True
 
 
+def _load_prior():
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "prior.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+PRIOR = _load_prior()
+
+
 def plausible(tin, tout, qs, preds):
     same_shape = all(shape(a) == shape(b) for a, b in zip(tin, tout))
     out_shapes = {shape(b) for b in tout}
@@ -152,6 +161,10 @@ def solve(demos, queries, budget=20.0, info=None):
         # nothing ranks above these unless it fits every demonstration: the simplest program that fits all
         # demonstrations but one
         add(85 + cost, "partial:" + ">".join(path), preds)
+    if PRIOR:
+        # learned family precision (gen/learn.py prior): families whose first answers were right more often move up
+        cands = [(pri + PRIOR.get(method.replace("norm:", "").replace("diag:", "").split(":")[0].split(">")[0], 0.0), o, method, preds)
+                 for pri, o, method, preds in cands]
     if PLAUSIBLE:
         # test predictions that break a regularity every demonstration shares are pushed down
         cands = [(pri + (20 if not plausible(tin, tout, qs, preds) else 0), o, method, preds) for pri, o, method, preds in cands]
