@@ -104,3 +104,20 @@ python review_go.py
 The b6 comparison runs one fresh engine per game. Both policies face the same network as each color from three starting positions. The two additional openings are in openings.sh. Run that script from a fresh experiment directory with the Python modules and config, as it refuses to overwrite existing move histories. The comparison uses raw area after two passes throughout. It does not score dead stones by adjudication. The full-board policy uses PettingZoo's Go rules for board updates and also checks previous positions. KataGo validates every PenLogic move over GTP.
 
 The local Ringbreaker project supplied the b18 opponent file and the smaller test network from its KataGo source tree. Its own player uses neural models, and none of its wins count here. PenLogic never queries an opponent for analysis of candidate moves.
+
+### Results against KataGo on 19×19
+
+PenLogic lost every game. The b6 pairs show why we left the learned filter off by default. It improved four of six margins, but the other two losses grew by 90 and 86 points. The average margin fell by 4.5 points. The openings are fixed and related, so these six comparisons are descriptive.
+
+| Starting moves | PenLogic color | Original margin | Filtered margin | Change |
+|---|---|---:|---:|---:|
+| Empty | Black | −238.5 | −229.5 | +9 |
+| Empty | White | −149.5 | −72.5 | +77 |
+| D4 Q16 Q3 D17 | Black | −141.5 | −113.5 | +28 |
+| D4 Q16 Q3 D17 | White | −212.5 | −177.5 | +35 |
+| D16 Q16 D4 Q4 | Black | −78.5 | −168.5 | −90 |
+| D16 Q16 D4 Q4 | White | −55.5 | −141.5 | −86 |
+
+Both b18 games use the original policy. The predictions for the second game are retrospective. Neither player saw those predictions during play.
+
+On the second b18 game, 104 of 223 eligible PenLogic stones disappeared within 20 moves. The local tree had a Brier score of 0.16135. Predicting the first game's base rate gave 0.25327, using just the move number gave 0.20372, and using all features gave 0.16257. This score is the mean squared error of predicted probabilities, so lower is better. Stones in a group often disappear together. These observations come from just one test game and are correlated. Better forecasts did not reliably improve the final score.
