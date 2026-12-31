@@ -1,0 +1,61 @@
+# ARC-AGI-3 agent: design map
+
+This is the working map of the code-only agent in `agent.py`. Update it whenever a part changes.
+The agent sees only frames, legal actions, level counts and game state. Nothing here reads game
+source, and nothing is tuned on held-out games (`split.json`).
+
+## Parts and how they connect
+
+```
+frame ──► PERCEPTION ──────────────► state key ──► EXPERIENCE GRAPH ──► EXPLORER
+            │  regions, volatile mask      (hash)        edges, deaths         untried actions,
+            │  animation-frame changes                                         walk to frontier
+            ▼                                                                      ▲
+        ACTION-EFFECT MODEL ──► avatar template, key offsets,                      │
+            │                    passable / blocking colours,                      │ fallback
+            │                    click-kind response rates                         │
+            ▼                                                                      │
+        GOAL PROPOSER ──► salient objects, exact-fit slots ──► PLANNER (A* over avatar positions)
+                                                                   │
+                                                                   ▼
+                                                    ARBITER: probe ► navigate ► explore
+                                                                   │
+        CREDIT + MEMORY ◄── level cleared / budget spent ◄─────────┘
+          TD(lambda) trace over option features; sparse updates; persists across levels/games
+```
+
+| Part | Code | What it does now | Known gaps |
+|---|---|---|---|
+| Perception | `components`, `update_volatile`, `key` | Single-colour regions; edge-band and 1-px line changes become a volatile mask (step bars), whole rows or columns at a time | Lives/HUD panels inside the play area are not separated from the world; selection highlights are not recognised |
+| Action-effect model | `find_motion`, `learn_motion`, `Stats` | Rigid-motion detection per key, avatar template, colours entered vs blocked per position, click-kind response rates (final or animation frames) | Only one moving object per step; no model of *what else* changed (doors, toggles, HUD); no selection model |
+| Experience graph | `edges`, `adj`, `path_to_frontier` | Hashed states, death edges, RESET edge to level start | Graph resets each level; no value propagation yet beyond frontier distance |
+| Goal proposer | `targets` | Rare colours, avatar colours, exact-fit slots; visited set reset when the world reacts | No notion of reference/target pairs (match-the-example goals) |
+| Planner | `plan_to` | A* over avatar positions with learned walls, unknown-colour cost, dead and blocked moves | No planning over world state (toggles, ghosts, selections) |
+| Explorer | `explore`, `candidates` | Untried actions by learned response rate; BFS to the nearest frontier | Wastes budget on large click sets; repeats movement keys the planner already covers |
+| Arbiter | `act` | Probe keys once, then navigate, then explore; stall detector and cooldown | No explicit interleaving of "change the world" and "walk" |
+| Credit + memory | `credit`, `mem["w"]` | Eligibility trace over option features, pushed towards 1 on a level clear, slight decay on failure | Not yet trained across development games |
+
+## What goes wrong, grouped by missing capability
+
+Taken from hand play of all 14 development games (subagent reports) and agent traces.
+
+| Group | Missing capability | Development games | Mechanism that would cover the group |
+|---|---|---|---|
+| A | Ignore status displays (step bars, lives) | all | Volatile mask (done; check row-53 style bars and lives) |
+| B | Walk the avatar to a salient goal | tu93, ls20, sc25, dc22, g50t | Avatar model + A* to salient targets (done) |
+| C | World must be changed before the goal is reachable (buttons, plates, spells, rotators, ghost takes) | dc22, sc25, ls20, g50t, lf52 L2 | Interaction loop: alternate "try world-changing actions" with navigation; remember which actions changed the world and re-plan after each change |
+| D | Choose which object is controlled (click to select, key 5 cycles) | ar25, cn04, ka59 | Selection model: clicks/keys that change which object moves; plan per selectable object |
+| E | Goal is to make one region match a reference region (examples, dictionary, target row or strip, key vs door) | ft09, sb26, tr87, sk48, tn36, ls20 | Reference matching: find repeated layouts, score editable region against the reference, prefer edits that increase the match |
+| F | Place an object exactly (slot, outline, connector) | ka59, cn04, ar25 | Exact-fit targets (first version done); needs selection (D) |
+| G | Effects visible only inside animation frames | tn36, sb26, sc25, g50t | Use any changed animation frame as a response signal (done for clicks); track motion across animation frames |
+| H | Small combinatorial search (peg jumps, pushes) | lf52, sk48 | Graph explorer with response-rate pruning (exists); needs budget-aware ordering |
+| I | Deadly cells | tu93 | Death edges and dead moves (done) |
+
+Most budget is lost to C and E. B already clears levels in tu93 and ls20.
+
+## Rules for changes
+
+- A change should add or fix a mechanism that serves a whole group above, not one game.
+- Every change is checked on all development games with seeds 0, 1 and 2, and must pass the
+  golden gate (`gate.py`): no game may clear fewer levels than in `golden.json`.
+- Held-out games are never played during development.

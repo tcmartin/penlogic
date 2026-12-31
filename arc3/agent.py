@@ -81,7 +81,15 @@ def find_motion(f0, f1, diff):
     if not diff.any():
         return None
     vals = Counter(f0[diff].tolist()) + Counter(f1[diff].tolist())
-    floor = vals.most_common(1)[0][0]
+    top = vals.most_common(3)
+    floor = top[0][0]
+    if len(top) > 1 and top[1][1] >= 0.7 * top[0][1]:
+        # Near tie: the floor is the colour that also surrounds the changed area.
+        ys, xs = np.nonzero(diff)
+        y0, y1, x0, x1 = max(ys.min() - 2, 0), min(ys.max() + 3, 64), max(xs.min() - 2, 0), min(xs.max() + 3, 64)
+        ring = f0[y0:y1, x0:x1][~diff[y0:y1, x0:x1]]
+        around = Counter(ring.tolist())
+        floor = max((c for c, _ in top), key=lambda c: around[c])
     a = diff & (f0 != floor)
     b = diff & (f1 != floor)
     if not a.any() or not b.any() or a.sum() > 600:
@@ -211,6 +219,8 @@ class Agent:
         self.dead_moves = set()  # (pos, action)
         self.blocked_moves = Counter()  # (pos, action) -> times it did nothing
         self.goal_pos = set()
+        self.seen_pos = set()
+        self.interact = 0
         self.stale = 0  # steps since the last never-seen state
         self.cooldown = 0  # explore-only steps after navigation stalls
 
@@ -256,7 +266,22 @@ class Agent:
             return a / (a + b) + (0.1 if a + b < 4 else 0.0)
         return self.click_value(kind, feats)
 
-    def explore(self, s, cands):
+    def explore(self, s, cands, f=None):
+        mv = self.moves() if self.avatar is not None else {}
+        if len(mv) >= 2:
+            # The planner covers movement; explore the other actions, then walk somewhere new.
+            other = [(self.action_value(k, ft), a, ft) for a, k, ft in cands
+                     if a not in self.tried[s] and not (k[0] == "simple" and a[0] in mv)]
+            if other:
+                other.sort(key=lambda t: -t[0])
+                if other[0][0] > 0.12:
+                    top = [(a, ft) for v, a, ft in other if v >= other[0][0] - 0.02]
+                    return self.rng.choice(top)
+            if f is not None and self.av_pos is not None:
+                path = self.plan_to(f, None, unseen=True)
+                if path:
+                    self.why = "curious"
+                    return (path[0],), None
         untried = [(self.action_value(k, ft), a, ft) for a, k, ft in cands if a not in self.tried[s]]
         if untried:
             untried.sort(key=lambda t: -t[0])
@@ -376,7 +401,8 @@ class Agent:
                 cost += self.params["unknown_cost"]
         return cost
 
-    def plan_to(self, f, goal_box):
+    def plan_to(self, f, goal_box, unseen=False):
+        """Shortest route for the avatar. With unseen=True the goal is any position not visited yet."""
         mv = self.moves()
         if not mv or self.av_pos is None:
             return None
@@ -385,10 +411,12 @@ class Agent:
         avnow = np.zeros((64, 64), bool)
         py, px = self.av_pos
         avnow[py + ry, px + rx] = True
-        gy0, gy1, gx0, gx1 = goal_box[:4]
-        exact = len(goal_box) > 4 and goal_box[4]
+        gy0, gy1, gx0, gx1 = goal_box[:4] if goal_box else (0, 0, 0, 0)
+        exact = goal_box is not None and len(goal_box) > 4 and goal_box[4]
 
         def at_goal(y, x):
+            if unseen:
+                return (y, x) not in self.seen_pos
             if exact:
                 return y == gy0 and x == gx0
             return not (y + h - 1 < gy0 - 1 or y > gy1 + 1 or x + w - 1 < gx0 - 1 or x > gx1 + 1)
@@ -414,6 +442,8 @@ class Agent:
                     continue
                 v = (u[0] + dy, u[1] + dx)
                 c = self.cell_cost(f, avnow, ry, rx, *v)
+                if c is None and unseen:
+                    continue
                 if c is None:
                     # Walking into the goal itself is allowed even if its colour is unknown.
                     if not at_goal(*v) or v[0] < 0 or v[1] < 0 or v[0] + h > 64 or v[1] + w > 64:
@@ -425,6 +455,15 @@ class Agent:
                     prev[v] = (u, a)
                     heapq.heappush(pq, (nd, v))
         return None
+
+    def reached(self, box):
+        ry, rx = self.av_offsets()
+        h, w = int(ry.max()) + 1, int(rx.max()) + 1
+        y, x = self.av_pos
+        gy0, gy1, gx0, gx1 = box[:4]
+        if len(box) > 4 and box[4]:
+            return (y, x) == (gy0, gx0)
+        return not (y + h - 1 < gy0 - 1 or y > gy1 + 1 or x + w - 1 < gx0 - 1 or x > gx1 + 1)
 
     def avatar_mask(self, pos):
         m = np.zeros((64, 64), bool)
@@ -485,6 +524,12 @@ class Agent:
         if pos is None:
             return None
         self.av_pos = pos
+        self.seen_pos.add(pos)
+        if self.goal is not None and self.reached(self.goal[1]):
+            self.visited.add(self.goal[0])
+            self.goal = None
+            self.interact = 2
+            return None
         for _ in range(4):
             if self.goal is None:
                 for score, key, box, feats in self.targets(f)[:8]:
@@ -528,6 +573,13 @@ class Agent:
                     and self.simple.n.get(a[0], (0, 0))[1] < 3:
                 self.why = "probe"
                 return a
+        if self.interact > 0:
+            self.interact -= 1
+            mv = self.moves()
+            for a, k, ft in cands:
+                if k[0] == "simple" and a[0] not in mv and a not in self.tried[s]:
+                    self.why = "interact"
+                    return a
         a = None
         if self.cooldown > 0:
             self.cooldown -= 1
@@ -541,7 +593,7 @@ class Agent:
             self.why = f"nav pos={self.av_pos} goal={self.goal[0] if self.goal else None} moves={self.moves()}"
             return a
         self.why = "explore" 
-        a, ft = self.explore(s, cands)
+        a, ft = self.explore(s, cands, f)
         if a is None:
             a = (legal[0],)
         if ft is not None and a[0] == 6:
@@ -598,6 +650,7 @@ class Agent:
             # A change beyond the avatar's own move means the world reacted: revisit targets.
             after = self.locate(f1)
             rest = diff & ~self.avatar_mask(before) & ~self.avatar_mask(after)
+            self.why = getattr(self, "why", "") + f" rest={int(rest.sum())} before={before} after={after}"
             if rest.sum() > 6:
                 self.visited = {self.goal[0]} if self.goal else set()
                 self.goal = None
