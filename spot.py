@@ -10,7 +10,7 @@ U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)     # patterns built at run time
-COST = {"imp": 1.0, "ctx": 1.5, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
+COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
 
@@ -82,7 +82,7 @@ def yes(v, ok, text):
 
 
 def num(v):
-	n = as_num(v) if F.is_num(v) else None
+	n = as_num(v) if F.is_num(v) or isinstance(v, list) and len(v) == 1 else None
 	if n is None:
 		raise F.Fail("not a number")
 	return n
@@ -152,7 +152,7 @@ OPS = [
 	(r"(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
 	(r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)", "w:w", lambda f, w: wd(w).upper()),
 	(r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip", "w:w", lambda f, w: wd(w)[::-1].lower()),
-	(r"in words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n)) if num(n) == int(num(n)) else None),
+	(r"(?:in|into) words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n))),
 	(r"digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
 	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
@@ -210,7 +210,7 @@ NOISE = set("a an the so um uh er like okay ok then if you we i is are was were 
 			"much many number answer result value question one more pick choose select among between great cool nice hmm ngl haha thanks thank cheers quick check "
 			"sorry yeah yes hey hi hello right take takes have has contain contains appear appears got make makes come comes fall falls land lands leave leaves "
 			"ended together whichever name day room place word list sum total letters".split())
-AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
+AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
 RN = r"(?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+"
@@ -319,7 +319,7 @@ def tokens(f, s, text):
 			key = (s[a:b], len(f.hist), getattr(f, "strict", 0))
 			if key not in f.npc:
 				try:
-					f.npc[key] = f.memory(s[a:b], low[a:b]) or f.logicref(s[a:b], low[a:b]) if set(low[a:b].split()) & QW or ANY.search(low[a:b]) else f.np(s[a:b])
+					f.npc[key] = f.memory(s[a:b], low[a:b]) or f.logicref(s[a:b], low[a:b]) or f.derived(low[a:b], {k.lower().replace("_", " "): v for k, v in f.tool.items()}) if set(low[a:b].split()) & QW or ANY.search(low[a:b]) else f.np(s[a:b])
 				except F.ERRS:
 					f.npc[key] = None
 			v = f.npc[key]
@@ -369,7 +369,7 @@ def apply(f, e, args):
 
 
 def fits(v, t):
-	return kind(v) == t or isinstance(v, Y) and kind(getattr(v, "v", None)) == t
+	return kind(v) == t or t == "n" and kind(v) == "l" and len(v) == 1 or isinstance(v, Y) and kind(getattr(v, "v", None)) == t
 
 
 def unv(v):
