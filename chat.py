@@ -1,0 +1,415 @@
+"""PenLogic chat: a rule-based conversational agent with tool calls. No neural network runs.
+
+    python -S chat.py                 talk in the terminal
+    python -S chat.py --serve 18090   OpenAI-compatible /v1/chat/completions
+
+Each user turn goes to the first module that claims it: tool calls, tool results,
+memory, stories, list rules, logic and arithmetic, small talk. Otherwise it says
+what it cannot do instead of guessing.
+"""
+
+import json, re, sys, time, uuid
+from datetime import date, timedelta
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+import tools  # noqa: E402
+
+_bbh = None
+
+
+def bbh():
+    """Load the BBH rule solver from bbh/ without clashing with PenLogic's solve.py."""
+    global _bbh
+    if _bbh is None:
+        import importlib.util
+        sys.path.insert(0, str(HERE / "bbh"))
+        try:
+            spec = importlib.util.spec_from_file_location("bbh_solve", HERE / "bbh" / "solve.py")
+            _bbh = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(_bbh)
+        finally:
+            sys.path.remove(str(HERE / "bbh"))
+    return _bbh
+
+
+# ------------------------------------------------------------------ memory
+
+FACTS = [
+    (r"\b(?i:my name is) ([A-Z][\w'-]+(?: [A-Z][\w'-]+)?)", "name"),
+    (r"\b(?i:call me|i'm called|i am called) ([A-Z][\w'-]+)", "name"),
+    (r"\b(?i:i(?: currently)? live in) ([A-Z][\w'-]*(?: [A-Z][\w'-]*)*)", "home"),
+    (r"\b(?i:i'm from|i am from) ([A-Z][\w'-]*(?: [A-Z][\w'-]*)*)", "origin"),
+    (r"\bi work (?:as an?|at) ([\w .'-]+?)(?:[.,!?]|$)", "work"),
+    (r"\bmy favou?rite (\w+(?: \w+)?) is ([\w .'-]+?)(?:[.,!?]|$)", "favorite"),
+    (r"\bi(?: really)? (like|love|enjoy|hate|dislike) ([\w .'-]+?)(?:[.,!?]|$)", "taste"),
+    (r"\bmy birthday is (?:on )?([\w ,]+?)(?:[.!?]|$)", "birthday"),
+    (r"\bi(?:'m| am) (\d{1,3}) years old", "age"),
+]
+ASK = [
+    (r"\bwhat(?:'s| is) my name|\bwho am i\b|\bdo you (?:know|remember) my name", "name", "Your name is {}."),
+    (r"\bwhere do i live|\bwhere(?:'s| is) my home", "home", "You live in {}."),
+    (r"\bwhere am i from", "origin", "You're from {}."),
+    (r"\bwhere do i work|\bwhat(?:'s| is) my job|\bwhat do i do for (?:a )?(?:living|work)", "work", "You work {}."),
+    (r"\bhow old am i", "age", "You're {}."),
+    (r"\bwhen is my birthday", "birthday", "Your birthday is {}."),
+]
+
+
+def remember(state, text):
+    said = []
+    for pat, key in FACTS:
+        for m in re.finditer(pat, text, 0 if key in ("name", "home", "origin") else re.I):
+            if key == "favorite":
+                state["facts"].setdefault("favorite", {})[m.group(1).lower()] = m.group(2).strip()
+                said.append(f"your favorite {m.group(1).lower()} is {m.group(2).strip()}")
+            elif key == "taste":
+                state["facts"].setdefault("taste", []).append((m.group(1).lower(), m.group(2).strip()))
+                said.append(f"you {m.group(1).lower()} {m.group(2).strip()}")
+            else:
+                v = m.group(1).strip()
+                if key == "age":
+                    v = f"{v} years old"
+                if key == "work":
+                    v = ("as " if "work as" in text.lower() else "at ") + v
+                state["facts"][key] = v
+                said.append({"name": f"your name is {v}", "home": f"you live in {v}", "origin": f"you're from {v}",
+                             "work": f"you work {v}", "age": f"you're {v}", "birthday": f"your birthday is {v}"}[key])
+    return said
+
+
+def recall(state, text):
+    low = text.lower()
+    for pat, key, form in ASK:
+        if re.search(pat, low):
+            v = state["facts"].get(key)
+            return form.format(v) if v else "You haven't told me that yet."
+    m = re.search(r"what(?:'s| is) my favou?rite (\w+(?: \w+)?)\??", low)
+    if m:
+        v = state["facts"].get("favorite", {}).get(m.group(1))
+        return f"Your favorite {m.group(1)} is {v}." if v else "You haven't told me that yet."
+    if re.search(r"what do (?:you know|you remember) about me|what have i told you", low):
+        f = state["facts"]
+        parts = [form.format(f[k]).rstrip(".") for _, k, form in ASK if k in f]
+        parts = [p[0].lower() + p[1:] for p in parts]
+        parts += [f"your favorite {k} is {v}" for k, v in f.get("favorite", {}).items()]
+        parts += [f"you {a} {b}" for a, b in f.get("taste", [])]
+        return ("Here's what you've told me: " + "; ".join(parts) + ".") if parts else "You haven't told me anything about yourself yet."
+    m = re.search(r"\bdo i (like|love|enjoy|hate) ([\w .'-]+?)\??$", low)
+    if m:
+        for a, b in state["facts"].get("taste", []):
+            if b.lower() == m.group(2).strip():
+                return f"Yes, you told me you {a} {b}."
+        return "You haven't told me."
+    return None
+
+
+# ------------------------------------------------------------------ stories
+
+STORY_Q = re.compile(r"^(?:where (?:is|was)|what is \w+ carrying|who (?:gave|received|has)|what did \w+ give|how many objects|is \w+ in the)\b", re.I)
+EVENT = re.compile(r"^[A-Z][a-z]+(?: and [A-Z][a-z]+)? (?:\w+ed|went|took|got|put|left|gave|ran|moved|is|are|was|were|picked|dropped|grabbed|journeyed|travelled|traveled|handed|passed|received|discarded)\b")
+
+
+def story(state, text):
+    sents = [s.strip() for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s.strip()]
+    new = [s for s in sents if EVENT.match(s) and not s.endswith("?")]
+    state["story"].extend(new)
+    qs = [s for s in sents if s.endswith("?") and STORY_Q.match(s)]
+    if not qs:
+        return "Got it." if new and len(new) == len(sents) else None
+    if not state["story"]:
+        return None
+    from events import reason
+    out = []
+    for q in qs:
+        a, _ = reason(" ".join(state["story"] + [q]))
+        if not a or a == "Unknown":
+            out.append("I can't tell from what you've told me.")
+            continue
+        m = re.match(r"where (?:is|was) (?:the )?(\w+)", q, re.I)
+        if m:
+            thing = m.group(1)
+            thing = thing if thing[0].isupper() else "The " + thing
+            out.append(f"{thing} is in the {a}.")
+        else:
+            out.append(a)
+    return " ".join(x[0].upper() + x[1:] + ("" if x.endswith(".") else ".") for x in out)
+
+
+# ------------------------------------------------------------------ lists
+
+def list_rule(state, text):
+    pairs = re.findall(r"\[([\d,\s]*)\]\s*(?:->|→|=>|becomes|gives|maps to)\s*\[([\d,\s-]*)\]", text)
+    if len(pairs) < 2:
+        return None
+    from fragments import fragmented
+    from learned import TEMPLATES
+    from induction import run
+    conv = lambda s: tuple(int(x) for x in re.findall(r"-?\d+", s))
+    demos = tuple((conv(a), conv(b)) for a, b in pairs)
+    program = fragmented(demos, TEMPLATES, 6)
+    rest = text[text.rfind("]") + 1:] if False else re.sub(r"\[[\d,\s]*\]\s*(?:->|→|=>|becomes|gives|maps to)\s*\[[\d,\s-]*\]", "", text)
+    queries = [conv(q) for q in re.findall(r"\[([\d,\s]*)\]", rest)]
+    if not program:
+        import recurrence
+        rule = recurrence.learn(demos)
+        if not rule:
+            return "I couldn't find a rule that fits all of those examples."
+        desc = "output[i] = " + recurrence.describe(rule)
+        if not queries:
+            return f"The rule I found is {desc}."
+        return f"The rule I found is {desc}. " + " ".join(f"{list(q)} gives {list(recurrence.apply(rule, q))}." for q in queries)
+    desc = " + ".join(program)
+    if not queries:
+        return f"The rule I found is `{desc}` (Python, with x as the input list)."
+    return f"Using the rule `{desc}`: " + " ".join(f"{list(q)} gives {list(run(program, q))}." for q in queries)
+
+
+# ------------------------------------------------------------------ logic, maths, dates
+
+def arithmetic(text):
+    m = re.search(r"(?:what(?:'s| is)|calculate|compute|evaluate|work out)?\s*([-+*/().\d\s^x×÷]+[-+*/^x×÷][-+*/().\d\s^x×÷]+)\s*(?:=|\?|$)", text, re.I)
+    if not m or not re.search(r"\d\s*[-+*/^x×÷]\s*[\d(]", m.group(1)):
+        return None
+    expr = m.group(1).replace("^", "**").replace("×", "*").replace("÷", "/").replace("x", "*")
+    if not re.fullmatch(r"[-+*/().\d\s]+", expr):
+        return None
+    try:
+        import ast, operator as op
+        ops = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv, ast.Pow: op.pow, ast.USub: op.neg, ast.UAdd: op.pos}
+
+        def ev(n):
+            if isinstance(n, ast.Constant):
+                return n.value
+            if isinstance(n, ast.BinOp):
+                if isinstance(n.op, ast.Pow) and abs(ev(n.right)) > 100:
+                    raise ValueError
+                return ops[type(n.op)](ev(n.left), ev(n.right))
+            if isinstance(n, ast.UnaryOp):
+                return ops[type(n.op)](ev(n.operand))
+            raise ValueError
+        v = ev(ast.parse(expr.strip(), mode="eval").body)
+    except Exception:
+        return None
+    if isinstance(v, float):
+        v = round(v, 10)
+        v = int(v) if v == int(v) else v
+    return f"{m.group(1).strip()} = {v}"
+
+
+def relative_day(text):
+    low = text.lower()
+    m = re.search(r"what (?:day|date) (?:is|was|will it be) (today|tomorrow|yesterday)|what(?:'s| is) (?:the date|today's date)", low)
+    if not m:
+        return None
+    d = date.today() + timedelta(days={"tomorrow": 1, "yesterday": -1}.get(m.group(1) or "today", 0))
+    return d.strftime("%A, %B %-d, %Y") + "."
+
+
+def logic(text):
+    s = bbh()
+    q = text.strip()
+    if not any(re.search(r, q, re.S if "lies" in r else 0) for r, _ in s.ROUTES):
+        return None
+    trace = []
+    a = s.solve(q, trace)
+    if trace:
+        return None
+    return f"The answer is {a}."
+
+
+# ------------------------------------------------------------------ words (from the models' embeddings)
+
+def synonym(text):
+    m = re.search(r"\b(?:synonyms?|another word|other words?|similar words?) (?:for|to|of) ['\"]?([a-z]+)['\"]?", text, re.I)
+    if not m:
+        return None
+    w = m.group(1).lower()
+    import json as _j
+    raw = _j.loads((HERE / "weights-neighbors.json").read_text())
+    ns = [v for v, _ in raw.get(w, [])]
+    if not ns:
+        return f"I don't have \"{w}\" in my word list."
+    good = [v for v in ns if v[:4] != w[:4] and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v)]
+    if not good:
+        return f"I couldn't find a clear synonym for \"{w}\"."
+    many = re.search(r"synonyms|words", text, re.I)
+    return (f"Some words close to \"{w}\": " + ", ".join(good[:4]) + ".") if many else f"A synonym for \"{w}\" is \"{good[0]}\"."
+
+
+# ------------------------------------------------------------------ small talk
+
+SMALL = [
+    (r"^(?:hi|hello|hey|hiya|howdy|good (?:morning|afternoon|evening))\b[\s!.,]*(?:there)?[\s!.]*$", lambda st: f"Hello{', ' + st['facts']['name'] if st['facts'].get('name') else ''}! What can I do for you?"),
+    (r"^(?:thanks|thank you|thx|cheers)\b", lambda st: "You're welcome."),
+    (r"^(?:bye|goodbye|see you|good night)\b", lambda st: "Goodbye!"),
+    (r"\bhow are you\b", lambda st: "I'm a program, so I don't have feelings, but everything's working. How can I help?"),
+    (r"\bwho are you\b|\bwhat are you\b|\byour name\b", lambda st: "I'm PenLogic, a Python program built from hand-written rules. No neural network runs when I answer."),
+    (r"\bwhat can you do\b|\bhelp\b$|\bcapabilities\b", lambda st: (
+        "I can call tools you give me, remember what you tell me about yourself, follow short stories about people "
+        "moving and handing things over, find rules behind number lists, solve logic puzzles, swaps, dates and arithmetic. "
+        "I can't write essays, give opinions or answer general knowledge questions.")),
+    (r"^(?:ok|okay|cool|nice|great|got it|sure|alright)[.!]*$", lambda st: "Okay."),
+]
+
+
+def small_talk(state, text):
+    low = text.strip().lower()
+    for pat, reply in SMALL:
+        if re.search(pat, low):
+            return reply(state)
+    return None
+
+
+# ------------------------------------------------------------------ tool results
+
+def describe_result(content):
+    try:
+        data = json.loads(content)
+    except (json.JSONDecodeError, TypeError):
+        return f"The tool returned: {str(content).strip()}"
+    if isinstance(data, dict):
+        if "error" in data:
+            return f"The tool reported an error: {data['error']}"
+        parts = []
+        for k, v in list(data.items())[:8]:
+            if isinstance(v, (dict, list)):
+                v = json.dumps(v)[:120]
+            parts.append(f"{k.replace('_', ' ')}: {v}")
+        return "Here's what came back: " + ", ".join(parts) + "."
+    if isinstance(data, list):
+        return f"The tool returned {len(data)} item{'s' if len(data) != 1 else ''}: " + ", ".join(json.dumps(x)[:80] for x in data[:5]) + ("…" if len(data) > 5 else "")
+    return f"The tool returned {data}."
+
+
+# ------------------------------------------------------------------ agent
+
+def new_state():
+    return {"facts": {}, "story": []}
+
+
+def respond(messages, tools_spec=None, state=None):
+    """Return (text, tool_calls). tool_calls is a list of {"name", "arguments"}."""
+    state = state if state is not None else replay(messages[:-1])
+    last = messages[-1]
+    if last.get("role") == "tool":
+        results = [m for m in reversed(messages) if m.get("role") == "tool"]
+        texts = [describe_result(m.get("content")) for m in reversed(results[:4])]
+        return " ".join(texts), []
+    text = last.get("content") or ""
+    if isinstance(text, list):
+        text = " ".join(x.get("text", "") for x in text if isinstance(x, dict))
+    if tools_spec:
+        funcs = [t["function"] if "function" in t else t for t in tools_spec]
+        calls = tools.predict([{"role": "user", "content": text}], funcs)
+        if calls:
+            return "", calls
+    for step in (recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
+                 lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk):
+        out = step(state, text)
+        if out:
+            noted = remember(state, text)
+            return out, []
+    noted = remember(state, text)
+    if noted:
+        return "Got it: " + "; ".join(noted) + ".", []
+    if tools_spec:
+        return "None of the tools you gave me fit that request, and I can't answer it on my own.", []
+    return "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", []
+
+
+def replay(history):
+    state = new_state()
+    for m in history:
+        if m.get("role") == "user" and isinstance(m.get("content"), str):
+            remember(state, m["content"])
+            for s in re.split(r"(?<=[.?!])\s+", m["content"].strip()):
+                if EVENT.match(s) and not s.endswith("?"):
+                    state["story"].append(s)
+    return state
+
+
+def qwen_format(calls):
+    """The <tool_call> text format used by Qwen3.5, Qwen3.8 and Qwen4 chat templates."""
+    out = []
+    for c in calls:
+        body = "".join(f"<parameter={k}>\n{v if isinstance(v, str) else json.dumps(v)}\n</parameter>\n" for k, v in c["arguments"].items())
+        out.append(f"<tool_call>\n<function={c['name']}>\n{body}</function>\n</tool_call>")
+    return "\n".join(out)
+
+
+def completion(body):
+    text, calls = respond(body.get("messages", []), body.get("tools"))
+    msg = {"role": "assistant", "content": text or None}
+    if calls:
+        msg["tool_calls"] = [{"id": "call_" + uuid.uuid4().hex[:12], "type": "function",
+                              "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in calls]
+    return {"id": "chatcmpl-" + uuid.uuid4().hex[:12], "object": "chat.completion", "created": int(time.time()),
+            "model": "penlogic", "choices": [{"index": 0, "message": msg, "finish_reason": "tool_calls" if calls else "stop"}],
+            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
+
+
+def serve(port):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path.rstrip("/") not in ("/v1/chat/completions", "/chat/completions"):
+                self.send_error(404)
+                return
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 2_000_000:
+                self.send_error(413)
+                return
+            try:
+                body = json.loads(self.rfile.read(n))
+                out = json.dumps(completion(body)).encode()
+            except Exception as e:
+                self.send_error(400, str(e)[:200])
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def do_GET(self):
+            if self.path.rstrip("/") == "/v1/models":
+                out = json.dumps({"object": "list", "data": [{"id": "penlogic", "object": "model"}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(out)
+            else:
+                self.send_error(404)
+
+        def log_message(self, *a):
+            pass
+
+    print(f"PenLogic chat on http://127.0.0.1:{port}/v1/chat/completions", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+
+
+def repl():
+    history, state = [], new_state()
+    print("PenLogic chat. Ctrl-D to quit.")
+    while True:
+        try:
+            line = input("you> ").strip()
+        except EOFError:
+            print()
+            return
+        if not line:
+            continue
+        history.append({"role": "user", "content": line})
+        text, calls = respond(history, None, state)
+        history.append({"role": "assistant", "content": text})
+        print("penlogic>", text)
+
+
+if __name__ == "__main__":
+    if "--serve" in sys.argv:
+        serve(int(sys.argv[sys.argv.index("--serve") + 1]))
+    else:
+        repl()

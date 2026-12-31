@@ -1,0 +1,90 @@
+{
+ "qwen3.5-0.8b:token_embd": {
+  "capital": [
+   20,
+   36
+  ],
+  "language": [
+   21,
+   26
+  ],
+  "plural": [
+   14,
+   19
+  ],
+  "past": [
+   12,
+   23
+  ],
+  "opposite": [
+   0,
+   24
+  ]
+ },
+ "qwen3.8-27b:output": {
+  "capital": [
+   2,
+   36
+  ],
+  "language": [
+   21,
+   26
+  ],
+  "plural": [
+   2,
+   19
+  ],
+  "past": [
+   4,
+   23
+  ],
+  "opposite": [
+   0,
+   24
+  ]
+ },
+ "qwen4-35b-a3b:output": {
+  "capital": [
+   18,
+   36
+  ],
+  "language": [
+   21,
+   26
+  ],
+  "plural": [
+   3,
+   19
+  ],
+  "past": [
+   12,
+   23
+  ],
+  "opposite": [
+   0,
+   24
+  ]
+ },
+ "ensemble": {
+  "capital": [
+   11,
+   36
+  ],
+  "language": [
+   21,
+   26
+  ],
+  "plural": [
+   6,
+   19
+  ],
+  "past": [
+   10,
+   23
+  ],
+  "opposite": [
+   0,
+   24
+  ]
+ }
+}

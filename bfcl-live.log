@@ -1,0 +1,7 @@
+live_simple                  54/258  0.209
+live_multiple               200/1053 0.190
+live_parallel                 1/16   0.062
+live_parallel_multiple        3/24   0.125
+live_irrelevance            696/884  0.787
+live_relevance               12/16   0.750
+overall                     966/2251 0.429   category mean 0.354

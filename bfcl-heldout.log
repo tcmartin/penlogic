@@ -1,0 +1,6 @@
+simple_python               101/205  0.493
+multiple                     41/94   0.436
+parallel                      9/105  0.086
+parallel_multiple             9/96   0.094
+irrelevance                  88/110  0.800
+overall                     248/610  0.407   category mean 0.382

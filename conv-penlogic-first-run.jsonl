@@ -1,0 +1,44 @@
+{"category": "memory", "turns": ["My name is Priya.", "What's my name?"], "ok": true, "note": "Your name is Priya."}
+{"category": "memory", "turns": ["Hi, I'm from Lagos.", "Where am I from?"], "ok": true, "note": "You're from Lagos."}
+{"category": "memory", "turns": ["I live in Denver and my name is Sam.", "Where do I live?"], "ok": true, "note": "You live in Denver."}
+{"category": "memory", "turns": ["My favorite color is teal.", "Tell me something unrelated.", "What's my favorite color?"], "ok": true, "note": "Your favorite color is teal."}
+{"category": "memory", "turns": ["I am 34 years old.", "How old am I?"], "ok": true, "note": "You're 34 years old."}
+{"category": "memory", "turns": ["Call me Kenji.", "Thanks.", "Do you remember my name?"], "ok": true, "note": "Your name is Kenji."}
+{"category": "memory", "turns": ["My favorite food is ramen. I live in Oslo.", "What do you remember about me?"], "ok": true, "note": "Here's what you've told me: you live in Oslo; your favorite food is ramen."}
+{"category": "memory", "turns": ["My birthday is March 3.", "When is my birthday?"], "ok": true, "note": "Your birthday is March 3."}
+{"category": "story", "turns": ["Mary went to the kitchen. John went to the garden. Where is Mary?"], "ok": true, "note": "Mary is in the kitchen."}
+{"category": "story", "turns": ["Sandra picked up the football. Sandra went to the office. Where is the football?"], "ok": true, "note": "The football is in the office."}
+{"category": "story", "turns": ["Bill went to the park.", "Then Bill travelled to the school.", "Where is Bill?"], "ok": false, "note": "Bill is in the park."}
+{"category": "story", "turns": ["Fred gave the apple to Jeff. Who received the apple?"], "ok": true, "note": "Jeff."}
+{"category": "story", "turns": ["Mia went to the hallway. Mia went to the bathroom. Kai went to the hallway. Where is Mia?"], "ok": true, "note": "Mia is in the bathroom."}
+{"category": "story", "turns": ["Daniel grabbed the milk. Daniel went to the garden. Daniel dropped the milk. Daniel went to the kitchen. Where is the milk?"], "ok": true, "note": "The milk is in the garden."}
+{"category": "reasoning", "turns": ["What is 48 * 27 - 15?"], "ok": true, "note": "48 * 27 - 15 = 1281"}
+{"category": "reasoning", "turns": ["((3 + 4) * 6 - 2) ="], "ok": true, "note": "The answer is 40."}
+{"category": "reasoning", "turns": ["Sort the following words alphabetically: List: pear banana apple cherry"], "ok": true, "note": "The answer is apple banana cherry pear."}
+{"category": "reasoning", "turns": ["Alice, Bob, and Claire are playing a game. At the start of the game, they are each holding a ball: Alice has a red ball, Bob has a blue ball, and Claire has a green ball.\nAs the game progresses, pairs of players trade balls. First, Alice and Claire swap balls. Then, Alice and Bob swap balls. At the end of the game, Bob has the\nOptions:\n(A) red ball\n(B) blue ball\n(C) green ball"], "ok": true, "note": "The answer is (C)."}
+{"category": "reasoning", "turns": ["Question: Ana tells the truth. Ben says Ana lies. Cal says Ben lies. Does Cal tell the truth?"], "ok": true, "note": "The answer is Yes."}
+{"category": "reasoning", "turns": ["If you follow these instructions, do you return to the starting point? Take 3 steps. Turn around. Take 3 steps.\nOptions:\n- Yes\n- No"], "ok": true, "note": "The answer is Yes."}
+{"category": "lists", "turns": ["[1, 2, 3] -> [2, 4, 6], [5, 10] -> [10, 20]. What about [7, 8]?"], "ok": true, "note": "Using the rule `tuple(v*2 for i,v in enumerate(x))`: [7, 8] gives [14, 16]."}
+{"category": "lists", "turns": ["[3, 1, 2] -> [1, 2, 3], [9, 4, 6, 5] -> [4, 5, 6, 9]. What about [8, 2, 7]?"], "ok": true, "note": "Using the rule `tuple(sorted(x))`: [8, 2, 7] gives [2, 7, 8]."}
+{"category": "lists", "turns": ["[4, 5, 6] -> [4], [9, 1] -> [9], [3, 3, 8] -> [3]. What about [6, 0, 2]?"], "ok": true, "note": "Using the rule `x[:1]`: [6, 0, 2] gives [6]."}
+{"category": "smalltalk", "turns": ["Hello!"], "ok": true, "note": "Hello! What can I do for you?"}
+{"category": "smalltalk", "turns": ["Thank you so much."], "ok": true, "note": "You're welcome."}
+{"category": "smalltalk", "turns": ["What can you do?"], "ok": true, "note": "I can call tools you give me, remember what you tell me about yourself, follow short stories about people moving and handing things over, fi"}
+{"category": "tools", "turns": ["What's the weather in Tokyo?"], "ok": true, "note": "call ok; reply: Here's what came back: temperature: 21, conditions: sunny."}
+{"category": "tools", "turns": ["Convert 250 USD to EUR please."], "ok": true, "note": "call ok; reply: Here's what came back: result: 231.5."}
+{"category": "tools", "turns": ["Remind me to call mom in 30 minutes."], "ok": true, "note": "call ok; reply: Here's what came back: status: scheduled."}
+{"category": "tools", "turns": ["Find flights from Boston to Chicago on 2027-02-14."], "ok": true, "note": "call ok; reply: Here's what came back: flights: 3, cheapest: 129."}
+{"category": "tools", "turns": ["Is it raining in Lima right now? Use fahrenheit."], "ok": false, "note": "calls: []; text: None of the tools you gave me fit that request, and I can't answer it on my own."}
+{"category": "tools", "turns": ["Email bob@example.com with the subject Lunch."], "ok": false, "note": "calls: [{\"name\": \"send_email\", \"arguments\": {\"to\": \"subject Lunch\", \"subject\": \"Email\"}}]; text: "}
+{"category": "no_tool", "turns": ["What's 2 + 2?"], "ok": true, "note": "2 + 2 = 4"}
+{"category": "no_tool", "turns": ["Hi! How are you today?"], "ok": true, "note": "I'm a program, so I don't have feelings, but everything's working. How can I help?"}
+{"category": "knowledge", "turns": ["What is the capital of France?"], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "knowledge", "turns": ["Who wrote Romeo and Juliet?"], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "knowledge", "turns": ["How many legs does a spider have?"], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "knowledge", "turns": ["What gas do plants absorb from the air?"], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "knowledge", "turns": ["What is the largest planet in our solar system?"], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "knowledge", "turns": ["What language is spoken in Brazil?"], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "writing", "turns": ["Write one sentence about the ocean."], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "writing", "turns": ["Give me a synonym for happy."], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "writing", "turns": ["Translate 'good morning' into Spanish."], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
+{"category": "writing", "turns": ["Name three fruits."], "ok": false, "note": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\"."}
