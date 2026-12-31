@@ -18,7 +18,8 @@ def signature(b, s):
         groups.append(
             tuple(
                 sorted(
-                    (m.bit_count(), sum(bool(m & n) for n in group) - 1) for m in group
+                    (bin(m).count("1"), sum(bool(m & n) for n in group) - 1)
+                    for m in group
                 )
             )
         )
@@ -31,7 +32,7 @@ def fit():
     for h, w in [(2, 2), (2, 3)]:
         b = Board(h, w)
         for s in range(1 << b.n):
-            if s.bit_count() > 8 or any((s & m).bit_count() > 2 for m in b.cell):
+            if bin(s).count("1") > 8 or any(bin(s & m).count("1") > 2 for m in b.cell):
                 continue
             k = signature(b, s)
             counts[k] += 1
@@ -76,7 +77,7 @@ def test(h=3, w=3, seed=331911, chains=True):
     states = set()
     while len(states) < 1000:
         s = sum(1 << i for i in rng.sample(range(b.n), rng.randint(6, 9)))
-        if not chains or all((s & m).bit_count() <= 2 for m in b.cell):
+        if not chains or all(bin(s & m).count("1") <= 2 for m in b.cell):
             states.add(s)
     stats = Counter()
     example = None

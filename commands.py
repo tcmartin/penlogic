@@ -9,6 +9,13 @@ _go_lock = threading.Lock()
 def command(text):
     name, _, arg = text.strip().partition(" ")
     try:
+        if name in ("/grid", "/choice", "/boxes"):
+            from reasoning import request
+
+            try:
+                return request(name, arg)
+            except ImportError:
+                return "Install requirements-blind.txt to use this command."
         if name == "/python":
             from strategy import solve
 
