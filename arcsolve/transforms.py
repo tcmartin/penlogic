@@ -730,6 +730,49 @@ def line_period(g):
     return tuple(tuple(x if x != bg else y for x, y in zip(ra, rb)) for ra, rb in zip(a, b))
 
 
+def corner_rects(g):
+    """Four same-coloured single cells at the corners of a rectangle: fill its strict interior with the placeholder."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    pts = {}
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] != bg:
+                pts.setdefault(g[y][x], set()).add((y, x))
+    m = [list(r) for r in g]
+    ch = False
+    for c, s in pts.items():
+        if len(s) > 40:
+            continue
+        for (y0, x0) in s:
+            for (y1, x1) in s:
+                if y1 > y0 + 1 and x1 > x0 + 1 and (y0, x1) in s and (y1, x0) in s:
+                    for y in range(y0 + 1, y1):
+                        for x in range(x0 + 1, x1):
+                            if m[y][x] == bg:
+                                m[y][x] = PH
+                                ch = True
+    return G(m) if ch else None
+
+
+def ray_alt(g, d):
+    bg = bg_of(g)
+    h, w = shape(g)
+    dy, dx = ((0, 1), (1, 0), (0, -1), (-1, 0))[d]
+    pts = [(y, x) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if not pts or len(pts) > 30:
+        return None
+    m = [list(r) for r in g]
+    for y, x in pts:
+        k, a, b = 1, y + dy, x + dx
+        while 0 <= a < h and 0 <= b < w and g[a][b] == bg:
+            m[a][b] = PH if k % 2 else g[y][x]
+            k += 1
+            a += dy
+            b += dx
+    return G(m)
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -1136,7 +1179,8 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("row_maj", row_majority), ("line_period", line_period), ("row_analogy", row_analogy), ("col_analogy", lambda g: T(row_analogy(T(g))) if row_analogy(T(g)) else None), ("ray_dr", lambda g: extend_lines(g, 8)), ("ray_ul", lambda g: extend_lines(g, 9)),
+        ("hist", histogram), ("row_maj", row_majority), ("corner_rects", corner_rects), ("ray_alt_r", lambda g: ray_alt(g, 0)),
+        ("ray_alt_d", lambda g: ray_alt(g, 1)), ("line_period", line_period), ("row_analogy", row_analogy), ("col_analogy", lambda g: T(row_analogy(T(g))) if row_analogy(T(g)) else None), ("ray_dr", lambda g: extend_lines(g, 8)), ("ray_ul", lambda g: extend_lines(g, 9)),
         ("ray_dl", lambda g: extend_lines(g, 10)), ("ray_ur", lambda g: extend_lines(g, 11)),
         ("embed2_tl", lambda g: embed(g, 2, 0)), ("embed2_tr", lambda g: embed(g, 2, 1)), ("embed2_bl", lambda g: embed(g, 2, 2)),
         ("embed2_br", lambda g: embed(g, 2, 3)), ("halo8", lambda g: halo(g, True)), ("halo4", lambda g: halo(g, False)), ("ext_right", lambda g: extend_lattice(g, "right")),
