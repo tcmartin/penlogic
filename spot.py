@@ -169,7 +169,7 @@ OPS = [
 	(r"first letter|initial", "w:w", lambda f, w: wd(w)[0]), (r"last letter", "w:w", lambda f, w: wd(w)[-1]),
 	(SYN, "wo:w",
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
-	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b))),
+	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b)) if f.qt == "y" else None),
 	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
 	(r"(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
 	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
@@ -493,12 +493,12 @@ def parse(f, cl, text, ctx=()):
 		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
-		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
+		s = s.rsplit(":", 1)[1].strip()     # a preamble
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	low = re.sub(asks.FRAME, "", s.lower())
-	qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
-	for f.strict in (1, 0):                 # tool fields by name first, by word neighbours only if that fails
+	f.qt = qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
+	for f.strict in (1, 0):                 # tool fields by name, then by neighbours
 		toks = tokens(f, s, text)
 		toks = [t for t in toks if t[2] != "c" or t[3] == "from"]
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
