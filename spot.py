@@ -379,7 +379,7 @@ def unv(v):
 
 
 def parse_tokens(f, toks, hist, ctx):
-	"""Chart over the tokens: C[i][j] maps (kind, value) to (cost, value), the cheapest plan covering tokens i..j-1."""
+	"""Chart: C[i][j] maps (kind, value) to (cost, value) for tokens i..j-1."""
 	n = len(toks)
 	C = [[{} for _ in range(n + 1)] for _ in range(n + 1)]
 	cell = lambda i, j: list(C[i][j].values())
@@ -457,7 +457,7 @@ def parse_tokens(f, toks, hist, ctx):
 
 
 def pieces(f, toks, hist, ctx, qt):
-	"""Consecutive complete plans, each extra piece costing more: [(cost, [values])], cheapest first."""
+	"""Plans as consecutive pieces: [(cost, [values])], cheapest first."""
 	memo = {}
 
 	def go(i, h, n):
@@ -533,7 +533,7 @@ def parse(f, cl, text, ctx=()):
 
 
 def context_values(text):
-	"""Lists, dates and option lists spotted in the conversation outside the request, nearest last."""
+	"""Lists, dates and option lists anywhere in the conversation, nearest first."""
 	out = []
 	pairs = [m.span() for m in asks.PAIR.finditer(text)]
 	for m in re.finditer(r"\[[-\d,\s]+\]", text):
