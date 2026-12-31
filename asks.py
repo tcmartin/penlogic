@@ -164,7 +164,7 @@ OPV = (r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|take|st
 	   r"find|pick|choose|select|work|compute|calculate|use|apply|double|triple|halve|square|cube|reverse|flip|say|tell|think|name|"
 	   r"sum|total|convert|put|turn|check|determine|figure|get|report|state|show me|list|then|now|next|and|also|plus|minus)\b")
 ANCHOR = OPV.replace("is|are|does|do|did|", "").replace("|then|now|next|and|also|plus|minus", "")
-TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:synonyms?|means?|meaning|letters?|vowels?|consonants|digits?|sum|total|product|"
+TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:synonyms?|opposite|antonym|plural|past tense|means?|meaning|letters?|vowels?|consonants|digits?|sum|total|product|"
 				   r"difference|output|rule|days|weekday|date|birthday|age|liars?|truth|honest|carrying|holding|room|backwards|"
 				   r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
@@ -367,7 +367,7 @@ def canon_memory(s):
 	return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")
 
 
-SKILLS = [r"synonym|\bmeans?\b|same as|closest in meaning", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
+SKILLS = [r"synonym|\bmeans?\b|same as|closest in meaning|opposite|antonym|plural|past tense", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
 		  r"\bdays\b|weekday|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b \d|\d{4}-\d\d", r"truth|liars?\b|honest|knights?|knaves?",
 		  r"\b(?:add|subtract|multiply|divide|plus|minus|times|sum|product|difference|even|odd|divisible|multiple|digit)", r"letters?\b|vowels?|backwards|capitals|in words|spell|caps\b"]
 

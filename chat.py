@@ -235,7 +235,8 @@ def synonym(text):
     ns = [v for v, _ in raw.get(w, [])]
     if not ns:
         return f"I don't have \"{w}\" in my word list."
-    good = [v for v in ns if v[:4] != w[:4] and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v)]
+    from pipeline import anto
+    good = [v for v in ns if not v.startswith(w[:4]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
     if not good:
         return f"I couldn't find a clear synonym for \"{w}\"."
     many = re.search(r"synonyms|words", text, re.I)

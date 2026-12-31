@@ -88,6 +88,36 @@ def neighbors():
 	return {w: [v for v, _ in ns[:12]] for w, ns in json.loads(p.read_text()).items()} if p.exists() else {}
 
 
+@lru_cache(None)
+def rel():
+	"""relations.txt: word relations read from Glimmer's relation heads (build_relations.py).
+    "=name" starts a relation; each line is a word and its partners."""
+	R = {}
+	for l in (HERE / "relations.txt").read_text().split("\n"):
+		if l[:1] == "=":
+			r = R[l[1:]] = {}
+		elif l:
+			w = l.split()
+			r[w[0]] = w[1:]
+	return R
+
+
+def anto(a, b):
+	A = rel()["ant"]
+	return b in A.get(a, ()) or a in A.get(b, ())
+
+
+def relword(k, w):
+	"""The opposite ("op"/"an"), plural ("pl") or past tense ("pa") of a word: the head tables first,
+    then the spelling rule for plurals and past tenses."""
+	R, w = rel(), w.lower()
+	if k == "pl":
+		return R["pl"].get(w, [w + "es" if re.search("(s|x|z|ch|sh)$", w) else w[:-1] + "ies" if re.search("[^aeiou]y$", w) else w + "s"])[0]
+	if k == "pa":
+		return R["past"].get(w, [w + "d" if w[-1] == "e" else w[:-1] + "ied" if re.search("[^aeiou]y$", w) else w + "ed"])[0]
+	return (R["ant"].get(w) or [a for a, v in R["ant"].items() if w in v] or [None])[0]
+
+
 # ------------------------------------------------------------------ argument sources
 
 class Ctx:
@@ -143,5 +173,5 @@ class Ctx:
 			return None
 		w = w.lower().split()[-1]
 		ns = neighbors().get(w, [])
-		good = [v for v in ns if v[:4] != w[:4] and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v)]
+		good = [v for v in ns if not v.startswith(w[:4]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
 		return good[0] if good else None

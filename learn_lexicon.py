@@ -5,6 +5,8 @@ If the case fails, replay it once per option, forcing that option, and keep the 
 the whole answer correct (credit assignment by counterfactual replay; this also works when the
 answer is a number computed from the chosen word). The forced option is stored as a synonym of the
 target and the original pick as an antonym. Output: learned_lexicon.json, read by flow.pick_synonym.
+The antonym table from the model weights (relations.txt) stays on while learning, so only pairs it
+cannot settle are stored.
 """
 import json, sys
 from pathlib import Path

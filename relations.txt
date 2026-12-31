@@ -1,0 +1,414 @@
+=ant
+above below
+absent presence
+accepted rejected
+actor actress
+actors actress
+acute chronic
+add remove
+added removed
+afternoon evening
+ahead behind below
+annual monthly
+annually monthly
+arm legs
+arms legs
+arrival departure
+ask answer
+attached detached
+attack defense
+back forward front
+began ended
+begin end
+beginning ending
+begins ends
+best worst
+beta alpha
+better worse bad
+bigger smaller
+biggest smallest
+birth death
+black green grey blue
+blue yellow green brown orange
+bottom middle
+bought selling
+boy girl girls woman
+boys girls
+bright dark
+broad narrow
+brother sister sisters nephew
+brothers sisters sister
+buy sell selling
+buying sell selling
+car truck
+cars trucks
+cat dog
+cheap expensive
+cities towns
+city county
+closer farther
+closure opening
+coffee tea
+cold warm
+common uncommon
+consumer producer
+correct wrong
+daily monthly weekly
+darker lighter
+dawn evening
+day night evening
+days nights weeks
+deep shallow
+deeper shallow
+deeply shallow
+defense offense
+defenses offense
+demand supply
+depth width
+direct indirect
+directly indirect
+dry wet
+earlier late later
+earliest latest
+early late later latter
+easier harder
+east west south western
+eastern western west
+easy difficult
+eat drink
+elder younger
+elementary secondary
+enable disabled
+enabled disabled
+end beginning
+enter exit
+entering exit
+entrance exit
+entry exit
+even odd
+excess deficit
+existence absence
+fail succeed
+failed succeed succeeded
+fails succeed
+falls rises
+fast slow slower
+faster slower slow
+fastest slower
+father mother grandfather
+finishing ending
+floor ceiling
+floors ceiling
+forward aft
+front rear behind
+future former
+gaining loses
+gender male
+girl boys woman
+going coming
+gold silver
+golden silver
+good bad
+greater lesser
+green purple orange
+growth decay
+guy girl
+guys girls
+hand foot
+hands feet
+happy sad
+hard soft
+hardware software
+head tail foot
+heat cold
+heavy lighter
+here there
+high low medium
+higher lower low lowest
+highest lowest
+hit miss
+host guest
+hot cold
+husband wife wives
+if else
+import export
+imported export
+in out
+included excluded
+including excluding
+increase decrease decreased
+increased decrease decreased
+increases decrease decreased
+increasing decrease decreased
+initial final
+inner outer
+input output
+inside outside
+interior exterior
+internal external
+key value
+king queen
+kings queen
+large smaller small
+larger smaller younger
+largest smallest smaller
+latter former
+left bottom
+legal illegal
+length width
+less greater
+life death
+lifted lowered
+light dark heavy
+lighter heavier
+line column
+lines columns
+little big
+live dead
+local global external remote
+long short
+longer shorter short
+lose gain gaining regain
+loses gains
+losing gaining
+loss gain
+losses gains
+lost gained
+love hate
+loved hate
+loves hate
+low medium
+mad bad
+major minor
+majority minority
+male female females women
+males females female
+man woman girl
+master slave
+maximum minimum
+men women woman
+mid late
+million billion
+millions billion
+min max
+minimal maxim
+minimum max
+more less fewer
+morning afternoon evening
+most least
+mother grandmother grandfather uncle
+near far
+necessary sufficient
+new old
+newer older younger
+next previous
+night morning
+nineteenth twentieth
+north south west east
+northeast south west southwest
+northern south
+northwest south
+offensive defensive
+official unofficial
+old young
+older younger
+oldest youngest
+on off
+once twice
+open closed
+opened closing closed
+opening closing closed
+opens closing closed
+ordinary extraordinary
+parent child
+pass fail
+passes fails
+past present future
+peak trough
+pink blue green
+positive negative
+positively negative
+predecessor successor
+presence absence
+present absent
+primary secondary
+problem solution
+production consumption
+profit loss
+pub private
+public private
+publicly privately
+purple yellow pink orange
+push pull pulled pulling pop
+pushed pull pulling pulled
+pushing pull pulled pulling
+qualities quantities
+quality quantity
+question answer
+quickly slowly
+raised lowered
+rapid slow
+read write
+reader writer
+reading writing
+reads writes
+red green blue yellow
+reduce increase
+request response
+reverse forward
+reward punishment
+right left wrong bottom
+rise fall
+rising falling
+row column columns col
+rows columns column
+see hear
+seeing hear
+sees hear
+send receive
+sending receiving
+sends receives
+senior junior
+sent received
+show hide
+simple complex
+singles doubles
+small larger big
+son daughter father
+sons daughter daughters
+source destination target
+south west
+southeast west northwest northeast
+southeastern northwest northeast
+southern north northern west
+southwest north east
+speed slow
+start end stop
+started ended
+starting ending finishing
+starts ends
+strength weakness
+strengthen weaken weakening weakened
+strengthened weaken weakening weakened
+strengthening weaken weakening weakened
+strong weak
+stronger weak weakened
+strongest weak
+subsidiary secondary
+succeed unsuccessful
+success failure fail
+successful unsuccessful
+sun moon
+superior inferior
+thin thick
+time space
+today tonight
+top bottom middle
+toward away
+towards away
+true false
+under over
+up down
+upper lower
+urban rural suburban
+vertical horizontal
+wall ceiling
+walls ceiling
+warm cool
+week month
+weekly monthly
+weeks month
+weight height
+went comes
+white black blue grey gray
+whites blacks
+wide narrow
+width height heights
+win lose
+winning losing
+wins loses
+within outside
+women boys
+worse bad
+year month
+years month
+yellow green
+young older elderly
+=pl
+child children
+go goes
+hero heroes
+leaf leaves
+life lives
+wife wives
+woman women
+=past
+ban banned
+become became
+begin began
+bond bound
+break broke
+build built
+buy bought
+catch caught
+choice chose
+choose chose
+come came
+commit committed
+control controlled
+copy cop
+dig dug
+do did
+draw drew
+drop dropped
+dub dubbed
+fall fell
+feel felt
+fight fought
+find found
+fit fitted
+flight flew
+get got
+grow grew
+hear heard
+hold held
+keep kept
+know knew
+knowledge knew
+lay laid
+layout laid
+lose lost
+make made
+occur occurred
+pay paid
+permit permitted
+plan planned
+ride rode
+run ran
+sale sold
+say said
+see saw
+seek sought
+sell sold
+speak spoke
+speech spoke
+spot spotted
+stand stood
+star starred
+step stepped
+stick stuck
+stop stopped
+strike struck
+strip stripped
+submit submitted
+sweep swept
+take took
+teach taught
+tell told
+top topped
+trap trapped
+understand understood
+wear wore
+win won
+withdraw withdrew
+write wrote

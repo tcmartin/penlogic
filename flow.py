@@ -13,7 +13,7 @@ from datetime import date
 
 import asks
 
-from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, NUMW, MON
+from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, relword, NUMW, MON
 
 
 NEG = ("hate", "dislike", "detest", "loathe", "can't stand", "cannot stand", "don't like")
@@ -189,6 +189,12 @@ class Flow:
 			if not syn:
 				raise Fail("no synonym")
 			return syn
+		m = re.fullmatch(r"(?:the |an? )?(opposite|antonym|plural|past tense)(?: form)? (?:for|of) (.+)", low)
+		if m:
+			v = relword(m.group(1)[:2], self.word_np(s[m.start(2):]))
+			if not v:
+				raise Fail("no relation")
+			return v
 		if re.fullmatch(r"(?:their|his|her|its) name|(?:that|the) (?:person|one)", low):
 			return self.last(str)
 		m = re.fullmatch(r"(?:its|their|the|that list's) (first|last|largest|biggest|smallest|highest|lowest) (?:number|element|item|value|entry)", low)
@@ -495,7 +501,7 @@ class Flow:
 				s = max(s, 100 - ns[ol].index(target))
 			s += 3 * len(set(ns.get(target, [])) & set(ns.get(ol, [])))
 			pair = [sorted((target, ol))]
-			s = 999 if pair[0] in LEX["syn"] else -1 if pair[0] in LEX["ant"] else s
+			s = 999 if pair[0] in LEX["syn"] else -1 if pair[0] in LEX["ant"] or anto(target, ol) else s
 			if s > score:
 				best, score = o, s
 		if score <= 0:
