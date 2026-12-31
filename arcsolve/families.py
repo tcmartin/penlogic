@@ -1172,7 +1172,7 @@ def move_toward(tin, tout, qs):
 FEAT_NAMES = (["v", "n", "s", "w", "e", "nw", "ne", "sw", "se"] + ["r" + str(i) for i in range(8)] +
               ["rowset", "colset", "osize", "obig", "osmall", "oborder", "enc", "ohw", "opos", "ypar", "xpar",
                "holes", "reg", "mcols", "nnb", "y", "x", "ry", "rx", "isbg", "oshape",
-               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel"])
+               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj"])
 
 
 def cell_features(g):
@@ -1184,6 +1184,10 @@ def cell_features(g):
     mx, mn = (max(sizes), min(sizes)) if sizes else (0, 0)
     rows = [frozenset(r) for r in g]
     cols = [frozenset(c) for c in T(g)]
+    cc = counts(g).most_common()
+    vrank = {}
+    for i, (c, n) in enumerate(cc):
+        vrank[c] = (min(i, 3), i == len(cc) - 1, n == 1)
     out = []
     N8 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
     for y in range(h):
@@ -1205,7 +1209,10 @@ def cell_features(g):
             out.append((v,) + nb + rs + (rows[y], cols[x]) + of[:4] + (ctx["enc"][y][x],) + of[4:6] +
                        (y % 2, x % 2, of[6], ctx["regrank"][y][x], tuple(sorted(mo.colors)) if mo else None,
                         sum(1 for u in nb if u not in (-1, bg)), y, x, h - 1 - y, w - 1 - x, v == bg, osh,
-                        (h - 1 - y) % 2, (w - 1 - x) % 2, g[y][0], g[y][w - 1], g[0][x], g[h - 1][x], orel))
+                        (h - 1 - y) % 2, (w - 1 - x) % 2, g[y][0], g[y][w - 1], g[0][x], g[h - 1][x], orel,
+                        vrank[v], frozenset(nb[:4]) - {-1}, frozenset(nb) - {-1}, len(rows[y]) == 1, len(cols[x]) == 1,
+                        frozenset(ctx["obj"][(y + a, x + b)].size for a, b in N8
+                                  if (y + a, x + b) in ctx["obj"] and ctx["obj"][(y + a, x + b)] is not o)))
     return out
 
 
