@@ -7,7 +7,7 @@ from datetime import date
 
 import asks
 
-from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, relword, NUMW, MON
+from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, relword, MON
 
 
 NEG = ("hate", "dislike", "detest", "loathe", "can't stand", "cannot stand", "don't like")
@@ -21,8 +21,6 @@ class Fail(Exception):
 ERRS = (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError)
 
 
-NUMWORD = {w: i for i, w in enumerate(NUMW)}
-NUMWORD.update({"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "a hundred": 100, "one hundred": 100})
 
 REFTYPE = {
 	"place": str, "room": str, "location": str, "weekday": str, "day": str, "word": str, "name": str,
@@ -120,8 +118,6 @@ class Flow:
 			return m.group(1)
 		if re.fullmatch(r"-?\d+(?:\.\d+)?", low.replace(",", "")):
 			return as_num(low.replace(",", ""))
-		if low in NUMWORD:
-			return NUMWORD[low]
 		m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
 		if m:
 			return date(*map(int, m.groups()))

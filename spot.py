@@ -41,7 +41,7 @@ def chunks(ws):
 def norm(s):
 	"""Spoken numbers, dates and lists to digits; self-repairs ('42 um no 43'); terse story lines."""
 	s = re.sub(r"\s+comma\s+", ", ", s)
-	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over|-+>"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
+	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
 		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)       # terse story lines
 	s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:to|into) (?!the )(?=\w+[.;])", r"\1 went to the ", s)
 	s = re.sub(r"\b([A-Za-z][a-z]+):\s*['\"‘“]([^'\"’”]+)['\"’”]", lambda m: m.group(0) if m.group(1).lower() in asks.STOPN else f"{m.group(1)} says {m.group(2)}", s)
@@ -247,11 +247,10 @@ def marked(cl):
 
 
 # ------------------------------------------------------------------ tokens
-REWRITE = [(r"^\W*\+\s*", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without counting) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?", ""), (r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
+REWRITE = [(r"^\W*\+\s*", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
 		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
-		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (?:its|their) digits", "its digit sum"),
-		   (r"\b(?:the )?sum of the digits(?: of)?", "the digit sum of"), (r"^\W*words?\W*$", "in words"),
+		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (its|their|the) digits(?: of)?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
 		   (r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2"),
 		   (r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age"),
 		   (r"\bwhere am i\b", "where is my name"), (r"\bthe name i (?:gave|told) you\b", "my name"),
@@ -482,17 +481,12 @@ def pieces(f, toks, hist, ctx, qt):
 				c += COST["piece"] * (n > 0 and not (j == 1 and seg[0][2] == "r")) + COST["piece"] * (only and k == "d") + COST["lit"] * bare * (qt is not None or n > 0 or j < len(toks) or f.asked or not f.start) + COST["qtype"] * (n == 0 and qt is not None and k != qt)
 				if c < 5:
 					out += [(c + c2, [v] + rest) for c2, rest in go(i + j, h + [v], n + 1)]
-		seen, uniq = set(), []
-		for c, v in sorted(out, key=lambda x: x[0]):
-			if repr(v) not in seen:
-				seen.add(repr(v))
-				uniq.append((c, v))
-		return uniq[:6]
+		return sorted({repr(v): (c, v) for c, v in sorted(out, key=lambda x: -x[0])}.values(), key=lambda x: x[0])[:6]
 	return go(0, list(hist), 0)
 
 
 def parse(f, cl, text, ctx=()):
-	"""Values for a clause the grammar could not parse, as [(value, is_out, verdict)]; raises Fail."""
+	"""A clause as [(value, is_out, verdict)]; raises Fail."""
 	m = re.search(r",?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?", cl, re.I)
 	if m:                                  # "if I am 40": a fact for this request
 		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
@@ -501,7 +495,6 @@ def parse(f, cl, text, ctx=()):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
-	s = s.strip().rstrip("?.!")
 	low = re.sub(asks.FRAME, "", s.lower())
 	qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
 	for f.strict in (1, 0):                 # tool fields by name first, by word neighbours only if that fails
@@ -513,7 +506,7 @@ def parse(f, cl, text, ctx=()):
 		if len(toks) > 16:
 			raise F.Fail("too long")
 		if [kind(t[3]) if t[2] == "v" else t[2] for t in toks if t[2] in ("v", "r", "op")] == ["o"]:
-			return []                  # options given on their own ("choose from a, b and c"): read later as context
+			return []                  # options given alone: context for later
 		if not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in toks):
 			f.chatter = True
 		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
@@ -523,7 +516,7 @@ def parse(f, cl, text, ctx=()):
 	head = re.search(r"\b(?:which|what) ([a-z]+)", s.lower())
 	if plans and head and head.group(1) not in NOISE | {"day", "room"} and all(t[2] == "r" for t in toks):
 		plans = []                   # "which warehouse is it?": not a reference to the last answer
-	if not plans and f.tool and qt != "y" and (f.asked or head) and not any(t[2] == "op" for t in toks):     # a question about a tool result, by field name or word neighbours
+	if not plans and f.tool and qt != "y" and (f.asked or head) and not any(t[2] == "op" for t in toks):     # a question about a tool field
 		ws = [w for w in re.findall(r"[a-z]+", s.lower()) if w not in TOOLQ]
 		v = f.toolref(" ".join(ws), " ".join(ws)) if ws else None
 		v = v.get("name") if isinstance(v, dict) else v
@@ -535,14 +528,8 @@ def parse(f, cl, text, ctx=()):
 	near = [v for c, v in plans if c < c0 + COST["margin"]]
 	if any(repr(v[-1]) != repr(v0[-1]) for v in near):
 		raise F.Fail("plans disagree")
-	v0 = max(near, key=len)            # plans that agree on the answer: report the one that says most
-	out = []
-	for v in v0:
-		if isinstance(v, Y):
-			out.append((getattr(v, "v", None), False, str(v)))
-		else:
-			out.append((v, True, None))
-	return out
+	v0 = max(near, key=len)            # agreeing plans: the one that says most
+	return [(getattr(v, "v", None), False, str(v)) if isinstance(v, Y) else (v, True, None) for v in v0]
 
 
 def context_values(text):
