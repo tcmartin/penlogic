@@ -126,10 +126,11 @@ def puz(f, q, *a):
 	return v
 
 
-def parity(n):
+def parity(n, q=None):
 	if n != int(n):
 		return None
-	y = Y(f"{F.show(n)} is {('even', 'odd')[int(n) % 2]}")
+	p = ("even", "odd")[int(n) % 2]
+	y = Y(f"{F.show(n)} is {p}" + (f", so {'yes' if p == q else 'no'}" if q else ""))
 	y.v = n
 	return y
 
@@ -165,7 +166,7 @@ OPS = [
 	(r"squared|square(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
 	(r"(?:a )?prime(?: numbers?)?", "n:y", lambda f, n: prime(n)),
-	(r"even or odd|odd or even|odd/even|even/odd|even|odd", "n:y", lambda f, n: parity(num(n))),
+	(r"even or odd|odd or even|odd/even|even/odd|(even|odd)", "n:y", lambda f, q, n: parity(num(n), q)),
 	(r"divisible by|div by|(?:a )?multiple of|divides? evenly (?:by|into)|divide evenly by", "nn:y", lambda f, a, b: yes(num(a), num(a) % num(b) == 0, f"{F.show(num(a))} is {'' if num(a) % num(b) == 0 else 'not '}divisible by {F.show(num(b))}")),
 	(r"(?:greater|more|bigger|larger|higher) than", "nn:y", lambda f, a, b: yes(num(a), num(a) > num(b), F.show(num(a)))),
 	(r"(?:smaller|less|lower|fewer) than", "nn:y", lambda f, a, b: yes(num(a), num(a) < num(b), F.show(num(a)))),
@@ -183,7 +184,7 @@ OPS = [
 	(r"(?:the )?(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?", "l:n", lambda f, l: min(lst(l))),
 	(r"(?:the )?first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
 	(r"(?:the )?(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
-	(r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day", "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None),
+	(r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)", "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None),
 	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: days(a, b)),
 	(r"where(?:abouts)?|which room|what room|(?:the )?room|location|located", "w:w", lambda f, w: f.where(f.np_or_text(wd(w)))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", holder),
@@ -213,9 +214,9 @@ CONN = {"by", "to", "from", "and", "with", "into", "than", "of", "in", "for", "o
 NOISE = set("a an the so um uh er like okay ok then if you we i is are was were be been to by from of in on at for with what how which who whose where when do does did can could would will please me us tell give find "
 			"count compute calculate work out figure get let know want need just it's its it that this also now next finally well oh lol tbh rn pls plus and or but there here about "
 			"say write show state provide confirm advise establish determine kindly much many number answer result value question one more "
-			"great cool nice hmm ngl haha thanks thank cheers quick check sorry yeah yes hey hi hello right "
+			"among between great cool nice hmm ngl haha thanks thank cheers quick check sorry yeah yes hey hi hello right "
 			"take takes have has contain contains appear appears get got make makes come comes fall falls land lands leave leaves ended together whichever name".split())
-AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|with|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over|mean|means)\b))"
+AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|with|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?<!of )(?:the|that|this) (?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)" + AFTER + r"|the resulting \w+"
 		r"|it|(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have))")
@@ -291,7 +292,7 @@ def tokens(f, s, text):
 		a = m.start()
 		while o and o[0] in NOISE:
 			a = low.index(o.pop(0), a) + 1
-		if len(o) >= 2 and not any(x in NOISE or any(p.fullmatch(x) for p, _, _ in OPS) for x in o):
+		if len(o) >= 2 and not any(x in ENDBAN | CONN | QW | {"these", "those", "them", "it"} or any(p.fullmatch(x) for p, _, _ in OPS) for x in o):
 			spans.append((low.index(o[0], a - 1) - (low[low.index(o[0], a - 1) - 1] in "'\""), m.end(), "v", o, "lit"))
 	for m in re.finditer(r"[(\d][\d\s+*/x×().-]*[\d)]", s):
 		v = f.c.arithmetic(m.group(0)) if re.search(r"\d\s*[-+*/x×]\s*[\d(]", m.group(0)) and m.group(0).count("(") == m.group(0).count(")") else None
@@ -303,7 +304,7 @@ def tokens(f, s, text):
 	people = {w.lower() for w in f.people()} | {w.lower() for w in f._puzzle or {}}
 	things = {w.lower() for l in f.c.story for w in re.findall(r"\bthe ([a-z]+)", l)}
 	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
-	tw = {w for k in f.tool for w in re.split(r"[_\s]+", k.lower())}
+	tw = {w for k in f.tool for w in re.split(r"[_\s]+", k.lower())} - CONN - ENDBAN
 	cut = lambda a, b: any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans)
 	i = 0
 	while i < len(wl):           # values: the longest piece flow.np can evaluate (the old grammar as a proposer)
@@ -408,7 +409,7 @@ def parse_tokens(f, toks, hist, ctx):
 		if k in "vw":
 			add(i, i + 1, p, 0 if k == "v" else COST["weak"])
 		elif k == "r":
-			want = {"number": "n", "total": "n", "sum": "n", "figure": "n", "count": "n", "word": "w", "day": "w", "room": "w", "place": "w", "name": "w", "list": "l"}.get(p)
+			want = {"number": "n", "total": "n", "sum": "n", "figure": "n", "count": "n", "word": "w", "room": "w", "place": "w", "name": "w", "list": "l"}.get(p)
 			for r, v in enumerate([sum(v) if kind(v) == "l" and p in ("sum", "total") else v for v in reversed(hist)][:4]):
 				if want is None or fits(v, want):
 					add(i, i + 1, unv(v), COST["ref"] * r)
@@ -437,13 +438,12 @@ def parse_tokens(f, toks, hist, ctx):
 				for e in toks[o][3] if toks[o][2] == "op" else ():
 					sig, side = e[0].split(":")[0], COST["side"] * (o == j - 1)
 					if len(sig) == 1:
-						wide = o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
+						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
 						use(i, j, e, [cell(x, y)], (side * (sig != "w") if o == i else 0) + COST["scope"] * wide)
 					elif len(sig) == 2:
 						for m in range(x + 1, y):
 							use(i, j, e, [cell(x, m), cell(m, y)], side, fr and o == i and sig == "nn")
-						if o == i:
-							use(i, j, e, [imp(sig[0]), cell(x, y)])
+						use(i, j, e, [imp(sig[0]), cell(x, y)] if o == i else [cell(x, y), imp(sig[1])], .2 * (o != i))
 			for k in range(i + 1, j - 1):        # binary operations inside: infix
 				for e in toks[k][3] if toks[k][2] == "op" else ():
 					if len(e[0].split(":")[0]) == 2:
@@ -494,21 +494,6 @@ def parse(f, cl, text, ctx=()):
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
 	lits = []
-	for _ in range(6):            # skill phrases to literals; remember where the computed values sit
-		try:
-			t = f.reduce1(s)
-		except F.ERRS:
-			break
-		if t == s:
-			break
-		p = next((k for k in range(min(len(s), len(t))) if s[k] != t[k]), min(len(s), len(t)))
-		q = next((k for k in range(min(len(s), len(t)) - p) if s[-1 - k] != t[-1 - k]), min(len(s), len(t)) - p)
-		d, e = len(t) - len(s), len(t) - q
-		e = t.index("]", e) + 1 if t[p:e].count("[") > t[p:e].count("]") else e
-		while e < len(t) and (t[e].isalnum() or t[e] in "'\""):     # a shared suffix may cut into the new literal
-			e += 1
-		lits = [(a + d * (a >= len(s) - q), b + d * (b >= len(s) - q)) for a, b in lits if b <= p or a >= len(s) - q] + [(p, e)]
-		s = t
 	f.spot_lits, f.npc, f.asked = lits, getattr(f, "npc", {}), "?" in cl
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	s = s.strip().rstrip("?.!")
@@ -561,6 +546,6 @@ def context_values(text, keep):
 		d = parse_date(m.group(0)) if "-" not in m.group(0) else date(*map(int, m.group(0).split("-")))
 		if isinstance(d, date):
 			out.append(d)
-	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from)\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?,?\s+(?:and|or)\s+'?[a-z-]+'?)", text):
+	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these)\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!]|$)))", text):
 		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
 	return out[::-1]
