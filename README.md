@@ -142,8 +142,9 @@ change them after the freeze.
 - Qwen3.5-0.8B: Hugging Face checkpoint, bf16, transformers 5.27 on an RTX 3090.
   The prompt is the problem, a blank line, then "Please reason step by step,
   and put your final answer within \boxed{}." Chat template with thinking
-  disabled. Greedy, up to 1024 new tokens, left-padded batches of 32 (an early
-  part of the GSM8K run used batches of 256). We grade the last `\boxed{}`
+  disabled. Greedy, up to 1024 new tokens, left-padded batches. The first 613
+  GSM8K outputs used batches of 256 and the next 160 batches of 32; the queued
+  runs use batches of 8. We grade the last `\boxed{}`
   (GSM8K falls back to the last number). Batched greedy output is not always
   token-identical to one-at-a-time output: in a 4-question check, 2 answers
   took a different but equivalent wording within 64 tokens.
