@@ -1286,6 +1286,41 @@ def _move_each_toward(g, mc, tc, bg, diag8=False, recolor=False, delete=False):
     return G(m)
 
 
+def _move_physical(g, mc, tc, bg, recolor=False):
+    """Objects of colour mc (mc == -1: all colours except tc) slide straight toward the nearest in-line cell
+    of colour tc, nearest objects first, stopping at the first obstacle; optionally take colour tc."""
+    h, w = shape(g)
+    tgt = {(y, x) for y in range(h) for x in range(w) if g[y][x] == tc}
+    if not tgt:
+        return None
+    obs = [o for o in objects(g, bg, True, False) if (o.color == mc or (mc == -1 and o.color != tc))]
+    plans = []
+    for o in obs:
+        best = None
+        for d in DIRS8[:4]:
+            for k in range(1, 31):
+                if any((y + d[0] * k, x + d[1] * k) in tgt for y, x in o.pts):
+                    if best is None or k < best[0]:
+                        best = (k, d)
+                    break
+        if best:
+            plans.append((best[0], o, best[1]))
+    if not plans:
+        return None
+    m = [list(r) for r in g]
+    for k0, o, d in sorted(plans, key=lambda t: t[0]):
+        for y, x in o.pts:
+            m[y][x] = bg
+        k = 0
+        while all(0 <= y + d[0] * (k + 1) < h and 0 <= x + d[1] * (k + 1) < w and m[y + d[0] * (k + 1)][x + d[1] * (k + 1)] == bg
+                  for y, x in o.pts):
+            k += 1
+        col = tc if recolor else None
+        for y, x in o.pts:
+            m[y + d[0] * k][x + d[1] * k] = col if col is not None else g[y][x]
+    return G(m)
+
+
 def _move_all(g, tc, bg, **kw):
     """Apply _move_each_toward for every non-bg colour except tc (tc == -1: each colour toward its own)."""
     cs = sorted(set(cells(g)) - {bg, tc})
@@ -1352,6 +1387,17 @@ def move_toward(tin, tout, qs):
                         if all(p is not None for p in preds):
                             yield 9, f"toward-all:{tc}:{d8}{rc}{dl}", preds
                             return
+    for tc in sorted(cols):
+        for mc in sorted(cols) + [-1]:
+            if mc == tc:
+                continue
+            for rc in (False, True):
+                f = lambda g, mc=mc, tc=tc, rc=rc: _move_physical(g, mc, tc, bg_of(g), rc)
+                if all(f(a) == b for a, b in zip(tin, tout)):
+                    preds = [f(q) for q in qs]
+                    if all(p is not None for p in preds):
+                        yield 9, f"toward-physical:{mc}->{tc}:{rc}", preds
+                        return
     for mc in sorted(cols):
         for tc in sorted(cols) + [-1]:
             if mc == tc:
