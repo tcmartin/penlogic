@@ -554,6 +554,11 @@ def corner_rays(g, inside):
     return G(m) if ch else None
 
 
+def roll(g, dy, dx):
+    h, w = shape(g)
+    return tuple(tuple(g[(y - dy) % h][(x - dx) % w] for x in range(w)) for y in range(h))
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1309,7 +1314,8 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("keymask", panel_keymask), ("corner_rays", lambda g: corner_rays(g, False)),
+        ("border", border1), ("keymask", panel_keymask), ("roll_r", lambda g: roll(g, 0, 1)), ("roll_l", lambda g: roll(g, 0, -1)),
+        ("roll_d", lambda g: roll(g, 1, 0)), ("roll_u", lambda g: roll(g, -1, 0)), ("corner_rays", lambda g: corner_rays(g, False)),
         ("corner_rays_in", lambda g: corner_rays(g, True)), ("center_in", lambda g: center_in_frame(g, 0, -1)),
         ("center_in2", lambda g: center_in_frame(g, -1, 0)), ("midplus", lambda g: midpoint_mark(g, True)),
         ("midpoint", lambda g: midpoint_mark(g, False)), ("kron_halves", kron_halves), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
