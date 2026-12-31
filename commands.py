@@ -1,6 +1,9 @@
 """Explicit chat commands. Never run user code or accept filesystem paths."""
 
-import json
+import json, threading
+
+# PettingZoo changes module-level board geometry on initialization.
+_go_lock = threading.Lock()
 
 
 def command(text):
@@ -40,29 +43,41 @@ def command(text):
             if b.is_game_over(claim_draw=True):
                 return b.result(claim_draw=True)
             return b.san(chess_move(b, 2))
-        if name == "/go":
-            from pettingzoo.classic import go_v5
-            from games import go_move
+        if name in ("/go", "/go19"):
+            with _go_lock:
+                if name == "/go19":
+                    from go19 import suggest
 
-            env = go_v5.raw_env(board_size=5, komi=2.5)
-            env.reset()
-            if len(arg.split()) > 120:
-                raise ValueError
-            for token in arg.upper().split():
-                if token == "PASS":
-                    m = 25
-                elif len(token) == 2 and token[0] in "ABCDE" and token[1] in "12345":
-                    m = (5 - int(token[1])) * 5 + "ABCDE".index(token[0])
-                else:
-                    raise ValueError
-                if any(env.terminations.values()) or m not in env.next_legal_moves:
-                    raise ValueError
-                env.step(m)
-            if any(env.terminations.values()):
-                return env._go.result_string()
-            m = go_move(env._go)
-            return "pass" if m == 25 else "ABCDE"[m % 5] + str(5 - m // 5)
+                    moves = arg.split()
+                    if len(moves) > 600:
+                        raise ValueError
+                    return suggest(moves)
+                return small_go(arg)
     except ImportError:
         return "Install the optional game packages and run Python with site packages enabled."
     except (ValueError, TypeError, RecursionError):
         return "Invalid input for " + name + ". See ADAPTIVE.md for examples."
+
+
+def small_go(arg):
+    from pettingzoo.classic import go_v5
+    from games import go_move
+
+    env = go_v5.raw_env(board_size=5, komi=2.5)
+    env.reset()
+    if len(arg.split()) > 120:
+        raise ValueError
+    for token in arg.upper().split():
+        if token == "PASS":
+            m = 25
+        elif len(token) == 2 and token[0] in "ABCDE" and token[1] in "12345":
+            m = (5 - int(token[1])) * 5 + "ABCDE".index(token[0])
+        else:
+            raise ValueError
+        if any(env.terminations.values()) or m not in env.next_legal_moves:
+            raise ValueError
+        env.step(m)
+    if any(env.terminations.values()):
+        return env._go.result_string()
+    m = go_move(env._go)
+    return "pass" if m == 25 else "ABCDE"[m % 5] + str(5 - m // 5)
