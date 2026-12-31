@@ -425,6 +425,27 @@ def panel_pick(g, kind):
     return s[0]
 
 
+def panel_keymask(g, inv=False):
+    """The largest panel is a mask; the smallest non-empty panel is a colour key scaled up to the mask's
+    size; output = key colour where the mask is set (inv: key scaled down onto the mask's cells)."""
+    p = panels(g)
+    if not p:
+        return None
+    sep, grid2 = p
+    ps = [x for row in grid2 for x in row]
+    nonempty = [x for x in ps if any(v not in (0, sep) for r in x for v in r)]
+    if len(nonempty) < 2:
+        return None
+    big = max(nonempty, key=lambda x: len(x) * len(x[0]))
+    small = min(nonempty, key=lambda x: len(x) * len(x[0]))
+    H, W = shape(big)
+    h, w = shape(small)
+    if big is small or H % h or W % w:
+        return None
+    ky, kx = H // h, W // w
+    return tuple(tuple(small[y // ky][x // kx] if big[y][x] not in (0, sep) else 0 for x in range(W)) for y in range(H))
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1180,7 +1201,7 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
+        ("border", border1), ("keymask", panel_keymask), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("conn_d", lambda g: connect_general(g, True, False)), ("conn_ph", lambda g: connect_general(g, False, True)),
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
