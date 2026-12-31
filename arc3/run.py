@@ -1,0 +1,113 @@
+"""Play ARC-AGI-3 games under the official-style action budget and report levels, wins and score.
+
+Budget: each level gets 5 x its human baseline in actions, counting resets and actions spent on
+earlier failed attempts. When a level's budget runs out the game ends, as in the published
+evaluation. Development runs only touch games listed as development in split.json.
+
+    python run.py OUT_DIR [--games dev|held] [--only ar25,ls20] [--mult 5] [--seed 0]
+"""
+
+import argparse, json, sys, time, hashlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import guard
+
+
+def level_score(baseline, used):
+    return min(1.15, (baseline / used) ** 2) if used else 0.0
+
+
+def game_score(baselines, used_per_level, cleared):
+    w = list(range(1, len(baselines) + 1))
+    total = sum(wi * (level_score(b, u) if i < cleared else 0.0)
+                for i, (wi, b, u) in enumerate(zip(w, baselines, used_per_level + [0] * len(baselines))))
+    cap = sum(w[:cleared]) / sum(w)
+    return min(total / sum(w), cap)
+
+
+def play(a, game_id, seed, mult, params=None, memory=None, trace=False):
+    from arcengine import GameAction, GameState
+    from agent import Agent
+
+    meta = guard.metadata(game_id)
+    baselines = meta["baseline_actions"]
+    env = a.make(game_id, seed=42)
+    obs = env.reset()
+    agent = Agent(baselines, seed=seed, params=params, memory=memory)
+    used, cur, actions = [], 0, []
+    level = obs.levels_completed
+    frames = [] if trace else None
+    while True:
+        if obs.state == GameState.WIN:
+            break
+        if level >= len(baselines):
+            break
+        if cur >= mult * baselines[level]:
+            break
+        if obs.state == GameState.GAME_OVER:
+            act = (0,)
+        else:
+            act = agent.act(obs)
+        if act[0] == 0:
+            nxt = env.reset()
+        else:
+            nxt = env.step(GameAction.from_id(act[0]), data={"x": act[1], "y": act[2]} if act[0] == 6 else {})
+        if nxt is None:
+            raise RuntimeError("missing observation")
+        agent.observe(obs, act, nxt)
+        if trace:
+            frames.append((act, nxt.levels_completed, str(nxt.state)))
+        actions.append(list(act))
+        cur += 1
+        if nxt.levels_completed > level:
+            used.append(cur)
+            cur = 0
+            level = nxt.levels_completed
+        obs = nxt
+    won = obs.state == GameState.WIN
+    return dict(game=game_id, levels=level, won=won, total_levels=len(baselines),
+                used=used, last_level_actions=cur, actions=actions,
+                score=game_score(baselines, used, level),
+                memory=agent.export_memory() if hasattr(agent, "export_memory") else None)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--games", default="dev")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--mult", type=float, default=5)
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for f in ["agent.py", "run.py", "guard.py", "split.json"]:
+        print(f, hashlib.sha256((HERE / f).read_bytes()).hexdigest()[:16])
+    a = guard.arcade()
+    games = guard.game_ids(a, args.games)
+    if args.only:
+        keep = set(args.only.split(","))
+        games = [g for g in games if g.split("-")[0] in keep]
+    rows = []
+    for g in games:
+        dest = out / f"{g}.json"
+        if dest.exists():
+            r = json.loads(dest.read_text())
+        else:
+            t = time.time()
+            r = play(a, g, args.seed, args.mult)
+            r["seconds"] = round(time.time() - t, 1)
+            dest.write_text(json.dumps(r))
+        rows.append(r)
+        print(f"{g[:4]} levels {r['levels']}/{r['total_levels']} won {int(r['won'])} "
+              f"score {r['score']:.3f} used {r['used']} stuck_at {r['last_level_actions']}", flush=True)
+    print("SUMMARY games", len(rows), "games with a level", sum(r["levels"] > 0 for r in rows),
+          "levels", sum(r["levels"] for r in rows), "of", sum(r["total_levels"] for r in rows),
+          "wins", sum(r["won"] for r in rows),
+          "mean score", round(sum(r["score"] for r in rows) / max(1, len(rows)), 4))
+
+
+if __name__ == "__main__":
+    main()
