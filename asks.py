@@ -10,7 +10,7 @@ import re
 
 STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", "one", "it", "they", "he", "she",
          "nobody", "all", "both", "and", "of", "them", "people", "person", "that", "this", "is", "are", "exactly",
-         "either", "neither", "here", "below", "rest", "knights", "knaves", "island", "only", "so", "then"}
+         "either", "neither", "here", "below", "rest", "knights", "knaves", "island", "only", "so", "then", "t", "f", "ts", "fs"}
 
 
 def tf(s):
