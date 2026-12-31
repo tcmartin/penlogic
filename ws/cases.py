@@ -391,6 +391,9 @@ reg("r-flow3", "What day of the week is July 4, 2027?", "Sunday", ["flow"])
 def split(name):
     if name == "regress":
         return REGRESS
+    if name == "heldout3":
+        from ws.cases3 import CASES3
+        return CASES3
     if name == "heldout2":
         from ws.cases2 import CASES2
         return CASES2
