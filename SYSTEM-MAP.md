@@ -334,3 +334,39 @@ puzzle counts and names.
 answer type for the question word. The weights are set by coordinate search on dev-train outcomes
 (learn_spot.py, stored in learned_spot.json), with the golden gate and train as guards.
 **Every request must be answered** or the whole reply refuses; spot.py never answers part of a message.
+
+### As built (Dec 31 evening)
+
+The old clause grammar is gone. flow.py keeps the value readers (Flow.np: memory, tool fields, story,
+puzzle, list rule, dates, references), split_clauses and the report; `clause`, `clause1`, the running-value
+table, `reduce`/`reduce1`/`synspan` (skill phrases rewritten to literals) and the `unary`/`binary` noun-phrase
+forms were deleted (flow.py 55,690 -> 18,864 bytes). Every clause now goes to spot.parse.
+
+**spot.py, in order of work per clause**
+1. Message normalisation (spot.norm, applied by chat.respond to every user turn): spoken numbers and years
+   to digits, ordinal dates ("august thirtieth" -> "august 30"), spoken lists ("three eight one", "twelve comma
+   four") and comma runs of numbers to [lists], self-repairs ("42 um no 43", "the garage no the pantry"), "X: 'claim'"
+   to "X says claim", terse story lines ("bill goes kitchen", "mary -> hallway") to the past-tense forms the story
+   reader knows.
+2. Clause clean-up: a table of 26 rewrites (contractions, "what do X add up to", "take X away from", "how old will
+   I be in N years", "#", "x", "&", "=", y/n tags), "if I am 40" as a fact for the request, and a preamble before
+   ":" that asks for nothing.
+3. Tokens: lists, option lists ("a, b or c", "a / b / c", "(a) x (b) y", "is it x y or z", "out of x y and z"),
+   arithmetic expressions, references (it, that, the result, the number, that day's name...), then the longest
+   span flow.np can read as a value (memory, tool fields, puzzle and story phrases; a span holding an operation
+   word may only be read by the memory, puzzle or tool-total readers), then operation cues (50 entries, tried at
+   every word start, several readings per cue), then story and puzzle names, connectors and weak words.
+   Tool fields are read by name first and by word neighbours only if no plan is found that way.
+4. Typed search: a chart over the tokens; an operation takes typed arguments from the spans beside it (prefix,
+   postfix, infix, or prefix with two arguments), or implicitly from the last three values of the conversation,
+   then from values spotted elsewhere in it (lists, dates, month-days, option lists). Plus and minus bind looser
+   than times and divided by; a comma or the end of the clause gives a trailing operation the whole phrase.
+5. Pieces: a clause may hold several requests; each extra piece costs more; a bare literal is not an answer.
+   Unexplained content words add to every plan's cost.
+6. Agreement: plans within the margin of the cheapest must give the same final answer, or the clause refuses.
+7. A clause with an operation word or a value read from memory/tools/story/puzzle must be answered or the whole
+   message refuses; only clauses with neither may be skipped as chatter.
+
+**Learned weights:** learn_spot.py tries each cost weight lower and higher (coordinate search), keeps a change
+when dev-train (passes minus twice the wrong answers) rises and neither train nor the golden suite loses a pass,
+and writes the weights that moved to learned_spot.json.

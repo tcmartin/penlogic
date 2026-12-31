@@ -39,7 +39,7 @@ def chunks(ws):
 
 
 def norm(s):
-	"""Spoken numbers, ordinal dates and lists to digits; self-repairs ('42 um no 43') applied."""
+	"""Spoken numbers, dates and lists to digits; self-repairs ('42 um no 43'); terse story lines."""
 	s = re.sub(r"\s+comma\s+", ", ", s)
 	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over|-+>"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
 		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)       # terse story lines
@@ -75,7 +75,7 @@ def norm(s):
 
 # ------------------------------------------------------------------ operations
 class Y(str):
-	"""A yes/no verdict; .v is the value it is about (kept as the running value)."""
+	"""A verdict; .v is the value it is about."""
 
 
 def yes(v, ok, text):
@@ -146,6 +146,8 @@ def days(a, b):
 
 CNT = r"(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| people| persons| ones| individuals)?(?: who| that)?(?: always)? "
 SYN = r"(?:(?:is|are) )?(?:a |the )?syn(?:onyms?)?(?: (?:of|for))?|means? the same(?: thing)?(?: as)?|(?:has |have |shares |carries |with )?(?:the )?same meaning(?: as)?|shares the meaning of|(?:is )?synonymous (?:with|to)|(?:is )?(?:closest|nearest|similar) (?:in meaning )?to|another word for|means?|meaning"
+CAPS = r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)"
+REV = r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip"
 TW = r"(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)"
 FW = r"(?:liars?|lying|knaves?|dishonest|lie|lies)"
 # (cue, "args:out", function)
@@ -153,8 +155,8 @@ OPS = [
 	(r"(?:letter|character|char) ?count|(?:the )?(?:number of |how many |count (?:of )?(?:the )?)?(?:letters|characters|chars)|how long|length", "w:n", lambda f, w: F.letters(wd(w))),
 	(r"(?:how many times (?:does |do )?|(?:the )?number of (?:times )?|count (?:of )?(?:the )?)?(?:(?:the )?letter ['\"]?([a-z])['\"]?|['\"]([a-z])['\"]|([a-z])'s)(?:s)?(?: appears?| occurs?| shows? up)?", "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
 	(r"(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
-	(r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)", "w:w", lambda f, w: wd(w).upper()),
-	(r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip", "w:w", lambda f, w: wd(w)[::-1].lower()),
+	(CAPS, "w:w", lambda f, w: wd(w).upper()), (CAPS, "n:w", lambda f, n: F.show(num(n))),
+	(REV, "w:w", lambda f, w: wd(w)[::-1].lower()), (REV, "n:w", lambda f, n: F.show(num(n))[::-1]),
 	(r"(?:in|into) words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n))),
 	(r"digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
 	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
