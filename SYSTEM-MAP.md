@@ -14,7 +14,7 @@ Updated as the design changes; the "Status" section at the end records what was 
 | events.py, stories.py | Story reasoning (`reason(text)`), robust to "Later,", lowercase names. | no |
 | induction.py, fragments.py, recurrence.py | List-rule induction from examples. | no |
 | bbh/ | Older logic solver, still a fallback for "is X lying?" | no |
-| relations.txt | Word relations read from Muse Glimmer 1.5's relation heads: 446 antonym pairs (head L44H16), 7-10 irregular plurals (L51H27), 74 irregular past tenses (L47H9). Built by build_relations.py from the saved head tables in nonneural-lm/mechanisms-deep; no model runs. | yes |
+| relations.txt | Word relations read from Muse Glimmer 1.5's relation heads: 446 antonym pairs (head L44H16), 10 irregular plurals (L51H27), 74 irregular past tenses (L47H9). Built by build_relations.py from the saved head tables in nonneural-lm/mechanisms-deep; no model runs. | yes |
 | golden.py | The gate: 168 frozen cases (mixed_cases, mixed_dev2, mixed_sealed, conv). No regressions, wrong answers not rising, byte budget. | — |
 | learn_eval.py | Training score on mixed_train.py, split 80/20 by hash (train / check). | — |
 
