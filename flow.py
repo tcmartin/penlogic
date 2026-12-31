@@ -392,7 +392,7 @@ class Flow:
         words_ = set(re.findall(r"[a-z]+", low))
         if words_ & {"plus", "minus", "times", "divided", "and", "over", "multiplied"} or re.search(r"\d", low):
             return None
-        fuzzy = [(len(k), v) for k, v in keys.items() if set(k.split()) <= words_ and len(words_ - set(k.split()) - FILLER) <= 3]
+        fuzzy = [(len(k), v) for k, v in keys.items() if set(k.split()) <= words_ and len(words_ - set(k.split()) - FILLER) <= 3 and not re.search(asks.OPWORDS, low)]
         if fuzzy:
             v = max(fuzzy)[1]
             return date(*map(int, v.split("-"))) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else v
@@ -541,7 +541,7 @@ class Flow:
         for pat in (r"(?:the )?(?:list|output|result|answer)s? (?:that )?(?:you|we) (?:get|end up with|obtain) (?:from|for|out of|by applying the rule to) " + L,
                     r"(?:what )?" + L + r" (?:becomes|turns into|would become|will become|gives|maps to|is turned into|is mapped to|yields|produces|is sent to|changes into)(?!\s*\[)",
                     r"(?:the )?(?:output|result)s? (?:for|of|from) (?:applying (?:the |that |this )?rule to )?" + L,
-                    r"(?:(?:use|apply|run|using|applying) )?(?:the |that |this )?(?:same )?(?:rule|pattern) (?:applied to|on|to) " + L):
+                    r"(?:(?:use|apply|run|using|applying) )?(?:the |that |this )?(?:same )?(?:rule|pattern|transformation|mapping) (?:applied to|on|to) " + L):
             m = re.search(pat, s, re.I)
             if m:
                 try:
@@ -554,7 +554,7 @@ class Flow:
                 return s[:m.start()] + m.group(0).split()[0] + " in " + self.lit(self.apply_rule(self.np(m.group(1)))) + s[m.end():]
             except Fail:
                 pass
-        m = re.search(r"\b(?:how many days (?:are there |is it |will it be )?|(?:the )?(?:number|count) of days |count the days |days )(?:from|between|since|starting) ", s, re.I)
+        m = re.search(r"\b(?:how many days|(?:the )?(?:number|count) of days|count the days|days)(?: [a-z]+){0,4}? (?:from|between|since|starting) ", s, re.I)
         if m:
             a = self.slot(s, m.end(), D, r"\s*,?\s+(?:to|and|until|till|through)\s+")
             b = a and self.slot(s, a[1], D)
@@ -643,8 +643,8 @@ class Flow:
             self.facts["age"] = f"{m.group(1)} years old"
             s = s[:m.start()] + s[m.end():]
             raw = s
-        s = re.sub(r"^(?:(?:and|then|also)\s+)?(?:tell me|give me|say|let me know)\s+(?=how|what|which|the)", "", s, flags=re.I)
-        ops = r"(?:times|multiplied by|plus|added to|minus|less|divided by)\s|squared$|cubed$|doubled$|halved$|(?:spelled|spelt|written|read) (?:backwards?|in reverse)$|reversed$|in (?:capitals|capital letters|upper ?case|caps)$|as a word$|in words$|written out$"
+        s = re.sub(r"^(?:tell me|give me|say|let me know)\s+(?=how|what|which|the)", "", re.sub(asks.FRAME, "", s, flags=re.I), flags=re.I)
+        ops = r"(?:times|multiplied by|plus|added to|minus|less|divided by)\s|squared$|cubed$|doubled$|halved$|(?:(?:spelled|spelt|written|read) )?(?:backwards?|in reverse)$|reversed$|in (?:capitals|capital letters|upper ?case|caps)$|as a word$|in words$|written out$"
         for m in reversed(list(re.finditer(r",?\s+(?=" + ops + ")", s, re.I))):      # the rightmost operation applies last
             h = s[:m.start()]
             if re.match(r"(?:how many|what|which|who|count|the|where)\b", s, re.I) and h.count("(") == h.count(")") and not re.search(r"\b(?:multiply|divide|add|subtract)\b", h, re.I):

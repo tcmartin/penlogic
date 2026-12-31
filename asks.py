@@ -15,7 +15,7 @@ STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", 
 
 def tf(s):
     """Rewrite truth/lie wording into T and F tokens; sets of people become TS and FS."""
-    s = " " + s.lower().replace("teh", "the").replace(" r ", " are ") + " "
+    s = " " + re.sub(r"\bis it (?:true|the case) that ", "is ", s.lower()).replace(" r ", " are ") + " "
     R = [(r"\b(?:is|are|am|be) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth-?tellers?|knights?)\b", r" \1 t "),
          (r"\b(?:is|are|am|be) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest)\b", r" \1 f "),
          (r"\b(?:(?:honest|truthful) (?:people|ones|persons)|truth-?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
@@ -172,6 +172,9 @@ TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:syno
 FRAME = (r"^[^\w'\"‘“]*(?:(?:\(?\d\)|ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
          r"(?:and )?one more(?: thing)?|two questions|(?:please )?answer both|(?:use |using )?(?:the )?same rule|take your time|"
          r"(?:compute|answer|solve|do|consider|try) (?:the following|this|these))\b[\s,!.:]*)+")
+
+
+OPWORDS = r"\b(?:backwards?|reversed?|reverse|capitals?|caps|uppercase|words?|letters?|vowels?|digits?|squared|cubed|doubled|halved|even|odd|plus|minus|times)\b"
 
 
 def filler(cl):
