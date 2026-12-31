@@ -138,6 +138,7 @@ if __name__ == "__main__":
     vi = json.load(open(f"{D}/v25_val_idx.json")); Vva = np.load(f"{S}/val_vid.npy", mmap_mode="r")[vi]
     info = json.load(open(f"{S}/clips.json")); names = [info["val"][i][0] for i in vi]
     keep = Rtr.reshape(len(Rtr), -1).any(1); Ztr, Rtr = Ztr[keep], Rtr[keep]
+    kv = Rva.reshape(len(Rva), -1).any(1); Zva, Rva, Vva = Zva[kv], Rva[kv], Vva[kv]; vi = list(np.array(vi)[kv]); names = [info["val"][i][0] for i in vi]
     res = {"n_train": len(Ztr), "n_val": len(Zva), "real_25_vs_original_dB": psnr(Rva, Vva)}
     def score(name, out, extra={}):
         o = tou8(out) if out.dtype != np.uint8 else out

@@ -119,6 +119,36 @@ In the split layout each of the 32 heads owns 32 consecutive rotation frequencie
 - The per-head output gates have a static part of 1.00 (2·sigmoid of a near-zero bias). All gating comes from content and from the AdaLN gates above.
 - The value and output projections of these attentions are larger in the middle blocks (output RMS 0.016 at blocks 24-36 against 0.002-0.007 at blocks 0 and 47), agreeing with the gates: the exchange happens mid-depth.
 
+## The video VAE 2.5 (`ltx25/vae25_read.py`, `vae25_read.json`)
+
+```
+video 3 x T x H x W (T = 1 + 8k)
+ ENCODER (causal in time)
+  patchify 4x4 -> 48; conv_in -> 128; 4 ResNets (128); conv 128 -> 64, space-to-depth 2x2   -> 256, H/8
+  6 ResNets (256); conv 256 -> 256, time-to-depth x2                                      -> 512, T/2
+  4 ResNets (512); conv 512 -> 128, (t,h,w)-to-depth x2                                   -> 1024, T/4, H/16
+  2 ResNets (1024); conv 1024 -> 128, (t,h,w)-to-depth x2                                 -> 1024, T/8, H/32
+  2 ResNets (1024); pixel norm, SiLU, conv_out 1024 -> 129 (128 means + 1 shared log-variance)
+ LATENT 128 x (1 + T/8) x H/32 x W/32, normalised by 128 stored means and stds
+ DECODER (not causal; no residual copies)
+  conv_in 128 -> 1024; 2 ResNets (1024)
+  conv 1024 -> 4096, depth-to-(t,h,w) x2 -> 512; 2 ResNets (512)
+  conv 512 -> 4096, depth-to-(t,h,w) x2 -> 512; 4 ResNets (512)
+  conv 512 -> 512, depth-to-time x2 -> 256; 6 ResNets (256)
+  conv 256 -> 512, depth-to-space 2x2 -> 128; 4 ResNets (128)
+  pixel norm, SiLU, conv_out 128 -> 48 -> unpatchify 4x4 x 3 colours
+```
+
+| stage | hypothesis | evidence (weights only) |
+|---|---|---|
+| encoder convs | causal motion detectors reading mostly the newest frame, as in LTX-2 | 54-79% of kernel energy on the newest time tap; motion-like (past minus newest) share 0.17-0.51, highest in the downsampling convs (0.45-0.51) |
+| decoder first stage (1024 ch) | the same "local gain control" as LTX-2's middle block | the first conv of its two ResNets puts 76% and 50% of its energy in one direction (LTX-2: 77-87%); the next stage 13-19%; all later ResNets 2-5% (full rank) |
+| decoder upsamplers | write separate sub-frames; time detail is made here | the two time halves of each output channel are almost unrelated: median cosine 0.08 (first), 0.14 (second), 0.04 (the time-only step). LTX-2 had 0.32, 0.26, 0.15. The time-only step puts 47% of its energy in the time difference (50% would mean fully independent halves). Motion-like share is highest in the three time-doubling convs (0.26, 0.37, 0.33) |
+| decoder fine stages | spatial detail only | the space-only upsampler and the last 4 ResNets are centre-heavy in time (52-60% on the current frame) and least motion-like (0.05-0.07) |
+
+So time is made in the middle of the 2.5 decoder (from 1024 channels down to 256), and the last two stages work frame by frame.
+Without LTX-2's residual copies, there is no plain "repeat the coarse frame" path; every output frame is synthesised by convolutions whose two time halves are nearly independent.
+
 ## The audio VAE and vocoder (`ltx25/audio_*.py`)
 
 ```
@@ -142,6 +172,19 @@ waveform 16 kHz (stereo; mono input is duplicated)
 ```
 The audio VAE is the same family as the image VAE studied before (SD-type AutoencoderKL), with pixel norm in place of GroupNorm and no attention.
 One latent cell covers 4 mel frames (40 ms) x 4 mel bands. Audio carries 128 numbers per 40 ms; video carries 128 numbers per 32 x 32 px x 333 ms.
+
+### What the audio VAE does (`audio_weights.py`, `audio_decoder*.py`, `audio_eval.py`)
+
+Reference data: 38 clips of 5.12 s (speech from LibriSpeech dev-clean, a narrated screen tutorial, a cat video, a home recording, two LTX-2.5 outputs), 25 for fitting and 13 held out, split by time inside each source.
+The real encoder-decoder round trip is very accurate: held-out log-mel error 0.83 dB RMS. On audio that LTX-2.5 itself made, it is 0.04 dB: the VAE reproduces its own outputs almost exactly.
+
+| stage | hypothesis | evidence |
+|---|---|---|
+| decoder straight-through path | each latent channel paints one fixed log-mel pattern; the decoder is shift-invariant in time and frequency, so the pattern is the same at every row and step | **read** (`audio_weights.py`): patterns reach 2 rows back and 4-13 rows (40-130 ms) forward, about +-6 mel bands; only 6-40% of a pattern's energy falls in its own 4 x 4 cell. Stereo halves agree (cosine 0.84-0.99). As a decoder with 9 fitted numbers: 9.0 dB error, against 27.3 dB for predicting each band's mean. So the straight path carries the coarse spectrum; the branches carry most of the detail |
+| decoder causality | each mel frame depends on the current and two earlier latent frames | **supported**: a table reading latent frames t-2..t beats t-1..t+1 (2.59 vs 2.96 dB) and t-2..t+2 (2.64 dB) |
+| decoder nonlinearity | modest and smooth | **supported**: adding the squares of the three latent frames as features takes the table from 2.59 to 2.01 dB; two tables chosen by a k-means rule on the newest latent frame reach 1.66 dB |
+| encoder vs decoder | a matched pair, as in the image VAE | **weakly**: each channel's reading pattern matches its own painting pattern at cosine 0.41-0.59 (the image VAE: 0.78-0.95) |
+| vocoder | turns a smooth log-mel into a waveform with natural phase; about 20 ms of latency | measured only from outside (the 16 kHz output lags its input by about 20 ms) |
 
 ## Stage roles (hypotheses, with status)
 
