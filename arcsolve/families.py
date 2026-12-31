@@ -495,7 +495,8 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
-                lambda: templates(tin, tout, qs),
+                lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
+                lambda: panel_tables(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -978,67 +979,75 @@ def _ray_cells(g, o, d, bg, stop):
             continue
         a, b = y + dy, x + dx
         seg = []
-        hit = False
+        hit = None
         while 0 <= a < h and 0 <= b < w:
             if g[a][b] != bg:
-                hit = True
-                if stop in ("any", "hit"):
+                if hit is None:
+                    hit = g[a][b]
+                if stop != "border":
                     break
             else:
                 seg.append((a, b))
             a += dy
             b += dx
-        if stop != "hit" or hit:
+        if stop in ("any", "border") or (stop == "hit" and hit is not None) or (stop == "miss" and hit is None) \
+                or (isinstance(stop, int) and hit == stop):
             out += seg
     return out
 
 
 def rays(tin, tout, qs):
+    """Each (colour, direction) may shoot rays from the object's leading cells, with a stop rule
+    (first contact / pass over / only if it hits something / only if it hits colour h / only if it
+    reaches the border) and a paint colour, all learned from the demonstrations."""
     if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
         return
+    common = set(range(10))
+    for a in tin:
+        common &= set(cells(a))
     for diag, multi in ((True, False), (False, False), (True, True)):
-        for stop in ("any", "border", "hit"):
-            # candidate rules: (colour, direction) -> paint with object colour
-            data = []
-            for a, b in zip(tin, tout):
-                bg = bg_of(a)
-                data.append((a, b, bg, objects(a, bg, diag, multi)))
-            cols = set()
-            for a, b, bg, obs in data:
-                cols |= {o.color for o in obs}
-            rules = []
-            for c in sorted(cols):
-                for d in DIRS8:
-                    good, used = True, False
+        data = []
+        for a, b in zip(tin, tout):
+            bg = bg_of(a)
+            data.append((a, b, bg, objects(a, bg, diag, multi)))
+        cols = set()
+        for a, b, bg, obs in data:
+            cols |= {o.color for o in obs}
+        stops = ["any", "hit", "miss"] + sorted(common - {bg_of(tin[0])}) + ["border"]
+        rules = []
+        for c in sorted(cols):
+            for d in DIRS8:
+                for stop in stops:
+                    seen = set()
                     for a, b, bg, obs in data:
                         for o in obs:
                             if o.color != c:
                                 continue
                             for y, x in _ray_cells(a, o, d, bg, stop):
-                                if b[y][x] != c:
-                                    good = False
-                                    break
-                                used = True
-                            if not good:
+                                seen.add(b[y][x])
+                            if len(seen) > 1:
                                 break
-                        if not good:
+                        if len(seen) > 1:
                             break
-                    if good and used:
-                        rules.append((c, d))
-            if not rules:
-                continue
-            def f(g):
-                bg = bg_of(g)
-                m = [list(r) for r in g]
-                for o in objects(g, bg, diag, multi):
-                    for c, d in rules:
-                        if o.color == c:
-                            for y, x in _ray_cells(g, o, d, bg, stop):
-                                m[y][x] = c
-                return G(m)
-            if all(f(a) == b for a, b in zip(tin, tout)):
-                yield 12, f"rays:{diag}{multi}{stop}", [f(q) for q in qs]
-                return
+                    if len(seen) == 1:
+                        k = seen.pop()
+                        if k != bg_of(tin[0]):
+                            rules.append((c, d, stop, k))
+                            break
+        if not rules:
+            continue
+        def f(g, rules=rules):
+            bg = bg_of(g)
+            m = [list(r) for r in g]
+            for o in objects(g, bg, diag, multi):
+                for c, d, stop, k in rules:
+                    if o.color == c:
+                        for y, x in _ray_cells(g, o, d, bg, stop):
+                            m[y][x] = k
+            return G(m)
+        if all(f(a) == b for a, b in zip(tin, tout)):
+            yield 12, f"rays:{diag}{multi}", [f(q) for q in qs]
+            return
 
 
 # ---------------------------------------------------------------- move one colour toward another until contact
@@ -1368,3 +1377,208 @@ def templates(tin, tout, qs):
                         if all(p is not None for p in preds):
                             yield 9, f"template:{tsel}:{mode}:{keep}:{m}", preds
                             return
+
+
+# ---------------------------------------------------------------- translations learned per colour
+
+def translate(tin, tout, qs):
+    """Objects of colour c move by a vector that is constant, or a multiple of their own size."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    cols = set()
+    for a, b in zip(tin, tout):
+        cols |= {c for c in set(cells(a)) if c != bg_of(a)}
+    def apply(g, rules):
+        bg = bg_of(g)
+        h, w = shape(g)
+        m = [list(r) for r in g]
+        moves = []
+        for o in objects(g, bg, True, False):
+            r = rules.get(o.color)
+            if r is None:
+                continue
+            kind, a, b = r
+            dy, dx = (a, b) if kind == "const" else (a * o.h, b * o.w)
+            moves.append((o, dy, dx))
+        for o, dy, dx in moves:
+            for y, x in o.pts:
+                m[y][x] = bg
+        for o, dy, dx in moves:
+            for y, x in o.pts:
+                p, q = y + dy, x + dx
+                if 0 <= p < h and 0 <= q < w:
+                    m[p][q] = g[y][x]
+        return G(m)
+    # infer a vector per colour from the first pair containing it: compare colour bboxes
+    from .g import bbox
+    rules = {}
+    a0 = None
+    for c in sorted(cols):
+        for a, b in zip(tin, tout):
+            pa = [(y, x) for y, r in enumerate(a) for x, v in enumerate(r) if v == c]
+            pb = [(y, x) for y, r in enumerate(b) for x, v in enumerate(r) if v == c]
+            if not pa:
+                continue
+            if len(pa) == len(pb):
+                ya, xa, _, _ = bbox(pa)
+                yb, xb, _, _ = bbox(pb)
+                rules[c] = (a, 0, yb - ya, xb - xa)
+            break
+    moving = {c: r for c, r in rules.items() if r[2] or r[3]}
+    if not moving:
+        return
+    vecs = {(r[2], r[3]) for r in moving.values()}
+    if len(vecs) == 1:  # one vector for every colour, including colours first seen in the tests
+        v = vecs.pop()
+        for c in range(10):
+            if c not in rules:
+                rules[c] = (None, 0, v[0], v[1])
+    rules = {c: r for c, r in rules.items() if r[2] or r[3]}
+    for kind in ("const", "size"):
+        rr = {}
+        for c, (src, _, dy, dx) in rules.items():
+            if kind == "const":
+                rr[c] = ("const", dy, dx)
+            else:
+                a0 = src
+                if a0 is None:
+                    continue
+                obs = [o for o in objects(a0, bg_of(a0), True, False) if o.color == c]
+                if not obs or len({(o.h, o.w) for o in obs}) != 1:
+                    continue
+                hh, ww = obs[0].h, obs[0].w
+                if dy % hh or dx % ww:
+                    continue
+                rr[c] = ("size", dy // hh, dx // ww)
+        if rr and all(apply(a, rr) == b for a, b in zip(tin, tout)):
+            yield 9, f"translate:{kind}:{sorted(rr.items())}", [apply(q, rr) for q in qs]
+            return
+
+
+# ---------------------------------------------------------------- panel-level action tables
+
+def _panel_layout(g):
+    sp = split_lines(g)
+    if not sp:
+        return None
+    c, rows, cols = sp
+    from .g import segments
+    rs, cs = segments(len(g), rows), segments(len(g[0]), cols)
+    if len(rs) * len(cs) < 2:
+        return None
+    return c, rs, cs
+
+
+def panel_tables(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    def parse(g):
+        lay = _panel_layout(g)
+        if not lay:
+            return None
+        sep, rs, cs = lay
+        ps = []
+        for i, (a, b) in enumerate(rs):
+            for j, (x0, x1) in enumerate(cs):
+                ps.append(((i, j, len(rs), len(cs)), (a, x0, b, x1), crop(g, a, x0, b, x1)))
+        return sep, ps
+    def nonbg(p, sep):
+        return sum(1 for r in p for v in r if v != 0 and v != sep)
+    def feats(sep, ps):
+        n = [nonbg(p, sep) for _, _, p in ps]
+        cnt = Counter(p for _, _, p in ps)
+        out = []
+        for (pos, box, p), k in zip(ps, n):
+            i, j, R, C = pos
+            out.append((i, j, (i == 0, i == R - 1, j == 0, j == C - 1), i - j == 0, i + j == R - 1, k == 0, k == max(n), k == min(n),
+                        frozenset(v for r in p for v in r if v not in (0, sep)), cnt[p] == 1, k,
+                        (i * 2 + 1 == R, j * 2 + 1 == C)))
+        return out
+    NF = 12
+    def actions(p, ps, sep, tp, fs):
+        """Possible actions that turn input panel p into target tp."""
+        acts = set()
+        if tp == p:
+            acts.add(("keep",))
+        vals = set(v for r in tp for v in r)
+        if len(vals) == 1:
+            acts.add(("fill", vals.pop()))
+        n = [nonbg(q, sep) for _, _, q in ps]
+        cnt = Counter(q for _, _, q in ps)
+        for name, idx in (("max", max(range(len(ps)), key=lambda i: n[i])), ("min", min(range(len(ps)), key=lambda i: n[i]))):
+            if n.count(n[idx]) == 1 and ps[idx][2] == tp:
+                acts.add(("copy", name))
+        u = [q for _, _, q in ps if cnt[q] == 1]
+        if len(u) == 1 and u[0] == tp:
+            acts.add(("copy", "unique"))
+        mc = Counter(v for r in p for v in r if v not in (0, sep)).most_common(1)
+        if mc and all(v == mc[0][0] for r in tp for v in r):
+            acts.add(("fillown",))
+        return acts
+    data = []
+    for a, b in zip(tin, tout):
+        pa, pb = parse(a), parse(b)
+        if not pa or not pb or len(pa[1]) != len(pb[1]):
+            return
+        sep, ps = pa
+        fs = feats(sep, ps)
+        acts = [actions(p, ps, sep, tp, fs) for (_, _, p), (_, _, tp) in zip(ps, pb[1])]
+        if any(not x for x in acts):
+            return
+        data.append((fs, acts))
+    qdata = []
+    for q in qs:
+        pq = parse(q)
+        if not pq:
+            return
+        qdata.append((q, pq, feats(*pq)))
+    subsets = [()] + [(i,) for i in range(NF)] + [(i, j) for i in range(NF) for j in range(i + 1, NF)]
+    for sub in subsets:
+        agg = {}
+        for fs, acts in data:
+            for f, ac in zip(fs, acts):
+                k = tuple(f[i] for i in sub)
+                agg[k] = agg[k] & ac if k in agg else set(ac)
+        if any(not v for v in agg.values()):
+            continue
+        preds = []
+        for q, (sep, ps), fs in qdata:
+            m = [list(r) for r in q]
+            n = [nonbg(p, sep) for _, _, p in ps]
+            cnt = Counter(p for _, _, p in ps)
+            for (pos, box, p), f in zip(ps, fs):
+                k = tuple(f[i] for i in sub)
+                if k not in agg:
+                    preds = None
+                    break
+                act = sorted(agg[k])[0]
+                a0, x0, b0, x1 = box
+                if act[0] == "keep":
+                    continue
+                if act[0] == "fill":
+                    newp = full(b0 - a0, x1 - x0, act[1])
+                elif act[0] == "fillown":
+                    mc = Counter(v for r in p for v in r if v not in (0, sep)).most_common(1)
+                    newp = full(b0 - a0, x1 - x0, mc[0][0] if mc else 0)
+                else:
+                    if act[1] == "unique":
+                        u = [qq for _, _, qq in ps if cnt[qq] == 1]
+                        if len(u) != 1:
+                            preds = None
+                            break
+                        newp = u[0]
+                    else:
+                        idx = (max if act[1] == "max" else min)(range(len(ps)), key=lambda i: n[i])
+                        newp = ps[idx][2]
+                    if shape(newp) != (b0 - a0, x1 - x0):
+                        preds = None
+                        break
+                for dy in range(b0 - a0):
+                    for dx in range(x1 - x0):
+                        m[a0 + dy][x0 + dx] = newp[dy][dx]
+            if preds is None:
+                break
+            preds.append(G(m))
+        if preds:
+            yield 15, "panels:" + str(sub), preds
+            return

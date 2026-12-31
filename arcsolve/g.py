@@ -252,7 +252,7 @@ def _split_lines(g):
             continue
         if len(rows) == h or len(cols) == w:
             continue
-        score = len(rows) + len(cols)
+        score = len(rows) + len(cols) + (100 if c != bg_of(g) else 0)
         if best is None or score > best[0]:
             best = (score, c, rows, cols)
     if best is None:

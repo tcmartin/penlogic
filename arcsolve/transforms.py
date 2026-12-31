@@ -456,6 +456,63 @@ def connect_same(g):
     return G(m)
 
 
+def connect_general(g, diag, ph, over=False):
+    """Join every pair of same-coloured cells that share a row, column (or diagonal) with a line,
+    in their colour or the placeholder. Only consecutive cells along a line are joined."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    pts = [(y, x) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if len(pts) > 60:
+        return None
+    by = {}
+    for y, x in pts:
+        by.setdefault(g[y][x], []).append((y, x))
+    dirs = [(0, 1), (1, 0)] + ([(1, 1), (1, -1)] if diag else [])
+    for c, l in by.items():
+        s = set(l)
+        for y, x in l:
+            for dy, dx in dirs:
+                a, b = y + dy, x + dx
+                path = []
+                while 0 <= a < h and 0 <= b < w:
+                    if (a, b) in s:
+                        for p, q in path:
+                            if over or m[p][q] == bg:
+                                m[p][q] = PH if ph else c
+                        break
+                    if g[a][b] != bg and not over:
+                        break
+                    path.append((a, b))
+                    a += dy
+                    b += dx
+    return G(m)
+
+
+def lpath(g, vfirst):
+    """Path of placeholder cells between the two least common colours' single cells."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg and n == 1]
+    if len(cs) != 2:
+        return None
+    (y0, x0), (y1, x1) = [next((y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c) for c in sorted(cs)]
+    m = [list(r) for r in g]
+    def put(y, x):
+        if m[y][x] == bg:
+            m[y][x] = PH
+    if vfirst:
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            put(y, x0)
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            put(y1, x)
+    else:
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            put(y0, x)
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            put(y, x1)
+    return G(m)
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -747,6 +804,9 @@ def build():
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
         ("border", border1), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
+        ("conn_d", lambda g: connect_general(g, True, False)), ("conn_ph", lambda g: connect_general(g, False, True)),
+        ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
+        ("lpath_v", lambda g: lpath(g, True)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
