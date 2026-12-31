@@ -88,24 +88,35 @@ def find_motion(f0, f1, diff):
         return None
     ay, ax = np.nonzero(a)
     by, bx = np.nonzero(b)
+    # Candidate shifts: offsets between same-coloured left and entered pixels.
+    votes = Counter()
+    rng = np.random.default_rng(0)
+    for c in set(f0[a].tolist()) & set(f1[b].tolist()):
+        ia = np.nonzero(f0[ay, ax] == c)[0]
+        ib = np.nonzero(f1[by, bx] == c)[0]
+        if len(ia) > 40:
+            ia = rng.choice(ia, 40, replace=False)
+        if len(ib) > 40:
+            ib = rng.choice(ib, 40, replace=False)
+        dy = by[ib][None, :] - ay[ia][:, None]
+        dx = bx[ib][None, :] - ax[ia][:, None]
+        keep = (np.abs(dy) <= 12) & (np.abs(dx) <= 12) & ((dy != 0) | (dx != 0))
+        votes.update(zip(dy[keep].tolist(), dx[keep].tolist()))
     best = None
-    for dy in range(-12, 13):
-        for dx in range(-12, 13):
-            if dy == 0 and dx == 0:
-                continue
-            ny, nx = ay + dy, ax + dx
-            ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
-            if ok.mean() < 0.9:
-                continue
-            s1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
-            py, px = by - dy, bx - dx
-            ok2 = (py >= 0) & (py < 64) & (px >= 0) & (px < 64)
-            if ok2.mean() < 0.9:
-                continue
-            s2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
-            sc = min(s1, s2) - 0.001 * (abs(dy) + abs(dx))
-            if best is None or sc > best[0]:
-                best = (sc, dy, dx)
+    for (dy, dx), _ in votes.most_common(12):
+        ny, nx = ay + dy, ax + dx
+        ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+        if ok.mean() < 0.9:
+            continue
+        s1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
+        py, px = by - dy, bx - dx
+        ok2 = (py >= 0) & (py < 64) & (px >= 0) & (px < 64)
+        if ok2.mean() < 0.9:
+            continue
+        s2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
+        sc = min(s1, s2) - 0.001 * (abs(dy) + abs(dx))
+        if best is None or sc > best[0]:
+            best = (sc, dy, dx)
     if best is None or best[0] < 0.8:
         return None
     _, dy, dx = best
@@ -241,7 +252,8 @@ class Agent:
 
     def action_value(self, kind, feats):
         if kind[0] == "simple":
-            return self.simple.p(kind[1]) + 0.1
+            a, b = self.simple.n.get(kind[1], (1, 1))
+            return a / (a + b) + (0.1 if a + b < 4 else 0.0)
         return self.click_value(kind, feats)
 
     def explore(self, s, cands):
@@ -330,34 +342,22 @@ class Agent:
         ry, rx = self.av_offsets()
         vals = self.avatar[1]
         h, w = int(ry.max()) + 1, int(rx.max()) + 1
-
-        def score(y, x):
-            if y < 0 or x < 0 or y + h > 64 or x + w > 64:
-                return 0.0
-            return float((f[y + ry, x + rx] == vals).mean())
-
         if self.av_pos is not None:
             py, px = self.av_pos
-            if score(py, px) >= 0.99:
+            if py + h <= 64 and px + w <= 64 and py >= 0 and px >= 0 and \
+                    (f[py + ry, px + rx] == vals).mean() >= 0.99:
                 return self.av_pos
-            best = None
-            for y in range(py - 13, py + 14):
-                for x in range(px - 13, px + 14):
-                    sc = score(y, x) - 0.002 * (abs(y - py) + abs(x - px))
-                    if best is None or sc > best[0]:
-                        best = (sc, (y, x))
-            if best and best[0] >= 0.75:
-                return best[1]
-        main = Counter(vals.tolist()).most_common(1)[0][0]
-        cand = np.argwhere(f == main)
-        j = int(np.nonzero(vals == main)[0][0])
-        best = None
-        for y, x in cand:
-            y, x = int(y - ry[j]), int(x - rx[j])
-            sc = score(y, x)
-            if best is None or sc > best[0]:
-                best = (sc, (y, x))
-        return best[1] if best and best[0] >= 0.75 else None
+        H, W = 64 - h + 1, 64 - w + 1
+        S = np.zeros((H, W))
+        for y, x, v in zip(ry, rx, vals):
+            S += f[y:y + H, x:x + W] == v
+        S /= len(vals)
+        if self.av_pos is not None:
+            yy, xx = np.mgrid[0:H, 0:W]
+            S = S - 0.002 * (np.abs(yy - self.av_pos[0]) + np.abs(xx - self.av_pos[1]))
+        j = int(S.argmax())
+        y, x = divmod(j, W)
+        return (y, x) if S[y, x] >= 0.75 else None
 
     def cell_cost(self, f, avnow, ry, rx, y, x):
         """Cost of the avatar standing at (y, x): None if blocked or off-frame."""
@@ -385,9 +385,12 @@ class Agent:
         avnow = np.zeros((64, 64), bool)
         py, px = self.av_pos
         avnow[py + ry, px + rx] = True
-        gy0, gy1, gx0, gx1 = goal_box
+        gy0, gy1, gx0, gx1 = goal_box[:4]
+        exact = len(goal_box) > 4 and goal_box[4]
 
         def at_goal(y, x):
+            if exact:
+                return y == gy0 and x == gx0
             return not (y + h - 1 < gy0 - 1 or y > gy1 + 1 or x + w - 1 < gx0 - 1 or x > gx1 + 1)
 
         start = (py, px)
@@ -435,6 +438,24 @@ class Agent:
         total = Counter(f.ravel().tolist())
         avcols = set(self.avatar[1].tolist()) if self.avatar is not None else set()
         out = []
+        if self.avatar is not None and self.av_pos is not None:
+            ry, rx = self.av_offsets()
+            h, w = int(ry.max()) + 1, int(rx.max()) + 1
+            same = Counter((c["color"], c["y1"] - c["y0"], c["x1"] - c["x0"]) for c in comps)
+            for c in comps:
+                if (c["y1"] - c["y0"] + 1, c["x1"] - c["x0"] + 1) != (h, w):
+                    continue
+                if same[(c["color"], h - 1, w - 1)] > 2:
+                    continue  # repeated tiles are floor, not a slot
+                if (c["y0"], c["x0"]) == tuple(self.av_pos):
+                    continue
+                key = ("fit", c["y0"], c["x0"])
+                if key in self.visited:
+                    continue
+                feats = (("fit",), ("fc", c["color"]))
+                score = 0.1 + sum(self.w(ft) for ft in feats) / len(feats)
+                score -= 0.002 * (abs(c["y0"] - self.av_pos[0]) + abs(c["x0"] - self.av_pos[1]))
+                out.append((score, key, (c["y0"], c["y1"], c["x0"], c["x1"], True), feats))
         for c in comps:
             col = c["color"]
             share = total[col] / f.size
