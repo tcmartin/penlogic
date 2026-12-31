@@ -60,8 +60,9 @@ ASK = [
 
 
 def remember(state, text):
-    import asks
+    import asks, spot
     said = []
+    text = " ".join(x for x in asks.sentences(text) if not spot.marked(x))     # facts, not requests that mention them
     for pat, key in FACTS:
         for m in re.finditer(pat, text, 0 if key in ("name", "home", "origin") else re.I):
             if key == "favorite":
