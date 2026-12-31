@@ -38,6 +38,7 @@ def plain(text):
     s = re.sub(r"^(?:(?:please|now|then|first)\s+)*", "", s, flags=re.I)
     s = re.sub(r"^(?:solve(?: for [a-z])?:?|compute|evaluate|calculate|work out|find|what is|what's|simplify)\s+", "", s, flags=re.I)
     s = re.sub(r"^(?:the (?:value|result) of)\s+", "", s, flags=re.I)
+    s = re.sub(r"^(?:the )?(?:solution|answer|root|value of [a-z]) (?:of|to|in|from)\s+", "", s, flags=re.I)
     low = s.lower()
     low = re.sub(r"\b(" + "|".join(NUM) + r")\b", lambda m: str(NUM[m.group(1)]), low)
     low = re.sub(r"(\d+(?:\.\d+)?)\s*%\s*of\s*", r"(\1/100)*", low)
@@ -76,6 +77,22 @@ def word_problem(text, strict=True):
     return {"value": clean(ans), "conf": conf, "expr": expr}
 
 
+def word_problem_ranked(text, k=12):
+    """The solver's distinct answers in score order: [{value, expr, score}]."""
+    prob = gsm_solver.extract(text)
+    Q = prob["quants"] + prob["consts"]
+    out, seen = [], set()
+    for sc, t, _ in gsm_solver.rank(prob, MODEL, K=12):
+        v = clean(t[0])
+        if v is None or v in seen:
+            continue
+        seen.add(v)
+        out.append({"value": v, "expr": gsm_solver.tree_str(t, Q), "score": round(sc, 3)})
+        if len(out) >= k:
+            break
+    return {"ranked": out}
+
+
 def expression(text):
     text = re.sub(r"\b(?:lcm|LCM)\b", "least common multiple", text)
     text = re.sub(r"\b(?:gcd|GCD|hcf|HCF|gcf|GCF)\b", "greatest common divisor", text)
@@ -108,7 +125,7 @@ def main():
         req = json.loads(line)
         try:
             m = req.pop("method")
-            out = {"word_problem": word_problem, "expression": expression}[m](**req)
+            out = {"word_problem": word_problem, "expression": expression, "word_problem_ranked": word_problem_ranked}[m](**req)
         except Exception as e:
             out = {"error": f"{type(e).__name__}: {e}"}
         print(json.dumps(out), flush=True)

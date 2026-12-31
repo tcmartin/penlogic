@@ -37,17 +37,26 @@ def word_problem(ws, phrase):
 @op("math.word_problem_guess", ins=("problem",), out="number",
     cues="many much answer problem left total cost spend spent have has altogether keep")
 def word_problem_guess(ws, phrase):
-    """The solver's best expression even below its confidence threshold: a guess, tried after the strict op."""
+    """Below the solver's confidence threshold: among its ranked answers, take the best one whose
+    expression uses the operations the wording signals ("each" -> *, "ate"/"left" -> -, ...)."""
     if not asks_problem(ws, phrase):
         return None
     key = ("wpg", ws.inputs["problem"])
     if key not in ws.cache:
-        ws.cache[key] = workers.get("math").call("word_problem", text=ws.inputs["problem"], strict=False)
-    r = ws.cache[key]
-    ws.trace.append(("maths", "word_problem_guess", r))
-    if r.get("value") is None:
+        ws.cache[key] = workers.get("math").call("word_problem_ranked", text=ws.inputs["problem"])
+    ranked = ws.cache[key].get("ranked") or []
+    if not ranked:
         raise Fail("word problem not solved")
-    return r["value"]
+    want = {sym for sym, pat in CUES.items() if re.search(pat, ws.inputs["problem"], re.I)}
+    best = max(enumerate(ranked), key=lambda ir: (len(want & set(re.findall(r"[-+*/]", ir[1]["expr"]))), -ir[0]))[1]
+    ws.trace.append(("maths", "word_problem_guess", {"want": sorted(want), "chosen": best, "top": ranked[0]}))
+    return best["value"]
+
+
+CUES = {"-": r"\b(?:ate|eats?|eaten|gave|gives?|sold|sells?|lost|loses?|left|remain(?:s|ing)?|used|uses?|broke|took|takes|fewer|less|minus|rest)\b",
+        "*": r"\b(?:each|per|every|rows? of|groups? of|packs? of|bags? of|boxes? of|times|twice|dozens?)\b",
+        "+": r"\b(?:more|finds?|found|another|altogether|in total|plus|both|together|combined)\b",
+        "/": r"\b(?:half|halves|split|shares?|shared|equally|divided|among|average)\b"}
 
 
 MATHY = re.compile(r"\d\s*[a-z]\b|=|\^|%|\bsquared\b|\bcubed\b|\bsolve\b|\bcompute\b|\bevaluate\b|\bcalculate\b|"

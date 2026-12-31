@@ -158,7 +158,9 @@ def compare_count(ws, phrase):
 
 @op("word.count_its", ins=("word",), out="number", cues="count its their vowels letters consonants")
 def count_its(ws, phrase):
-    m = re.fullmatch(r"(?:count |how many )?(?:its|their|the word's|that word's|the) (vowels|letters|consonants)(?: (?:does it|are there) (?:have|contain))?", phrase.lower().strip())
+    low = phrase.lower().strip()
+    m = (re.fullmatch(r"(?:count |how many )?(?:its|their|the word's|that word's|the) (vowels|letters|consonants)(?: (?:does it|are there) (?:have|contain))?", low)
+         or re.fullmatch(r"how many (vowels|letters|consonants) (?:is|are in|in|does) (?:that|it|this|that word|the word|that name|the answer)(?: have| has| contain)?", low))
     if not m:
         return None
     w = ws.flow.last(str)
@@ -166,3 +168,19 @@ def count_its(ws, phrase):
         return letters(w)
     v = sum(ch in "aeiou" for ch in w.lower())
     return v if m.group(1) == "vowels" else letters(w) - v
+
+
+@op("compare.longer", ins=("text",), out="word", cues="which longer shorter more fewer letters or")
+def longer(ws, phrase):
+    """'Which has more letters, the label or the word 'telescope'?' -> the one with more letters."""
+    m = re.fullmatch(r"which (?:one )?(?:is (longer|shorter)|has (more|fewer|less) letters)[,:]?\s+(.+?)\s+or\s+(.+)", phrase.strip(), re.I)
+    if not m:
+        return None
+    a, b = ws.word_or_value(m.group(3)), ws.word_or_value(m.group(4))
+    if not all(isinstance(x, str) for x in (a, b)):
+        raise Fail("compare non-words")
+    la, lb = letters(a), letters(b)
+    if la == lb:
+        return f"they are the same length ({la} letters)"
+    want_more = (m.group(1) or "").lower() == "longer" or (m.group(2) or "").lower() == "more"
+    return a if (la > lb) == want_more else b

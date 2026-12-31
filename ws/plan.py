@@ -157,6 +157,20 @@ EXTRACTORS = [extract_grids, extract_examples, extract_problem, extract_age]
 
 
 # ---------------------------------------------------------------------------- the grammar, extended
+def normalise(s):
+    """Wording that flow.py's grammar almost covers: move it to the form flow knows."""
+    s = re.sub(r"\s*,?\s+when (?:it is |it's |it is )?(?:written|spelled|spelt) out(?: in words)?", " written out", s, flags=re.I)
+    s = re.sub(r"\s*,?\s+when (?:it is |it's )?(?:written|spelled|spelt) (?:in words|as a word)", " written out", s, flags=re.I)
+    s = re.sub(r"\b(?:written|spelled|spelt) (in words|as a word)\b", r"\1", s, flags=re.I)
+    s = re.sub(r"^(\W*(?:and |then |now )*)(?:tell me|say|work out) (how many .+)$", r"\1\2", s, flags=re.I)
+    s = re.sub(r"\bhow many (\w+) (it|that|this|that word|that number|the word) (?:has|have|contains)\b", r"how many \1 does \2 have", s, flags=re.I)
+    s = re.sub(r"\bhow many (letters|vowels|consonants) does (.+?) have written out\b", r"how many \1 are in \2 written out", s, flags=re.I)
+    # "letters in X written out": the spelling applies to X, not to the count
+    s = re.sub(r"\b(how many (?:letters|vowels|consonants) (?:are )?(?:there )?in|(?:the )?number of (?:letters|vowels|consonants) in) (.+?),? (?:written out|in words|as a word|spelled out)(?=\s*[?.!]?$)",
+               r"\1 the word for \2", s, flags=re.I)
+    return s
+
+
 class WFlow(flow.Flow):
     """flow.py's value grammar whose noun phrases and clauses can also be answered by workspace ops."""
 
@@ -165,10 +179,24 @@ class WFlow(flow.Flow):
         self.ws = ws
 
     def np(self, s):
-        s2 = re.sub(r"\s+when (?:it is |it's |it is )?(written out|spelled out|written as a word|spelt out)", r" \1", s.strip())
-        return self.ws.route(s2, "np", lambda: flow.Flow.np(self, s2))
+        s2 = normalise(s.strip())
+        try:
+            return self.ws.route(s2, "np", lambda: flow.Flow.np(self, s2))
+        except Fail:
+            if s2 == s.strip():
+                raise
+            return self.ws.route(s.strip(), "np", lambda: flow.Flow.np(self, s.strip()))   # the reading as written
 
     def clause(self, raw):
+        n = normalise(raw)
+        if n != raw:
+            try:
+                return self.clause1_routed(n)
+            except Fail:
+                pass                      # the normalised reading failed on types: try the reading as written
+        return self.clause1_routed(raw)
+
+    def clause1_routed(self, raw):
         raw = re.sub(r"^\s*(?:on|in) (what|which) (day|weekday|year|month)", r"\1 \2", raw, flags=re.I)
         raw = re.sub(r"^\s*(?:(?:then|and|now)\s+)*(?:tell me|say|work out|figure out)\s+what (.+?) (?:is|equals|comes to|makes)\s*([?.!]*)$",
                      r"what is \1\2", raw, flags=re.I)
@@ -226,6 +254,12 @@ class Workspace:
 
     def last_num(self):
         return self.flow.last("num")
+
+    def word_or_value(self, phrase):
+        try:
+            return self.flow.np(phrase)
+        except Fail:
+            return self.flow.word_np(phrase)
 
     def sub(self, phrase):
         """Resolve a sub-phrase through the whole grammar (flow + ops)."""

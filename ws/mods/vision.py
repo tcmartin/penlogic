@@ -90,7 +90,7 @@ def _objects(raw):
         ys, xs = np.nonzero(m)
         h, w = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
         fill = area / (h * w)
-        shape = "square" if fill > 0.9 else ("circle" if fill > 0.66 else "triangle")
+        shape = "square" if fill > 0.83 else ("circle" if fill > 0.66 else "triangle")   # set on fresh images (seed 777)
         objs.append({"colour": colour, "shape": shape, "area": area, "bbox": (int(xs.min()), int(ys.min()), int(w), int(h))})
     return tuple(tuple(sorted(o.items())) for o in objs)
 
@@ -110,6 +110,11 @@ def filt(objs, phrase):
     return objs
 
 
+CLASSIFY_WORDS = set("what whats s is are this that the a an of in on shown show shows showing depicted picture image photo photograph "
+                     "pic label class name object thing kind type category it its called classify identify tell me which ten classes "
+                     "one here see you can do does look at there contains contain these those".split())
+
+
 @op("vision.classify", ins=("image",), out="word",
     cues="class label name object thing photo picture image pic shows shown show classify depicted what")
 def classify(ws, phrase):
@@ -119,6 +124,8 @@ def classify(ws, phrase):
         return None
     if not re.search(IMG + r"|\b(?:label|class|classify|object|thing)\b", low):
         return None
+    if set(re.findall(r"[a-z]+", low)) - CLASSIFY_WORDS:
+        return None                     # the phrase says more than "what is in the image"
     label, confident = _classify(image(ws).raw)
     ws.trace.append(("vision", "classify", f"{label} ({'confident' if confident else 'uncertain'})"))
     return label

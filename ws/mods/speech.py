@@ -11,6 +11,10 @@ def _digit(raw):
     return senses.spoken(raw)
 
 
+DIGIT_WORDS = set("the a spoken digit number numeral recording audio clip said say says in what which is does do you hear heard voice "
+                  "listen to this that it of from on being".split())
+
+
 @op("speech.digit", ins=("audio",), out="number",
     cues="spoken digit number recording audio said say says hear heard voice listen")
 def digit(ws, phrase):
@@ -19,6 +23,8 @@ def digit(ws, phrase):
         return None
     if re.search(r"\b(?:letters?|vowels?|words?|written|spelled|even|odd|square|cube|double)\b", low):
         return None                     # those are operations on the digit; the grammar composes them
+    if set(re.findall(r"[a-z]+", low)) - DIGIT_WORDS:
+        return None                     # the phrase says more than "the spoken digit"
     a = ws.inputs.get("audio")
     if a is None:
         raise Fail("no audio")
