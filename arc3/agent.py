@@ -20,8 +20,13 @@ weights live in a memory dict that persists across levels and, if given, across 
 
 from collections import defaultdict, deque, Counter
 import hashlib, heapq, random
+import sys
+from pathlib import Path
 import numpy as np
 from scipy.ndimage import label, binary_dilation
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from horizon import Planner  # experience graph with discounted value propagation
 
 RESET = (0,)
 BAND = 4
@@ -209,6 +214,7 @@ class Agent:
             self.credit(1)
         self.level = level
         self.edges = {}
+        self.td = Planner(0, discount=0.9)
         self.adj = defaultdict(list)
         self.tried = defaultdict(set)
         self.cands = {}
@@ -228,6 +234,7 @@ class Agent:
         self.last_diff = np.zeros((64, 64), bool)
         self.rest_hist = defaultdict(list)
         self.last_click = None
+        self.recent_clicks = deque(maxlen=12)
         self.last_was_move = False
         self.probes = Counter()
         self.seen_pos = set()
@@ -283,11 +290,20 @@ class Agent:
             return a / (a + b) + (0.1 if a + b < 4 else 0.0)
         return self.click_value(kind, feats)
 
+    def recent_penalty(self, a):
+        """Clicking the same thing again usually undoes it; spread clicks over distinct objects."""
+        if a[0] != 6:
+            return 0.0
+        for x, y in self.recent_clicks:
+            if abs(x - a[1]) <= 2 and abs(y - a[2]) <= 2:
+                return 0.35
+        return 0.0
+
     def explore(self, s, cands, f=None):
         mv = self.moves() if self.avatar is not None else {}
         if len(mv) >= 2:
             # The planner covers movement; explore the other actions, then walk somewhere new.
-            other = [(self.action_value(k, ft), a, ft) for a, k, ft in cands
+            other = [(self.action_value(k, ft) - self.recent_penalty(a), a, ft) for a, k, ft in cands
                      if a not in self.tried[s] and not (k[0] == "simple" and a[0] in mv)]
             if other:
                 other.sort(key=lambda t: -t[0])
@@ -299,7 +315,8 @@ class Agent:
                 if path:
                     self.why = "curious"
                     return (path[0],), None
-        untried = [(self.action_value(k, ft), a, ft) for a, k, ft in cands if a not in self.tried[s]]
+        untried = [(self.action_value(k, ft) - self.recent_penalty(a), a, ft) for a, k, ft in cands
+                   if a not in self.tried[s]]
         if untried:
             untried.sort(key=lambda t: -t[0])
             best = untried[0][0]
@@ -332,7 +349,7 @@ class Agent:
             if u != s:
                 v = self.frontier_value(u)
                 if v > floor:
-                    sc = v - 0.08 * depth[u]
+                    sc = v - 0.08 * depth[u] + 0.3 * self.td.values.get(u, 0.0)
                     if sc > best_score:
                         best, best_score = u, sc
             if depth[u] > 60:
@@ -653,6 +670,7 @@ class Agent:
         if nxt.state == GameState.GAME_OVER or not nxt.frame:
             self.tried[s].add(a)
             self.set_edge(s, a, "DEAD")
+            self.td.observe(s, a, -1.0, None)
             if self.av_pos is not None and a[0] != 6:
                 self.dead_moves.add((self.av_pos, a[0]))
             self.goal = None
@@ -670,6 +688,8 @@ class Agent:
             anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
         t = self.key(f1)
         changed = t != s
+        if a[0] == 6 and changed:
+            self.recent_clicks.append((a[1], a[2]))
         self.stale = 0 if t not in self.frames else self.stale + 1
         kind = self.kind_of(s, a)
         if kind and a not in self.tried[s]:
@@ -684,6 +704,7 @@ class Agent:
         self.tried[s].add(a)
         self.set_edge(s, a, t)
         self.frames[t] = f1
+        self.world_changed = False
         if changed and self.avatar is not None:
             # A change beyond the avatar's own move means the world reacted: revisit targets.
             after = self.locate(f1)
@@ -694,9 +715,12 @@ class Agent:
             usual = sorted(hist)[len(hist) // 2] if len(hist) >= 3 else 0
             hist.append(r)
             if r > 6 and r > 2 * usual + 6:
+                self.world_changed = True
                 # Unusual reaction: the world changed, so earlier targets are worth revisiting.
                 self.visited = {self.goal[0]} if self.goal else set()
                 self.goal = None
+        # TD backup on the experience graph: unusual world changes count as small rewards.
+        self.td.observe(s, a, 0.3 if self.world_changed else 0.0, t)
 
     def update_volatile(self, diff):
         if not diff.any():

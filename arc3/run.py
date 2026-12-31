@@ -81,6 +81,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--mult", type=float, default=5)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--params", default="{}", help="JSON overrides for agent parameters")
     ap.add_argument("--memory", default="", help="JSON memory to load (read-only unless --learn)")
     ap.add_argument("--learn", default="", help="write the updated memory here after all games")
     args = ap.parse_args()
@@ -103,7 +104,7 @@ def main():
             r = json.loads(dest.read_text())
         else:
             t = time.time()
-            r = play(a, g, args.seed, args.mult, memory=memory if args.learn else json.loads(json.dumps(memory)))
+            r = play(a, g, args.seed, args.mult, params=json.loads(args.params), memory=memory if args.learn else json.loads(json.dumps(memory)))
             r["seconds"] = round(time.time() - t, 1)
             r.pop("memory", None)
             dest.write_text(json.dumps(r))
