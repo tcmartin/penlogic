@@ -96,9 +96,28 @@ E. **Learned pieces, guarded by the gate.** (1) word-to-operation mapping from n
    cut, which recogniser span) with sparse features, replay buffer, gate as guard. Only after A–D,
    once there are real ambiguities to learn from.
 
-## 5. Status
+## 5. Status (updated as work proceeds)
 
-- Done: dead composer removed from pipeline.py; puzzle solver (verb-agnostic claims, T/F normal
-  form); asks.cross with context detection, cross-turn values, unconsumed-value reporting; memory
-  table and canonical memory questions. train 19 → 62/488, golden 155 → 156/168, wrong 2 → 1.
-- Next: A, then B, then C (recogniser by recogniser, measuring each), then D, then E.
+| Step | Mechanism | train (488) | check (112) | golden pass/wrong/refused |
+|---|---|---|---|---|
+| start | (honest scoring: refusals never pass) | 10, 197 wrong | 3, 43 wrong | 155/2/11 |
+| puzzle parser, segmentation, cross-turn | asks.py | 53 | | 156/1/11 |
+| A + B | no partial answers; framing skipped | 89, 89 wrong | | 156/1/11 |
+| C | reduce to literals | 143 | | 156/1/11 |
+| framing words, typo map, tool fields | | 201 | 50 (freeze-1) | 156/1/11 |
+| noun phrases, multi-skill fallback guard, learned lexicon | | 298 | | 156/1/11 |
+| puzzle fixes, synonym yes/no, running-value table, arrows | | 381, 27 wrong | 78, 10 wrong (freeze-2) | 156/1/11 |
+
+Notes:
+- The scorer counted refusals as passes when the refusal text happened to contain an expected string
+  ("no" inside "knowledge"). learn_eval.py now never passes a refusal; numbers above use that.
+- The multimodal policy's operation table moved from pipeline.py to td_ops.py, its only user (its
+  regex triggers were never read). That is a move, not a cut: about 3.5 KB that the grammar never used.
+- Golden regressions were fixed without reading mixed_sealed: by switching mechanisms off one at a
+  time and keeping only versions that pass.
+
+### Failure clusters now (train)
+- list-rule induction cannot find the rule (inducer limit, not grammar);
+- memory statements not yet read (occupations, "I'm 9", corrections inside requests);
+- story questions whose answer events.py cannot derive;
+- synonym pairs the neighbour table relates the wrong way (antonyms) outside the learned lexicon.
