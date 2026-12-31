@@ -24,6 +24,9 @@ class Fail(Exception):
     pass
 
 
+ERRS = (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError)
+
+
 NUMWORD = {w: i for i, w in enumerate(NUMW)}
 NUMWORD.update({"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "a hundred": 100, "one hundred": 100})
 
@@ -515,7 +518,7 @@ class Flow:
                 continue
             try:
                 v = self.np(piece)
-            except (Fail, TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError):
+            except ERRS:
                 continue
             if ok(v):
                 return v, i + j + (re.match(sep, s[i + j:]).end() if sep else 0)
@@ -712,7 +715,7 @@ class Flow:
             return a, False, f"{show(a)}, so {'yes' if yes else 'no'}"
         m = re.fullmatch(r"(?:does|is) (.+?) (?:mean the same(?: thing)? as|(?:a )?synonym (?:of|for)|similar to|another word for) (.+)", low)
         if m:
-            a, b = str(self.ref_or_word(sl(m, 1))), str(self.word_np(sl(m, 2)))
+            a, b = str(self.ref_or_np(sl(m, 1), True)), str(self.word_np(sl(m, 2)))
             try:
                 yes = self.pick_synonym(a, [b, "zzzz"]) == b
             except Fail:
@@ -885,9 +888,6 @@ class Flow:
             return self.last()
         return self.word_np(t) if word else self.np(t)
 
-    def ref_or_word(self, t):
-        return self.ref_or_np(t, True)
-
     def word_np(self, t):
         try:
             return self.np(t)
@@ -929,8 +929,8 @@ import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
 N_ = lambda v: as_num(v) if is_num(v) else None
 RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|multiplied by|times|divided by|added to|less|(?:add|plus)(?! up\b| the results?\b| them\b| all\b)|subtract|minus|take away|take off) "
-RUN = [(r"(?:then |take |what is |count )?(?:the |its )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
-       (r"(?:then |take |what is |count )?(?:the |its )?(?:vowel count|number of vowels|vowels)(?: in it)?", lambda v: sum(c in "aeiou" for c in str(v).lower())),
+RUN = [(r"(?:then |take |what is |count |how many )?(?:the |its )?(?:letter count|number of letters|length|letters)(?: does it have| in it| is that)?", lambda v: letters(v)),
+       (r"(?:then |take |what is |count |how many )?(?:the |its )?(?:vowel count|number of vowels|vowels)(?: does it have| in it| is that)?", lambda v: sum(c in "aeiou" for c in str(v).lower())),
        (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
        (r"(?:then )?count (?:how many times )?(?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)?(?: appears?)?(?: in it)?", lambda v, c: str(v).lower().count(c)),
        (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
@@ -959,19 +959,32 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
         cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
         try:
             v, is_out, verdict = fl.clause(cl)
-        except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
+        except ERRS as e:
             err = f"{cl!r}: {type(e).__name__} {e}"
-            for m in re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR + r"|(?<=:\s)", cl, re.I):    # a preamble before the request
+            got = None
+            for m in re.finditer(r" and (?=(?:the|my|its|what|how|where|who)\b)", cl):  # "X and Y": answer both
+                try:
+                    a, b = fl.clause(cl[:m.start()]), fl.clause(cl[m.end():])
+                    if a[0] is not None and b[0] is not None:
+                        fl.hist.append(a[0])
+                        outs.append((show(a[0]), True, a[2], len(fl.hist) - 1))
+                        got = b[0], True, b[2]
+                        break
+                except ERRS:
+                    pass
+            for m in [] if got else re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR + r"|(?<=:\s)", cl, re.I):    # a preamble before the request
                 try:
                     if not asks.filler(cl[:m.start()]):
                         continue          # the dropped part must ask for nothing itself
-                    v, is_out, verdict = fl.clause(cl[m.start():])
+                    got = fl.clause(cl[m.start():])
                     break
-                except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError):
+                except ERRS:
                     pass
+            if got:
+                v, is_out, verdict = got
+            elif asks.filler(cl):
+                continue
             else:
-                if asks.filler(cl):
-                    continue
                 LAST_FAIL[0] = err
                 return None
         if verdict == "__skip__":

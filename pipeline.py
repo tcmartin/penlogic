@@ -1,10 +1,5 @@
-"""General multi-step requests: split into steps, map each step to an operation, resolve its
-argument from any module (memory, story, tools, lists, dates, logic, words) or from the previous
-result, and run the steps in order on one running value.
-
-Operations and argument sources are small vocabularies with synonyms; unknown verbs fall back to
-the models' word neighbours (weights-neighbors.json), so new phrasings can still map.
-"""
+"""Shared helpers for the value grammar: number words, dates, word neighbours, and argument sources
+(list-rule induction with a learned choice between rules that disagree, arithmetic, open synonyms)."""
 
 import json, re
 from datetime import date
