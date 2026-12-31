@@ -99,3 +99,16 @@ published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-rep
 | r3 | 157.5 (51.0%) | — | cell action tables, templates, panels, translations, symmetry about a centre |
 | r4 | 172.0 (55.7%) | 12.0 | object tables, remap, compositions; count lookup over-fired (6 losses) |
 | r5 | 201.0 (65.0%) | 13.0 | taxonomy-driven mechanisms, learned order, staged search, count lookup restricted |
+
+## Using the local models' weights (Qwen4-35B-A3B, Muse Glimmer 1.5)
+
+`weights/concepts.py` reads the input-embedding rows of about 55 concept words (rotate, mirror, fill,
+largest, count, union, ...) straight from the GGUF files, memory-mapped on the CPU, with no inference.
+Qwen4's neighbours are sensible (rotate → flip, move, scale, transpose; mirror → copy, flip, symmetry;
+union → intersection); Glimmer's are noisier and dominated by a few hub words. We tried them as a search
+order: after transform A, try the transforms whose concept word is closest to A's first. On the 23
+development tasks solved at depth 2, this did not help: the median number of transform applications
+before the first verified program went from 6,045 to 6,063 (Qwen4) and 6,091 (Glimmer), slower on 15–16
+tasks and faster on 5–6 (`weights/order-*.log`). Which parent is expanded first dominates, and the
+frequency order learned from solved development tasks already covers that. The solver does not use the
+embeddings.
