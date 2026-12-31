@@ -1,0 +1,117 @@
+"""Entry point: run solver families in priority order, keep candidates that reproduce every
+demonstration, and return up to two distinct attempts per test input."""
+import sys, time
+from pathlib import Path
+from .g import G, shape, ok
+from . import search
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+
+def legacy(demos, queries):
+    """The earlier exact programs (grids.py / compose_grid.py), without the slow cell-tree fallback."""
+    import compose_grid as cg
+    import grids as base
+    pairs = [(G(a), G(b)) for a, b in demos]
+    qs = [G(q) for q in queries]
+    rules = base.programs(pairs)
+    if rules:
+        res = [base.apply(rules, g, pairs) for g in qs]
+        if all(res):
+            return [G(z) for z, k in res], "legacy:" + str(res[0][1][0])
+    same = all(shape(a) == shape(b) for a, b in pairs)
+    for fn in ([cg.periodic, cg.stamp, cg.compose, cg.local] if same else [cg.compose]):
+        r = fn(pairs, qs)
+        if r:
+            pred, key = r
+            return [G(z) for z in pred], "legacy:" + str(key[0])
+    return None
+
+
+def palette_perm(a):
+    """Per-pair colour normalisation: input colours by decreasing frequency, then absent colours ascending."""
+    from collections import Counter
+    c = Counter(v for r in a for v in r)
+    order = sorted(c, key=lambda v: (-c[v], v)) + [v for v in range(10) if v not in c]
+    return {v: i for i, v in enumerate(order)}
+
+
+def core(tin, tout, qs, t0, budget, add, tag=""):
+    from . import families
+    for pri, method, preds in families.run_all(tin, tout, qs, t0, budget):
+        add(pri, tag + method, preds)
+    # staged search: frequent transforms deeper first, then everything at depth 2
+    from .transforms import TRANSFORMS
+    stages = [(TRANSFORMS[:45], 2, 0.25), (TRANSFORMS[:20], 3, 0.25), (TRANSFORMS, 2, 0.7), (TRANSFORMS[:70], 3, 1.0)]
+    found = False
+    for tf, depth, share in stages:
+        left = budget - (time.process_time() - t0)
+        if left <= 0.2:
+            break
+        for cost, path, preds in search.search(tin, tout, qs, budget=max(0.3, left * share), max_depth=depth, transforms=tf):
+            add(10 + cost, tag + "search:" + ">".join(path), preds)
+            found = True
+        if found:
+            break
+
+
+def solve(demos, queries, budget=20.0, info=None):
+    info = {} if info is None else info
+    search.reset_memo()
+    t0 = time.process_time()
+    tin = [G(a) for a, b in demos]
+    tout = [G(b) for a, b in demos]
+    qs = [G(q) for q in queries]
+    cands = []  # (priority, order, method, preds)
+
+    def add(pri, method, preds):
+        if preds is None or len(preds) != len(qs) or not all(ok(p) and all(0 <= v <= 9 for r in p for v in r) for p in preds):
+            return
+        cands.append((pri, len(cands), method, [G(p) for p in preds]))
+
+    core(tin, tout, qs, t0, budget * 0.75, add)
+    try:
+        r = legacy(demos, queries)
+        if r:
+            add(60, r[1], r[0])
+    except Exception:
+        pass
+    if not any(c[0] < 30 for c in cands) and time.process_time() - t0 < budget * 0.8:
+        # second pass with per-pair colour normalisation, so rules can refer to "most common colour" etc.
+        perms = [palette_perm(a) for a in tin]
+        qperms = [palette_perm(q) for q in qs]
+        ntin = [tuple(tuple(p[v] for v in r) for r in a) for a, p in zip(tin, perms)]
+        ntout = [tuple(tuple(p[v] for v in r) for r in b) for b, p in zip(tout, perms)]
+        nqs = [tuple(tuple(p[v] for v in r) for r in q) for q, p in zip(qs, qperms)]
+        inv = [{i: v for v, i in p.items()} for p in qperms]
+
+        def add2(pri, method, preds):
+            if preds is None or len(preds) != len(qs):
+                return
+            try:
+                den = [tuple(tuple(iv[v] for v in r) for r in z) for z, iv in zip(preds, inv)]
+            except (KeyError, TypeError):
+                return
+            add(pri + 3, method, den)
+        t1 = time.process_time()
+        core(ntin, ntout, nqs, t1, budget - (t1 - t0), add2, "norm:")
+    # agreement between different families is evidence: lower the priority of predictions that several
+    # distinct families produce
+    fams = {}
+    for pri, _, method, preds in cands:
+        fams.setdefault(tuple(preds), set()).add(method.replace("norm:", "").split(":")[0].split(">")[0])
+    cands = [(pri - 3 * (len(fams[tuple(preds)]) - 1), o, method, preds) for pri, o, method, preds in cands]
+    cands.sort()
+    attempts = [[] for _ in qs]
+    methods = []
+    for pri, _, method, preds in cands:
+        for i, p in enumerate(preds):
+            if p not in attempts[i] and len(attempts[i]) < 2:
+                attempts[i].append(p)
+        if method not in methods:
+            methods.append(method)
+        if all(len(a) >= 2 for a in attempts):
+            break
+    info["method"] = methods[0] if methods else "none"
+    info["methods"] = methods[:2]
+    return attempts

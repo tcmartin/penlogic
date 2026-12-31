@@ -1,0 +1,570 @@
+{
+ "shapes_00.jpg": [
+  {
+   "colour": "blue",
+   "shape": "triangle",
+   "size": 35
+  },
+  {
+   "colour": "green",
+   "shape": "circle",
+   "size": 21
+  },
+  {
+   "colour": "blue",
+   "shape": "triangle",
+   "size": 25
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 50
+  }
+ ],
+ "shapes_01.jpg": [
+  {
+   "colour": "green",
+   "shape": "circle",
+   "size": 27
+  },
+  {
+   "colour": "blue",
+   "shape": "square",
+   "size": 29
+  },
+  {
+   "colour": "green",
+   "shape": "circle",
+   "size": 19
+  },
+  {
+   "colour": "black",
+   "shape": "square",
+   "size": 21
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 35
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 48
+  }
+ ],
+ "shapes_02.jpg": [
+  {
+   "colour": "red",
+   "shape": "square",
+   "size": 47
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 24
+  },
+  {
+   "colour": "green",
+   "shape": "triangle",
+   "size": 19
+  }
+ ],
+ "shapes_03.jpg": [
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 56
+  },
+  {
+   "colour": "green",
+   "shape": "circle",
+   "size": 21
+  },
+  {
+   "colour": "black",
+   "shape": "circle",
+   "size": 33
+  },
+  {
+   "colour": "red",
+   "shape": "square",
+   "size": 37
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 25
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 33
+  }
+ ],
+ "shapes_04.jpg": [
+  {
+   "colour": "yellow",
+   "shape": "triangle",
+   "size": 42
+  },
+  {
+   "colour": "purple",
+   "shape": "circle",
+   "size": 55
+  },
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 45
+  },
+  {
+   "colour": "red",
+   "shape": "square",
+   "size": 27
+  },
+  {
+   "colour": "purple",
+   "shape": "circle",
+   "size": 43
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 19
+  },
+  {
+   "colour": "green",
+   "shape": "circle",
+   "size": 23
+  }
+ ],
+ "shapes_05.jpg": [
+  {
+   "colour": "blue",
+   "shape": "circle",
+   "size": 55
+  },
+  {
+   "colour": "blue",
+   "shape": "triangle",
+   "size": 46
+  }
+ ],
+ "shapes_06.jpg": [
+  {
+   "colour": "yellow",
+   "shape": "triangle",
+   "size": 25
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 20
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 21
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 46
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 22
+  },
+  {
+   "colour": "purple",
+   "shape": "square",
+   "size": 36
+  },
+  {
+   "colour": "purple",
+   "shape": "triangle",
+   "size": 22
+  }
+ ],
+ "shapes_07.jpg": [
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 23
+  },
+  {
+   "colour": "orange",
+   "shape": "square",
+   "size": 28
+  },
+  {
+   "colour": "blue",
+   "shape": "circle",
+   "size": 51
+  },
+  {
+   "colour": "blue",
+   "shape": "square",
+   "size": 18
+  }
+ ],
+ "shapes_08.jpg": [
+  {
+   "colour": "blue",
+   "shape": "square",
+   "size": 54
+  },
+  {
+   "colour": "green",
+   "shape": "circle",
+   "size": 29
+  },
+  {
+   "colour": "black",
+   "shape": "circle",
+   "size": 28
+  }
+ ],
+ "shapes_09.jpg": [
+  {
+   "colour": "purple",
+   "shape": "triangle",
+   "size": 34
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 31
+  },
+  {
+   "colour": "blue",
+   "shape": "triangle",
+   "size": 44
+  },
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 31
+  }
+ ],
+ "shapes_10.jpg": [
+  {
+   "colour": "red",
+   "shape": "circle",
+   "size": 40
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 32
+  }
+ ],
+ "shapes_11.jpg": [
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 48
+  },
+  {
+   "colour": "yellow",
+   "shape": "triangle",
+   "size": 55
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 40
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 19
+  },
+  {
+   "colour": "yellow",
+   "shape": "triangle",
+   "size": 24
+  },
+  {
+   "colour": "blue",
+   "shape": "triangle",
+   "size": 30
+  },
+  {
+   "colour": "orange",
+   "shape": "triangle",
+   "size": 25
+  }
+ ],
+ "shapes_12.jpg": [
+  {
+   "colour": "yellow",
+   "shape": "triangle",
+   "size": 26
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 41
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 26
+  },
+  {
+   "colour": "purple",
+   "shape": "square",
+   "size": 33
+  }
+ ],
+ "shapes_13.jpg": [
+  {
+   "colour": "purple",
+   "shape": "square",
+   "size": 47
+  },
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 33
+  },
+  {
+   "colour": "red",
+   "shape": "circle",
+   "size": 18
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 28
+  },
+  {
+   "colour": "purple",
+   "shape": "square",
+   "size": 41
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 18
+  }
+ ],
+ "shapes_14.jpg": [
+  {
+   "colour": "blue",
+   "shape": "square",
+   "size": 54
+  },
+  {
+   "colour": "red",
+   "shape": "triangle",
+   "size": 24
+  }
+ ],
+ "shapes_15.jpg": [
+  {
+   "colour": "blue",
+   "shape": "circle",
+   "size": 52
+  },
+  {
+   "colour": "black",
+   "shape": "square",
+   "size": 39
+  },
+  {
+   "colour": "purple",
+   "shape": "triangle",
+   "size": 44
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 31
+  }
+ ],
+ "shapes_16.jpg": [
+  {
+   "colour": "black",
+   "shape": "square",
+   "size": 24
+  },
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 25
+  },
+  {
+   "colour": "green",
+   "shape": "triangle",
+   "size": 46
+  },
+  {
+   "colour": "orange",
+   "shape": "square",
+   "size": 21
+  },
+  {
+   "colour": "red",
+   "shape": "circle",
+   "size": 28
+  },
+  {
+   "colour": "purple",
+   "shape": "square",
+   "size": 28
+  },
+  {
+   "colour": "purple",
+   "shape": "circle",
+   "size": 36
+  }
+ ],
+ "shapes_17.jpg": [
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 31
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 25
+  }
+ ],
+ "shapes_18.jpg": [
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 21
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 49
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 27
+  }
+ ],
+ "shapes_19.jpg": [
+  {
+   "colour": "black",
+   "shape": "circle",
+   "size": 52
+  },
+  {
+   "colour": "blue",
+   "shape": "square",
+   "size": 39
+  },
+  {
+   "colour": "green",
+   "shape": "square",
+   "size": 37
+  },
+  {
+   "colour": "black",
+   "shape": "square",
+   "size": 28
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 24
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 20
+  }
+ ],
+ "shapes_20.jpg": [
+  {
+   "colour": "purple",
+   "shape": "circle",
+   "size": 38
+  },
+  {
+   "colour": "green",
+   "shape": "triangle",
+   "size": 53
+  }
+ ],
+ "shapes_21.jpg": [
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 27
+  },
+  {
+   "colour": "yellow",
+   "shape": "circle",
+   "size": 19
+  },
+  {
+   "colour": "blue",
+   "shape": "square",
+   "size": 52
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 27
+  }
+ ],
+ "shapes_22.jpg": [
+  {
+   "colour": "green",
+   "shape": "triangle",
+   "size": 55
+  },
+  {
+   "colour": "black",
+   "shape": "triangle",
+   "size": 48
+  },
+  {
+   "colour": "blue",
+   "shape": "triangle",
+   "size": 32
+  }
+ ],
+ "shapes_23.jpg": [
+  {
+   "colour": "red",
+   "shape": "circle",
+   "size": 31
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 24
+  },
+  {
+   "colour": "orange",
+   "shape": "triangle",
+   "size": 55
+  },
+  {
+   "colour": "yellow",
+   "shape": "square",
+   "size": 30
+  },
+  {
+   "colour": "orange",
+   "shape": "circle",
+   "size": 44
+  },
+  {
+   "colour": "blue",
+   "shape": "circle",
+   "size": 24
+  }
+ ]
+}
