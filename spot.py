@@ -156,7 +156,7 @@ OPS = [
 	(r"(?:how many times (?:does |do )?|(?:the )?number of (?:times )?|count (?:of )?(?:the )?)?(?:(?:the )?letter ['\"]?([a-z])['\"]?|['\"]([a-z])['\"]|([a-z])'s)(?:s)?(?: appears?| occurs?| shows? up)?", "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
 	(r"(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
 	(CAPS, "w:w", lambda f, w: wd(w).upper()), (CAPS, "n:w", lambda f, n: F.show(num(n))),
-	(REV, "w:w", lambda f, w: wd(w)[::-1].lower()), (REV, "n:w", lambda f, n: F.show(num(n))[::-1]),
+	(REV, "w:w", lambda f, w: wd(w)[::-1].lower()), (REV, "n:w", lambda f, n: F.show(num(n))[::-1]), (REV, "l:l", lambda f, l: lst(l)[::-1]),
 	(r"(?:in|into) words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n))),
 	(r"digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
 	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
@@ -523,7 +523,7 @@ def parse(f, cl, text, ctx=()):
 	head = re.search(r"\b(?:which|what) ([a-z]+)", s.lower())
 	if plans and head and head.group(1) not in NOISE | {"day", "room"} and all(t[2] == "r" for t in toks):
 		plans = []                   # "which warehouse is it?": not a reference to the last answer
-	if not plans and f.tool and qt != "y" and (f.asked or head):     # a question about a tool result, by field name or word neighbours
+	if not plans and f.tool and qt != "y" and (f.asked or head) and not any(t[2] == "op" for t in toks):     # a question about a tool result, by field name or word neighbours
 		ws = [w for w in re.findall(r"[a-z]+", s.lower()) if w not in TOOLQ]
 		v = f.toolref(" ".join(ws), " ".join(ws)) if ws else None
 		v = v.get("name") if isinstance(v, dict) else v
