@@ -1,0 +1,646 @@
+{"id": "gsm8k-test-0000", "pred": null, "conf": 0.3750371569178128, "expr": "(((16 * 2) * 4) * 3)", "gold": "18", "correct": false}
+{"id": "gsm8k-test-0003", "pred": null, "conf": 8.10602107210093, "expr": "((3 * 60) * 3)", "gold": "540", "correct": false}
+{"id": "gsm8k-test-0007", "pred": null, "conf": 5.49991742907158, "expr": "((200 / 2) * (0.4 * 20))", "gold": "160", "correct": false}
+{"id": "gsm8k-test-0008", "pred": null, "conf": 0.0, "expr": null, "gold": "45", "correct": false}
+{"id": "gsm8k-test-0010", "pred": null, "conf": 0.645506490074979, "expr": "(60 + (3 * (3 / 0.3)))", "gold": "366", "correct": false}
+{"id": "gsm8k-test-0011", "pred": null, "conf": 0.0, "expr": null, "gold": "694", "correct": false}
+{"id": "gsm8k-test-0013", "pred": null, "conf": 12.388149420352079, "expr": "(((0.333333 + 0.5) * 5) + 2)", "gold": "18", "correct": false}
+{"id": "gsm8k-test-0016", "pred": null, "conf": 2.521451927205476, "expr": "((2 * 2) * (80 + 150))", "gold": "230", "correct": false}
+{"id": "gsm8k-test-0018", "pred": null, "conf": 10.873303167420815, "expr": "(3 * 4)", "gold": "7", "correct": false}
+{"id": "gsm8k-test-0019", "pred": null, "conf": 0.0, "expr": null, "gold": "6", "correct": false}
+{"id": "gsm8k-test-0021", "pred": null, "conf": 5.279981504112037, "expr": "((23 + 31) - 6)", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0023", "pred": null, "conf": 4.706080523169405, "expr": "(2 * (17 - 13))", "gold": "8", "correct": false}
+{"id": "gsm8k-test-0024", "pred": null, "conf": 2.6233114245136555, "expr": "((19.5 + 1) - 0.25)", "gold": "26", "correct": false}
+{"id": "gsm8k-test-0026", "pred": null, "conf": 0.0, "expr": null, "gold": "243", "correct": false}
+{"id": "gsm8k-test-0028", "pred": null, "conf": 12.891534828417605, "expr": "(2 * ((60 - 20) - 15))", "gold": "25", "correct": false}
+{"id": "gsm8k-test-0030", "pred": null, "conf": 9.495359513822358, "expr": "((162 / 7.18333) + 10)", "gold": "109", "correct": false}
+{"id": "gsm8k-test-0031", "pred": null, "conf": 0.0, "expr": null, "gold": "80", "correct": false}
+{"id": "gsm8k-test-0032", "pred": null, "conf": 15.634276843808863, "expr": "((10 * 7) * 0.5)", "gold": "35", "correct": false}
+{"id": "gsm8k-test-0033", "pred": null, "conf": 3.994418205238297, "expr": "(110 + 30)", "gold": "70", "correct": false}
+{"id": "gsm8k-test-0035", "pred": null, "conf": 0.0, "expr": null, "gold": "9", "correct": false}
+{"id": "gsm8k-test-0037", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0038", "pred": null, "conf": 0.0, "expr": null, "gold": "10", "correct": false}
+{"id": "gsm8k-test-0040", "pred": null, "conf": 6.416157479274702, "expr": "((4 * 1) + 2)", "gold": "8", "correct": false}
+{"id": "gsm8k-test-0041", "pred": null, "conf": 7.702282260461736, "expr": "((1000 - 400) * 3)", "gold": "200", "correct": false}
+{"id": "gsm8k-test-0043", "pred": null, "conf": 0.0, "expr": null, "gold": "48", "correct": false}
+{"id": "gsm8k-test-0044", "pred": null, "conf": 0.0, "expr": null, "gold": "20", "correct": false}
+{"id": "gsm8k-test-0045", "pred": null, "conf": 0.0, "expr": null, "gold": "104", "correct": false}
+{"id": "gsm8k-test-0046", "pred": null, "conf": 7.551210489810753, "expr": "((80 - 23) * 220)", "gold": "163", "correct": false}
+{"id": "gsm8k-test-0047", "pred": null, "conf": 11.879479472867189, "expr": "((200 / (2 * 40)) + 0.5)", "gold": "800", "correct": false}
+{"id": "gsm8k-test-0049", "pred": null, "conf": 1.1849258513062608, "expr": "((15 * (3 + 4)) * 8)", "gold": "30", "correct": false}
+{"id": "gsm8k-test-0051", "pred": null, "conf": 14.695676586187538, "expr": "(((10 * 4) * 1) - 6)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0053", "pred": null, "conf": 0.0, "expr": null, "gold": "40", "correct": false}
+{"id": "gsm8k-test-0055", "pred": null, "conf": 14.548766390329291, "expr": "(((30 - 2) * 1) * 2)", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0056", "pred": null, "conf": 12.076262509495642, "expr": "(42 / (7 + 7))", "gold": "3", "correct": false}
+{"id": "gsm8k-test-0060", "pred": null, "conf": 14.588334379231746, "expr": "(((25 * 0.2) - 2) / 1)", "gold": "17", "correct": false}
+{"id": "gsm8k-test-0067", "pred": null, "conf": 8.384714469729502, "expr": "((175 + 2) + 35)", "gold": "595", "correct": false}
+{"id": "gsm8k-test-0068", "pred": null, "conf": 23.97820127489514, "expr": "((2 * 60) * 5)", "gold": "36", "correct": false}
+{"id": "gsm8k-test-0069", "pred": null, "conf": 1.3403903953496297, "expr": "((8 + 100) - (5 * 8))", "gold": "60", "correct": false}
+{"id": "gsm8k-test-0070", "pred": null, "conf": 0.0, "expr": null, "gold": "7425", "correct": false}
+{"id": "gsm8k-test-0071", "pred": null, "conf": 0.0, "expr": null, "gold": "60", "correct": false}
+{"id": "gsm8k-test-0072", "pred": null, "conf": 5.4747167817155, "expr": "((3 + 4) * (43 - 23))", "gold": "221", "correct": false}
+{"id": "gsm8k-test-0073", "pred": null, "conf": 0.0, "expr": null, "gold": "255", "correct": false}
+{"id": "gsm8k-test-0074", "pred": null, "conf": 0.0, "expr": null, "gold": "88", "correct": false}
+{"id": "gsm8k-test-0076", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-0078", "pred": null, "conf": 0.0, "expr": null, "gold": "6", "correct": false}
+{"id": "gsm8k-test-0079", "pred": null, "conf": 14.19097004326715, "expr": "(100 * (1 - 0.3))", "gold": "70", "correct": false}
+{"id": "gsm8k-test-0080", "pred": null, "conf": 0.0, "expr": null, "gold": "10", "correct": false}
+{"id": "gsm8k-test-0081", "pred": null, "conf": 0.0, "expr": null, "gold": "17", "correct": false}
+{"id": "gsm8k-test-0086", "pred": null, "conf": 8.483403243386078, "expr": "((4 / (3 / 3)) * 0.5)", "gold": "22", "correct": false}
+{"id": "gsm8k-test-0089", "pred": null, "conf": 0.0, "expr": null, "gold": "24", "correct": false}
+{"id": "gsm8k-test-0092", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-0093", "pred": null, "conf": 0.0, "expr": null, "gold": "36", "correct": false}
+{"id": "gsm8k-test-0098", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-0100", "pred": null, "conf": 0.0, "expr": null, "gold": "175", "correct": false}
+{"id": "gsm8k-test-0101", "pred": null, "conf": 0.0, "expr": null, "gold": "6", "correct": false}
+{"id": "gsm8k-test-0103", "pred": 140.0, "conf": 57.56333190210391, "expr": "(42 / (3 / 10))", "gold": "140", "correct": true}
+{"id": "gsm8k-test-0104", "pred": 750.0, "conf": 35.224592925322845, "expr": "(1000 * (0.25 / 0.333333))", "gold": "500", "correct": false}
+{"id": "gsm8k-test-0106", "pred": null, "conf": 0.0, "expr": null, "gold": "72", "correct": false}
+{"id": "gsm8k-test-0108", "pred": null, "conf": 0.0, "expr": "(((110 / 5) / 2) + 15)", "gold": "50", "correct": false}
+{"id": "gsm8k-test-0110", "pred": null, "conf": 7.105427357601002e-15, "expr": "(((2 * 24) + 3) + 14)", "gold": "45", "correct": false}
+{"id": "gsm8k-test-0112", "pred": 24.0, "conf": 54.621626977573726, "expr": "((4 * 3) * 2)", "gold": "24", "correct": true}
+{"id": "gsm8k-test-0116", "pred": 866.0, "conf": 46.1203223569046, "expr": "(7.21667 * 120)", "gold": "42", "correct": false}
+{"id": "gsm8k-test-0118", "pred": null, "conf": 11.372824256035926, "expr": "((2 * (5 / 5)) * 30)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0121", "pred": null, "conf": 2.4144400039634064, "expr": "(((5 / 2) + 0.5) + 8)", "gold": "27", "correct": false}
+{"id": "gsm8k-test-0122", "pred": null, "conf": 0.0, "expr": null, "gold": "48", "correct": false}
+{"id": "gsm8k-test-0123", "pred": 2.0, "conf": 67.05865838755491, "expr": "(7 / ((5 / 10) + 3))", "gold": "50", "correct": false}
+{"id": "gsm8k-test-0125", "pred": null, "conf": 3.665092314297979, "expr": "((12 - 5) - 3)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0127", "pred": null, "conf": 26.39726525085048, "expr": "(20 + 50)", "gold": "120", "correct": false}
+{"id": "gsm8k-test-0129", "pred": null, "conf": 2.214816527397062, "expr": "(((500 / 60) * 24) * (150 + 200))", "gold": "10000", "correct": false}
+{"id": "gsm8k-test-0135", "pred": null, "conf": 6.935099250255973, "expr": "(((3 * 20) - 5) - 5)", "gold": "40", "correct": false}
+{"id": "gsm8k-test-0138", "pred": null, "conf": 0.0, "expr": null, "gold": "105", "correct": false}
+{"id": "gsm8k-test-0139", "pred": null, "conf": 24.204941044357092, "expr": "(22 + (4 * 12))", "gold": "70", "correct": false}
+{"id": "gsm8k-test-0141", "pred": null, "conf": 0.1951646464312944, "expr": "(700 * (2 / 2))", "gold": "400", "correct": false}
+{"id": "gsm8k-test-0142", "pred": 20.0, "conf": 28.362750602767782, "expr": "((2 * 1) * 10)", "gold": "140", "correct": false}
+{"id": "gsm8k-test-0143", "pred": null, "conf": 0.0, "expr": null, "gold": "16", "correct": false}
+{"id": "gsm8k-test-0144", "pred": null, "conf": 0.0, "expr": null, "gold": "20", "correct": false}
+{"id": "gsm8k-test-0145", "pred": null, "conf": 16.11609472536908, "expr": "((10 * (12 / 3)) * 100)", "gold": "4000", "correct": false}
+{"id": "gsm8k-test-0151", "pred": null, "conf": 14.059880437295632, "expr": "(25 * (5 - (3 * 1)))", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0153", "pred": null, "conf": 0.0, "expr": null, "gold": "48", "correct": false}
+{"id": "gsm8k-test-0155", "pred": null, "conf": 0.0, "expr": null, "gold": "280", "correct": false}
+{"id": "gsm8k-test-0156", "pred": null, "conf": 0.0, "expr": null, "gold": "1400", "correct": false}
+{"id": "gsm8k-test-0159", "pred": null, "conf": 0.0, "expr": "((11 - 6) - 2)", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0161", "pred": null, "conf": 0.0, "expr": null, "gold": "32", "correct": false}
+{"id": "gsm8k-test-0162", "pred": null, "conf": 15.431350530105362, "expr": "((20 * (36 / 2)) * 0.2)", "gold": "92", "correct": false}
+{"id": "gsm8k-test-0168", "pred": 18.0, "conf": 44.710935693760945, "expr": "(2 + (2 * 8))", "gold": "18", "correct": true}
+{"id": "gsm8k-test-0169", "pred": null, "conf": 11.11734980348119, "expr": "(20 / 10)", "gold": "120", "correct": false}
+{"id": "gsm8k-test-0170", "pred": 75.0, "conf": 30.312547478283832, "expr": "(25 * 3)", "gold": "150", "correct": false}
+{"id": "gsm8k-test-0171", "pred": null, "conf": 0.0, "expr": null, "gold": "1210", "correct": false}
+{"id": "gsm8k-test-0172", "pred": null, "conf": 0.0, "expr": null, "gold": "51", "correct": false}
+{"id": "gsm8k-test-0174", "pred": null, "conf": 5.855599960365957, "expr": "(((60 / 5) * 0.5) * 1)", "gold": "95", "correct": false}
+{"id": "gsm8k-test-0175", "pred": null, "conf": 0.0, "expr": null, "gold": "15", "correct": false}
+{"id": "gsm8k-test-0177", "pred": null, "conf": 0.0, "expr": null, "gold": "350", "correct": false}
+{"id": "gsm8k-test-0178", "pred": null, "conf": 2.6769825279915693, "expr": "((40 - (10 + 4)) * 3)", "gold": "122", "correct": false}
+{"id": "gsm8k-test-0179", "pred": null, "conf": 1.076625821580734, "expr": "(10 * ((5 * 2) + 8))", "gold": "130", "correct": false}
+{"id": "gsm8k-test-0180", "pred": null, "conf": 2.8499521088615296, "expr": "((2 * 80) * (3 / 4))", "gold": "20", "correct": false}
+{"id": "gsm8k-test-0182", "pred": null, "conf": 0.0, "expr": null, "gold": "23", "correct": false}
+{"id": "gsm8k-test-0183", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0190", "pred": null, "conf": 7.092446411467456, "expr": "(3 * 2)", "gold": "360", "correct": false}
+{"id": "gsm8k-test-0191", "pred": null, "conf": 5.314793407537081, "expr": "(3.5 * (10 / 7))", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0192", "pred": null, "conf": 0.0, "expr": null, "gold": "91", "correct": false}
+{"id": "gsm8k-test-0193", "pred": null, "conf": 6.639891666941907, "expr": "(((1 * 0.333333) * 18) + 18)", "gold": "24", "correct": false}
+{"id": "gsm8k-test-0197", "pred": 6277.0, "conf": 45.098721802027946, "expr": "(23786 - (8417 + 9092))", "gold": "6277", "correct": true}
+{"id": "gsm8k-test-0200", "pred": 6.0, "conf": 44.37153614955244, "expr": "((6 / 5) * 5)", "gold": "55", "correct": false}
+{"id": "gsm8k-test-0202", "pred": null, "conf": 18.406480166463, "expr": "((10 * 2) * 5)", "gold": "100", "correct": false}
+{"id": "gsm8k-test-0203", "pred": null, "conf": 1.8918320837599367, "expr": "((8 / 2) * 3)", "gold": "31", "correct": false}
+{"id": "gsm8k-test-0204", "pred": null, "conf": 0.0, "expr": null, "gold": "98", "correct": false}
+{"id": "gsm8k-test-0206", "pred": null, "conf": 0.0, "expr": null, "gold": "860", "correct": false}
+{"id": "gsm8k-test-0208", "pred": null, "conf": 5.9121775605244835, "expr": "((4 * (3 + 5)) * 3)", "gold": "76", "correct": false}
+{"id": "gsm8k-test-0209", "pred": null, "conf": 17.196155497572413, "expr": "(((20 / 1200) * 0.5) * 6000)", "gold": "145", "correct": false}
+{"id": "gsm8k-test-0211", "pred": null, "conf": 1.098754830399315, "expr": "(42 - ((5 - 3) * 2))", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0215", "pred": null, "conf": 2.166099679624807, "expr": "((320 / 32) * 8)", "gold": "44", "correct": false}
+{"id": "gsm8k-test-0216", "pred": null, "conf": 2.2073851438385503, "expr": "((2000 + (0.1 * 12)) * 165)", "gold": "220", "correct": false}
+{"id": "gsm8k-test-0222", "pred": null, "conf": 22.184529510849814, "expr": "(90 + 40)", "gold": "140", "correct": false}
+{"id": "gsm8k-test-0223", "pred": null, "conf": 1.105525646530392, "expr": "(15000 + (2 / 0.333333))", "gold": "20000", "correct": false}
+{"id": "gsm8k-test-0224", "pred": null, "conf": 22.497770584932454, "expr": "((30 + 18) * (3 + 5))", "gold": "180", "correct": false}
+{"id": "gsm8k-test-0228", "pred": null, "conf": 15.05687485550088, "expr": "((360 - (4 * 60)) * 0.5)", "gold": "1", "correct": false}
+{"id": "gsm8k-test-0229", "pred": null, "conf": 0.0, "expr": null, "gold": "21", "correct": false}
+{"id": "gsm8k-test-0235", "pred": null, "conf": 4.425042111173511, "expr": "((20 * 8) * 4)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0236", "pred": null, "conf": 1.777917230901359, "expr": "(25 - (5 + 1))", "gold": "31", "correct": false}
+{"id": "gsm8k-test-0238", "pred": null, "conf": 1.9631403375499588, "expr": "((2 + 5) + (20 - 3))", "gold": "68", "correct": false}
+{"id": "gsm8k-test-0239", "pred": null, "conf": 0.0, "expr": null, "gold": "280", "correct": false}
+{"id": "gsm8k-test-0243", "pred": null, "conf": 24.70479241668594, "expr": "((15 / 1000) * (300 * 30))", "gold": "250", "correct": false}
+{"id": "gsm8k-test-0246", "pred": null, "conf": 0.0, "expr": null, "gold": "27000", "correct": false}
+{"id": "gsm8k-test-0252", "pred": null, "conf": 2.851108101859502, "expr": "(((10 - 3) + 15) * 3)", "gold": "73", "correct": false}
+{"id": "gsm8k-test-0253", "pred": null, "conf": 6.717706509891997, "expr": "((3 + 6) + 4)", "gold": "18", "correct": false}
+{"id": "gsm8k-test-0254", "pred": null, "conf": 1.9452719886382397, "expr": "(30 - ((3 - 0.3) + 4))", "gold": "84", "correct": false}
+{"id": "gsm8k-test-0255", "pred": null, "conf": 0.0, "expr": null, "gold": "192", "correct": false}
+{"id": "gsm8k-test-0256", "pred": null, "conf": 21.275456617234177, "expr": "(100 - (40 * (40 / 20)))", "gold": "45", "correct": false}
+{"id": "gsm8k-test-0259", "pred": null, "conf": 1.7727317765960962, "expr": "(8 + ((0.5 * 52) + 4))", "gold": "168", "correct": false}
+{"id": "gsm8k-test-0260", "pred": null, "conf": 0.6456055751890943, "expr": "(2 * ((36 + 30) / 12))", "gold": "11", "correct": false}
+{"id": "gsm8k-test-0262", "pred": null, "conf": 4.200482214222035, "expr": "(5 * (50 - 20))", "gold": "270", "correct": false}
+{"id": "gsm8k-test-0263", "pred": null, "conf": 4.107804604154964, "expr": "((6 * (2 / 0.5)) - 5)", "gold": "8", "correct": false}
+{"id": "gsm8k-test-0264", "pred": null, "conf": 23.338705948409682, "expr": "(((100 * 3) + 25) + 50)", "gold": "400", "correct": false}
+{"id": "gsm8k-test-0265", "pred": null, "conf": 0.0, "expr": null, "gold": "9500", "correct": false}
+{"id": "gsm8k-test-0268", "pred": null, "conf": 6.5248868778280595, "expr": "((5 * (50 - 15)) + 75)", "gold": "1375", "correct": false}
+{"id": "gsm8k-test-0271", "pred": null, "conf": 2.107044951613375, "expr": "((2 * (2 + 4)) * 3)", "gold": "20", "correct": false}
+{"id": "gsm8k-test-0272", "pred": null, "conf": 5.784390791690058, "expr": "(((4.2 * 9.45) - 1.35) - 20)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0273", "pred": null, "conf": 0.0, "expr": null, "gold": "315", "correct": false}
+{"id": "gsm8k-test-0276", "pred": null, "conf": 0.0, "expr": null, "gold": "9", "correct": false}
+{"id": "gsm8k-test-0277", "pred": null, "conf": 2.0696238068500747, "expr": "((10 * (30 - 15)) / 3)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0278", "pred": null, "conf": 18.45579152491991, "expr": "(20 / 10)", "gold": "40", "correct": false}
+{"id": "gsm8k-test-0279", "pred": null, "conf": 3.8576807477623163, "expr": "((6 / 3) * 9)", "gold": "6", "correct": false}
+{"id": "gsm8k-test-0280", "pred": null, "conf": 0.11754797370941361, "expr": "(20 * ((0.25 * 4) + 0.5))", "gold": "7", "correct": false}
+{"id": "gsm8k-test-0282", "pred": null, "conf": 0.0, "expr": null, "gold": "195", "correct": false}
+{"id": "gsm8k-test-0286", "pred": null, "conf": 7.236648280873268, "expr": "((55 / 5) + 2)", "gold": "90", "correct": false}
+{"id": "gsm8k-test-0289", "pred": null, "conf": 21.545595666677674, "expr": "((480 / 60) * 0.5)", "gold": "16", "correct": false}
+{"id": "gsm8k-test-0291", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0295", "pred": null, "conf": 0.0, "expr": null, "gold": "370", "correct": false}
+{"id": "gsm8k-test-0296", "pred": null, "conf": 15.442415034514639, "expr": "(42 / (0.2 * 5))", "gold": "3", "correct": false}
+{"id": "gsm8k-test-0297", "pred": null, "conf": 0.0, "expr": null, "gold": "55", "correct": false}
+{"id": "gsm8k-test-0298", "pred": null, "conf": 0.041087293985548, "expr": "((200 * 50) * (3 + 3))", "gold": "500", "correct": false}
+{"id": "gsm8k-test-0299", "pred": null, "conf": 0.0, "expr": null, "gold": "31800", "correct": false}
+{"id": "gsm8k-test-0303", "pred": null, "conf": 0.0, "expr": null, "gold": "1300", "correct": false}
+{"id": "gsm8k-test-0304", "pred": null, "conf": 22.66406843478549, "expr": "((((10 * 7) * 300) * 10) * 5)", "gold": "3200", "correct": false}
+{"id": "gsm8k-test-0305", "pred": null, "conf": 1.7892129339102318, "expr": "(20 / 0.8)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0306", "pred": null, "conf": 12.507216699144564, "expr": "(60 * (0.5 / 0.666667))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0311", "pred": null, "conf": 1.4482610562473184, "expr": "(((5 * 2) * 3) * 3)", "gold": "91", "correct": false}
+{"id": "gsm8k-test-0315", "pred": null, "conf": 0.0, "expr": null, "gold": "14", "correct": false}
+{"id": "gsm8k-test-0317", "pred": null, "conf": 2.517554579383688, "expr": "(((6 + 4) * 0.1) * 5)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0319", "pred": null, "conf": 13.327443273772172, "expr": "((1 * 3) * 45)", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0321", "pred": null, "conf": 16.782871486606986, "expr": "((0.5 * 4) - 1)", "gold": "1", "correct": false}
+{"id": "gsm8k-test-0322", "pred": 9.0, "conf": 58.14027149321268, "expr": "(3 * (26 - (46 / 2)))", "gold": "9", "correct": true}
+{"id": "gsm8k-test-0323", "pred": null, "conf": 8.387158569210953, "expr": "((65 - 15) / (13 + 12))", "gold": "75", "correct": false}
+{"id": "gsm8k-test-0326", "pred": null, "conf": 18.121709548502167, "expr": "(5 + (20 - (7 + 8)))", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0327", "pred": null, "conf": 0.0, "expr": null, "gold": "31", "correct": false}
+{"id": "gsm8k-test-0329", "pred": null, "conf": 1.7706179608283463, "expr": "((7 + 10) * 3)", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0332", "pred": 44.0, "conf": 43.48697030749415, "expr": "(220 * (0.4 * 0.5))", "gold": "44", "correct": true}
+{"id": "gsm8k-test-0335", "pred": null, "conf": 1.2354922878752745, "expr": "((70 / 30) * (8 + 1))", "gold": "310", "correct": false}
+{"id": "gsm8k-test-0336", "pred": null, "conf": 11.05221785513757, "expr": "(((8 * 0.25) * 0.5) * 8)", "gold": "72", "correct": false}
+{"id": "gsm8k-test-0339", "pred": null, "conf": 15.860190903986528, "expr": "(60 * 2)", "gold": "160", "correct": false}
+{"id": "gsm8k-test-0340", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-0342", "pred": null, "conf": 0.13178320177033243, "expr": "((24 + 15) * 2)", "gold": "87", "correct": false}
+{"id": "gsm8k-test-0345", "pred": null, "conf": 17.347293324966145, "expr": "((40 + 50) * (4 - 3))", "gold": "310", "correct": false}
+{"id": "gsm8k-test-0346", "pred": null, "conf": 0.0, "expr": null, "gold": "9", "correct": false}
+{"id": "gsm8k-test-0349", "pred": null, "conf": 0.0, "expr": "(((100 - (25 - 20)) * 12) * 4)", "gold": "2640", "correct": false}
+{"id": "gsm8k-test-0352", "pred": null, "conf": 18.331142451365707, "expr": "((11 - 4) + 36)", "gold": "21", "correct": false}
+{"id": "gsm8k-test-0353", "pred": null, "conf": 0.0, "expr": null, "gold": "20", "correct": false}
+{"id": "gsm8k-test-0354", "pred": null, "conf": 0.0, "expr": null, "gold": "45", "correct": false}
+{"id": "gsm8k-test-0356", "pred": null, "conf": 0.0, "expr": null, "gold": "21", "correct": false}
+{"id": "gsm8k-test-0357", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0362", "pred": null, "conf": 0.0, "expr": null, "gold": "23", "correct": false}
+{"id": "gsm8k-test-0368", "pred": 25.0, "conf": 31.711563232817, "expr": "((14 + 8) + 3)", "gold": "18", "correct": false}
+{"id": "gsm8k-test-0373", "pred": 160000.0, "conf": 38.66198764738911, "expr": "(400000 * 0.4)", "gold": "240000", "correct": false}
+{"id": "gsm8k-test-0374", "pred": null, "conf": 0.0, "expr": null, "gold": "45", "correct": false}
+{"id": "gsm8k-test-0375", "pred": null, "conf": 18.085708623707774, "expr": "(((12 * 1) * 8) * 6)", "gold": "48", "correct": false}
+{"id": "gsm8k-test-0376", "pred": 10.0, "conf": 39.72252865211217, "expr": "(40 * (0.5 - 0.25))", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0380", "pred": null, "conf": 1.470852462265082, "expr": "((3650 * 0.1) + 5)", "gold": "803", "correct": false}
+{"id": "gsm8k-test-0381", "pred": null, "conf": 9.74383195164647, "expr": "((14 - 9) * (8 - 5))", "gold": "67", "correct": false}
+{"id": "gsm8k-test-0385", "pred": null, "conf": 0.0, "expr": null, "gold": "16", "correct": false}
+{"id": "gsm8k-test-0387", "pred": null, "conf": 5.018826171681468, "expr": "((2 * (6 + 8)) + 3)", "gold": "36", "correct": false}
+{"id": "gsm8k-test-0389", "pred": null, "conf": 0.0, "expr": null, "gold": "6", "correct": false}
+{"id": "gsm8k-test-0390", "pred": null, "conf": 1.3254285431185338, "expr": "(((6 / 4) + 2) * 144)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0394", "pred": null, "conf": 8.37424447600489, "expr": "(20 + ((2 * 6) * 6))", "gold": "92", "correct": false}
+{"id": "gsm8k-test-0398", "pred": null, "conf": 0.0, "expr": null, "gold": "168", "correct": false}
+{"id": "gsm8k-test-0399", "pred": null, "conf": 6.006836872873805, "expr": "(30 - (7 + 5))", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0400", "pred": null, "conf": 10.892525679558744, "expr": "((8 * 3) * 2)", "gold": "48", "correct": false}
+{"id": "gsm8k-test-0401", "pred": null, "conf": 15.187964461472404, "expr": "((4 * (6 * 50)) * 12)", "gold": "14400", "correct": false}
+{"id": "gsm8k-test-0405", "pred": null, "conf": 0.0, "expr": null, "gold": "50", "correct": false}
+{"id": "gsm8k-test-0413", "pred": null, "conf": 26.75876077550616, "expr": "(50000 / (0.05 / 0.99))", "gold": "25", "correct": false}
+{"id": "gsm8k-test-0414", "pred": null, "conf": 4.3617927799980265, "expr": "((4 + 0.3) * 20)", "gold": "56", "correct": false}
+{"id": "gsm8k-test-0415", "pred": null, "conf": 0.0, "expr": null, "gold": "350", "correct": false}
+{"id": "gsm8k-test-0418", "pred": null, "conf": 12.815371404036043, "expr": "((5 / (1 + 4)) / 0.5)", "gold": "40", "correct": false}
+{"id": "gsm8k-test-0419", "pred": null, "conf": 0.0, "expr": "((10000 - 4000) - 3000)", "gold": "3000", "correct": false}
+{"id": "gsm8k-test-0420", "pred": null, "conf": 3.834131518974793, "expr": "(((2 * 5000) * 2) + 4000)", "gold": "17000", "correct": false}
+{"id": "gsm8k-test-0421", "pred": null, "conf": 0.0, "expr": null, "gold": "12", "correct": false}
+{"id": "gsm8k-test-0423", "pred": null, "conf": 0.0, "expr": null, "gold": "8", "correct": false}
+{"id": "gsm8k-test-0427", "pred": null, "conf": 0.0, "expr": null, "gold": "150", "correct": false}
+{"id": "gsm8k-test-0428", "pred": null, "conf": 0.0, "expr": null, "gold": "26", "correct": false}
+{"id": "gsm8k-test-0429", "pred": 7.0, "conf": 63.202959342074834, "expr": "((6 * 0.5) + 4)", "gold": "13", "correct": false}
+{"id": "gsm8k-test-0434", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-0435", "pred": 5.0, "conf": 37.188790170756675, "expr": "((25 - 5) / 4)", "gold": "5", "correct": true}
+{"id": "gsm8k-test-0439", "pred": null, "conf": 4.948806024374939, "expr": "((5 / 4) * 4)", "gold": "17", "correct": false}
+{"id": "gsm8k-test-0441", "pred": null, "conf": 0.0, "expr": null, "gold": "80", "correct": false}
+{"id": "gsm8k-test-0444", "pred": null, "conf": 2.8997919212603733, "expr": "(((0.25 + 1.25) * 60) * 5)", "gold": "20", "correct": false}
+{"id": "gsm8k-test-0445", "pred": null, "conf": 0.0, "expr": null, "gold": "6", "correct": false}
+{"id": "gsm8k-test-0447", "pred": null, "conf": 0.0, "expr": "(225 - ((214 - 26) - 10))", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0448", "pred": null, "conf": 0.0, "expr": null, "gold": "539", "correct": false}
+{"id": "gsm8k-test-0450", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-0452", "pred": null, "conf": 5.008620404927832, "expr": "((60 + 30) * (2 - 1))", "gold": "50", "correct": false}
+{"id": "gsm8k-test-0454", "pred": 120.0, "conf": 75.25207253030354, "expr": "(4 * 30)", "gold": "150", "correct": false}
+{"id": "gsm8k-test-0455", "pred": null, "conf": 0.0, "expr": null, "gold": "1920", "correct": false}
+{"id": "gsm8k-test-0456", "pred": null, "conf": 22.872114146051473, "expr": "(15 * (0.6 + 1))", "gold": "78", "correct": false}
+{"id": "gsm8k-test-0457", "pred": null, "conf": 0.0, "expr": null, "gold": "45", "correct": false}
+{"id": "gsm8k-test-0459", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0460", "pred": null, "conf": 0.4697294976384683, "expr": "((2 + (5 - 3)) * 3)", "gold": "84", "correct": false}
+{"id": "gsm8k-test-0461", "pred": null, "conf": 18.95309971265317, "expr": "(((7 + 1) + 0.6) * 10)", "gold": "9", "correct": false}
+{"id": "gsm8k-test-0463", "pred": null, "conf": 6.77269874822472, "expr": "(15 * (5 / 1))", "gold": "18", "correct": false}
+{"id": "gsm8k-test-0467", "pred": null, "conf": 0.0, "expr": null, "gold": "1200", "correct": false}
+{"id": "gsm8k-test-0471", "pred": null, "conf": 0.0, "expr": null, "gold": "80", "correct": false}
+{"id": "gsm8k-test-0473", "pred": null, "conf": 1.3778445684843277, "expr": "(10 * (6 - 2))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0474", "pred": 15.0, "conf": 75.34726029659478, "expr": "(0.75 * 20)", "gold": "80", "correct": false}
+{"id": "gsm8k-test-0475", "pred": null, "conf": 9.233807840935384, "expr": "((240 * 4) * 3)", "gold": "20", "correct": false}
+{"id": "gsm8k-test-0480", "pred": null, "conf": 27.54605806387687, "expr": "(((4 / 3) * 3) * 0.5)", "gold": "11", "correct": false}
+{"id": "gsm8k-test-0482", "pred": null, "conf": 0.0, "expr": null, "gold": "26", "correct": false}
+{"id": "gsm8k-test-0484", "pred": null, "conf": 10.012583809492355, "expr": "(10 * (60 - (5 / 2)))", "gold": "240", "correct": false}
+{"id": "gsm8k-test-0488", "pred": null, "conf": 19.06965683522145, "expr": "(27 * (0.666667 - 0.333333))", "gold": "6", "correct": false}
+{"id": "gsm8k-test-0491", "pred": null, "conf": 22.635895234006014, "expr": "(64 - (24 * 2))", "gold": "16", "correct": false}
+{"id": "gsm8k-test-0492", "pred": null, "conf": 0.9972916735475792, "expr": "((1 * (1 + 3)) + 8)", "gold": "32", "correct": false}
+{"id": "gsm8k-test-0493", "pred": null, "conf": 0.0, "expr": null, "gold": "25", "correct": false}
+{"id": "gsm8k-test-0494", "pred": null, "conf": 0.0, "expr": null, "gold": "21", "correct": false}
+{"id": "gsm8k-test-0495", "pred": null, "conf": 13.119166363906587, "expr": "((8 * 5) * (60 / 5))", "gold": "200", "correct": false}
+{"id": "gsm8k-test-0497", "pred": null, "conf": 0.0, "expr": null, "gold": "112", "correct": false}
+{"id": "gsm8k-test-0498", "pred": null, "conf": 0.0, "expr": null, "gold": "40", "correct": false}
+{"id": "gsm8k-test-0499", "pred": null, "conf": 0.0, "expr": null, "gold": "10", "correct": false}
+{"id": "gsm8k-test-0504", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0506", "pred": null, "conf": 0.8582092017042555, "expr": "((12 / 6) * 4)", "gold": "144", "correct": false}
+{"id": "gsm8k-test-0507", "pred": null, "conf": 2.0375862866202112, "expr": "((((2 * 7) * 20) * 2.2) * 5)", "gold": "2", "correct": false}
+{"id": "gsm8k-test-0515", "pred": null, "conf": 3.59880437295638, "expr": "((8 * (8 / 4)) * 5)", "gold": "160", "correct": false}
+{"id": "gsm8k-test-0518", "pred": null, "conf": 0.0, "expr": null, "gold": "32", "correct": false}
+{"id": "gsm8k-test-0520", "pred": null, "conf": 0.0, "expr": null, "gold": "63", "correct": false}
+{"id": "gsm8k-test-0523", "pred": null, "conf": 4.773722627737229, "expr": "(((200 - 93) * 6) + 39)", "gold": "74", "correct": false}
+{"id": "gsm8k-test-0524", "pred": null, "conf": 11.030022789576254, "expr": "((36 / 6) * (24 - 8))", "gold": "9", "correct": false}
+{"id": "gsm8k-test-0525", "pred": 36.0, "conf": 52.772038180797296, "expr": "(27 * (4 / 3))", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0526", "pred": null, "conf": 9.767183010205756, "expr": "((12 - 2) * 1.5)", "gold": "21", "correct": false}
+{"id": "gsm8k-test-0529", "pred": 44.0, "conf": 41.02949433563432, "expr": "(48 - 4)", "gold": "11", "correct": false}
+{"id": "gsm8k-test-0531", "pred": null, "conf": 0.0, "expr": null, "gold": "66", "correct": false}
+{"id": "gsm8k-test-0532", "pred": null, "conf": 0.0, "expr": null, "gold": "25", "correct": false}
+{"id": "gsm8k-test-0536", "pred": null, "conf": 20.08940780130132, "expr": "((10 - 4) + 2)", "gold": "8", "correct": false}
+{"id": "gsm8k-test-0538", "pred": null, "conf": 0.0, "expr": null, "gold": "18", "correct": false}
+{"id": "gsm8k-test-0543", "pred": null, "conf": 20.053307791392797, "expr": "((0.8 * 0.5) * 20)", "gold": "6", "correct": false}
+{"id": "gsm8k-test-0544", "pred": 25.0, "conf": 35.395547775539185, "expr": "(100 / 4)", "gold": "80", "correct": false}
+{"id": "gsm8k-test-0545", "pred": null, "conf": 7.898701985005118, "expr": "(3 * (5 * 2))", "gold": "30", "correct": false}
+{"id": "gsm8k-test-0547", "pred": null, "conf": 24.45932556065661, "expr": "(3 * 3)", "gold": "81", "correct": false}
+{"id": "gsm8k-test-0548", "pred": null, "conf": 7.577435016679331, "expr": "((3 * 70) + 10)", "gold": "100", "correct": false}
+{"id": "gsm8k-test-0553", "pred": null, "conf": 5.1082670013541644, "expr": "((2 * (24 / 2)) * 70)", "gold": "92", "correct": false}
+{"id": "gsm8k-test-0557", "pred": null, "conf": 3.665092314297979, "expr": "((21 - 7) - (2 + 4))", "gold": "70", "correct": false}
+{"id": "gsm8k-test-0558", "pred": null, "conf": 2.772269379396903, "expr": "(24 * (4 / (1 / 0.5)))", "gold": "3", "correct": false}
+{"id": "gsm8k-test-0560", "pred": null, "conf": 0.0, "expr": null, "gold": "45", "correct": false}
+{"id": "gsm8k-test-0561", "pred": null, "conf": 3.8779601677841242, "expr": "(((150 - 3) - 20) * 2)", "gold": "180", "correct": false}
+{"id": "gsm8k-test-0563", "pred": null, "conf": 0.0, "expr": null, "gold": "12", "correct": false}
+{"id": "gsm8k-test-0565", "pred": null, "conf": 4.321167883211672, "expr": "(12 * (0.333333 - 0.25))", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0567", "pred": null, "conf": 0.0, "expr": null, "gold": "9", "correct": false}
+{"id": "gsm8k-test-0569", "pred": null, "conf": 26.157743501667937, "expr": "(((63 + 21) + 1) + 4)", "gold": "21", "correct": false}
+{"id": "gsm8k-test-0570", "pred": null, "conf": 0.0, "expr": "(((70 - 5) - 2) * 1)", "gold": "23", "correct": false}
+{"id": "gsm8k-test-0572", "pred": null, "conf": 4.982957360372552, "expr": "(((20 + 30) - 40) + 15)", "gold": "100", "correct": false}
+{"id": "gsm8k-test-0575", "pred": null, "conf": 2.020510618621387, "expr": "((3 * 1.5) * (64 - 8))", "gold": "36", "correct": false}
+{"id": "gsm8k-test-0577", "pred": null, "conf": 0.0, "expr": null, "gold": "40", "correct": false}
+{"id": "gsm8k-test-0583", "pred": null, "conf": 0.0, "expr": null, "gold": "120", "correct": false}
+{"id": "gsm8k-test-0589", "pred": null, "conf": 0.7796677345839953, "expr": "(((1.75 - 1.25) * 2) * 5)", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0590", "pred": 250.0, "conf": 57.30736202397861, "expr": "(10 / ((8 / 100) / 2))", "gold": "319", "correct": false}
+{"id": "gsm8k-test-0591", "pred": null, "conf": 0.0, "expr": null, "gold": "220", "correct": false}
+{"id": "gsm8k-test-0593", "pred": null, "conf": 9.166033622882061, "expr": "(20 - 4)", "gold": "3", "correct": false}
+{"id": "gsm8k-test-0595", "pred": null, "conf": 9.131849258513057, "expr": "((2 * 3) + 5)", "gold": "13", "correct": false}
+{"id": "gsm8k-test-0597", "pred": null, "conf": 0.0, "expr": null, "gold": "90", "correct": false}
+{"id": "gsm8k-test-0598", "pred": null, "conf": 6.075172573240408, "expr": "((8 - 6) * (14 + 15))", "gold": "69", "correct": false}
+{"id": "gsm8k-test-0599", "pred": null, "conf": 0.5113452455659342, "expr": "(5 * (2 + 10))", "gold": "48", "correct": false}
+{"id": "gsm8k-test-0600", "pred": null, "conf": 8.635135581464482, "expr": "((8 * 0.5) + 2)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0602", "pred": 5.0, "conf": 47.16286289923044, "expr": "((2000 / 1200) * 3)", "gold": "5", "correct": true}
+{"id": "gsm8k-test-0604", "pred": null, "conf": 5.268685801103139, "expr": "((8 + (100 / 2)) + 4)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0606", "pred": null, "conf": 3.626052779337442, "expr": "(((2 / 400) * (1.044e+07 * 12)) * 725)", "gold": "6", "correct": false}
+{"id": "gsm8k-test-0607", "pred": 10.0, "conf": 29.657264590283063, "expr": "((2 / (24 * 1)) * 120)", "gold": "10", "correct": true}
+{"id": "gsm8k-test-0614", "pred": null, "conf": 6.704396076229472, "expr": "((2 * 0.15) * 20)", "gold": "312", "correct": false}
+{"id": "gsm8k-test-0618", "pred": null, "conf": 14.037652343362936, "expr": "((4 * 18) * (0.333333 - 0.25))", "gold": "36", "correct": false}
+{"id": "gsm8k-test-0621", "pred": 3000.0, "conf": 43.37625920665852, "expr": "(((6 * 125) * 2) * 2)", "gold": "3000", "correct": true}
+{"id": "gsm8k-test-0624", "pred": null, "conf": 0.0, "expr": null, "gold": "85", "correct": false}
+{"id": "gsm8k-test-0625", "pred": null, "conf": 10.437791062522706, "expr": "(10 * (20 * (5 / 4)))", "gold": "160", "correct": false}
+{"id": "gsm8k-test-0627", "pred": null, "conf": 0.8500181656042542, "expr": "((10 * 4) + 3)", "gold": "54", "correct": false}
+{"id": "gsm8k-test-0628", "pred": null, "conf": 0.0, "expr": "(40 - (4 - 2))", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0631", "pred": null, "conf": 0.0, "expr": null, "gold": "4800", "correct": false}
+{"id": "gsm8k-test-0632", "pred": null, "conf": 6.068434785480719, "expr": "((16 - 9) + 3)", "gold": "45", "correct": false}
+{"id": "gsm8k-test-0633", "pred": 5.0, "conf": 65.95154737919873, "expr": "(75 / (70 - 55))", "gold": "5", "correct": true}
+{"id": "gsm8k-test-0634", "pred": null, "conf": 0.15526637381509545, "expr": "(3 + (17 - 6))", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0640", "pred": null, "conf": 0.0, "expr": null, "gold": "43500", "correct": false}
+{"id": "gsm8k-test-0642", "pred": null, "conf": 0.0, "expr": null, "gold": "10800", "correct": false}
+{"id": "gsm8k-test-0644", "pred": null, "conf": 3.6566370512270083, "expr": "(((60 + 4) * 0.5) + 3)", "gold": "29", "correct": false}
+{"id": "gsm8k-test-0650", "pred": null, "conf": 0.0, "expr": null, "gold": "142", "correct": false}
+{"id": "gsm8k-test-0653", "pred": null, "conf": 5.9654853519172875, "expr": "(420 / (300 / 200))", "gold": "80", "correct": false}
+{"id": "gsm8k-test-0654", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0655", "pred": null, "conf": 20.68702315288833, "expr": "(15 - (1 + 3))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0656", "pred": 600.0, "conf": 28.028206229150836, "expr": "((200 / 10) * 30)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0657", "pred": null, "conf": 0.9990091488588675, "expr": "(((150000 / 12) + 2) * 5000)", "gold": "330000", "correct": false}
+{"id": "gsm8k-test-0658", "pred": null, "conf": 7.9685569904548075, "expr": "(20 + (0.5 * 30))", "gold": "120", "correct": false}
+{"id": "gsm8k-test-0660", "pred": null, "conf": 4.49687881890544, "expr": "(70 + 20)", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0661", "pred": null, "conf": 9.738613468969845, "expr": "(5 * (0.2 + (2 - 1)))", "gold": "44", "correct": false}
+{"id": "gsm8k-test-0662", "pred": null, "conf": 0.0, "expr": null, "gold": "7", "correct": false}
+{"id": "gsm8k-test-0663", "pred": null, "conf": 21.479076526736456, "expr": "((600 - 198) - 209)", "gold": "193", "correct": false}
+{"id": "gsm8k-test-0666", "pred": null, "conf": 19.852990719027616, "expr": "(60 + ((3 + 4) * 120))", "gold": "120", "correct": false}
+{"id": "gsm8k-test-0667", "pred": null, "conf": 22.099679624797716, "expr": "(((4 * 5) * 12) * 0.25)", "gold": "53", "correct": false}
+{"id": "gsm8k-test-0669", "pred": null, "conf": 13.079532318261386, "expr": "(16 / ((5 - 3) * 0.25))", "gold": "132", "correct": false}
+{"id": "gsm8k-test-0671", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-0673", "pred": 45.0, "conf": 45.455031872378356, "expr": "(3 + (2 * 21))", "gold": "9", "correct": false}
+{"id": "gsm8k-test-0674", "pred": null, "conf": 2.5108498199953644, "expr": "((600 / 30) * 20)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0675", "pred": null, "conf": 0.0, "expr": null, "gold": "33", "correct": false}
+{"id": "gsm8k-test-0678", "pred": 120.0, "conf": 53.91828780922813, "expr": "((10 * (2 * 3)) * 2)", "gold": "120", "correct": true}
+{"id": "gsm8k-test-0679", "pred": null, "conf": 8.688773656570987, "expr": "((36 * 96) / 6)", "gold": "576", "correct": false}
+{"id": "gsm8k-test-0681", "pred": null, "conf": 0.0, "expr": "(((68 - 12) - 5) + 23)", "gold": "298", "correct": false}
+{"id": "gsm8k-test-0685", "pred": null, "conf": 0.0, "expr": null, "gold": "14", "correct": false}
+{"id": "gsm8k-test-0686", "pred": null, "conf": 12.356177956864954, "expr": "((30 * 10) * 2)", "gold": "80", "correct": false}
+{"id": "gsm8k-test-0687", "pred": null, "conf": 0.0, "expr": null, "gold": "13", "correct": false}
+{"id": "gsm8k-test-0688", "pred": null, "conf": 6.776265812332802, "expr": "(20 - ((40 - 20) - 3))", "gold": "100", "correct": false}
+{"id": "gsm8k-test-0689", "pred": null, "conf": 0.0, "expr": null, "gold": "7", "correct": false}
+{"id": "gsm8k-test-0690", "pred": null, "conf": 6.415662053704153, "expr": "((((20 * 12) * 10) + 5) + 2)", "gold": "5760", "correct": false}
+{"id": "gsm8k-test-0691", "pred": null, "conf": 12.24028140172409, "expr": "(((2 * 125) * 20) * 0.6)", "gold": "25", "correct": false}
+{"id": "gsm8k-test-0695", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-0696", "pred": null, "conf": 0.0, "expr": null, "gold": "145", "correct": false}
+{"id": "gsm8k-test-0697", "pred": null, "conf": 10.114410278429169, "expr": "((3 + 3) * 3)", "gold": "27", "correct": false}
+{"id": "gsm8k-test-0698", "pred": null, "conf": 11.970538692737058, "expr": "(0.2 / (0.5 / 2400))", "gold": "720", "correct": false}
+{"id": "gsm8k-test-0701", "pred": null, "conf": 0.0, "expr": null, "gold": "200", "correct": false}
+{"id": "gsm8k-test-0702", "pred": null, "conf": 1.5759817683390125, "expr": "(((11600 - 4000) * 3) + 800)", "gold": "2800", "correct": false}
+{"id": "gsm8k-test-0703", "pred": null, "conf": 13.357333949862927, "expr": "(((8 + 1) + 6) * 3)", "gold": "50", "correct": false}
+{"id": "gsm8k-test-0705", "pred": null, "conf": 9.322389932952401, "expr": "((15 / 5) * 40)", "gold": "120", "correct": false}
+{"id": "gsm8k-test-0709", "pred": null, "conf": 0.0, "expr": null, "gold": "3000", "correct": false}
+{"id": "gsm8k-test-0711", "pred": null, "conf": 6.526009842454663, "expr": "(((6 - 2) / 1) * 1.5)", "gold": "6", "correct": false}
+{"id": "gsm8k-test-0712", "pred": null, "conf": 12.945668329094701, "expr": "((100 - (4 + 3)) * 2)", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0714", "pred": null, "conf": 6.50678733031674, "expr": "((30 - 20) * (1.5 + 2.5))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0716", "pred": null, "conf": 0.0, "expr": null, "gold": "770", "correct": false}
+{"id": "gsm8k-test-0718", "pred": 49.999999999999986, "conf": 68.30868315883345, "expr": "((100 * 0.333333) * (0.3 / 0.2))", "gold": "2", "correct": false}
+{"id": "gsm8k-test-0723", "pred": null, "conf": 13.648115731413284, "expr": "(((170 + 23) * 20) - 13)", "gold": "160", "correct": false}
+{"id": "gsm8k-test-0724", "pred": null, "conf": 0.0, "expr": null, "gold": "18", "correct": false}
+{"id": "gsm8k-test-0729", "pred": null, "conf": 0.0, "expr": null, "gold": "1000", "correct": false}
+{"id": "gsm8k-test-0731", "pred": null, "conf": 0.0, "expr": null, "gold": "1", "correct": false}
+{"id": "gsm8k-test-0733", "pred": null, "conf": 0.03524127225285412, "expr": "(3 * 20)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0737", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-0739", "pred": null, "conf": 4.500677081613098, "expr": "(2 + (16 / (10 / 5)))", "gold": "98", "correct": false}
+{"id": "gsm8k-test-0741", "pred": null, "conf": 13.698351884268583, "expr": "((12 * (3 / 1)) + 20)", "gold": "28", "correct": false}
+{"id": "gsm8k-test-0742", "pred": 64.0, "conf": 35.013607689004864, "expr": "((2 * 0.4) * 80)", "gold": "24", "correct": false}
+{"id": "gsm8k-test-0745", "pred": null, "conf": 0.0, "expr": null, "gold": "1100", "correct": false}
+{"id": "gsm8k-test-0750", "pred": null, "conf": 5.532219176272406, "expr": "(((60 + 100) * 4) * 2)", "gold": "4000", "correct": false}
+{"id": "gsm8k-test-0752", "pred": null, "conf": 2.4606466955114428, "expr": "((4 * 12) * 100)", "gold": "240", "correct": false}
+{"id": "gsm8k-test-0753", "pred": null, "conf": 1.9029296165406038, "expr": "(96 - ((48 / 6) + 10))", "gold": "128", "correct": false}
+{"id": "gsm8k-test-0754", "pred": null, "conf": 0.0, "expr": null, "gold": "89", "correct": false}
+{"id": "gsm8k-test-0755", "pred": null, "conf": 2.343230835287507, "expr": "(((2 + 1) * 1) * 2)", "gold": "7", "correct": false}
+{"id": "gsm8k-test-0758", "pred": null, "conf": 9.801301317832014, "expr": "((1 - 0.05) * 140)", "gold": "133", "correct": false}
+{"id": "gsm8k-test-0759", "pred": null, "conf": 0.788023912540865, "expr": "(((300 / 20) * 10) * 20)", "gold": "60000", "correct": false}
+{"id": "gsm8k-test-0763", "pred": null, "conf": 0.0, "expr": null, "gold": "100", "correct": false}
+{"id": "gsm8k-test-0764", "pred": null, "conf": 0.0, "expr": null, "gold": "14", "correct": false}
+{"id": "gsm8k-test-0765", "pred": null, "conf": 17.52508504805628, "expr": "((0.45 + 1) * 200)", "gold": "490", "correct": false}
+{"id": "gsm8k-test-0766", "pred": null, "conf": 23.389734782177868, "expr": "((20 + 80) / 5)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0768", "pred": null, "conf": 3.80060772203322, "expr": "(((1 * 300) + 150) * 2)", "gold": "675", "correct": false}
+{"id": "gsm8k-test-0770", "pred": null, "conf": 3.794035076130399, "expr": "(((4 * 2) + 8) * 5)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0774", "pred": null, "conf": 0.0, "expr": "((150 - 75) - 6)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0778", "pred": null, "conf": 0.0, "expr": null, "gold": "38", "correct": false}
+{"id": "gsm8k-test-0779", "pred": null, "conf": 0.0, "expr": null, "gold": "255", "correct": false}
+{"id": "gsm8k-test-0781", "pred": null, "conf": 0.0, "expr": null, "gold": "17", "correct": false}
+{"id": "gsm8k-test-0783", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-0784", "pred": null, "conf": 4.814215411038084, "expr": "(10 * (3 + 5))", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0785", "pred": null, "conf": 2.453743765894906, "expr": "(3 / (5 / (10 + 140)))", "gold": "155", "correct": false}
+{"id": "gsm8k-test-0787", "pred": null, "conf": 9.44684083627837, "expr": "(0.25 * (40 / 0.125))", "gold": "25", "correct": false}
+{"id": "gsm8k-test-0789", "pred": null, "conf": 7.262344353799918, "expr": "((45 - 33) / (32 / 5))", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0792", "pred": 75.0, "conf": 43.89880107011922, "expr": "((10 * 0.25) * 30)", "gold": "75", "correct": true}
+{"id": "gsm8k-test-0797", "pred": null, "conf": 24.71678171549361, "expr": "(2 * (150 + 240))", "gold": "540", "correct": false}
+{"id": "gsm8k-test-0798", "pred": null, "conf": 0.0, "expr": null, "gold": "20", "correct": false}
+{"id": "gsm8k-test-0799", "pred": null, "conf": 9.639495326485445, "expr": "(((2 * 3) + 2) * 1)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0800", "pred": 150.0, "conf": 60.874690359018416, "expr": "(((278 * 1) * 0.5) + 11)", "gold": "428", "correct": false}
+{"id": "gsm8k-test-0801", "pred": null, "conf": 8.978234303266504, "expr": "(((2 * 3) * 25) * 40)", "gold": "1240", "correct": false}
+{"id": "gsm8k-test-0804", "pred": null, "conf": 19.63127126201408, "expr": "((2 * 2) * (70 - 60))", "gold": "20", "correct": false}
+{"id": "gsm8k-test-0805", "pred": null, "conf": 5.929682597351125, "expr": "(600 + (300 * 0.3))", "gold": "1170", "correct": false}
+{"id": "gsm8k-test-0806", "pred": null, "conf": 0.0, "expr": null, "gold": "70", "correct": false}
+{"id": "gsm8k-test-0807", "pred": null, "conf": 3.238101529213594, "expr": "((72 * (3 - 2)) / 12)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0811", "pred": null, "conf": 3.2497605443075273, "expr": "(105 / (0.25 * 7))", "gold": "60", "correct": false}
+{"id": "gsm8k-test-0812", "pred": null, "conf": 0.0, "expr": null, "gold": "79", "correct": false}
+{"id": "gsm8k-test-0813", "pred": null, "conf": 0.0, "expr": null, "gold": "7", "correct": false}
+{"id": "gsm8k-test-0815", "pred": 40.0, "conf": 36.015093965716574, "expr": "(10 * (2 + 2))", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0818", "pred": null, "conf": 5.283647653334221, "expr": "((2 + 2) * (0.2 * 20))", "gold": "16", "correct": false}
+{"id": "gsm8k-test-0823", "pred": null, "conf": 6.1690061763054445, "expr": "(((2 * 14) + 6) + 4)", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0824", "pred": null, "conf": 1.278462199028965, "expr": "(((8 * 6) + 11) - 6)", "gold": "52", "correct": false}
+{"id": "gsm8k-test-0825", "pred": 326.0, "conf": 32.42903854410939, "expr": "(341 - (12 + 3))", "gold": "153", "correct": false}
+{"id": "gsm8k-test-0828", "pred": null, "conf": 0.0, "expr": null, "gold": "60", "correct": false}
+{"id": "gsm8k-test-0829", "pred": null, "conf": 6.689037883541964, "expr": "(((50000 - 8000) * 3) * 0.5)", "gold": "14000", "correct": false}
+{"id": "gsm8k-test-0831", "pred": null, "conf": 0.0, "expr": null, "gold": "324", "correct": false}
+{"id": "gsm8k-test-0833", "pred": null, "conf": 3.8756481817881507, "expr": "((12 - (10 - 4)) * 1)", "gold": "40", "correct": false}
+{"id": "gsm8k-test-0835", "pred": null, "conf": 8.052911450936364, "expr": "(((18 / 3) * 0.5) * 4)", "gold": "48", "correct": false}
+{"id": "gsm8k-test-0837", "pred": null, "conf": 0.0, "expr": null, "gold": "120", "correct": false}
+{"id": "gsm8k-test-0840", "pred": null, "conf": 0.0, "expr": null, "gold": "16", "correct": false}
+{"id": "gsm8k-test-0842", "pred": null, "conf": 3.542259801169216, "expr": "(70 + (4 + 20))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0846", "pred": null, "conf": 0.0, "expr": null, "gold": "11", "correct": false}
+{"id": "gsm8k-test-0847", "pred": 675.0, "conf": 37.820589886712696, "expr": "(300 * (0.75 * 3))", "gold": "975", "correct": false}
+{"id": "gsm8k-test-0848", "pred": null, "conf": 0.8258413977606835, "expr": "(40 * (20 / (50 * 0.5)))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0850", "pred": null, "conf": 0.0, "expr": null, "gold": "70", "correct": false}
+{"id": "gsm8k-test-0851", "pred": null, "conf": 4.586682960663197, "expr": "(2 * (2640 / 12))", "gold": "110", "correct": false}
+{"id": "gsm8k-test-0854", "pred": null, "conf": 0.0, "expr": null, "gold": "144", "correct": false}
+{"id": "gsm8k-test-0855", "pred": null, "conf": 0.0, "expr": null, "gold": "13", "correct": false}
+{"id": "gsm8k-test-0856", "pred": null, "conf": 7.8769362882716365, "expr": "((27 - 8) * (2 * 2))", "gold": "7", "correct": false}
+{"id": "gsm8k-test-0857", "pred": null, "conf": 13.264953595138229, "expr": "(6000 / (1 / 4000))", "gold": "14000", "correct": false}
+{"id": "gsm8k-test-0859", "pred": null, "conf": 5.369422333784719, "expr": "(40 * ((20 * 1) - 0.1))", "gold": "1520", "correct": false}
+{"id": "gsm8k-test-0860", "pred": null, "conf": 0.9726525085048081, "expr": "((12 - 3) + (3 * 2))", "gold": "3", "correct": false}
+{"id": "gsm8k-test-0862", "pred": null, "conf": 0.0, "expr": null, "gold": "40", "correct": false}
+{"id": "gsm8k-test-0863", "pred": null, "conf": 27.55897215708292, "expr": "(30 + 70)", "gold": "110", "correct": false}
+{"id": "gsm8k-test-0865", "pred": 350.0, "conf": 49.35809360240447, "expr": "(((12 + 2) * 75) / 3)", "gold": "23", "correct": false}
+{"id": "gsm8k-test-0867", "pred": null, "conf": 17.24774581365392, "expr": "((5 - 3) * 2)", "gold": "7", "correct": false}
+{"id": "gsm8k-test-0868", "pred": null, "conf": 0.0, "expr": "(((30 - 10) - 1.25) * 4)", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0869", "pred": null, "conf": 0.708029197080279, "expr": "((5 * 4000) * 700)", "gold": "500", "correct": false}
+{"id": "gsm8k-test-0870", "pred": 240.0, "conf": 140.82154770948245, "expr": "(400 * 0.6)", "gold": "40", "correct": false}
+{"id": "gsm8k-test-0875", "pred": null, "conf": 0.0, "expr": "((52 - 28) - (4 - 1))", "gold": "60", "correct": false}
+{"id": "gsm8k-test-0876", "pred": null, "conf": 0.0, "expr": null, "gold": "41", "correct": false}
+{"id": "gsm8k-test-0878", "pred": null, "conf": 2.61809294183702, "expr": "(32 + 14)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0882", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-0883", "pred": null, "conf": 17.61247811870396, "expr": "(2 * (65 - 15))", "gold": "25", "correct": false}
+{"id": "gsm8k-test-0884", "pred": null, "conf": 12.891534828417605, "expr": "(((200 - 80) - 40) - 30)", "gold": "50", "correct": false}
+{"id": "gsm8k-test-0885", "pred": null, "conf": 3.5004128546421356, "expr": "(((125 + 125) + 2) * 3)", "gold": "500", "correct": false}
+{"id": "gsm8k-test-0888", "pred": 9.0, "conf": 28.86673052151798, "expr": "((55 - (5 + 5)) / 5)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-0893", "pred": null, "conf": 25.463982561019918, "expr": "(((8 * 10) * 2) * 5)", "gold": "480", "correct": false}
+{"id": "gsm8k-test-0896", "pred": null, "conf": 14.98754830399313, "expr": "((500 / (10 * 25)) * 3)", "gold": "250", "correct": false}
+{"id": "gsm8k-test-0897", "pred": null, "conf": 10.075007431383561, "expr": "((7 - 3) + 5)", "gold": "1", "correct": false}
+{"id": "gsm8k-test-0898", "pred": null, "conf": 2.9064306239059405, "expr": "(50 + ((2 - 1) + 5))", "gold": "110", "correct": false}
+{"id": "gsm8k-test-0900", "pred": null, "conf": 5.0530435644218485, "expr": "(10 - (13 - 5))", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0903", "pred": null, "conf": 0.0, "expr": null, "gold": "16", "correct": false}
+{"id": "gsm8k-test-0908", "pred": null, "conf": 13.679822967929468, "expr": "((30 - 5) - (1 * 10))", "gold": "14", "correct": false}
+{"id": "gsm8k-test-0911", "pred": null, "conf": 0.6128084024176736, "expr": "((0.2 * 10) * 50)", "gold": "64", "correct": false}
+{"id": "gsm8k-test-0912", "pred": null, "conf": 8.760247052217863, "expr": "(((0.5 * 4) * 45) * 60)", "gold": "6", "correct": false}
+{"id": "gsm8k-test-0915", "pred": null, "conf": 14.21934141427488, "expr": "(((5 - 2) * 3) * 2)", "gold": "23", "correct": false}
+{"id": "gsm8k-test-0916", "pred": null, "conf": 0.0, "expr": null, "gold": "14", "correct": false}
+{"id": "gsm8k-test-0917", "pred": null, "conf": 13.220596492386974, "expr": "(((3 + 6) + 5) - 2)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0919", "pred": null, "conf": 0.0, "expr": null, "gold": "90", "correct": false}
+{"id": "gsm8k-test-0920", "pred": null, "conf": 0.0, "expr": null, "gold": "47", "correct": false}
+{"id": "gsm8k-test-0921", "pred": null, "conf": 15.440433332232402, "expr": "((24 / 2) * 2)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0922", "pred": null, "conf": 2.9771773953826255, "expr": "((5 * (10 * 12)) * 1)", "gold": "60", "correct": false}
+{"id": "gsm8k-test-0923", "pred": null, "conf": 23.504574429434882, "expr": "((27 - 15) / 3)", "gold": "2", "correct": false}
+{"id": "gsm8k-test-0924", "pred": null, "conf": 15.34811903425043, "expr": "((8 / 4) * 24)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0926", "pred": null, "conf": 0.0, "expr": null, "gold": "1", "correct": false}
+{"id": "gsm8k-test-0927", "pred": null, "conf": 0.0, "expr": null, "gold": "85000", "correct": false}
+{"id": "gsm8k-test-0928", "pred": null, "conf": 1.3347425438451666, "expr": "(((39 + 57) + 48) * 2)", "gold": "60", "correct": false}
+{"id": "gsm8k-test-0936", "pred": null, "conf": 0.0, "expr": null, "gold": "250", "correct": false}
+{"id": "gsm8k-test-0938", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-0940", "pred": null, "conf": 14.765201307923519, "expr": "((8 * 5) * 7)", "gold": "280", "correct": false}
+{"id": "gsm8k-test-0945", "pred": null, "conf": 0.0, "expr": null, "gold": "17", "correct": false}
+{"id": "gsm8k-test-0946", "pred": null, "conf": 6.395283548568216, "expr": "((7 * 70) - 40)", "gold": "450", "correct": false}
+{"id": "gsm8k-test-0947", "pred": null, "conf": 1.1530534729332658, "expr": "((15 + 5) + 7)", "gold": "13", "correct": false}
+{"id": "gsm8k-test-0948", "pred": null, "conf": 0.0, "expr": null, "gold": "15", "correct": false}
+{"id": "gsm8k-test-0950", "pred": null, "conf": 14.87247745813653, "expr": "((45 + 10) + 20)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-0951", "pred": null, "conf": 13.984443637084269, "expr": "((100 / 1) * 1.5)", "gold": "300", "correct": false}
+{"id": "gsm8k-test-0954", "pred": null, "conf": 6.888099877795021, "expr": "((3 / 2) * (24 - 6))", "gold": "34", "correct": false}
+{"id": "gsm8k-test-0955", "pred": null, "conf": 0.0, "expr": null, "gold": "100", "correct": false}
+{"id": "gsm8k-test-0956", "pred": null, "conf": 10.380156554480308, "expr": "((16 * 7) * (0.333333 / 0.666667))", "gold": "1", "correct": false}
+{"id": "gsm8k-test-0957", "pred": null, "conf": 14.983089473858051, "expr": "((5 / 3) * 3)", "gold": "45", "correct": false}
+{"id": "gsm8k-test-0958", "pred": 240.0, "conf": 42.62304719754268, "expr": "(48 / 0.2)", "gold": "40", "correct": false}
+{"id": "gsm8k-test-0960", "pred": null, "conf": 0.0, "expr": null, "gold": "11", "correct": false}
+{"id": "gsm8k-test-0961", "pred": null, "conf": 21.0273474914952, "expr": "((70 / 2) + 15)", "gold": "225", "correct": false}
+{"id": "gsm8k-test-0965", "pred": null, "conf": 0.0, "expr": null, "gold": "374", "correct": false}
+{"id": "gsm8k-test-0967", "pred": null, "conf": 1.1861479010470077, "expr": "(8 * ((2 * 3) + 0.25))", "gold": "30", "correct": false}
+{"id": "gsm8k-test-0968", "pred": null, "conf": 0.0, "expr": null, "gold": "227", "correct": false}
+{"id": "gsm8k-test-0969", "pred": null, "conf": 0.11692043465338031, "expr": "(((600 - 2) * 2) * 0.5)", "gold": "1800", "correct": false}
+{"id": "gsm8k-test-0977", "pred": null, "conf": 0.016877497770586558, "expr": "(8 * (4 * 8))", "gold": "4", "correct": false}
+{"id": "gsm8k-test-0978", "pred": null, "conf": 9.551144433067996, "expr": "(0.4 * 100)", "gold": "160", "correct": false}
+{"id": "gsm8k-test-0979", "pred": null, "conf": 2.886613601083315, "expr": "(19 * (24 / (0.5 * 2)))", "gold": "50", "correct": false}
+{"id": "gsm8k-test-0980", "pred": null, "conf": 1.2166661161937924, "expr": "((20 * 2) + 10)", "gold": "90", "correct": false}
+{"id": "gsm8k-test-0981", "pred": null, "conf": 0.0, "expr": null, "gold": "7", "correct": false}
+{"id": "gsm8k-test-0982", "pred": 21.0, "conf": 77.5854278825511, "expr": "((30 * (0.2 / 0.25)) - 3)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0983", "pred": null, "conf": 1.6953793308451992, "expr": "(5 * (5 + 2))", "gold": "15", "correct": false}
+{"id": "gsm8k-test-0984", "pred": null, "conf": 0.0, "expr": null, "gold": "342", "correct": false}
+{"id": "gsm8k-test-0985", "pred": null, "conf": 5.463255936849748, "expr": "(18 * (1 + 2))", "gold": "63", "correct": false}
+{"id": "gsm8k-test-0986", "pred": null, "conf": 0.0, "expr": null, "gold": "70", "correct": false}
+{"id": "gsm8k-test-0987", "pred": null, "conf": 0.0, "expr": null, "gold": "3", "correct": false}
+{"id": "gsm8k-test-0988", "pred": 6.0, "conf": 31.03540641410973, "expr": "((2000 * 12) * (0.25 / 1000))", "gold": "6", "correct": true}
+{"id": "gsm8k-test-0995", "pred": null, "conf": 2.8264689368167097, "expr": "((30 * 2) + 6)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-0996", "pred": null, "conf": 0.0, "expr": null, "gold": "3", "correct": false}
+{"id": "gsm8k-test-0997", "pred": null, "conf": 2.4742213561449304, "expr": "(((1500 - 500) / 200) * 3)", "gold": "6600", "correct": false}
+{"id": "gsm8k-test-1002", "pred": null, "conf": 0.0, "expr": null, "gold": "8", "correct": false}
+{"id": "gsm8k-test-1003", "pred": 795.0, "conf": 34.57925157710473, "expr": "(((25 + 1.5) * 10) * 3)", "gold": "480", "correct": false}
+{"id": "gsm8k-test-1004", "pred": null, "conf": 3.2093668461208154, "expr": "((4 * (64 - 56)) * 7)", "gold": "8", "correct": false}
+{"id": "gsm8k-test-1006", "pred": null, "conf": 0.0, "expr": null, "gold": "826", "correct": false}
+{"id": "gsm8k-test-1007", "pred": null, "conf": 0.7659279320936889, "expr": "(((2 * 9) - 3) + 5)", "gold": "34", "correct": false}
+{"id": "gsm8k-test-1009", "pred": null, "conf": 0.0, "expr": null, "gold": "1875", "correct": false}
+{"id": "gsm8k-test-1010", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-1012", "pred": null, "conf": 0.0, "expr": null, "gold": "94", "correct": false}
+{"id": "gsm8k-test-1014", "pred": null, "conf": 0.0, "expr": null, "gold": "3", "correct": false}
+{"id": "gsm8k-test-1018", "pred": 60.0, "conf": 40.2096310730918, "expr": "(10 * (18 / 3))", "gold": "60", "correct": true}
+{"id": "gsm8k-test-1021", "pred": null, "conf": 10.436139643954135, "expr": "(0.5 / ((0.75 / 60) / 0.4))", "gold": "36", "correct": false}
+{"id": "gsm8k-test-1022", "pred": null, "conf": 3.7214056874855395, "expr": "(120 / ((3 * 4) * 2))", "gold": "12", "correct": false}
+{"id": "gsm8k-test-1024", "pred": null, "conf": 0.0, "expr": null, "gold": "300", "correct": false}
+{"id": "gsm8k-test-1025", "pred": null, "conf": 0.0, "expr": "((100 - 30) - 10)", "gold": "30", "correct": false}
+{"id": "gsm8k-test-1027", "pred": null, "conf": 0.0, "expr": null, "gold": "12", "correct": false}
+{"id": "gsm8k-test-1029", "pred": null, "conf": 0.0, "expr": null, "gold": "34", "correct": false}
+{"id": "gsm8k-test-1031", "pred": 6.0, "conf": 40.38269973907586, "expr": "((6000 - 300) / 950)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-1032", "pred": null, "conf": 7.843808831786518, "expr": "((75 - (3 + 1)) * 2)", "gold": "450", "correct": false}
+{"id": "gsm8k-test-1033", "pred": null, "conf": 3.4315156719622166, "expr": "(((6 * 3) * 15) * 3)", "gold": "2", "correct": false}
+{"id": "gsm8k-test-1037", "pred": null, "conf": 0.0, "expr": null, "gold": "10", "correct": false}
+{"id": "gsm8k-test-1038", "pred": null, "conf": 11.59454371304949, "expr": "(((4 + 50000) * 3) - 25)", "gold": "4", "correct": false}
+{"id": "gsm8k-test-1043", "pred": 130000.0, "conf": 28.45790534068766, "expr": "((26 * 1000) * 5)", "gold": "130000", "correct": true}
+{"id": "gsm8k-test-1044", "pred": null, "conf": 2.0748422895267, "expr": "(((4 - 2) + 50) + 3)", "gold": "1", "correct": false}
+{"id": "gsm8k-test-1045", "pred": null, "conf": 0.0, "expr": null, "gold": "420", "correct": false}
+{"id": "gsm8k-test-1046", "pred": null, "conf": 0.7346500644053293, "expr": "((4 * 3) * (8 - 3))", "gold": "189", "correct": false}
+{"id": "gsm8k-test-1047", "pred": null, "conf": 16.41764375598639, "expr": "(((3 + 19) * 0.5) + 4)", "gold": "10", "correct": false}
+{"id": "gsm8k-test-1048", "pred": null, "conf": 15.307956534663283, "expr": "((20000 * (2010 - 2007)) * 0.21)", "gold": "7400", "correct": false}
+{"id": "gsm8k-test-1049", "pred": 20.0, "conf": 28.974336955444727, "expr": "(50 * (0.5 - 0.1))", "gold": "20", "correct": true}
+{"id": "gsm8k-test-1050", "pred": null, "conf": 4.299765498563268, "expr": "((1955 - 325) * 4)", "gold": "655", "correct": false}
+{"id": "gsm8k-test-1053", "pred": null, "conf": 0.0, "expr": null, "gold": "55", "correct": false}
+{"id": "gsm8k-test-1054", "pred": null, "conf": 6.0773854741222735, "expr": "(200 - (12 * 1))", "gold": "2400", "correct": false}
+{"id": "gsm8k-test-1055", "pred": null, "conf": 8.6167718069822, "expr": "((0.6 + 1) * 120)", "gold": "2304", "correct": false}
+{"id": "gsm8k-test-1056", "pred": null, "conf": 2.1961224692010397, "expr": "((4 - 2) * (1 + 1))", "gold": "156", "correct": false}
+{"id": "gsm8k-test-1058", "pred": null, "conf": 9.332364501106454, "expr": "(((2 * 50) + 100) * 2)", "gold": "250", "correct": false}
+{"id": "gsm8k-test-1060", "pred": null, "conf": 0.0, "expr": null, "gold": "31", "correct": false}
+{"id": "gsm8k-test-1063", "pred": 80.0, "conf": 30.97958846649273, "expr": "((80 * 5) * 0.2)", "gold": "320", "correct": false}
+{"id": "gsm8k-test-1064", "pred": null, "conf": 0.0, "expr": null, "gold": "247", "correct": false}
+{"id": "gsm8k-test-1065", "pred": null, "conf": 0.0, "expr": null, "gold": "95", "correct": false}
+{"id": "gsm8k-test-1070", "pred": null, "conf": 0.0, "expr": null, "gold": "18", "correct": false}
+{"id": "gsm8k-test-1071", "pred": null, "conf": 0.0, "expr": null, "gold": "251", "correct": false}
+{"id": "gsm8k-test-1072", "pred": 560.0, "conf": 40.88704296991116, "expr": "(((0.333333 + 2) / 0.25) * 60)", "gold": "85", "correct": false}
+{"id": "gsm8k-test-1073", "pred": null, "conf": 0.0, "expr": null, "gold": "21", "correct": false}
+{"id": "gsm8k-test-1074", "pred": null, "conf": 1.73395646860655, "expr": "((0.5 * 500) + 500)", "gold": "750", "correct": false}
+{"id": "gsm8k-test-1076", "pred": null, "conf": 0.0, "expr": null, "gold": "162", "correct": false}
+{"id": "gsm8k-test-1077", "pred": null, "conf": 0.0, "expr": null, "gold": "145", "correct": false}
+{"id": "gsm8k-test-1079", "pred": null, "conf": 4.61029824619348, "expr": "(2000 * (1.2 - 0.75))", "gold": "10", "correct": false}
+{"id": "gsm8k-test-1080", "pred": 20.0, "conf": 67.50322026620867, "expr": "(5 * 4)", "gold": "72000", "correct": false}
+{"id": "gsm8k-test-1083", "pred": null, "conf": 18.403606698153723, "expr": "(((0.8 * 4) * 10) * 3)", "gold": "2", "correct": false}
+{"id": "gsm8k-test-1084", "pred": 40.0, "conf": 54.548303993130105, "expr": "(100 - 60)", "gold": "20", "correct": false}
+{"id": "gsm8k-test-1085", "pred": null, "conf": 3.8809327212075146, "expr": "(8 * (13 - 4))", "gold": "26", "correct": false}
+{"id": "gsm8k-test-1089", "pred": null, "conf": 10.437791062522706, "expr": "((3 / 2) * 24)", "gold": "32", "correct": false}
+{"id": "gsm8k-test-1091", "pred": null, "conf": 6.379396901938762, "expr": "(2000 - (10 * 5))", "gold": "1000", "correct": false}
+{"id": "gsm8k-test-1092", "pred": 270.0, "conf": 30.596558443703138, "expr": "((0.5 / 0.5) * 270)", "gold": "1080", "correct": false}
+{"id": "gsm8k-test-1098", "pred": null, "conf": 11.788651451596934, "expr": "(10 + (24 - 4))", "gold": "30", "correct": false}
+{"id": "gsm8k-test-1099", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-1100", "pred": null, "conf": 13.888727416851076, "expr": "((30 * 5) * (2 + 15))", "gold": "5", "correct": false}
+{"id": "gsm8k-test-1103", "pred": 10.0, "conf": 82.50784423820062, "expr": "((0.333333 / 0.2) * 6)", "gold": "90", "correct": false}
+{"id": "gsm8k-test-1108", "pred": null, "conf": 2.3469630412524296, "expr": "((19 * 26) - 7)", "gold": "38", "correct": false}
+{"id": "gsm8k-test-1109", "pred": null, "conf": 9.759586484790425, "expr": "(3 * ((4 / 2) * 3))", "gold": "3", "correct": false}
+{"id": "gsm8k-test-1110", "pred": null, "conf": 8.867457145688142, "expr": "((9300 - 125) * 2)", "gold": "60", "correct": false}
+{"id": "gsm8k-test-1111", "pred": null, "conf": 0.0, "expr": null, "gold": "157", "correct": false}
+{"id": "gsm8k-test-1112", "pred": null, "conf": 2.525085048056276, "expr": "((12 - (1 + 3)) / 0.25)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-1113", "pred": null, "conf": 10.421673217293659, "expr": "((8 - 2) - 3)", "gold": "-3", "correct": false}
+{"id": "gsm8k-test-1114", "pred": null, "conf": 13.692241635564955, "expr": "(21 - ((19 - 11) + 5))", "gold": "8", "correct": false}
+{"id": "gsm8k-test-1116", "pred": null, "conf": 4.559467582653511, "expr": "(50 * (0.2 + 1))", "gold": "60", "correct": false}
+{"id": "gsm8k-test-1117", "pred": 9.0, "conf": 51.83971331373648, "expr": "((459 / 255) * 5)", "gold": "9", "correct": true}
+{"id": "gsm8k-test-1118", "pred": null, "conf": 0.0, "expr": null, "gold": "5", "correct": false}
+{"id": "gsm8k-test-1119", "pred": null, "conf": 22.489084123261875, "expr": "((4 + 4) + 2)", "gold": "18", "correct": false}
+{"id": "gsm8k-test-1120", "pred": null, "conf": 12.93628827162533, "expr": "((2 * 70) * 2)", "gold": "560", "correct": false}
+{"id": "gsm8k-test-1121", "pred": null, "conf": 2.2088714205502242, "expr": "(((7 / 7) * 10) * 2)", "gold": "35", "correct": false}
+{"id": "gsm8k-test-1122", "pred": null, "conf": 0.0, "expr": null, "gold": "18", "correct": false}
+{"id": "gsm8k-test-1124", "pred": null, "conf": 0.677279783333887, "expr": "((9 - 0.5) - (0.5 * 7))", "gold": "64", "correct": false}
+{"id": "gsm8k-test-1126", "pred": 50.0, "conf": 41.985038147768925, "expr": "((40000 / 400) * 0.5)", "gold": "50", "correct": true}
+{"id": "gsm8k-test-1127", "pred": null, "conf": 0.0, "expr": null, "gold": "750", "correct": false}
+{"id": "gsm8k-test-1128", "pred": null, "conf": 26.018892228424214, "expr": "((16 * 2) + 2)", "gold": "9", "correct": false}
+{"id": "gsm8k-test-1129", "pred": null, "conf": 14.816329226805813, "expr": "((56 - 30) + 12)", "gold": "8", "correct": false}
+{"id": "gsm8k-test-1130", "pred": null, "conf": 0.0, "expr": null, "gold": "25", "correct": false}
+{"id": "gsm8k-test-1133", "pred": null, "conf": 0.0, "expr": null, "gold": "50", "correct": false}
+{"id": "gsm8k-test-1136", "pred": null, "conf": 24.6365888298048, "expr": "((24 + 60) - 10)", "gold": "26", "correct": false}
+{"id": "gsm8k-test-1138", "pred": null, "conf": 0.0, "expr": null, "gold": "700", "correct": false}
+{"id": "gsm8k-test-1141", "pred": null, "conf": 0.0, "expr": null, "gold": "20", "correct": false}
+{"id": "gsm8k-test-1143", "pred": 30.0, "conf": 31.109786306437236, "expr": "(5 * 6)", "gold": "300", "correct": false}
+{"id": "gsm8k-test-1145", "pred": null, "conf": 0.0, "expr": null, "gold": "291", "correct": false}
+{"id": "gsm8k-test-1150", "pred": 21.0, "conf": 30.786108267001346, "expr": "((30 - 24) + 15)", "gold": "21", "correct": true}
+{"id": "gsm8k-test-1153", "pred": null, "conf": 6.0096442844403555, "expr": "((27 * 2) + 5)", "gold": "20", "correct": false}
+{"id": "gsm8k-test-1156", "pred": null, "conf": 5.84321432110184, "expr": "(((20 * 2) + 4) * 2)", "gold": "120", "correct": false}
+{"id": "gsm8k-test-1157", "pred": null, "conf": 8.806850084222347, "expr": "(0.5 * (1 + (7 - 2)))", "gold": "3", "correct": false}
+{"id": "gsm8k-test-1159", "pred": null, "conf": 0.0, "expr": null, "gold": "50", "correct": false}
+{"id": "gsm8k-test-1164", "pred": null, "conf": 0.0, "expr": null, "gold": "9", "correct": false}
+{"id": "gsm8k-test-1168", "pred": null, "conf": 15.486408825180831, "expr": "((4 * (37 - 7)) * 3)", "gold": "20", "correct": false}
+{"id": "gsm8k-test-1169", "pred": null, "conf": 16.163523466657864, "expr": "((5 * 3) * (4 / 5))", "gold": "2", "correct": false}
+{"id": "gsm8k-test-1171", "pred": null, "conf": 0.0, "expr": null, "gold": "3160", "correct": false}
+{"id": "gsm8k-test-1172", "pred": null, "conf": 2.1615087360042082, "expr": "((3 * 5) * 2)", "gold": "93", "correct": false}
+{"id": "gsm8k-test-1175", "pred": null, "conf": 0.0, "expr": null, "gold": "16", "correct": false}
+{"id": "gsm8k-test-1176", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-1177", "pred": 19.0, "conf": 63.01516002245929, "expr": "((12 * (0.333333 + 0.25)) + 12)", "gold": "17", "correct": false}
+{"id": "gsm8k-test-1180", "pred": null, "conf": 5.6002906496680716, "expr": "((4000 * (2 / 5)) * 3.5)", "gold": "5600", "correct": false}
+{"id": "gsm8k-test-1181", "pred": 29.999999999999996, "conf": 55.40842884037391, "expr": "((5 * 0.333333) * (25 - 7))", "gold": "20", "correct": false}
+{"id": "gsm8k-test-1182", "pred": null, "conf": 2.389338441721435, "expr": "(((27000 * 100) + 500) + 3)", "gold": "1800", "correct": false}
+{"id": "gsm8k-test-1184", "pred": null, "conf": 1.1796082835155346, "expr": "((850 / 50) * 18)", "gold": "306", "correct": false}
+{"id": "gsm8k-test-1185", "pred": null, "conf": 0.0, "expr": null, "gold": "6", "correct": false}
+{"id": "gsm8k-test-1186", "pred": null, "conf": 17.019552795851645, "expr": "(3 + 5)", "gold": "19", "correct": false}
+{"id": "gsm8k-test-1188", "pred": null, "conf": 7.561845625392209, "expr": "((20 + 28) * 2)", "gold": "24", "correct": false}
+{"id": "gsm8k-test-1189", "pred": 9.0, "conf": 30.70931730356375, "expr": "(((8 - 1) + 1) + 1)", "gold": "6", "correct": false}
+{"id": "gsm8k-test-1193", "pred": null, "conf": 0.0, "expr": null, "gold": "9", "correct": false}
+{"id": "gsm8k-test-1196", "pred": 50.0, "conf": 35.777058493245704, "expr": "((5 * 5) * 2)", "gold": "75", "correct": false}
+{"id": "gsm8k-test-1198", "pred": null, "conf": 0.0, "expr": null, "gold": "140", "correct": false}
+{"id": "gsm8k-test-1201", "pred": null, "conf": 6.2600323678039445, "expr": "(66 * ((0.333333 + 11) + 5))", "gold": "42", "correct": false}
+{"id": "gsm8k-test-1202", "pred": null, "conf": 0.0, "expr": null, "gold": "19", "correct": false}
+{"id": "gsm8k-test-1204", "pred": null, "conf": 0.0, "expr": null, "gold": "168", "correct": false}
+{"id": "gsm8k-test-1205", "pred": null, "conf": 0.0, "expr": null, "gold": "4", "correct": false}
+{"id": "gsm8k-test-1208", "pred": null, "conf": 3.4926181589985674, "expr": "(72 / (11 - 8))", "gold": "27", "correct": false}
+{"id": "gsm8k-test-1209", "pred": null, "conf": 0.0, "expr": null, "gold": "29", "correct": false}
+{"id": "gsm8k-test-1212", "pred": null, "conf": 0.0, "expr": null, "gold": "150", "correct": false}
+{"id": "gsm8k-test-1216", "pred": null, "conf": 0.0, "expr": null, "gold": "20", "correct": false}
+{"id": "gsm8k-test-1217", "pred": null, "conf": 0.0, "expr": null, "gold": "75", "correct": false}
+{"id": "gsm8k-test-1218", "pred": null, "conf": 0.0, "expr": null, "gold": "225", "correct": false}
+{"id": "gsm8k-test-1220", "pred": null, "conf": 14.393268817914596, "expr": "((40 * 4) * 2)", "gold": "32", "correct": false}
+{"id": "gsm8k-test-1224", "pred": 5.0, "conf": 38.00571390824719, "expr": "((2 * 2) + 1)", "gold": "5", "correct": true}
+{"id": "gsm8k-test-1233", "pred": null, "conf": 0.0, "expr": null, "gold": "81", "correct": false}
+{"id": "gsm8k-test-1235", "pred": null, "conf": 0.40578657066419055, "expr": "(6000 / (50 * 3))", "gold": "60", "correct": false}
+{"id": "gsm8k-test-1236", "pred": null, "conf": 0.9030287016547334, "expr": "(((12 - 6) * 4) * 5)", "gold": "84", "correct": false}
+{"id": "gsm8k-test-1239", "pred": null, "conf": 7.378273937312166, "expr": "(((80 * 5) * (8 / 60)) * 15)", "gold": "50", "correct": false}
+{"id": "gsm8k-test-1240", "pred": null, "conf": 0.0, "expr": null, "gold": "2", "correct": false}
+{"id": "gsm8k-test-1241", "pred": null, "conf": 1.082339729827929, "expr": "((5 * 2.4) * (1 * 3))", "gold": "8", "correct": false}
+{"id": "gsm8k-test-1243", "pred": null, "conf": 11.016646299170986, "expr": "(((30 - 18) * 3) * 1)", "gold": "50", "correct": false}
+{"id": "gsm8k-test-1244", "pred": null, "conf": 0.0, "expr": null, "gold": "35", "correct": false}
+{"id": "gsm8k-test-1246", "pred": null, "conf": 13.668956633748394, "expr": "((4 + 4) * (40 * 21))", "gold": "3360", "correct": false}
+{"id": "gsm8k-test-1249", "pred": null, "conf": 0.0, "expr": null, "gold": "56", "correct": false}
+{"id": "gsm8k-test-1252", "pred": null, "conf": 23.741949334478306, "expr": "((0.5 + 0.5) * 20)", "gold": "70", "correct": false}
+{"id": "gsm8k-test-1258", "pred": null, "conf": 6.94689037883542, "expr": "(5 * (20 / 2))", "gold": "60", "correct": false}
+{"id": "gsm8k-test-1261", "pred": null, "conf": 0.0, "expr": null, "gold": "235", "correct": false}
+{"id": "gsm8k-test-1262", "pred": null, "conf": 9.112164349175941, "expr": "(((150 * 10) * 450) * 2.5)", "gold": "12", "correct": false}
+{"id": "gsm8k-test-1263", "pred": null, "conf": 0.2745318228358329, "expr": "((60 - 50) * (20 + 2))", "gold": "500", "correct": false}
+{"id": "gsm8k-test-1264", "pred": null, "conf": 0.0, "expr": null, "gold": "210", "correct": false}
+{"id": "gsm8k-test-1266", "pred": null, "conf": 4.060706146579911, "expr": "((3 + 2) * (5 - 3))", "gold": "147", "correct": false}
+{"id": "gsm8k-test-1269", "pred": null, "conf": 5.394061498827497, "expr": "((8 - 5) * 18)", "gold": "54", "correct": false}
+{"id": "gsm8k-test-1271", "pred": null, "conf": 0.08448657396704107, "expr": "(((232 - 54) * 0.5) * 2)", "gold": "43", "correct": false}
+{"id": "gsm8k-test-1273", "pred": null, "conf": 2.432506523103349, "expr": "(21 - (52 / 4))", "gold": "27", "correct": false}
+{"id": "gsm8k-test-1274", "pred": null, "conf": 13.331373649965329, "expr": "(((12 * 3) * 2) * 8)", "gold": "38", "correct": false}
+{"id": "gsm8k-test-1275", "pred": null, "conf": 0.0, "expr": null, "gold": "16", "correct": false}
+{"id": "gsm8k-test-1277", "pred": null, "conf": 24.222181854212778, "expr": "(40 - 16)", "gold": "48", "correct": false}
+{"id": "gsm8k-test-1278", "pred": null, "conf": 12.930838590349111, "expr": "(((214 + 86) + 432) - 67)", "gold": "665", "correct": false}
+{"id": "gsm8k-test-1285", "pred": null, "conf": 14.44849225484694, "expr": "(1360 - ((64 + 30) + 48))", "gold": "1218", "correct": false}
+{"id": "gsm8k-test-1288", "pred": null, "conf": 1.3837236185883697, "expr": "(((15 - 4) * 1) * 5)", "gold": "34", "correct": false}
+{"id": "gsm8k-test-1290", "pred": null, "conf": 14.65719853354031, "expr": "(36 * (0.5 + 1))", "gold": "90", "correct": false}
+{"id": "gsm8k-test-1291", "pred": null, "conf": 19.73699507877268, "expr": "((3 * 18) * 0.5)", "gold": "27", "correct": false}
+{"id": "gsm8k-test-1292", "pred": null, "conf": 5.848994286091759, "expr": "(((36 - 3) * 2) + 2)", "gold": "67", "correct": false}
+{"id": "gsm8k-test-1294", "pred": null, "conf": 0.0, "expr": null, "gold": "36", "correct": false}
+{"id": "gsm8k-test-1297", "pred": null, "conf": 0.0, "expr": null, "gold": "60", "correct": false}
+{"id": "gsm8k-test-1298", "pred": null, "conf": 1.085147141394451, "expr": "(((32 * 95) + 750) + 120)", "gold": "31", "correct": false}
+{"id": "gsm8k-test-1300", "pred": null, "conf": 0.43818740297916037, "expr": "((4 - 3) * 2)", "gold": "120", "correct": false}
+{"id": "gsm8k-test-1303", "pred": null, "conf": 6.433662516101322, "expr": "((9 / 6) * (14 + 6))", "gold": "4", "correct": false}
+{"id": "gsm8k-test-1305", "pred": null, "conf": 2.9812068566898873, "expr": "(7995 - (2595 + 3075))", "gold": "2325", "correct": false}
+{"id": "gsm8k-test-1307", "pred": null, "conf": 18.952505201968492, "expr": "((4 * (40 / 2)) * 4)", "gold": "8", "correct": false}
+{"id": "gsm8k-test-1309", "pred": null, "conf": 19.848366747035755, "expr": "(((320 + 300) + 400) + 430)", "gold": "2280", "correct": false}
+{"id": "gsm8k-test-1311", "pred": null, "conf": 3.7965782607259655, "expr": "((200 - 3) - 6)", "gold": "594", "correct": false}
+{"id": "gsm8k-test-1315", "pred": null, "conf": 13.476103973313101, "expr": "(3 + 4)", "gold": "5", "correct": false}
+{"id": "gsm8k-test-1317", "pred": 50.0, "conf": 43.3621560920831, "expr": "(70 - 20)", "gold": "5", "correct": false}

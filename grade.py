@@ -19,15 +19,16 @@ from sympy.parsing.latex import parse_latex
 
 @contextmanager
 def time_limit(seconds):
+    """Limit counted in CPU seconds of this process, so results do not depend on machine load."""
     def handler(signum, frame):
         raise TimeoutError()
-    old = signal.signal(signal.SIGALRM, handler)
-    signal.setitimer(signal.ITIMER_REAL, seconds)
+    old = signal.signal(signal.SIGVTALRM, handler)
+    signal.setitimer(signal.ITIMER_VIRTUAL, seconds)
     try:
         yield
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, old)
+        signal.setitimer(signal.ITIMER_VIRTUAL, 0)
+        signal.signal(signal.SIGVTALRM, old)
 
 
 def last_boxed(text):

@@ -9,7 +9,6 @@ answers, the solver abstains.
 import itertools
 import math
 import re
-from fractions import Fraction
 
 import sympy as sp
 
@@ -51,9 +50,9 @@ def solve(question, timeout=10, total=40):
     import latexmath
     ctx = Ctx(question)
     latexmath.LOG10 = bool(re.search(r"base[- ]?10 logarithm|base[- ]?\$?10\$? log|common logarithm", ctx.lflat.lower()))
-    t0 = time.time()
+    t0 = time.process_time()
     for h in HANDLERS:
-        left = total - (time.time() - t0)
+        left = total - (time.process_time() - t0)
         if left <= 0.5:
             break
         try:
@@ -70,7 +69,8 @@ def solve(question, timeout=10, total=40):
 # helpers
 
 EXPRESS_TAIL = re.compile(
-    r"(express|write|give|enter|round|your answer|answer as|leave your answer|do not use|simplify your)", re.I)
+    r"(?:(?:express|write|give|enter|round|leave|simplify|put|present|list) (?:your |the |all |each |both |it\b|them\b)?"
+    r"(?:answer|result|solution|final|values|value|roots|it\b|them\b)|your answer|answer as|\(?do not use|\(?express)", re.I)
 
 
 def question_core(ctx):
@@ -240,7 +240,6 @@ def base_arith(ctx):
         cs = clean_latex(s)
         if not BASE_NUM.search(cs):
             continue
-        bases = set(int(b) for _, b in BASE_NUM.findall(cs))
         expr_s = BASE_NUM.sub(lambda m: "(%d)" % _from_base(m.group(1), int(m.group(2))), cs)
         expr_s = expr_s.replace("\\cdot", "*").replace("\\div", "/").replace("\\times", "*")
         if re.search(r"[a-zA-Z\\]", expr_s):
@@ -858,7 +857,6 @@ def matrix_expression(ctx):
     names = set(re.findall(r"(?<![a-zA-Z\\])([A-Z])(?![a-zA-Z])", expr_s))
     if not names or not names <= set(defs):
         return None
-    syms = {n: sp.Symbol("MAT" + n, commutative=False) for n in names}
     for n in names:
         expr_s = re.sub(r"(?<![a-zA-Z\\])%s(?![a-zA-Z])" % n, "MAT" + n, expr_s)
     expr_s = expr_s.replace("^{-1}", "**(-1)").replace("^", "**").replace("{", "(").replace("}", ")").replace("\\cdot", "*")
@@ -1287,6 +1285,7 @@ def _equations(ctx, segs=None):
         rows = re.split(r"\\\\|(?<=[^\\]),\s*(?=[^,]*=)|\\text\{\s*and\s*\}|\\quad", cs)
         for row in rows:
             row = row.replace("&", "").strip().rstrip(".,")
+            row = re.sub(r"^[a-z]\s*:\s*", "", row)
             if row.count("=") != 1 or re.search(r"[<>]|\\[lg]eq|\\le|\\ge", row):
                 continue
             l, r = row.split("=")
@@ -1313,6 +1312,8 @@ def solve_equations(ctx):
     eqs = _equations(ctx)
     if not eqs:
         return None
+    if any(re.search(r"<|>|\\[lg]eq?\b|\\l[et]\b|\\g[et]\b", s) for s in ctx.maths):
+        return None  # range constraints: left to numeric_root
     unknowns = set()
     for e in eqs:
         unknowns |= e.free_symbols
@@ -1342,8 +1343,6 @@ def solve_equations(ctx):
         return None
     if target.free_symbols - set(unknowns):
         return None
-    for u in unknowns:
-        pass
     reals = [sp.Symbol(str(u), real=True) for u in unknowns]
     rep = dict(zip(unknowns, reals))
     eqs_r = [e.subs(rep) for e in eqs]
@@ -1365,6 +1364,10 @@ def solve_equations(ctx):
             v = sp.simplify(target_r.subs(s))
         if v.free_symbols:
             return None
+        if sp.count_ops(v) > 30:
+            v = nice_const(v)
+            if v is None:
+                return None
         # verify against original equations numerically
         ok = True
         for e in eqs_r:
@@ -1644,8 +1647,6 @@ def floor_phrase(ctx):
     e = to_expr(ctx.m(int(m.group(2))))
     if not is_const(e):
         return None
-    v = sp.N(e, 80)
-    exact = sp.nsimplify(e) if e.is_rational is not False else e
     kind = m.group(1)
     if kind.startswith("greatest"):
         f = sp.floor(e)
@@ -1756,29 +1757,24 @@ def root_symmetric(ctx):
     vals = []
     for perm in itertools.permutations(rts):
         try:
-            v = complex(sp.N(T.subs(dict(zip(syms, perm))), 50))
+            v = sp.N(T.subs(dict(zip(syms, perm))), 50)
         except Exception:
             return None
         vals.append(v)
         if len(vals) >= 6:
             break
-    if any(abs(v - vals[0]) > 1e-20 * max(1, abs(vals[0])) for v in vals):
+    scale = max(1, abs(vals[0]))
+    if any(abs(v - vals[0]) > sp.Float(10) ** -30 * scale for v in vals):
         return None  # not symmetric
     v = vals[0]
-    exact = T.subs(dict(zip(syms, rts)))
-    re_, im_ = sp.nsimplify(sp.Float(v.real, 50), rational=True, tolerance=1e-30), sp.nsimplify(sp.Float(v.imag, 50), rational=True, tolerance=1e-30)
+    re_ = sp.nsimplify(sp.re(v), rational=True, tolerance=sp.Float(10) ** -30)
+    im_ = sp.nsimplify(sp.im(v), rational=True, tolerance=sp.Float(10) ** -30)
     cand = re_ + sp.I * im_
-    if abs(complex(sp.N(cand, 50)) - v) > 1e-25 * max(1, abs(v)):
+    if abs(sp.N(cand, 50) - v) > sp.Float(10) ** -28 * scale:
         return None
     if max(abs(sp.denom(re_)), abs(sp.denom(im_))) > 10 ** 6:
         return None
     return finish(ctx, cand)
-
-
-@handler
-def poly_vieta_named(ctx):
-    # "Compute a+b+c, given that a, b, and c are the roots of ..." handled by root_symmetric
-    return None
 
 
 def _vec_points(ctx):
@@ -1807,7 +1803,6 @@ def _vec_points(ctx):
 @handler
 def triangle_from_points(ctx):
     low = ctx.low
-    m = re.search(r"area of (?:the )?triangle §?(\d+)?§?\s*([A-Z]{3})?", ctx.plain) if False else None
     pts = _vec_points(ctx)
     am = re.search(r"area of (?:the )?triangle (?:§(\d+)§|([A-Z]{3}))", ctx.plain, re.I)
     gm = re.search(r"(?:compute|find|what is) §(\d+)§,? in degrees", low)
@@ -2142,7 +2137,64 @@ def polygon_angles(ctx):
 
 
 @handler
-def log_eval_word(ctx):
-    # "Evaluate $\log_264$." already covered by evaluate_constant; "What is log base 3 of 81"
-    m = re.search(r"evaluate §(\d+)§", ctx.low)
-    return None
+def numeric_root(ctx):
+    """One equation, one unknown, where exact solving failed: scan for sign changes,
+    refine, and accept only a single root that has a short exact form."""
+    import mpmath as mp
+    low = question_core(ctx).lower()
+    if ctx.has_asy or _func_defs(ctx):
+        return None
+    if re.search(r"(function|graph|sequence|polynomial|integer|digit|inverse|domain|range|maximum|minimum|all |sum|product|how many|complex|roots)", ctx.lflat.lower()):
+        return None
+    eqs = _equations(ctx)
+    if not eqs or len(eqs) != 1:
+        return None
+    eq = eqs[0]
+    fs = eq.free_symbols
+    if len(fs) != 1:
+        return None
+    x = fs.pop()
+    if not re.search(r"(solve for|find|what is|value of)", low):
+        return None
+    degrees = any("\\circ" in s for s in ctx.maths)
+    lo, hi = (0, 360) if degrees else (-100, 100)
+    for s in ctx.maths:
+        cs = clean_latex(s).replace("\\leq", "<=").replace("\\geq", ">=")
+        m = re.fullmatch(r"(-?\d+)\s*<=?\s*%s\s*<=?\s*(-?\d+)" % re.escape(str(x)), cs)
+        if m:
+            lo, hi = int(m.group(1)), int(m.group(2))
+    expr = eq.lhs - eq.rhs
+    if degrees:
+        expr = expr  # angles were already converted to radians by to_expr
+    f = sp.lambdify(x, expr, "mpmath")
+    mp.mp.dps = 40
+    roots = []
+    steps = 4000
+    prev = None
+    for k in range(steps + 1):
+        t = lo + (hi - lo) * k / steps
+        try:
+            v = f(mp.mpf(t))
+            v = mp.re(v) if abs(mp.im(v)) < 1e-20 else None
+        except Exception:
+            v = None
+        if v is not None and prev is not None and prev[1] * v < 0:
+            try:
+                r = mp.findroot(f, (prev[0], t), solver="anderson")
+                if abs(f(r)) < 1e-25:
+                    roots.append(r)
+            except Exception:
+                pass
+        if v is not None and v == 0:
+            roots.append(mp.mpf(t))
+        prev = (t, v) if v is not None else None
+    uniq = []
+    for r in roots:
+        if all(abs(r - u) > 1e-12 for u in uniq):
+            uniq.append(r)
+    if len(uniq) != 1:
+        return None
+    r = sp.nsimplify(sp.Float(uniq[0], 40), [sp.pi] if not degrees else [], tolerance=1e-25, rational=False)
+    if r.has(sp.Float) or sp.count_ops(r) > 8 or abs(sp.N(r, 40) - sp.Float(uniq[0], 40)) > 1e-25:
+        return None
+    return finish(ctx, r)

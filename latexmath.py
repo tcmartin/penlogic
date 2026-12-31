@@ -30,9 +30,14 @@ def extract_math(text):
     maths = []
 
     def rep(m):
-        s = next(g for g in m.groups() if g is not None)
-        maths.append(s.strip())
-        return " §%d§ " % (len(maths) - 1)
+        s = next(g for g in m.groups() if g is not None).strip()
+        tail = ""
+        mm = re.search(r"\s*([.,;:?!])\s*$", s)
+        if mm and not s.endswith("\\."):
+            tail = mm.group(1)
+            s = s[:mm.start()].strip()
+        maths.append(s)
+        return " §%d§%s " % (len(maths) - 1, tail)
 
     plain = MATH_RE.sub(rep, text)
     return maths, plain
@@ -109,6 +114,8 @@ def to_expr(s, degrees=False, subs_constants=True):
     if re.search(r"[a-zA-Z]\(", s) is None:
         pass
     expr = parse_latex(s)
+    # parse_latex builds unevaluated Mul/Add/Pow; rebuild them so 137/500 becomes a Rational
+    expr = expr.replace(lambda t: t.is_Mul or t.is_Add or t.is_Pow, lambda t: t.func(*t.args))
     if subs_constants:
         expr = expr.subs({I_SYM: sp.I, E_SYM: sp.E, sp.Symbol('pi'): sp.pi})
         expr = expr.replace(lambda x: isinstance(x, sp.log) and len(x.args) == 2 and x.args[1] == sp.E,
@@ -164,7 +171,7 @@ def nice_const(v, prec=60):
     for c in cand:
         if c is None:
             continue
-        if c.has(sp.Integral, sp.Sum, sp.Limit, sp.Derivative, sp.Product):
+        if c.has(sp.Integral, sp.Sum, sp.Limit, sp.Derivative, sp.Product) or c.has(sp.Float):
             continue
         try:
             cn = sp.N(c, prec)

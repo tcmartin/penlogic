@@ -30,9 +30,10 @@ def main():
     ap.add_argument("bench")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--budget", type=float, default=600.0)
-    ap.add_argument("--batch", type=int, default=128)
+    ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--max-new", type=int, default=1024)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--split", default=None, help="dev or heldout (default: both)")
     args = ap.parse_args()
 
     out_path = args.out or os.path.join(HERE, "qwen_outputs", args.bench + ".jsonl")
@@ -41,7 +42,7 @@ def main():
     if os.path.exists(out_path):
         with open(out_path) as f:
             done = {json.loads(l)["id"] for l in f}
-    items = [x for x in load(args.bench) if x["id"] not in done]
+    items = [x for x in load(args.bench, args.split) if x["id"] not in done]
     if args.limit:
         items = items[:args.limit]
     print(f"{len(items)} items to run, {len(done)} already done", flush=True)
@@ -50,7 +51,7 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(MODEL)
     tok.padding_side = "left"
-    model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16).cuda().eval()
+    model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16, device_map="cuda").eval()
 
     def render(q):
         return tok.apply_chat_template([{"role": "user", "content": q + "\n\n" + SUFFIX}],
