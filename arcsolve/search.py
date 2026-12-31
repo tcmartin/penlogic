@@ -60,7 +60,11 @@ PARTIAL = []  # programs that fit all demonstrations but one (reset per task)
 MEMO = {}
 
 
+KEEP = {}  # per task: transform name -> [calls, shape always kept so far, shape always changed so far]
+
+
 def reset_memo():
+    KEEP.clear()
     MEMO.clear()
     PARTIAL.clear()
 
@@ -73,6 +77,16 @@ def _apply(name, f, g):
             r = f(g)
         except Exception:
             r = None
+        if r is not None:
+            st = KEEP.get(name)
+            if st is None:
+                st = KEEP[name] = [0, True, True]
+            st[0] += 1
+            same = len(r) == len(g) and len(r[0]) == len(g[0])
+            if not same:
+                st[1] = False
+            else:
+                st[2] = False
         if len(MEMO) > 20000:
             MEMO.clear()
         MEMO[k] = r
@@ -129,10 +143,18 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
         last = depth == max_depth
         for path, state in frontier:
             order = CHILD_ORDER(path[-1], TF) if (CHILD_ORDER and path) else TF
+            wrong0 = shape(state[0]) != shp0
             for name, f in order:
                 STATS["nodes"] += 1
                 if time.process_time() - t0 > budget:
                     return sorted(sols, key=lambda s: s[0])
+                if last:
+                    # a transform that has kept the grid shape on every call so far cannot reach the
+                    # target shape from a parent of the wrong shape (and one that has always changed it
+                    # cannot keep a parent of the right shape): skip it at the last level
+                    st = KEEP.get(name)
+                    if st is not None and st[0] >= 8 and (st[1] if wrong0 else st[2]):
+                        continue
                 z0 = _apply(name, f, state[0])
                 if z0 is None or not ok(z0):
                     continue
