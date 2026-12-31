@@ -43,6 +43,14 @@ def penlogic(msgs):
     text, calls = respond(msgs)
     return text
 
+def qwen(msgs, think=False):
+    import urllib.request
+    body = {"messages": msgs, "temperature": 0, "max_tokens": 1500 if think else 300,
+            "chat_template_kwargs": {"enable_thinking": think}}
+    req = urllib.request.Request("http://127.0.0.1:18077/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    out = json.load(urllib.request.urlopen(req, timeout=900))["choices"][0]["message"]
+    return out.get("content") or ""
+
 if __name__ == "__main__":
-    log = run({"penlogic": penlogic}[sys.argv[1]])
-    Path(f"mixed-{sys.argv[1]}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in log))
+    log = run({"penlogic": penlogic, "qwen": qwen, "qwen-think": lambda m: qwen(m, True)}[sys.argv[1]])
+    Path(f"mixed-{os.environ.get('MIXED', 'mixed_cases')}-{sys.argv[1]}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in log))

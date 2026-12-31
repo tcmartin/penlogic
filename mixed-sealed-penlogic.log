@@ -1,0 +1,37 @@
+mixed questions: 24/60
+ FAIL memory+text | What's the place I'm originally from, spelled backwards? | s the place I; i ecalp eht s.
+ FAIL memory+math | What do you get if you take my age away from 100? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+words | Which of these means the same as my favourite word: noisy, calm or bit | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+text | Ingvild journeyed to the cellar. Tobiah went to the orchard. Ingvild m | Ingvild is in the attic.
+ FAIL story+tools | Wilhelmina went to the archive. Wilhelmina picked up the ledger. Wilhe | I can't tell from what you've told me.
+ FAIL tools+math | What does that order cost in total? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL tools+dates | How many nights is that stay? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL tools+memory | What's the weather condition in my home city right now? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL tools+words | Which of the options is a synonym of the word in that result? | A synonym for "the" is "and".
+ FAIL logic+math | Each of these people either always tells the truth or always lies. Oda | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL logic+memory | Everyone here either always tells the truth or always lies. I say that | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL words+text | Pick the synonym of 'enormous' out of: tiny, gigantic, fragile. How ma | 5.
+ FAIL chain3 | Count the letters in my name, multiply by 7, then subtract the number  | 0.
+ FAIL chain3 | Kasimir went to the boathouse. Kasimir picked up the oar. Kasimir trav | The oar is in the meadow.
+ FAIL chain3 | Work out 23 * 19 - 300. Add up the digits of the result, write that su | 3
+ FAIL chain3 | [1, 2, 3] -> [3, 4, 5]; [10, 20] -> [12, 22]. Apply this to [5, 9, 14] | Using the rule `tuple(v+2 for i,v in enumerate(x))`: [5, 9, 14] gives [7, 11, 16].
+ FAIL chain3 | Give me my nickname from the profile spelled backwards, and tell me ho | 9.
+ FAIL chain3 | Choose the word that means 'tired' from this list: exhausted, cheerful | 5.
+ FAIL chain3 | Where did I leave the hymnal? Write the place in upper case. | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Three people: Anselm, Brigida and Cosmo. Each one always tells the tru | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Which weekday is the event on? Reverse the weekday's name for me. | hcnual.
+ FAIL chain3 | [1, 2] -> [2, 4] and [5, 3, 0] -> [10, 6, 0]. What do you get for [11, | 7
+ FAIL chain3 | Which of these is a synonym of the word I dislike: start, halt, finish | begin; nigeb.
+ FAIL chain3 | Each person always tells the truth or always lies, and the log names o | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Spell out the result of 9 * 9 + 9 as a word, then count the letter n i | 0
+ FAIL chain3 | Which word means 'shout': yell, whisper or mumble? How many letters do |  ; 0 is even.
+ FAIL chain3 | What's the sum of Delphine's rounds, minus her best round? | 120.
+ FAIL chain3 | How many letters are in the food I can't stand, times 4? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Each of us always tells the truth or always lies. Ferdinand tells the  | 9
+ FAIL chain4 | Where is the compass? Multiply the number of letters in that place by  | 0.
+ FAIL chain4 | Find the weekday of my birthday in 2030, count the letters in that wee | 0 is a multiple of 3, so yes.
+ FAIL chain4 | [4, 9] -> [9, 4], [1, 2, 3] -> [3, 2, 1]. Apply that rule to [30, 13,  | 0.
+ FAIL chain4 | How many days after my trip's departure date is my birthday in 2029? T | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | From furious, gentle and sleepy, pick the synonym of my favourite word | 0.
+ FAIL chain4 | Where is the package from the assignment now? Multiply the number of l | I can't tell from what you've told me.
+ FAIL chain4 | [2, 3] -> [12, 13], [5, 0, 7] -> [15, 10, 17]. Apply that rule to the  | 16, which is even.
