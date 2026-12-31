@@ -1711,7 +1711,7 @@ def panel_tables(tin, tout, qs):
                         (i * 2 + 1 == R, j * 2 + 1 == C)))
         return out
     NF = 12
-    def actions(p, ps, sep, tp, fs):
+    def actions(p, ps, sep, tp, fs, pos):
         """Possible actions that turn input panel p into target tp."""
         acts = set()
         if tp == p:
@@ -1733,6 +1733,13 @@ def panel_tables(tin, tout, qs):
         for vi in range(8):
             if VIEWS[vi](ps[0][2]) == tp:
                 acts.add(("view0", vi))
+        i, j = pos[:2]
+        for name, idx in (("max", max(range(len(ps)), key=lambda i: n[i])), ("min", min(range(len(ps)), key=lambda i: n[i]))):
+            sel = ps[idx][2]
+            if n.count(n[idx]) == 1 and i is not None and i < len(sel) and j < len(sel[0]):
+                c = sel[i][j]
+                if all(v == c for r in tp for v in r):
+                    acts.add(("cellof", name))
         return acts
     data = []
     for a, b in zip(tin, tout):
@@ -1741,7 +1748,7 @@ def panel_tables(tin, tout, qs):
             return
         sep, ps = pa
         fs = feats(sep, ps)
-        acts = [actions(p, ps, sep, tp, fs) for (_, _, p), (_, _, tp) in zip(ps, pb[1])]
+        acts = [actions(p, ps, sep, tp, fs, pos) for (pos, _, p), (_, _, tp) in zip(ps, pb[1])]
         if any(not x for x in acts):
             return
         data.append((fs, acts))
@@ -1776,6 +1783,14 @@ def panel_tables(tin, tout, qs):
                     continue
                 if act[0] == "fill":
                     newp = full(b0 - a0, x1 - x0, act[1])
+                elif act[0] == "cellof":
+                    idx = (max if act[1] == "max" else min)(range(len(ps)), key=lambda i: n[i])
+                    sel = ps[idx][2]
+                    i, j = pos[:2]
+                    if i >= len(sel) or j >= len(sel[0]):
+                        preds = None
+                        break
+                    newp = full(b0 - a0, x1 - x0, sel[i][j])
                 elif act[0] == "view0":
                     newp = VIEWS[act[1]](ps[0][2])
                     if shape(newp) != (b0 - a0, x1 - x0):

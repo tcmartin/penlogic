@@ -86,6 +86,30 @@ def downscale(g):
     return None
 
 
+def down_robust(g):
+    """Downscale by the largest factor whose blocks each have a clear (>= 70%) majority colour."""
+    h, w = shape(g)
+    for k in range(min(h, w) // 2, 1, -1):
+        if h % k or w % k:
+            continue
+        out = []
+        good = True
+        for by in range(0, h, k):
+            row = []
+            for bx in range(0, w, k):
+                c = Counter(g[y][x] for y in range(by, by + k) for x in range(bx, bx + k)).most_common(1)[0]
+                if c[1] < 0.7 * k * k:
+                    good = False
+                    break
+                row.append(c[0])
+            if not good:
+                break
+            out.append(tuple(row))
+        if good:
+            return tuple(out)
+    return None
+
+
 def downscale_runs(g):
     """Collapse runs of equal rows and equal columns (blocks of uneven size)."""
     return compress_dups(g)
@@ -603,6 +627,29 @@ def bounce_ray(g, dx0):
     return G(m)
 
 
+def extend_lattice(g, mode):
+    """Continue the content's pattern over the rest of the grid using the smallest consistent lattice."""
+    from .families import _period_fill
+    bg = bg_of(g)
+    bb = nonbg_bbox(g, bg)
+    if not bb:
+        return None
+    y0, x0, y1, x1 = bb
+    if mode == "right":
+        unk = lambda y, x: x >= x1
+    elif mode == "down":
+        unk = lambda y, x: y >= y1
+    elif mode == "left":
+        unk = lambda y, x: x < x0
+    elif mode == "up":
+        unk = lambda y, x: y < y0
+    else:
+        unk = lambda y, x: not (y0 <= y < y1 and x0 <= x < x1)
+    if not any(unk(y, x) for y in range(len(g)) for x in range(len(g[0]))):
+        return None
+    return _period_fill(g, unk)
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -939,7 +986,7 @@ def build():
         ("crop_nonbg", crop_nonbg), ("crop_non0", crop_non0),
         ("compress", compress_dups), ("rm_bg_lines", remove_bg_lines), ("rm_sep", remove_sep_lines),
         ("up2", lambda g: upscale(g, 2)), ("up3", lambda g: upscale(g, 3)), ("up4", lambda g: upscale(g, 4)),
-        ("down", downscale),
+        ("down", downscale), ("down_maj", down_robust),
         ("tile2x2", lambda g: tile(g, 2, 2)), ("tile1x2", lambda g: tile(g, 1, 2)), ("tile2x1", lambda g: tile(g, 2, 1)),
         ("tile3x3", lambda g: tile(g, 3, 3)), ("tile1x3", lambda g: tile(g, 1, 3)), ("tile3x1", lambda g: tile(g, 3, 1)),
         ("mirror_h", mirror_h), ("mirror_v", mirror_v), ("mirror_4", mirror_4),
@@ -969,7 +1016,9 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("row_maj", row_majority), ("bounce_r", lambda g: bounce_ray(g, 1)), ("bounce_l", lambda g: bounce_ray(g, -1)), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
+        ("hist", histogram), ("row_maj", row_majority), ("ext_right", lambda g: extend_lattice(g, "right")),
+        ("ext_down", lambda g: extend_lattice(g, "down")), ("ext_left", lambda g: extend_lattice(g, "left")),
+        ("ext_up", lambda g: extend_lattice(g, "up")), ("ext_out", lambda g: extend_lattice(g, "out")), ("bounce_r", lambda g: bounce_ray(g, 1)), ("bounce_l", lambda g: bounce_ray(g, -1)), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
