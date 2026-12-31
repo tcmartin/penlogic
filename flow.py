@@ -11,6 +11,8 @@ is declined, so the module answers only what it fully understood.
 import re
 from datetime import date
 
+import asks
+
 from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, NUMW, MON
 
 
@@ -387,77 +389,11 @@ class Flow:
             return (b - a).days
         return None
 
-    # ------------------------------------------------ truth-teller puzzles, solved by trying every assignment
-    def puzzle(self):
-        if hasattr(self, "_puzzle"):
-            return self._puzzle
-        me = self.facts.get("name", "Me")
-        txt = re.sub(r"\bI say\b", me + " says", self.text)
-        txt = re.sub(r"\bI (?:always )?(tell the truth|lie)\b", lambda m: me + (" tells the truth" if "truth" in m.group(1) else " lies"), txt)
-        T = r"(always tells the truth|tells the truth|is telling the truth|is honest|is a truth-teller|always lies|lies|is lying|is a liar)"
-        truthy = lambda w: "truth" in w or "honest" in w
-        facts, claims, names = [], [], set()
-        for m in re.finditer(r"\b([A-Z][a-z]+) " + T + r"\b", txt):
-            if m.group(1) in ("Each", "Everyone", "Everybody", "Nobody", "Who", "Does", "Is"):
-                continue
-            facts.append((m.group(1), truthy(m.group(2))))
-            names.add(m.group(1))
-        for m in re.finditer(r"\b([A-Z][a-z]+) says(?: that)? ([A-Z][a-z]+) " + T + r"\b", txt):
-            claims.append((m.group(1), m.group(2), truthy(m.group(3))))
-            names |= {m.group(1), m.group(2)}
-        facts = [(a, t) for a, t in facts if not any(a == c[1] for c in claims) or (a, t) in [(x, y) for x, y in facts]]
-        # statements that are only the content of a claim are not facts
-        claimed = {(c[1], c[2]) for c in claims}
-        plain = []
-        for m in re.finditer(r"(?:^|[.!?]\s+)([A-Z][a-z]+) " + T + r"\b", txt):
-            plain.append((m.group(1), truthy(m.group(2))))
-        for k, v in (self.tool or {}).items():
-            if k.lower() in ("honest", "truthful", "truth_teller", "truthteller") and isinstance(v, str):
-                plain.append((v, True))
-            if k.lower() in ("liar", "dishonest") and isinstance(v, str):
-                plain.append((v, False))
-        if me in names and not any(a == me for a, _ in plain):
-            plain.append((me, True))      # the person typing is taken at their word
-        names = sorted(names | {a for a, _ in plain})
-        if not names or not (claims or plain):
-            self._puzzle = None
-            return None
-        sols = []
-        for bits in range(1 << len(names)):
-            val = {n: bool(bits >> i & 1) for i, n in enumerate(names)}
-            if all(val[a] == t for a, t in plain) and all(val[a] == (val[b] == t) for a, b, t in claims):
-                sols.append(val)
-        self._puzzle = sols[0] if len(sols) == 1 else None
-        return self._puzzle
-
-    def puzzle_q(self, low):
-        sol = self.puzzle()
-        if sol is None:
-            return None
-        m = re.fullmatch(r"(?:is|does|do) (\w+) (?:telling the truth|tell the truth|honest|a truth-teller|lying|lie|a liar)", low)
-        if m:
-            who = self.facts.get("name", "Me") if m.group(1) in ("i",) else m.group(1).capitalize()
-            if who not in sol:
-                return None
-            t = sol[who] if re.search(r"truth|honest", low) else not sol[who]
-            return "yes" if t else "no"
-        m = re.fullmatch(r"how many (?:of them |of the \w+ |people |of (.+?) )?(?:tell the truth|are honest|are truth-tellers|lie|are liars|are lying|are telling the truth)|count (?:the )?(truth-tellers|liars|honest (?:people|ones)|people who (?:lie|tell the truth))|(?:the )?number of (truth-tellers|liars|honest people)", low)
-        if m:
-            group = [n.strip().capitalize() for n in re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(1))] if m.group(1) else list(sol)
-            if any(g not in sol for g in group):
-                return None
-            want_truth = bool(re.search(r"truth|honest", low))
-            return sum(sol[g] == want_truth for g in group)
-        return None
-
+    # ------------------------------------------------ truth-teller puzzles (asks.py)
     def logicref(self, s, low):
-        m = re.fullmatch(r"(?:the name of )?(?:the )?(liar|honest one|honest person|truth-teller|truthful one|(?:person|one) who (?:is lying|lies|is telling the truth|tells the truth|is honest)|whoever (?:is lying|lies|is telling the truth|tells the truth|is honest))(?:'s name)?", low)
-        if m and self.puzzle():
-            want = bool(re.search(r"truth|honest", m.group(1)))
-            who = [n for n, t in self.puzzle().items() if t == want]
-            if len(who) == 1:
-                return who[0]
-        return None
+        if not hasattr(self, "_puzzle"):
+            self._puzzle = asks.puzzle(self.text, self.facts.get("name", "Me"), self.tool)
+        return asks.pq(low, self._puzzle, self.facts.get("name", "Me"))
 
     def binary(self, s, low):
         for pat, f in ((r" (?:minus|less) ", lambda a, b: a - b), (r" (?:plus|added to|and) ", lambda a, b: a + b),
@@ -603,15 +539,11 @@ class Flow:
             yes = a > b if m.group(2) in ("greater", "more", "bigger", "larger") else a < b
             return a, False, f"{show(a)}, so {'yes' if yes else 'no'}"
         # logic puzzle questions
-        pq = self.puzzle_q(low)
+        pq = self.logicref(q, low)
+        if pq is None and re.fullmatch(r"(?:is|does) (\w+) (?:telling the truth|tell the truth|lying|lie|honest|a liar)", low):
+            pq = self.c.logic(low + "?")
         if pq is not None:
             return pq, True, None
-        m = re.fullmatch(r"(?:is|does) (\w+) (?:telling the truth|tell the truth|lying|lie|honest|a liar)", low)
-        if m:
-            v = self.c.logic(low + "?")
-            if v is None:
-                raise Fail("logic")
-            return v, True, None
         # synonym choice
         m = (re.fullmatch(r"which (?:one )?of (.+?) (?:is|means) (?:a synonym (?:of|for)|the same as|similar to) (.+)", low)
              or re.fullmatch(r"which (?:word|option|one) (?:means|is a synonym (?:of|for)) (.+?)[:,]? (?:from |among |out of )?(.+)", low)
