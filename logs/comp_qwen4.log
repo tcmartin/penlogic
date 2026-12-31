@@ -1,0 +1,3 @@
+[    30s] L0: 3 writers, 5 readers so far
+[    67s] L1: 6 writers, 10 readers so far
+[   107s] L2: 9 writers, 15 readers so far

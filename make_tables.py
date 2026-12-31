@@ -4,7 +4,7 @@
   make_tables.py embnn         control: nearest neighbours in Glimmer's input embedding (cosine)
   make_tables.py cooc          control: co-occurrence within 64-token windows of 20M enwiki tokens
   make_tables.py ovbands       Glimmer (or q08) summed OV circuits per depth band, diagonal removed
-  make_tables.py neurons       Glimmer early-layer neuron facts: trigger tokens -> promoted tokens
+  make_tables.py late          Glimmer late token-reading attention layers (from ov_select.py)
 
 Each table is saved as tables/<name>.npz with src, dst (int32 Qwen ids) and w (float16, rows sum to <= 1),
 and a readable sample in tables/<name>.sample.txt.
@@ -30,10 +30,13 @@ def save(name, S, k=K, temp=None, exclude_diag=True, note=""):
     ti, tv = topk_rows(S, k)
     finite = np.where(np.isfinite(S), S, np.nan)
     sd = np.nanstd(finite, 1, keepdims=True) if temp is None else temp
-    z = (tv - tv[:, :1]) / (sd + 1e-9)
-    p = np.exp(z); p /= p.sum(1, keepdims=True)
+    sd = np.where(np.isfinite(sd) & (sd > 0), sd, 1.0)
+    fin = np.isfinite(tv)
+    z = np.where(fin, (tv - np.where(fin[:, :1], tv[:, :1], 0)) / (sd + 1e-9), -np.inf)
+    p = np.exp(z); p /= np.maximum(p.sum(1, keepdims=True), 1e-30)
     src = np.repeat(q, k).astype(np.int32); dst = q[ti].ravel().astype(np.int32)
-    np.savez_compressed(f"tables/{name}.npz", src=src, dst=dst, w=p.ravel().astype(np.float16))
+    keep = fin.ravel()
+    np.savez_compressed(f"tables/{name}.npz", src=src[keep], dst=dst[keep], w=p.ravel()[keep].astype(np.float16))
     with open(f"tables/{name}.sample.txt", "w") as f:
         f.write(f"# {name}: {note}\n")
         for s in [" France", " Paris", " king", " river", " January", " (", " def", " the", " computer", " war",
@@ -79,4 +82,30 @@ elif what == "ovbands":
         save(f"{model}_ov_{names[b]}", S, note=f"summed OV circuit of all attention heads in the {names[b]} third of layers, row z-scored, diagonal removed")
     S = M.sum(0); S = (S - S.mean(1, keepdims=True)) / (S.std(1, keepdims=True) + 1e-9)
     save(f"{model}_ov_all", S, note="summed OV circuit of all heads, row z-scored, diagonal removed")
+elif what == "neurons":
+    # neuron facts from Glimmer's token-reading early layers: trigger token a -> promoted token b,
+    # score summed over neurons of (trigger z) * (promotion z), using only sharp neurons
+    layers = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "0,1,2,3").split(",")]
+    S = np.zeros((n, n), np.float32)
+    facts = []
+    for L in layers:
+        z = np.load(f"cache/mlp_glimmer_L{L}.npz")
+        for side, ti, tz, pi, pz in (("pos", z["tp_i"], z["tp_z"], z["top_i"], z["top_z"]), ("neg", z["tn_i"], z["tn_z"], z["bot_i"], -z["bot_z"])):
+            tz = tz.astype(np.float32); pz = pz.astype(np.float32)
+            sharp = (tz[:, 0] > 8) & (pz[:, 0] > 6)
+            for nn in np.where(sharp)[0]:
+                trig = ti[nn][tz[nn] > 5]; prom = pi[nn][: min(4, pi.shape[1])]; pw = pz[nn][: len(prom)]
+                for a_, az in zip(trig, tz[nn][tz[nn] > 5]):
+                    S[a_, prom] += az * pw
+                if len(facts) < 400:
+                    facts.append((L, int(nn), side, [strs[j] for j in trig[:6]], [strs[j] for j in prom]))
+        log("layer", L, "sharp neurons so far", len(facts))
+    S[S == 0] = -np.inf
+    save("glimmer_neuron_facts", S, temp=None, exclude_diag=True, note="Glimmer layers %s neuron facts: trigger -> promoted, sharp neurons only" % layers)
+    json.dump(facts, open("tables/glimmer_neuron_facts.examples.json", "w"), ensure_ascii=False, indent=0)
+elif what == "late":
+    S = np.load("cache/ov_glimmer_late_sum.npy").astype(np.float32)
+    S = (S - S.mean(1, keepdims=True)) / (S.std(1, keepdims=True) + 1e-9)
+    save("glimmer_late_ov", S, note="summed OV circuits of the late token-reading layers (ov_select.py), row z-scored, diagonal removed")
+    save("glimmer_late_ov_k8", S, k=8, note="as above, top-8")
 log("done")

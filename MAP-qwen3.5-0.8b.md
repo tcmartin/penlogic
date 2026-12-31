@@ -30,6 +30,14 @@ token id → embedding row (1024) → for each layer: x += mixer(norm(x)); x += 
 5. **Late layers write into the output space.** Writers' overlap with the top-64 unembedding directions is at chance (0.9-1.0×) through layer 14, then rises: L15 attention 1.22×, L19 attention 1.34×, L23 MLP down 1.26×, MTP MLP 1.33×. Readers' overlap with the embedding's top directions is at chance everywhere except the last attention layer and MLP (1.2-1.3×). **Solid as a weight statistic.**
 6. **Stable ranks:** the full-attention value matrices are low-rank in the last layer (L23 `attn_v` stable rank 8), and DeltaNet `qkv` stable rank falls from 50-70 in the middle to 18-19 in layers 18-22. Late layers read few directions.
 
+## Wiring
+
+`composition.py` compares each writer's top-32 output directions with each later reader's top-32 input directions (1 = chance; table in `maps/stats_q08.md`).
+
+- Links are local. The mean score is 2.9 within a layer, 2.1 one layer apart, 1.5 three apart, and falls to chance (1.0-1.1) about 8-10 layers apart. **Solid.**
+- The strongest links run from one DeltaNet's output into the next mixer's input (L0 → L1 7.6, L9 → L10 7.7, L5 → L6 6.5) and from attention outputs into the same layer's MLP (L11 8.2, L3 6.2). The network is a chain of short hops, not a set of long-range shortcuts.
+- The readers most aligned with the token embedding are the late MLPs (L23 gate/up 2.0×, L16-22 1.4-1.8×). Because the embedding is also the output head here (tied), this means late MLPs read "which token is being predicted" directions, not the input token.
+
 ## Hypothesis for the whole
 
 Layer 0 turns each token, together with its few predecessors (through the 4-tap convolution), into a new contextual code that is unlike the embedding. The middle DeltaNet layers keep running summaries at many time scales; the six attention layers fetch exact earlier tokens (induction). Only the last third writes in directions the output head reads. A static reading has to start from layer 0's output, not from the embedding.

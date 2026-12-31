@@ -1,0 +1,10 @@
+[     0s] baseline components ready
+[     5s] baseline: held-out 1.3676 bits/byte (5.871 bits/token), tune 1.1650; weights [[0.464, 0.07, 0.419, 0.047]]
+[     5s] held-out bytes 274204, tokens 63872
+[    22s] bag:glimmer_selector_bigram                  held-out 1.3675 bpb (delta -0.0000) coverage 1.00 hit 0.091 size 1310181
+[    27s] cur:glimmer_selector_bigram                  held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.009 size 1310181
+[    37s] bag:glimmer_selector_bigram_k8               held-out 1.3675 bpb (delta -0.0000) coverage 1.00 hit 0.035 size 342222
+[    42s] cur:glimmer_selector_bigram_k8               held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.003 size 342222
+[    59s] bag:glimmer_embed_neighbours                 held-out 1.3660 bpb (delta -0.0015) coverage 1.00 hit 0.445 size 1524685
+[    65s] cur:glimmer_embed_neighbours                 held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.104 size 1524685
+[    65s] done

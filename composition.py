@@ -68,7 +68,7 @@ for L in range(nl):
         R(n, pre_ffn)
     for n, post in (("attn_output.weight", post_attn), ("ssm_out.weight", post_attn), ("ffn_down.weight", post_ffn), ("ffn_down_shexp.weight", post_ffn)):
         Wr(n, post)
-    if MODEL == "qwen4":
+    if MODEL == "qwen4" and "--experts" in sys.argv:
         D = tensor(P, b + "ffn_down_exps.weight")          # (256, d, 512): writer = all routed experts together
         Dsum = D.transpose(1, 0, 2).reshape(D.shape[1], -1)
         writers.append((L, "ffn_down_exps(all)", *topsub(Dsum, "left"))); del D, Dsum

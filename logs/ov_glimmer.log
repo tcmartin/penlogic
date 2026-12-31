@@ -1,0 +1,8 @@
+glimmer relations: {'country_capital': 24, 'capital_country': 24, 'country_adj': 51, 'adj_country': 51, 'month_next': 11, 'numword_next': 11, 'ordinal_next': 9, 'digit_next': 9, 'antonym': 64, 'plural': 300, 'singular': 300, 'past_ed': 260, 'ing': 217, 'capitalize': 300, 'lowercase': 300, 'nospace': 162}
+[     0s] out_scale (-0.011184025555849075, 3.043642044067383)
+[     7s] E (12000, 6656) U (12000, 6656)
+[     8s] L0 attn_norm mean 0.946 Wv (256, 6656) Wo (6656, 4096) post 0.527
+[    71s] L0 best copy head H19 z=0.09
+[    72s] L1 attn_norm mean 0.789 Wv (256, 6656) Wo (6656, 4096) post 0.573
+[   142s] L1 best copy head H30 z=0.26
+[   143s] L2 attn_norm mean 0.880 Wv (256, 6656) Wo (6656, 4096) post 0.636

@@ -36,4 +36,30 @@ So Qwen4 stores a learned 2048-wide vector for every (hashed) bigram and trigram
 
 `engram_readout.py` asked whether that vector, sent through `ple_value` and read straight through `output.weight`, votes for the next token. It barely does: for 4,000 frequent contexts, the corpus's most common next token has median rank 2,288 of 12,000 (2,810 with the vectors shuffled between contexts); hit@10 is 2.2% against 2.0%. The memory is a feature for later layers, not a direct vote. **Solid** (static direct path only).
 
-(Router, expert, branch and DeltaNet statistics: see the sections added after `map_stats.py qwen4` finished.)
+## Global statistics (from `map_stats.py qwen4`, full table in `maps/stats_qwen4.md`)
+
+Expert statistics use every 8th expert (32 of 256 per layer). Router statistics apply the router to the
+normalised raw embeddings of the 12,000 most frequent shared tokens, weighted by frequency. That is what a
+router would see if its input were the token itself, which the 0.8B probe shows is far from true in
+middle layers, so read those columns as "how the router treats token identity", not as real usage.
+
+1. **Embedding and output spaces are unrelated**, as in Glimmer: the top-64 directions overlap at exactly chance (0.031), and a token's input and output vectors have median cosine 0.01. Raw embedding rows are tiny (RMS 0.0088, against 0.063 in Glimmer and 0.019 in the 0.8B). **Solid.**
+2. **The first DeltaNet layer reads the token; almost nothing else does until the end.** Layer 0's `attn_qkv_gate` reads the embedding's top directions at 3.6× chance. Later mixers sit at 0.85-1.15×, until layer 39's attention (1.81×), the last attention layer of the main stack. Glimmer shows the same shape: token reading at the start and in the last global layers. **Solid as a statistic.**
+3. **Shared experts become output writers in the last third; routed experts do not.** The shared expert's down matrix writes into the output head's top directions at about 1.0-1.1× chance through layer 24, then 1.2-1.5× (layers 25-33), 1.7-2.0× (34-38) and 2.7× at layer 39. Routed experts stay at 0.92-1.05× until layers 39-40 (1.19-1.27×). Hypothesis: in the last third the always-on shared expert carries the "write the answer" role, while routed experts keep working on features. **Solid statistic; role speculative.**
+4. **Routers read token directions a little above chance at every depth** (1.1-1.5×; layer 7 is the exception at 0.94). With token identity lost from the residual (if Qwen4 behaves like the 0.8B), this suggests that some residual branch keeps a token-like component. See item 7. **Speculative.**
+5. **Router behaviour on raw tokens:** usage entropy is 6.1-7.3 bits out of 8 in most layers, so token identity alone spreads tokens over most experts. It is lowest at layer 35 (4.9 bits; one expert takes 10.8% of the routing on raw tokens) and layer 28 (5.8 bits). Adjacent layers' routers become more alike with depth: the median best-match cosine between a router row and the previous layer's rows rises from 0.30 (layer 1) to 0.65-0.75 (layers 20-38). Hypothesis: deep layers form expert chains that pass the same kind of token along. The MTP block's router (layer 40) is unlike layer 39's (0.16). **Solid statistic; chains speculative.**
+6. **Every expert has the same size.** Expert matrices have almost identical Frobenius norms (coefficient of variation 0.01-0.07), rising slowly from 26.8 (layer 0) to 30 (layer 39). Glimmer's matrices are norm-constrained even more strictly. **Solid.**
+7. **The four residual branches split roles with depth.** Layer 0 treats all four branches the same (every energy split is 0.25/0.25/0.25/0.25). From layer 1 on they differ. The four extra outputs of each attention-side `down_inject` (one per branch, by the shapes) read mostly branches 0 and 3 in layers 7-15, and mostly branch 1 in layers 26-36 (0.6-0.84 of their energy at layers 31-36). The output head's branch merger reads branches 1 and 3 four times more than branches 0 and 2 (down-projection energy 1537 and 2091 against 396 and 402). Hypothesis: branch 1 (and 3) carry the prediction being built in the last third, and branches 0 and 2 carry context features that the output reads less. **Statistic solid; roles speculative**, because the branch formulas are not in the GGUF.
+8. **DeltaNet memories span every time scale in every layer.** Each layer has heads that forget at once (decay about 0 with zero input) and heads that keep thousands of tokens (decay 0.9999 or more); medians run from 0.69 (layer 0) to 0.998 (layer 36). The 0.8B has the same design.
+
+## Hypothesis for the whole
+
+Qwen4 enters with a tiny token vector, copies it into four branches, and at once adds two kinds of
+context: layer 0's DeltaNet (which reads the token strongly) and, at layer 1, the hashed n-gram memory
+(a learned vector for the last two and three tokens). From then on, the token's identity is probably
+carried as part of contextual features, not as the raw embedding. A reading through raw embeddings misses
+that. The routers still see a token-like component, perhaps through one branch. In the last third,
+branch 1 dominates the write decisions, the shared expert writes directly into the output head's main
+directions, and the last attention layer reads source tokens, much as Glimmer's last global layers do.
+The parts that can be read exactly without a forward pass are the n-gram memory (its input is known) and
+the output side of the last layers.

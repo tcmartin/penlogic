@@ -1,0 +1,21 @@
+# glimmer_embed_neighbours: cosine neighbours in Glimmer's input embedding (control)
+' France' -> ' Germany':0.49, ' Spain':0.22, ' Italy':0.15, ' French':0.04, ' Japan':0.02, ' Switzerland':0.01, ' Portugal':0.01, ' Sweden':0.01, ' Belgium':0.01, ' Greece':0.00, ' Europe':0.00, ' Russia':0.00
+' Paris' -> ' London':0.13, ' France':0.10, ' Madrid':0.08, ' Rome':0.07, ' Berlin':0.05, ' Vienna':0.05, ' Barcelona':0.05, ' Venice':0.04, ' French':0.04, ' Tokyo':0.04, ' York':0.03, ' Athens':0.03
+' king' -> ' King':1.00, ' kings':0.00, ' queen':0.00, 'king':0.00, ' prince':0.00, ' Kings':0.00, ' Queen':0.00, ' emperor':0.00, ' bishop':0.00, ' lord':0.00, ' president':0.00, ' royal':0.00
+' river' -> ' River':1.00, ' rivers':0.00, ' lake':0.00, ' creek':0.00, ' valley':0.00, ' Lake':0.00, ' Rivers':0.00, ' lakes':0.00, ' mountain':0.00, ' city':0.00, ' Creek':0.00, ' forest':0.00
+' January' -> ' February':0.66, ' December':0.09, ' July':0.06, ' October':0.06, ' November':0.04, ' March':0.02, ' April':0.02, ' September':0.02, ' June':0.01, ' August':0.01, ' May':0.01, ' Jan':0.00
+' (' -> ' and':0.06, ' to':0.06, ' in':0.05, ' for':0.05, ' of':0.05, ' with':0.05, ' on':0.04, ' is':0.04, ' by':0.04, ' at':0.04, '.':0.04, ' are':0.04
+' def' -> ' function':0.06, '>':0.05, ' =':0.04, ' do':0.04, ' f':0.04, ' <':0.04, ' F':0.03, ' class':0.03, ' *':0.03, '-':0.03, ' D':0.03, ' P':0.03
+' the' -> ' The':0.10, '.':0.08, ' to':0.04, 'the':0.04, ' of':0.04, ' was':0.04, ' and':0.04, ' (':0.04, ' by':0.04, ' in':0.03, ' ':0.03, ' with':0.03
+' computer' -> ' computers':0.57, ' Computer':0.43, ' software':0.00, ' Internet':0.00, ' internet':0.00, ' PC':0.00, ' machine':0.00, ' digital':0.00, ' phone':0.00, ' keyboard':0.00, ' telephone':0.00, ' motor':0.00
+' war' -> ' War':0.10, ' was':0.06, ' were':0.04, ' state':0.04, 'ates':0.03, ' year':0.03, 'ation':0.03, ' day':0.03, ' test':0.03, 'W':0.03, 'ating':0.03, 'ate':0.03
+' music' -> ' Music':1.00, 'Music':0.00, 'music':0.00, ' songs':0.00, ' musical':0.00, ' food':0.00, ' song':0.00, ' art':0.00, ' sound':0.00, ' book':0.00, ' musicians':0.00, ' education':0.00
+' German' -> ' French':0.30, ' Germany':0.29, ' Germans':0.25, ' Italian':0.11, ' Spanish':0.02, ' Dutch':0.00, ' Russian':0.00, ' Swedish':0.00, ' Japanese':0.00, ' Norwegian':0.00, ' Austrian':0.00, ' Polish':0.00
+' three' -> ' five':0.16, '3':0.06, ' Three':0.06, ' the':0.04, '.':0.03, ' first':0.03, ' The':0.03, '2':0.03, ' to':0.03, '1':0.03, ' Two':0.03, ' was':0.03
+' born' -> ' Born':0.97, 'born':0.03, ' birth':0.00, ' founded':0.00, ' conceived':0.00, ' died':0.00, ' bred':0.00, ' arriving':0.00, ' diagnosed':0.00, ' formed':0.00, ' lost':0.00, ' alive':0.00
+' University' -> ' university':1.00, ' universities':0.00, ' College':0.00, ' School':0.00, ' Institute':0.00, ' City':0.00, ' college':0.00, ' Department':0.00, ' school':0.00, ' city':0.00, ' Bank':0.00, ' County':0.00
+' film' -> ' films':0.87, ' Film':0.11, ' Films':0.00, ' model':0.00, ' field':0.00, ' book':0.00, ' movie':0.00, ' record':0.00, ' file':0.00, ' form':0.00, ' video':0.00, ' change':0.00
+' he' -> ' she':0.10, ' He':0.06, ' his':0.05, '0':0.04, ' him':0.04, ' i':0.03, ' this':0.03, '>':0.03, '4':0.03, 'I':0.03, ' e':0.03, '5':0.03
+' ran' -> ' Ran':0.29, 'ran':0.10, ' went':0.07, ' gave':0.06, ' runs':0.06, ' took':0.05, ' came':0.05, ' saw':0.03, ' running':0.02, ' did':0.02, ' run':0.02, ' found':0.02
+' water' -> ' Water':0.31, 'water':0.04, 'er':0.03, 'es':0.03, 'en':0.03, 'ers':0.03, ' data':0.02, 'as':0.02, 'al':0.02, 'ing':0.02, 'u':0.02, ' number':0.02
+' church' -> ' Church':1.00, ' churches':0.00, ' school':0.00, ' court':0.00, ' chapel':0.00, ' parish':0.00, ' mosque':0.00, ' temple':0.00, ' cathedral':0.00, ' School':0.00, ' university':0.00, ' village':0.00

@@ -62,7 +62,7 @@ nbands = 3
 band_of = {L: min(nbands - 1, k * nbands // len(layers)) for k, L in enumerate(layers)}
 Msum = np.zeros((nbands, N, N), np.float32)   # summed OV circuit per depth band (all heads, uniform weight)
 for L in layers:
-    an = tensor(P, f"blk.{L}.attn_norm.weight")
+    an = tensor(P, f"blk.{L}.attn_norm.weight") if has(P, f"blk.{L}.attn_norm.weight") else np.ones(E.shape[1], np.float32)  # Qwen4: branch norm, not per-layer
     Wv = tensor(P, f"blk.{L}.attn_v.weight")           # (nkv*dh, d)
     Wo = tensor(P, f"blk.{L}.attn_output.weight")      # (d, nh*dh)
     try:

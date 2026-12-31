@@ -1,0 +1,21 @@
+# glimmer_selector_bigram_k8: as above, top-8
+' France' -> ' Guy':0.15, ' Arm':0.15, ' Norm':0.12, ' Fork':0.12, ' Island':0.12, ' Cup':0.12, ' Officer':0.11, ' Days':0.11
+' Paris' -> ' −':0.17, ' <':0.17, ' shr':0.14, ' about':0.12, ' %':0.11, ' exactly':0.11, ' up':0.10, ' acc':0.09
+' king' -> ' shr':0.20, ' appeared':0.14, ' sits':0.14, ' islands':0.12, ' came':0.11, ' comes':0.10, ' receives':0.10, ' emerge':0.09
+' river' -> '0':0.17, ' curves':0.14, ' triggered':0.13, ' islands':0.12, ' sketches':0.12, ' rose':0.12, ' ranks':0.11, ' dropping':0.09
+' January' -> ' Mills':0.17, 'ths':0.16, ' AIDS':0.13, 'Cl':0.12, ' Es':0.11, ' Haz':0.11, ',@':0.11, 'lord':0.10
+' (' -> ' indicates':0.19, ' receives':0.13, ' is':0.12, ' arrives':0.12, ' asks':0.12, ' like':0.11, ' looks':0.11, ' calls':0.10
+' def' -> ' enc':0.14, ' measurements':0.14, ' icon':0.13, ' according':0.12, ' alone':0.12, ' rather':0.12, ' cooperation':0.12, ' tier':0.11
+' the' -> ' retire':0.14, ' expedition':0.14, ' withdraw':0.13, ' burning':0.13, ' recovering':0.12, ' aliens':0.12, ' hurricane':0.11, ' plum':0.11
+' computer' -> 'Cl':0.17, 'inals':0.16, 'HC':0.14, 'craft':0.11, 'eur':0.11, 'sw':0.11, 'kes':0.11, 'boat':0.10
+' war' -> ' Fork':0.16, ' park':0.15, ' rail':0.13, ' Wheel':0.12, ' ranks':0.12, ' islands':0.12, ' Drive':0.11, ' arm':0.11
+' music' -> ' stretched':0.17, ' triggered':0.16, ' carriers':0.12, ' visits':0.11, ' assault':0.11, ' repairs':0.11, ' sketches':0.11, ' resistance':0.11
+' German' -> ' shr':0.21, ' Up':0.21, ' rh':0.12, ' Down':0.10, ' Ag':0.10, ' El':0.10, ' reaches':0.08, ' grows':0.08
+' three' -> ' disabled':0.14, ' absent':0.13, ' ecc':0.13, ' declining':0.13, ' rebuilt':0.12, ' detached':0.12, ' ended':0.11, ' losing':0.11
+' born' -> ' sits':0.18, ' becomes':0.15, ' comes':0.13, ' came':0.13, ' lies':0.12, ' develops':0.10, ' receives':0.10, ' contain':0.09
+' University' -> 'ickets':0.17, 'reg':0.14, 'ucc':0.12, 'ced':0.12, 'aut':0.12, 'cl':0.12, 'cope':0.10, 'unda':0.10
+' film' -> 'inder':0.19, 'agg':0.16, 'organ':0.12, '�':0.11, 'craft':0.11, 'boat':0.11, 'lord':0.10, 'isans':0.10
+' he' -> ' sugar':0.17, ' rock':0.13, ' plum':0.13, ' air':0.12, ' IX':0.12, ' radio':0.12, ' Rail':0.11, ' debris':0.10
+' ran' -> ' sits':0.16, ' attacks':0.14, ' rounded':0.14, ' catches':0.12, ' continues':0.11, ' matches':0.11, ' falls':0.11, ' positioned':0.11
+' water' -> ' islands':0.15, ' shr':0.15, '�':0.15, ' Fork':0.12, ' rays':0.12, ' beds':0.11, ' Wheel':0.11, ' Press':0.10
+' church' -> 'sw':0.15, 'Cl':0.14, 'esc':0.13, '�':0.13, 'lee':0.11, 'agg':0.11, 'craft':0.11, 'col':0.11
