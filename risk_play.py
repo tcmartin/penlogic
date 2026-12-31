@@ -26,10 +26,10 @@ def cautious(pos, seen):
     return best
 
 
-def play(engine, model, out):
+def play(engine, model, out, *opening):
     directory = Path(out)
     directory.mkdir(exist_ok=False)
-    print(Path(model).name, flush=True)
+    print(Path(model).name, *opening, flush=True)
     config = str(Path(__file__).with_name("katago.cfg"))
     for mode, policy in [("base", choose), ("filtered", cautious)]:
         for side in "BW":
@@ -55,7 +55,10 @@ def play(engine, model, out):
                 with (directory / (mode + "-" + side + ".txt")).open("w") as file:
                     for i in range(600):
                         c = "BW"[i % 2]
-                        if c == side:
+                        if i<len(opening):
+                            p=coord(opening[i])
+                            ask("play " + c + " " + gtp(p))
+                        elif c == side:
                             p = policy(pos, seen)
                             ask("play " + c + " " + gtp(p))
                         else:
