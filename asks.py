@@ -271,7 +271,7 @@ MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m l
        (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
        (r"\b(?:my age is|i just turned|i'?m|i am|i turned) " + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|and\b))", "age"),
        (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$", "name"),
-       (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi work as (?:an? )?([a-z]+)", "work"),
+       (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
        (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
        (r"\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)", "fav2"),
        (r"\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)", "fav"),
@@ -358,13 +358,13 @@ def vocab():
 def edits(w, ok):
     """The unique known word one transposition away, else one deletion or insertion away."""
     for c in ({w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)} & ok,
-              ({w[:i] + w[i + 1:] for i in range(len(w))} | {w[:i] + c + w[i:] for i in range(len(w) + 1) for c in "abcdefghijklmnopqrstuvwxyz"}) & ok):
+              ({w[:i] + w[i + 1:] for i in range(len(w))} | {w[:i] + c + w[i:] for i in range(len(w) + 1) for c in "abcdefghijklmnopqrstuvwxyz"}) & ok if len(w) > 3 else ()):
         if c:
             return c.pop() if len(c) == 1 else None
 
 
 def spell(text, full=""):
-    text = re.sub(r"\bhow much (?=\w+s\b|\w'?s\b)", "how many ", re.sub(r"(?<!letter )\br\b(?![')])", "are", re.sub(r"(?<!letter )\bu\b(?=\s+[a-z])", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I))), flags=re.I)
+    text = re.sub(r"\bhow much (?=[a-z]{3,}s\b|[a-z]'s\b)", "how many ", re.sub(r"(?<!letter )\br\b(?![')])", "are", re.sub(r"(?<!letter )\bu\b(?=\s+[a-z])", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I))), flags=re.I)
     v, known = vocab(), words_known()
 
     def fix(m):

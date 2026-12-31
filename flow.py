@@ -668,6 +668,7 @@ class Flow:
         s = raw.strip().strip(",;").strip()
         s = re.sub(r"^if you\s+", "", s, flags=re.I)
         s = re.sub(r"\b(it|that|what|who|where|there|here)'s\b", r"\1 is", s, flags=re.I)
+        s = re.sub(r"\s*\(a, e, i, o,? (?:and )?u\)", "", s)
         s = re.sub(r",?\s*\(?(?:ignor\w*|not counting|excluding|without counting) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?", "", s, flags=re.I)
         s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+|^how (?:do|would|can) (?:you|i|we) (?=spell|write|say)", "", s, flags=re.I)
         s = re.sub(r"^(?:using|with) (?:the same|that|this|the) rule on (.+?),\s*", r"apply the rule to \1, ", s, flags=re.I)
@@ -730,7 +731,7 @@ class Flow:
         # counting questions become noun phrases
         C = r"['\"]?([a-z])['\"]?"
         for p, r in ((r"how many letters (?:are )?(?:there )?(?:in|does|do|is) (.+?)(?: (?:have|has|contain|contains|take))?|how long is (.+)|(?:count )?(?:the )?(?:number of )?letters (?:in|of) (.+)|count (?:the letters|how many letters) (?:in )?(.+?)(?: (?:has|have))?", "the number of letters in "),
-                     (r"how many vowels (?:are )?(?:there )?(?:in|does|do) (.+?)(?: (?:have|has|contain|contains))?|count (?:the )?vowels (?:in )?(.+)", "the number of vowels in "),
+                     (r"how many vowels (?:are )?(?:there )?(?:in|does|do|is) (.+?)(?: (?:have|has|contain|contains))?|count (?:the )?vowels (?:in )?(.+)", "the number of vowels in "),
                      (r"how many (?:times does )?(?:the letter )?" + C + r"(?:'s|s)? (?:are |appear |appears |occur |show up )?(?:are )?(?:there )?in (.+)|how many " + C + r"(?:'s|s) (?:does|do) (.+?) (?:have|has|contain)|count (?:the )?(?:letter )?" + C + r"(?:'s|s)? in (.+)|count (?:how many )?(?:times )?(?:the letter )?" + C + r" (?:appears )?in (.+)", "")):
             m = re.fullmatch(p, low)
             if m:
@@ -936,7 +937,7 @@ def split_clauses(q):
     prot = re.sub(r"\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))", lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
     verbs = r"(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)"
     prot = re.sub(r"\s*(?:->|→|=>)\s*", ". ", prot)
-    parts = re.split(r"(?<=[.?!;])\s+|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)", prot, flags=re.I)
+    parts = re.split(r"(?<=[.?!;])\s+|\s+(?=what do you get\b)|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)", prot, flags=re.I)
     out = []
     for p in parts:
         if p and p.strip():
@@ -948,8 +949,8 @@ import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
 N_ = lambda v: as_num(v) if is_num(v) else None
 RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|(?:add|plus)(?! up\b| the results?\b| them\b| all\b)|subtract|minus|take away|take off) "
-RUN = [(r"(?:then |take )?(?:the )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
-       (r"(?:then |take )?(?:the )?(?:vowel count|number of vowels|vowels)", lambda v: sum(c in "aeiou" for c in str(v).lower())),
+RUN = [(r"(?:then |take |what is |count )?(?:the |its )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
+       (r"(?:then |take |what is |count )?(?:the |its )?(?:vowel count|number of vowels|vowels)(?: in it)?", lambda v: sum(c in "aeiou" for c in str(v).lower())),
        (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
        (r"(?:then )?count (?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)?", lambda v, c: str(v).lower().count(c)),
        (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
