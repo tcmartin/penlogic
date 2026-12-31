@@ -1,0 +1,13 @@
+{
+ "ov_copy_score": -0.17,
+ "ov_rank_50_90": [
+  6,
+  49
+ ],
+ "qk_rank_50_90": [
+  1,
+  1
+ ],
+ "qk_symmetric_share": 0.776,
+ "ov_gain_vs_identity_frobenius": 0.239
+}

@@ -83,7 +83,19 @@ This gives one fixed RGB pattern for each of the 16 latent channels.
 Those patterns match the data-fitted table with median cosine 0.90 (lowest 0.85).
 Used as a decoder with one gain per channel plus a bias, they reach 21.08 dB, which beats the data-fitted one-pixel table (20.57 dB).
 So most of what the decoder does linearly is set by its straight-through path. The side branches and attention add the nonlinear detail.
-WEIGHT_VAE_MORE
+Each channel's pattern keeps 67% of its energy inside its own 8x8 block. The rest spills into the neighbouring blocks, which is why the 3x3-neighbourhood tables do better.
+Adding the ResNet side branches back in (linearised, with weight beta) makes the patterns slightly closer to the data table: cosine 0.915 at beta 0.05.
+But PSNR goes down (20.92 dB at 0.05 and 20.02 at 0.1), so the plain straight-through reading is the best weight-only decoder I found.
+As self-contained files (`decode/make_tiny_w.py`), these weight-read decoders score as follows on all 500 held-out crops:
+`tiny_wdecoder_r1_beta0.0.py` is 29,533 bytes and gets 21.08 dB.
+`tiny_wdecoder_r0_beta0.0.py` is 3,751 bytes and gets 18.81 dB, because cutting each pattern to its own block loses the spill.
+Both take only 17 numbers from data.
+
+The decoder's one attention layer (`decode/vae_attention.py`, weights only) is close to trivial.
+Its query-key form has rank 1: a single direction holds over 90% of its energy.
+So every pixel weights the others by the same single feature, which amounts to a global, feature-weighted average.
+Its value-output path has small gain (0.24 of identity) and is slightly suppressive (copy score -0.17).
+In code it is one 512-number key vector, one query vector, and a rank-49 output map for 90% of its energy.
 
 What fails: everything stops at about 22-24 dB, against 30.3 dB for the real decoder.
 The missing part is sharp detail: edges, text and fine texture.
@@ -126,7 +138,7 @@ Imagenette (10 ImageNet classes). Trained on train/ (9,469 images) and scored on
 | hand-written (colour, gradients, LBP), earlier work | 70.3% | `../nonneural-vision` |
 | Qwen3.5 patch filters as a fixed bank, earlier work | 70.0% | |
 | k-means "visual words" (1,600 words of 6x6 patches, Coates-Ng 2011) | **79.9%** | `understand/kmeans_features.py`; dictionary 739 KB |
-COMBINE_ROWS
+| hand + k-means + Qwen bank, one ridge over summed kernels | **80.25%** (top-5 97.2%) | weights 0.5 / 1 / 0.5 chosen on held-out train; adds only 0.35 points over k-means alone |
 BANK_ROWS
 
 ImageNet-1k was not available (the folder is still empty), so there is no ImageNet number.
@@ -141,15 +153,16 @@ On held-out pairs this additive model explains 76% of the 2x2-grid latent varian
 For comparison, the real model's own seed 0 predicts its seed 1 with 88%, 85% and 78%.
 The rest is texture. I model it as random-phase noise with a stored spectrum per word.
 
-`generate/nnv_gen_g8.py` (61,979 bytes, numpy only) holds an 8x8x16 layout per word, the texture spectra and the 39 KB decoder table.
+`generate/nnv_gen_g8.py` (61,990 bytes, numpy only; texture at half strength) holds an 8x8x16 layout per word, the texture spectra and the 39 KB decoder table.
+Texture strength is a trade-off. Full texture matches the real images' sharpness profile but adds speckle that lowers the layout score. I picked half strength.
 It reads the prompt and makes a 512x512 image, a 24-frame morph between two prompts, or a clip of slowly drifting texture.
 
 | measure on held-out prompts | ours | real model |
 |---|---|---|
 | prompt words parsed correctly | 144/144 | - |
-| 32x32 colour layout, PSNR against the real image for the same prompt and seed | 12.7 dB (8x8 grid, 15 KB of tables); 13.2 dB at 16x16 (59 KB) | 14.8 dB (seed 0 vs seed 1 of the real model) |
+| 32x32 colour layout, PSNR against the real image for the same prompt and seed | 13.4 dB for the file (half texture); 12.7 dB full texture; 13.6 dB no texture; 13.2 dB at a 16x16 grid with full texture (59 KB of tables) | 14.8 dB (seed 0 vs seed 1 of the real model) |
 | same, with one average image for every prompt | 9.9 dB | |
-| spectrum gap to real images (0 = same sharpness and noise profile) | 0.38 with full texture, 1.41 with none | the 39 KB decoder on real latents: 0.38 |
+| spectrum gap to real images (0 = same sharpness and noise profile) | 0.38 full texture, 0.70 half, 1.41 none | the 39 KB decoder on real latents: 0.38 |
 
 What it looks like (`generate/heldout_real_vs_code_g8.png`): the right colours in the right places, such as a red blob for "red apple", dark scenes for "at night" and an orange blob for "parachute".
 There are no object shapes, and the texture is speckle.
@@ -165,7 +178,7 @@ The weight study of Z-Image's 6B transformer was not done. That is where the sha
 |---|---|
 | image decoder, small (`decode/tiny_decoder_r0.py`) | 3,752 |
 | image decoder, better (`decode/tiny_decoder_r1x.py`) | 39,203 |
-| generator + decoder (`generate/nnv_gen_g8.py`) | 61,979 |
+| generator + decoder (`generate/nnv_gen_g8.py`) | 61,990 |
 | patch-embedding gain curves (3 models) | about 66 numbers each, under 100 bytes each |
 | k-means classifier: dictionary + whitening (float32, unpacked) | 739,018 (+ ridge weights 8,000 x 10) |
 | LTX-2 still-patch video decoder table at 6 bits | about 371,520 |

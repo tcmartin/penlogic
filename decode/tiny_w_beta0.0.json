@@ -1,0 +1,18 @@
+[
+ {
+  "file": "tiny_wdecoder_r0_beta0.0.py",
+  "bytes": 3751,
+  "radius": 0,
+  "beta": 0.0,
+  "numbers_from_data": 17,
+  "psnr_vs_vae": 18.81
+ },
+ {
+  "file": "tiny_wdecoder_r1_beta0.0.py",
+  "bytes": 29533,
+  "radius": 1,
+  "beta": 0.0,
+  "numbers_from_data": 17,
+  "psnr_vs_vae": 21.08
+ }
+]

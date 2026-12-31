@@ -19,11 +19,11 @@ def _up(z,n):
  z=z[:,i]*(1-w)[None,:,None]+z[:,j]*w[None,:,None];return z[:,:,i]*(1-w)+z[:,:,j]*w
 def _bins(n):
  r=np.hypot(np.fft.fftfreq(n)[:,None],np.fft.rfftfreq(n)[None])/.5*(NB-1);return np.minimum(np.round(r).astype(int),NB-1)
-def latent(prompt,seed=0,n=64,phase=0.):
+def latent(prompt,seed=0,n=64,phase=0.,tex=.5):
  i,j=_words(prompt);z=_up(L[-1]+L[i]+L[len(SUB)+j],n)
  a=SP*np.sqrt(np.abs(GA[i]*GA[len(SUB)+j]))[:,None];F=np.fft.rfft2(np.random.default_rng(seed).standard_normal((16,n,n)))/n
  if phase:F=F*np.exp(1j*phase*np.fft.rfftfreq(n)[None,None]*2*np.pi*n/8)
- return z+np.einsum("ck,khw->chw",U,np.fft.irfft2(F*a[:,_bins(n)],s=(n,n)))
+ return z+tex*np.einsum("ck,khw->chw",U,np.fft.irfft2(F*a[:,_bins(n)],s=(n,n)))
 def decode(z):
  c,h,w=z.shape;p=np.pad(z,((0,0),(1,1),(1,1)),mode="edge");v=z.reshape(16,-1).T
  x=np.concatenate([np.concatenate([p[:,a:a+h,b:b+w]for a in range(3)for b in range(3)]).reshape(144,-1).T,v*v,abs(v),np.tanh(v),np.ones((h*w,1))],1)@DW
