@@ -1369,7 +1369,7 @@ def move_toward(tin, tout, qs):
 FEAT_NAMES = (["v", "n", "s", "w", "e", "nw", "ne", "sw", "se"] + ["r" + str(i) for i in range(8)] +
               ["rowset", "colset", "osize", "obig", "osmall", "oborder", "enc", "ohw", "opos", "ypar", "xpar",
                "holes", "reg", "mcols", "nnb", "y", "x", "ry", "rx", "isbg", "oshape",
-               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj", "y3", "x3", "mid", "inbb", "regsize", "runs", "oread"])
+               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj", "y3", "x3", "mid", "inbb", "regsize", "runs", "oread", "regpar"])
 
 
 def cell_features(g):
@@ -1445,7 +1445,8 @@ def cell_features(g):
                         y % 3, x % 3, (2 * y + 1 == h, 2 * x + 1 == w),
                         frozenset(c for c, (a0, b0, a1, b1) in bbs.items() if a0 <= y <= a1 and b0 <= x <= b1),
                         regsize[y][x], (hrun[y][x] >= w - 2, vrun[y][x] >= h - 2),
-                        (order_r[id(mo)] % 2, order_r[id(mo)] % 3, order_c[id(mo)] % 2, order_c[id(mo)] % 3, w >= h) if mo is not None else None))
+                        (order_r[id(mo)] % 2, order_r[id(mo)] % 3, order_c[id(mo)] % 2, order_c[id(mo)] % 3, w >= h) if mo is not None else None,
+                        (regsize[y][x] % 2, ctx["enc"][y][x])))
     return out
 
 
