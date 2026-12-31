@@ -1,0 +1,1569 @@
+{
+"account": [
+"checking",
+"saving"
+],
+"activity": [
+"active",
+"extra",
+"lightly",
+"moderately",
+"very"
+],
+"actor": [
+"dicaprio",
+"leonardo"
+],
+"airline": [
+"airlines",
+"delta"
+],
+"algorithm": [
+"binary",
+"euclidean"
+],
+"area": [
+"alaska",
+"angeles",
+"city",
+"los",
+"new",
+"nyc",
+"states",
+"united",
+"usa",
+"york"
+],
+"art": [
+"modern",
+"sculpture"
+],
+"artist": [
+"auguste",
+"beatles",
+"beyonce",
+"edvard",
+"eminem",
+"gogh",
+"james",
+"maroon",
+"michelangelo",
+"munch",
+"plensa",
+"queen",
+"rodin",
+"swift",
+"taylor",
+"van",
+"vincent"
+],
+"artwork": [
+"night",
+"scream",
+"starry"
+],
+"author": [
+"george",
+"harper",
+"isaac",
+"lee",
+"newton",
+"orwell"
+],
+"background": [
+"blue"
+],
+"base": [
+"usd"
+],
+"battle": [
+"battle",
+"waterloo"
+],
+"body": [
+"earth",
+"jupiter",
+"mars",
+"moon",
+"venus"
+],
+"book": [
+"abc",
+"alchemist"
+],
+"branch": [
+"xyz"
+],
+"brand": [
+"fender",
+"yamaha"
+],
+"building": [
+"building",
+"empire",
+"state"
+],
+"car": [
+"compact",
+"sedan",
+"suv"
+],
+"case": [
+"adams",
+"civil",
+"ipr",
+"lax",
+"patent"
+],
+"category": [
+"comedy",
+"drama",
+"physics",
+"reading",
+"wars"
+],
+"cc": [
+"com",
+"doe",
+"example",
+"jane"
+],
+"celebrity": [
+"lionel",
+"messi"
+],
+"cell": [
+"cytoplasm",
+"human",
+"membrane",
+"mitochondria",
+"muscle",
+"neuron",
+"nucleus",
+"plasma"
+],
+"chain": [
+"hilton"
+],
+"check": [
+"apr",
+"mar",
+"oct",
+"october"
+],
+"city": [
+"angeles",
+"austin",
+"boston",
+"california",
+"city",
+"francisco",
+"london",
+"los",
+"massachusetts",
+"new",
+"nyc",
+"san",
+"sydney",
+"york"
+],
+"class": [
+"business",
+"mage"
+],
+"color": [
+"blue",
+"green",
+"magenta",
+"navy",
+"red",
+"sea",
+"yellow"
+],
+"company": [
+"aapl",
+"abc",
+"amazon",
+"amzn",
+"apple",
+"corp",
+"dara",
+"enterprise",
+"goog",
+"google",
+"inc",
+"ltd",
+"microsoft",
+"samsung",
+"tech",
+"techcorp",
+"tesla"
+],
+"compartment": [
+"cytoplasm",
+"membrane",
+"mitochondria",
+"nucleus",
+"plasma"
+],
+"competition": [
+"league",
+"premier"
+],
+"complexity": [
+"medium"
+],
+"compounding": [
+"annually",
+"monthly",
+"quarterly"
+],
+"condition": [
+"excellent",
+"like",
+"new",
+"startswith",
+"startwith"
+],
+"contract": [
+"agreement",
+"rental"
+],
+"country": [
+"australia",
+"bangladesh",
+"brazil",
+"france",
+"india",
+"japan",
+"kenya",
+"kingdom",
+"malaysia",
+"nepal",
+"states",
+"sydney",
+"united",
+"usa"
+],
+"county": [
+"clara",
+"county",
+"francisco",
+"san",
+"santa"
+],
+"court": [
+"angeles",
+"california",
+"county",
+"court",
+"high",
+"los",
+"orange",
+"superior",
+"supreme"
+],
+"crime": [
+"theft"
+],
+"criminal": [
+"doe",
+"john"
+],
+"cuisine": [
+"chinese",
+"italian",
+"sushi",
+"thai"
+],
+"currency": [
+"cad",
+"canadian",
+"dollar",
+"dollars",
+"eur",
+"euro",
+"euros",
+"gbp",
+"japanese",
+"jpy",
+"pounds",
+"usd",
+"yen"
+],
+"data": [
+"close",
+"data",
+"dataset",
+"forest",
+"myfmri",
+"nii",
+"random"
+],
+"database": [
+"customerinfo",
+"studentdb"
+],
+"dataset": [
+"dataset"
+],
+"date": [
+"apr",
+"april",
+"dec",
+"december",
+"feb",
+"friday",
+"jan",
+"january",
+"jun",
+"june",
+"mar",
+"next",
+"oct",
+"october",
+"weekend"
+],
+"day": [
+"monday"
+],
+"db": [
+"employees"
+],
+"deck": [
+"joker",
+"normal",
+"without"
+],
+"department": [
+"pediatrics"
+],
+"departure": [
+"new",
+"york"
+],
+"destination": [
+"angeles",
+"boston",
+"chicago",
+"london",
+"los",
+"paris",
+"philadelphia",
+"rome",
+"sydney",
+"tokyo",
+"washington"
+],
+"detail": [
+"detailed",
+"summary"
+],
+"details": [
+"date",
+"status",
+"trial"
+],
+"diet": [
+"free",
+"gluten",
+"vegan"
+],
+"dietary": [
+"vegan",
+"vegetarian"
+],
+"discovery": [
+"boson",
+"double",
+"gravity",
+"helix",
+"higgs",
+"neutron",
+"particle",
+"relativity",
+"theory"
+],
+"dish": [
+"bolognese",
+"caesar",
+"cake",
+"chocolate",
+"cookie",
+"lasagne",
+"salad",
+"vegan"
+],
+"display": [
+"hour"
+],
+"dna": [
+"dna",
+"xyz"
+],
+"dominant": [
+"red"
+],
+"duration": [
+"month",
+"quarter",
+"week",
+"weeks"
+],
+"ecosystem": [
+"ecosystem",
+"serengeti",
+"sundarbans"
+],
+"element": [
+"radium"
+],
+"empire": [
+"empire",
+"mauryan",
+"persian"
+],
+"end": [
+"alto",
+"angeles",
+"boston",
+"central",
+"francisco",
+"italy",
+"jun",
+"los",
+"louvre",
+"melbourne",
+"miami",
+"museum",
+"new",
+"nyc",
+"palo",
+"park",
+"rome",
+"san",
+"usa",
+"washington",
+"york"
+],
+"energy": [
+"renewable",
+"solar",
+"wind"
+],
+"entity": [
+"apple",
+"doe",
+"john"
+],
+"era": [
+"contemporary"
+],
+"event": [
+"american",
+"battle",
+"civil",
+"gettysburg",
+"lisbon",
+"tordesillas",
+"treaty",
+"war",
+"waterloo",
+"world"
+],
+"exchange": [
+"nasdaq"
+],
+"exploration": [
+"culture",
+"history",
+"nature",
+"urban"
+],
+"extroverted": [
+"extroverted"
+],
+"feeling": [
+"feeling"
+],
+"file": [
+"test",
+"wav"
+],
+"finish": [
+"rosewood"
+],
+"flight": [
+"business"
+],
+"food": [
+"chinese",
+"italian"
+],
+"form": [
+"modern",
+"sculpture"
+],
+"format": [
+"fasta",
+"genbank",
+"hour",
+"percentage",
+"yyyy"
+],
+"frame": [
+"five",
+"months",
+"year",
+"years"
+],
+"freq": [
+"monthly",
+"quarterly"
+],
+"frequency": [
+"annually"
+],
+"fuel": [
+"gas",
+"gasoline"
+],
+"function": [
+"exp",
+"lambda",
+"sin"
+],
+"game": [
+"animal",
+"assassin",
+"assassins",
+"bros",
+"call",
+"creed",
+"crossing",
+"duty",
+"fifa",
+"fortnite",
+"mario",
+"overwatch",
+"super",
+"valhalla",
+"valorant",
+"warcraft",
+"world",
+"zelda"
+],
+"gas": [
+"air"
+],
+"gender": [
+"female",
+"men",
+"women"
+],
+"genre": [
+"action",
+"classical",
+"fiction",
+"hip",
+"historical",
+"hop",
+"jazz",
+"mystery",
+"rock"
+],
+"habitat": [
+"forest"
+],
+"hobby": [
+"jogging",
+"painting"
+],
+"hotel": [
+"hilton",
+"hotel",
+"new",
+"paradise",
+"plaza",
+"queens",
+"royal",
+"york"
+],
+"id": [
+"abc",
+"adams",
+"dna",
+"xyz"
+],
+"info": [
+"accused",
+"date",
+"hours",
+"opening",
+"start",
+"verdict",
+"victim"
+],
+"ingredient": [
+"apple",
+"beef",
+"chicken",
+"pie"
+],
+"input": [
+"hello",
+"world"
+],
+"instrument": [
+"bass",
+"piano"
+],
+"introverted": [
+"extroverted"
+],
+"intuition": [
+"intuition"
+],
+"item": [
+"bug",
+"dog",
+"fish",
+"horse"
+],
+"judging": [
+"perceiving"
+],
+"judicial": [
+"state"
+],
+"jurisdiction": [
+"california"
+],
+"key": [
+"major",
+"sharp"
+],
+"lang": [
+"english",
+"french",
+"spanish"
+],
+"language": [
+"english"
+],
+"law": [
+"bankruptcy"
+],
+"league": [
+"english",
+"epl",
+"league",
+"liga",
+"nba",
+"premier"
+],
+"level": [
+"active",
+"detailed",
+"extra",
+"lightly",
+"moderately",
+"summary",
+"very"
+],
+"loc": [
+"angeles",
+"city",
+"francisco",
+"jose",
+"los",
+"new",
+"nyc",
+"san",
+"washington",
+"york"
+],
+"location": [
+"alto",
+"amazon",
+"angeles",
+"area",
+"beijing",
+"belgium",
+"berkeley",
+"berlin",
+"boston",
+"brooklyn",
+"california",
+"central",
+"chi",
+"chicago",
+"city",
+"colorado",
+"court",
+"dallas",
+"denver",
+"diego",
+"downtown",
+"ecosystem",
+"eiffel",
+"florida",
+"france",
+"francisco",
+"germany",
+"global",
+"illinois",
+"italy",
+"jose",
+"kingdom",
+"las",
+"lisbon",
+"london",
+"los",
+"louvre",
+"massachusetts",
+"melbourne",
+"miami",
+"mississippi",
+"museum",
+"nashville",
+"new",
+"nyc",
+"palo",
+"paris",
+"park",
+"portland",
+"portugal",
+"rainforest",
+"river",
+"rome",
+"san",
+"seattle",
+"serengeti",
+"sundarbans",
+"superior",
+"supreme",
+"sydney",
+"texas",
+"tokyo",
+"toronto",
+"tower",
+"united",
+"uptown",
+"usa",
+"vegas",
+"washington",
+"yellowstone",
+"york"
+],
+"main": [
+"apple",
+"beef",
+"chicken",
+"pie"
+],
+"make": [
+"fender"
+],
+"manufacturer": [
+"yamaha"
+],
+"market": [
+"nasdaq"
+],
+"material": [
+"bronze",
+"marble",
+"wood"
+],
+"meal": [
+"dinner"
+],
+"medium": [
+"air",
+"oil",
+"vacuum"
+],
+"meeting": [
+"large"
+],
+"method": [
+"default",
+"reduced",
+"simpson",
+"standard",
+"trapezoid",
+"trapezoidal"
+],
+"mode": [
+"bike",
+"driving",
+"transit",
+"walk"
+],
+"model": [
+"darwin",
+"gibson",
+"les",
+"paul"
+],
+"molecule": [
+"atp",
+"dna",
+"synthase"
+],
+"month": [
+"july",
+"month",
+"next",
+"upcoming"
+],
+"move": [
+"beam",
+"run",
+"solar"
+],
+"mri": [
+"brain"
+],
+"museum": [
+"british",
+"louvre",
+"met",
+"moma",
+"museum"
+],
+"name": [
+"abc",
+"alchemist",
+"american",
+"angeles",
+"animal",
+"apple",
+"barcelona",
+"battle",
+"beatles",
+"bolognese",
+"brazil",
+"bros",
+"building",
+"caesar",
+"cake",
+"california",
+"carlsen",
+"charles",
+"chocolate",
+"civil",
+"corp",
+"cristiano",
+"crossing",
+"dara",
+"dicaprio",
+"dickens",
+"doe",
+"empire",
+"employees",
+"germany",
+"google",
+"green",
+"hba",
+"hemoglobin",
+"hilton",
+"hotel",
+"human",
+"iii",
+"inc",
+"innocent",
+"james",
+"john",
+"kohli",
+"lakers",
+"lasagne",
+"league",
+"lebron",
+"leonardo",
+"lionel",
+"los",
+"louvre",
+"ltd",
+"magnus",
+"man",
+"manchester",
+"mario",
+"mauryan",
+"messi",
+"met",
+"microsoft",
+"moma",
+"mufc",
+"museum",
+"national",
+"new",
+"night",
+"nikola",
+"normal",
+"paradise",
+"park",
+"persian",
+"plaza",
+"plensa",
+"pope",
+"premier",
+"queen",
+"queens",
+"radium",
+"rat",
+"ronaldo",
+"royal",
+"salad",
+"scream",
+"sea",
+"starplayer",
+"starry",
+"state",
+"studentdb",
+"students",
+"super",
+"tech",
+"techcorp",
+"tesla",
+"tordesillas",
+"treaty",
+"united",
+"university",
+"vegan",
+"virat",
+"war",
+"waterloo",
+"yellowstone",
+"york",
+"yosemite"
+],
+"note": [
+"quarter"
+],
+"one": [
+"digital",
+"reading"
+],
+"operation": [
+"delete"
+],
+"option": [
+"book",
+"books",
+"digital",
+"free",
+"gluten",
+"physical",
+"reading"
+],
+"optional": [
+"dinner"
+],
+"order": [
+"asc",
+"ascending",
+"desc",
+"descending"
+],
+"organelle": [
+"mitochondria",
+"nucleus"
+],
+"origin": [
+"city",
+"london",
+"new",
+"nyc",
+"york"
+],
+"out": [
+"apr",
+"mar",
+"oct"
+],
+"paint": [
+"acrylic",
+"watercolor"
+],
+"papal": [
+"iii",
+"innocent",
+"pope"
+],
+"park": [
+"national",
+"park",
+"yellowstone",
+"yosemite"
+],
+"party": [
+"california",
+"charles",
+"dickens",
+"university"
+],
+"perceiving": [
+"perceiving"
+],
+"period": [
+"daily",
+"weekday",
+"weekend"
+],
+"pick": [
+"airport",
+"hotel"
+],
+"place": [
+"new",
+"tokyo",
+"york"
+],
+"planet": [
+"mars"
+],
+"platform": [
+"british",
+"christie",
+"library",
+"playstation",
+"sotheby",
+"switch",
+"windows",
+"xbox"
+],
+"player": [
+"carlsen",
+"cristiano",
+"james",
+"john",
+"jordan",
+"kohli",
+"lebron",
+"lionel",
+"magnus",
+"messi",
+"michael",
+"mike",
+"ronaldo",
+"starplayer",
+"virat"
+],
+"point": [
+"alto",
+"francisco",
+"palo",
+"san"
+],
+"pokemon": [
+"bulbasaur",
+"pikachu"
+],
+"position": [
+"president",
+"vice"
+],
+"preference": [
+"shortest",
+"vegan"
+],
+"price": [
+"cheap"
+],
+"product": [
+"acoustic",
+"guitar",
+"yamaha"
+],
+"property": [
+"villa"
+],
+"protein": [
+"hba",
+"hemoglobin",
+"human",
+"normal",
+"rat"
+],
+"range": [
+"cheap"
+],
+"ratings": [
+"high"
+],
+"recipe": [
+"alfredo",
+"beef",
+"chicken",
+"dessert",
+"lasagna"
+],
+"region": [
+"asia",
+"california",
+"eastern",
+"europe",
+"global",
+"midwest",
+"new",
+"northern",
+"region",
+"southern",
+"states",
+"united",
+"western",
+"york"
+],
+"religion": [
+"buddhism",
+"christianity",
+"hinduism"
+],
+"rental": [
+"enterprise"
+],
+"resistivity": [
+"aluminum",
+"copper"
+],
+"restriction": [
+"vegetarian"
+],
+"restrictions": [
+"vegan"
+],
+"return": [
+"dec",
+"dictionary"
+],
+"room": [
+"deluxe",
+"king",
+"large",
+"living",
+"luxury",
+"room",
+"single",
+"size",
+"suite"
+],
+"root": [
+"real"
+],
+"route": [
+"fastest",
+"shortest"
+],
+"scale": [
+"major",
+"medium",
+"minor",
+"percentage"
+],
+"scientist": [
+"albert",
+"einstein"
+],
+"sculpture": [
+"kiss",
+"thinker"
+],
+"season": [
+"season",
+"summer",
+"winter"
+],
+"sensing": [
+"intuition"
+],
+"sequence": [
+"band",
+"multi"
+],
+"service": [
+"hulu",
+"netflix"
+],
+"shape": [
+"square"
+],
+"sign": [
+"aries",
+"gemini"
+],
+"size": [
+"inches",
+"large",
+"small"
+],
+"song": [
+"bohemian",
+"hey",
+"jude",
+"rhapsody"
+],
+"sort": [
+"importance",
+"popularity"
+],
+"source": [
+"city",
+"data",
+"dollar",
+"dollars",
+"myfmri",
+"new",
+"nii",
+"nyc",
+"usd",
+"york"
+],
+"species": [
+"african",
+"bengal",
+"canis",
+"chimp",
+"chimpanzee",
+"dog",
+"elephant",
+"elephants",
+"familiaris",
+"homo",
+"human",
+"humans",
+"lupus",
+"mus",
+"musculus",
+"sapiens",
+"tiger",
+"tigers",
+"wild"
+],
+"specific": [
+"date",
+"start"
+],
+"sport": [
+"basketball",
+"tennis"
+],
+"sports": [
+"football",
+"soccer"
+],
+"standard": [
+"basic"
+],
+"start": [
+"alto",
+"angeles",
+"boston",
+"city",
+"dec",
+"december",
+"eiffel",
+"france",
+"francisco",
+"jan",
+"january",
+"jun",
+"june",
+"las",
+"los",
+"miami",
+"new",
+"nyc",
+"palo",
+"paris",
+"san",
+"sydney",
+"tower",
+"usa",
+"vegas",
+"york"
+],
+"stat": [
+"championships",
+"game",
+"highest",
+"scoring",
+"total"
+],
+"state": [
+"california"
+],
+"status": [
+"concluded",
+"ongoing"
+],
+"store": [
+"jose",
+"san"
+],
+"streaming": [
+"hulu",
+"netflix"
+],
+"string": [
+"hello",
+"world"
+],
+"subject": [
+"cityscape",
+"meeting",
+"reminder",
+"sunset"
+],
+"substance": [
+"ice",
+"iron",
+"water"
+],
+"suit": [
+"hearts"
+],
+"system": [
+"state"
+],
+"table": [
+"data",
+"personal",
+"students"
+],
+"target": [
+"amount",
+"eur",
+"euro",
+"gbp",
+"purchase"
+],
+"team": [
+"angeles",
+"barcelona",
+"brazil",
+"bulls",
+"chicago",
+"club",
+"football",
+"germany",
+"golden",
+"gsw",
+"lakers",
+"lfc",
+"liverpool",
+"los",
+"madrid",
+"man",
+"manchester",
+"mufc",
+"real",
+"rocketleague",
+"state",
+"united",
+"warriors"
+],
+"temp": [
+"celsius",
+"fahrenheit"
+],
+"text": [
+"goodbye",
+"hello",
+"world"
+],
+"thinking": [
+"feeling"
+],
+"time": [
+"dinner",
+"five",
+"months",
+"weekday",
+"weekend",
+"year",
+"years"
+],
+"timezone": [
+"america",
+"asia",
+"europe",
+"london",
+"new",
+"tokyo",
+"york"
+],
+"title": [
+"assassins",
+"bohemian",
+"creed",
+"godfather",
+"hey",
+"jude",
+"rhapsody",
+"valhalla",
+"warcraft",
+"world"
+],
+"topic": [
+"artificial",
+"bitcoin",
+"change",
+"climate",
+"disputes",
+"global",
+"intelligence",
+"land",
+"psychology",
+"warming"
+],
+"transportation": [
+"bus"
+],
+"treaty": [
+"tordesillas",
+"treaty"
+],
+"trophy": [
+"master"
+],
+"two": [
+"book",
+"books",
+"physical"
+],
+"type": [
+"accused",
+"acrylic",
+"agreement",
+"band",
+"bankruptcy",
+"brain",
+"bug",
+"chinese",
+"city",
+"civil",
+"close",
+"compact",
+"country",
+"credit",
+"culture",
+"deluxe",
+"dessert",
+"dictionary",
+"diesel",
+"fastest",
+"fish",
+"gas",
+"gasoline",
+"guitar",
+"history",
+"holdem",
+"hours",
+"human",
+"intj",
+"ipr",
+"italian",
+"joker",
+"king",
+"luxury",
+"major",
+"minor",
+"multi",
+"muscle",
+"nature",
+"neuron",
+"normal",
+"opening",
+"patent",
+"pearson",
+"real",
+"regular",
+"renewable",
+"rental",
+"sculpture",
+"sedan",
+"sine",
+"single",
+"size",
+"solar",
+"spearman",
+"square",
+"state",
+"suite",
+"suv",
+"texas",
+"theft",
+"urban",
+"verdict",
+"victim",
+"villa",
+"violent",
+"watercolor",
+"wind",
+"without"
+],
+"unit": [
+"celsius",
+"centimeter",
+"centimeters",
+"degree",
+"fahrenheit",
+"feet",
+"grams",
+"inch",
+"inches",
+"kilometer",
+"kilometers",
+"meter",
+"meters",
+"metric",
+"mile",
+"miles",
+"mol",
+"mole",
+"square"
+],
+"units": [
+"feet",
+"kilometers",
+"meters",
+"miles"
+],
+"up": [
+"airport",
+"hotel"
+],
+"used": [
+"default"
+],
+"user": [
+"high"
+],
+"username": [
+"sam"
+],
+"variant": [
+"classical"
+],
+"vehicle": [
+"diesel",
+"gas"
+],
+"view": [
+"city",
+"view"
+],
+"wave": [
+"sine",
+"square",
+"test",
+"wav"
+],
+"website": [
+"allrecipes",
+"com",
+"foodnetwork"
+]
+}
