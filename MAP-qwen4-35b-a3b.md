@@ -99,4 +99,7 @@ that. The routers still see a token-like component, perhaps through one branch. 
 branch 1 dominates the write decisions, the shared expert writes directly into the output head's main
 directions, and the last attention layer reads source tokens, much as Glimmer's last global layers do.
 The parts that can be read exactly without a forward pass are the n-gram memory (its input is known) and
-the output side of the last layers.
+the output side of the last layers. The wiring adds two pieces: layer 14's shared expert, which reads
+token directions, broadcasts into the routers of the middle third, and the last four attention layers
+(27, 31, 35, 39) hold copy and suppression heads for word families, but no heads that apply a named
+relation the way Glimmer's late heads do.
