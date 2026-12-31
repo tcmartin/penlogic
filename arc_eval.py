@@ -91,9 +91,12 @@ def summarize(rows):
     return out
 
 
-def run(name, sets, split, workers, budget):
+def run(name, sets, split, workers, budget, ids=None):
     from multiprocessing import Pool
     todo = [(s, str(p), budget) for s, p in tasks(sets, split)]
+    if ids:
+        keep = set(Path(ids).read_text().split())
+        todo = [t for t in todo if f"{t[0]}:{Path(t[1]).stem}" in keep]
     RUNS.mkdir(exist_ok=True)
     t0 = time.time()
     rows = []
@@ -199,7 +202,8 @@ if __name__ == "__main__":
     def opt(k, d):
         return sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
     if cmd == "run":
-        run(sys.argv[2], opt("--sets", "arc1,arc2").split(","), opt("--split", "dev"), int(opt("--workers", "3")), float(opt("--budget", "20")))
+        run(sys.argv[2], opt("--sets", "arc1,arc2").split(","), opt("--split", "dev"), int(opt("--workers", "3")), float(opt("--budget", "20")),
+            opt("--ids", None))
     elif cmd in ("gate", "accept"):
         gate(sys.argv[2], cmd == "accept")
     elif cmd == "score":
