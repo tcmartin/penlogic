@@ -142,9 +142,9 @@ def extract_problem(text, ws):
 
 
 def extract_age(text, ws):
-    m = re.search(r"\bI(?:'m| am) (\d{1,3})(?! years)\b(?!\s*(?:[a-z]))", text)
+    m = re.search(r"\bI(?:'m| am) (\d{1,3})(?! years)\b(?!\s*(?:[a-z]))|\b[Mm]y age is (\d{1,3})\b", text)
     if m and "age" not in ws.state["facts"]:
-        ws.state["facts"]["age"] = f"{m.group(1)} years old"
+        ws.state["facts"]["age"] = f"{m.group(1) or m.group(2)} years old"
         text = text[:m.start()] + text[m.end():]
     return text
 

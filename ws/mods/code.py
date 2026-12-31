@@ -47,6 +47,10 @@ def run(ws, phrase):
     arg_text = phrase.strip()[m.start(m.lastindex):m.end(m.lastindex)]
     arg_text = re.sub(r"^(?:the )?(?:word|input)\s+(?=['\"])", "", arg_text)
     x = ws.sub(arg_text)
+    if isinstance(x, Program):        # "run it on that" right after writing it: the value before the program
+        x = next((v for v in reversed(ws.flow.hist) if not isinstance(v, Program)), None)
+        if x is None:
+            raise Fail("nothing to run on")
     if isinstance(x, Grid) or hasattr(x, "raw"):
         raise Fail("cannot run code on that")
     p = program(ws)

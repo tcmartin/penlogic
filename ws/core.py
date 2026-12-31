@@ -92,8 +92,8 @@ FLOW = Op("flow", None, (), "any", "", "flow")      # the PenLogic grammar as on
 
 # ---------------------------------------------------------------------------- router
 STOP = set("the a an of in on at to for is are was be it its this that these those and or what how do does i my me you".split())
-VERBS = set("apply run use write learn multiply add subtract divide reverse spell count take solve compute evaluate "
-            "calculate find give tell classify name predict show square double halve".split())
+VERBS = set("apply run use write learn multiply add subtract divide reverse spell count solve compute evaluate "
+            "calculate classify predict square double halve".split())
 NUMBER_HEAD = re.compile(r"^(?:how many|how much|(?:the )?(?:number|count|total|sum|product) of|count\b)", re.I)
 
 

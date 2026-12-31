@@ -61,6 +61,7 @@ def which_grid(ws, ref):
 def count(ws, phrase):
     low = phrase.lower()
     C = "|".join(COLOUR)
+    low = re.sub(r"\b(?:count|number of) (?:its|their|all|all the|all of its|the output's|the result's)\b", "count the", low)
     m = (re.search(r"\b(?:how many|count|number of)\b(?: the)? cells (?:in (?:it|the \w+(?: grid)?) )?(?:are|that are|which are|equal to|with value|with colour|of colour|coloured) (\d|" + C + r")\b(.*)", low)
          or re.search(r"\b(?:how many|count|number of)\b(?: the)?\s*(non-?zero|non-black|coloured|colored|" + C + r")?\s*cells\b(.*)", low)
          )

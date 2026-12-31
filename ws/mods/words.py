@@ -98,10 +98,71 @@ def variable(ws, phrase):
 
 @op("number.digits", ins=("text",), out="word", cues="digits digit of number")
 def digits(ws, phrase):
-    m = re.fullmatch(r"(?:the |its |all the )?digits (?:of|in) (.+)", phrase.lower().strip())
+    m = re.fullmatch(r"(?:the |its |all the )?digits(?: (?:of|in) (.+))?", phrase.lower().strip())
     if not m:
         return None
-    v = ws.sub(phrase.strip()[m.start(1):])
+    v = ws.sub(phrase.strip()[m.start(1):]) if m.group(1) else ws.last_num()
     if not is_num(v):
         raise Fail("digits of non-number")
     return str(as_num(v))
+
+
+@op("number.digit_sum", ins=("number",), out="number", cues="add sum digits digit total")
+def digit_sum(ws, phrase):
+    m = re.fullmatch(r"(?:add|sum|total)(?: up)? (?:the|its|all the|all its) digits(?: together| up)?|(?:the|its) digit sum", phrase.lower().strip())
+    if not m:
+        return None
+    return sum(int(ch) for ch in str(abs(as_num(ws.last_num()))) if ch.isdigit())
+
+
+@op("number.combine", ins=("number",), out="number", cues="multiply add subtract two answers results numbers both together")
+def combine(ws, phrase):
+    """'multiply the two answers', 'add both results together': the two newest numbers in the history."""
+    m = re.fullmatch(r"(multiply|add|sum|subtract|divide) (?:the |both |these |those |the last )?(?:two )?(?:answers|results|numbers|values)(?: together)?", phrase.lower().strip())
+    if not m:
+        return None
+    nums = [as_num(v) for v in ws.flow.hist if is_num(v)]
+    if len(nums) < 2:
+        raise Fail("fewer than two numbers")
+    a, b = nums[-2], nums[-1]
+    return {"multiply": a * b, "add": a + b, "sum": a + b, "subtract": a - b, "divide": a / b if b else None}[m.group(1)]
+
+
+@op("word.letters", ins=("text",), out="number", cues="many letters characters long length")
+def letter_count(ws, phrase):
+    m = re.fullmatch(r"how many (?:letters|characters) long is (.+)|how long,? in letters,? is (.+)|"
+                     r"(?:the )?(?:number of )?letters (?:long )?(?:in|of) (.+)", phrase.lower().strip())
+    if not m:
+        return None
+    g = next(i for i in (1, 2, 3) if m.group(i))
+    return letters(ws.sub(phrase.strip()[m.start(g):m.end(g)]))
+
+
+@op("compare.count", ins=("text",), out="word", cues="are there is more fewer less than")
+def compare_count(ws, phrase):
+    """'Are there more than 3 shapes in the image?' -> count with the noun phrase, then compare."""
+    m = re.fullmatch(r"(?:are|is) there (more|fewer|less) than (\w+) (.+)|(?:does|do) (.+?) (?:have|contain) (more|fewer|less) than (\w+) (.+)",
+                     phrase.lower().strip())
+    if not m:
+        return None
+    if m.group(1):
+        cmp, n, what = m.group(1), m.group(2), "how many " + m.group(3) + " are there"
+    else:
+        cmp, n, what = m.group(5), m.group(6), "how many " + m.group(7) + " are in " + m.group(4)
+    k, lim = as_num(ws.sub(what)), as_num(ws.sub(n))
+    if k is None or lim is None:
+        raise Fail("not a count")
+    yes = k > lim if cmp == "more" else k < lim
+    return f"{k}, so {'yes' if yes else 'no'}"
+
+
+@op("word.count_its", ins=("word",), out="number", cues="count its their vowels letters consonants")
+def count_its(ws, phrase):
+    m = re.fullmatch(r"(?:count |how many )?(?:its|their|the word's|that word's|the) (vowels|letters|consonants)(?: (?:does it|are there) (?:have|contain))?", phrase.lower().strip())
+    if not m:
+        return None
+    w = ws.flow.last(str)
+    if m.group(1) == "letters":
+        return letters(w)
+    v = sum(ch in "aeiou" for ch in w.lower())
+    return v if m.group(1) == "vowels" else letters(w) - v

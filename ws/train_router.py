@@ -1,4 +1,4 @@
-"""Learn the router weights from dev outcomes only (margin perceptron, see core.Router).
+"""Learn the router weights from development outcomes only (dev split plus the development probes) (margin perceptron, see core.Router).
 
 Each epoch runs every dev case with the current weights. When the answer is wrong or refused,
 the trainer changes one routing decision at a time (trying every other candidate at that decision,
@@ -40,7 +40,7 @@ def main():
     router = Router({}, learned=True)
     log = []
     t0 = time.time()
-    dev = cases.split("dev")
+    dev = cases.split("dev") + cases.split("probes")     # development data only; never held-out
     for ep in range(epochs):
         changed = 0
         for c in dev:

@@ -4,7 +4,9 @@
 "words": -0.2656
 },
 "flow": {
+"add": -0.375,
 "backwards": -0.1875,
+"digits": -0.375,
 "evaluate": -1.25,
 "f": -1.75,
 "number": -0.1875,
@@ -13,6 +15,10 @@
 },
 "math.expression": {
 "evaluate": 1.25
+},
+"number.digit_sum": {
+"add": 0.375,
+"digits": 0.375
 },
 "words.transform": {
 "backwards": 0.1875,
