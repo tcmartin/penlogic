@@ -123,3 +123,10 @@ PenLogic lost every game. The b6 pairs show why we left the learned filter off b
 Both b18 games use the original policy. The predictions for the second game are retrospective. Neither player saw those predictions during play.
 
 On the second b18 game, 104 of 223 eligible PenLogic stones disappeared within 20 moves. The local tree had a Brier score of 0.16135. Predicting the first game's base rate gave 0.25327, using just the move number gave 0.20372, and using all features gave 0.16257. This score is the mean squared error of predicted probabilities, so lower is better. Stones in a group often disappear together. These observations come from just one test game and are correlated. Better forecasts did not reliably improve the final score.
+
+| PenLogic against b18 | Moves | Stones captured by PenLogic | Stones lost | Raw area margin | KataGo final_score |
+|---|---:|---:|---:|---:|---|
+| [Black](match-b18/B.sgf) | 450 | 18 | 176 | −235.5 | White by 282.5 |
+| [White](match-b18/W.sgf) | 467 | 17 | 210 | −285.5 | Black by 352.5 |
+
+The SGFs use the engine's reported result. The replay viewer uses raw area for consistency across all games. Replay verification reproduced every PenLogic move in all 14 games without loading any neural weights.
