@@ -908,10 +908,13 @@ def _count_feats(g):
 def count_lookup(tin, tout, qs):
     """Output is one of the demonstration outputs, chosen by a count that separates them (the test count
     must have been seen), or a fixed-shape output filled in a learned order (nested fills)."""
-    fe = [_count_feats(a) for a in tin]
-    qf = [_count_feats(q) for q in qs]
     if len(set(tout)) < 2:
         return
+    # only for small answer sets: outputs repeat across demos, or are tiny
+    if not (len(set(tout)) < len(tout) or all(len(b) * len(b[0]) <= 9 for b in tout)):
+        return
+    fe = [_count_feats(a) for a in tin]
+    qf = [_count_feats(q) for q in qs]
     for k in fe[0]:
         table = {}
         okk = True
@@ -922,7 +925,7 @@ def count_lookup(tin, tout, qs):
         if not okk or len(table) < 2:
             continue
         if all(f.get(k, 0) in table for f in qf):
-            yield 40, f"countlookup:{k}", [table[f.get(k, 0)] for f in qf]
+            yield 65, f"countlookup:{k}", [table[f.get(k, 0)] for f in qf]
             return
 
 
