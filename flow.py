@@ -333,6 +333,8 @@ class Flow:
         return sorted({w for line in self.c.story for w in re.findall(r"\b([A-Z][a-z]+)\b", line)} - {"The", "Then", "After", "Afterwards", "Later", "Next", "Finally"})
 
     def ask(self, q):
+        if any(" UNKNOWN " in line for line in self.c.story):
+            raise Fail("a story event I cannot read")
         from events import reason
         return reason(" ".join(self.c.story + [q]))[0]
 

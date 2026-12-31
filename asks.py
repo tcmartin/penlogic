@@ -134,6 +134,23 @@ STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|final
                    r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)(?: back| up| down)? (?:(?:to|into|in) )?(?:the )?[a-z]+(?: to (?:the )?[a-z]+)?", re.I)
 
 
+def event(s):
+    """Map an unfamiliar event verb onto one the story reasoner knows, through word neighbours; if
+    none fits, mark the line so story questions are refused rather than answered from a gap."""
+    import json, pathlib
+    known = json.loads((pathlib.Path(__file__).parent / "verbs.json").read_text())
+    w = s.split()
+    i = 0
+    while i < len(w) and re.fullmatch(r"(?:after|that|later|then|next|afterwards|meanwhile|finally|so)[,:]?", w[i].lower()):
+        i += 1
+    i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1      # the subject: one name, or "X and Y"
+    if i >= len(w) or w[i].lower() in known or i + 1 < len(w) and w[i + 1].lower() in ("to", "into", "back", "up", "down"):
+        return s
+    from pipeline import neighbors
+    w[i] = next((n for n in neighbors().get(w[i].lower(), []) if n in known), "UNKNOWN")
+    return " ".join(w)
+
+
 def story(s):
     s = s.strip()
     return not s.endswith("?") and bool(STORY.fullmatch(s.rstrip(".!")))
@@ -202,7 +219,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     for u in users:
         for s in sentences(u):
             if story(s):
-                story_.append(re.sub(r"^\w", lambda c: c.group(0).upper(), s))
+                story_.append(re.sub(r"^\w", lambda c: c.group(0).upper(), event(s)))
         demos += [(tuple(int(x) for x in re.findall(r"-?\d+", a)), tuple(int(x) for x in re.findall(r"-?\d+", b))) for a, b in PAIR.findall(u)]
     tool = None
     for m in reversed(messages):
