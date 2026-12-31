@@ -11,6 +11,7 @@ STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", 
 def tf(s):
 	"""Rewrite truth/lie wording into T and F tokens; sets of people become TS and FS."""
 	s = re.sub(r"(?<=[a-z]) ?(?:&|\+|/) ?(?=[a-z])", " and ", s.lower())
+	s = re.sub(r"\b(?:habitual|consistent|compulsive) ", "", s).replace("never lie", "always tells the truth and never lie")
 	s = re.sub(r",? \(?(?:for the record|by the way|btw|we know that much|incidentally|mind you|given)\)?,?(?=[ .,]|$)|,? both (?:honest|truthful|truth[- ]?tellers) or both (?:liars|lying|dishonest)", "", s)
 	s = re.sub(r"\b(?:i (?:happen to |also )?know(?: that)?|we know(?: that)?|note that|remember that|you know) ", "", s)
 	s = " " + re.sub(r"\bis it (?:true|the case) that |'s (?=(?:an? |always )?(?:liar|honest|truth|lying|knight|knave|dishonest|telling))", " is ", s.lower()).replace(" r ", " are ") + " "

@@ -9,7 +9,7 @@ from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS
 U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
-re._MAXCACHE = max(re._MAXCACHE, 4096)     # patterns built at run time
+re._MAXCACHE = max(re._MAXCACHE, 4096)
 COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
@@ -109,10 +109,6 @@ def prime(n):
 	return yes(n, ok, f"{F.show(n)} is {'' if ok else 'not '}prime")
 
 
-def carry(f, w):
-	return as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))
-
-
 def puz(f, q):
 	v = f.logicref(q, q)
 	if v is None:
@@ -136,12 +132,6 @@ def same(f, a, b):
 		return Y("yes" if f.pick_synonym(a, [b, "zzzz"]) == b else "no")
 	except F.Fail:
 		return Y("no")
-
-
-def days(a, b):
-	if not (isinstance(a, date) and isinstance(b, date)) or a == b:
-		raise F.Fail("not two dates")
-	return abs((b - a).days)
 
 
 CNT = r"(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| people| persons| ones| individuals)?(?: who| that)?(?: always)? "
@@ -181,10 +171,10 @@ OPS = [
 	(r"first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
 	(r"(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
 	(r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)", "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None),
-	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: days(a, b)),
-	(r"where(?:abouts)?|which room|what room|(?:the )?room|location|located", "w:w", lambda f, w: f.where(wd(w))),
+	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: abs((b - a).days) if a != b and isinstance(a, date) and isinstance(b, date) else None),
+	(r"where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?room(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located", "w:w", lambda f, w: f.where(wd(w))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
-	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", carry),
+	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
 	(r"(?:the )?(?:things|items|objects) (?:held|carried) by", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (        # the truth-teller puzzle, for each kind
@@ -489,11 +479,12 @@ def pieces(f, toks, hist, ctx, qt):
 def parse(f, cl, text, ctx=()):
 	"""A clause as [(value, is_out, verdict)]; raises Fail."""
 	m = re.search(r",?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?", cl, re.I)
-	if m:                                  # "if I am 40": a fact for this request
+	if m:                                  # "if I am 40"
 		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble
+	ctx = list(ctx) + [date(*map(int, v.split("-"))) for _, v in flat(f.tool) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v)]
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	low = re.sub(asks.FRAME, "", s.lower())

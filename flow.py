@@ -23,11 +23,8 @@ ERRS = (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexErr
 
 
 REFTYPE = {
-	"place": str, "room": str, "location": str, "weekday": str, "day": str, "word": str, "name": str,
-	"synonym": str, "one": None, "answer": None, "result": None, "value": None, "outcome": None,
-	"number": "num", "count": "num", "total": "num", "sum": "num", "figure": "num", "amount": "num",
-	"product": "num", "difference": "num", "list": list, "nickname": str, "letters": None,
-	"cube": "num", "square": "num", "double": "num", "half": "num", "quotient": "num", "remainder": "num",
+	"place": str, "room": str, "location": str, "weekday": str, "day": str, "word": str, "name": str, "synonym": str, "one": None, "answer": None,
+	"result": None, "value": None, "number": "num", "count": "num", "total": "num", "sum": "num", "figure": "num", "amount": "num", "list": list, "letters": None,
 }
 TOOLFRAME = set("the a an of in on at for from that this its it their they them value field count number tool result returned reported gave give gives says said "
 				"shows there is are was were does did do have has i me my how many much what which whose with inside into is to by".split())
