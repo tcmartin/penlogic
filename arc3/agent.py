@@ -511,7 +511,8 @@ class Agent:
 
     # ---------------- decision ----------------
     def act(self, obs):
-        f = np.asarray(obs.frame[-1], dtype=np.uint8)
+        f = np.array(obs.frame[-1], dtype=np.uint8)
+        self.last_f = f
         if obs.levels_completed != self.level:
             self.new_level(obs.levels_completed)
         s = self.key(f)
@@ -556,9 +557,11 @@ class Agent:
             self.goal = None
             return
         self.since_reset += 1
-        if nxt.levels_completed > obs.levels_completed:
+        if nxt.levels_completed > self.level:
             return
-        f0 = np.asarray(obs.frame[-1], dtype=np.uint8)
+        f0 = getattr(self, "last_f", None)
+        if f0 is None:
+            f0 = np.array(obs.frame[-1], dtype=np.uint8)
         s = self.key(f0)
         if nxt.state == GameState.GAME_OVER or not nxt.frame:
             self.tried[s].add(a)
@@ -567,7 +570,7 @@ class Agent:
                 self.dead_moves.add((self.av_pos, a[0]))
             self.goal = None
             return
-        f1 = np.asarray(nxt.frame[-1], dtype=np.uint8)
+        f1 = np.array(nxt.frame[-1], dtype=np.uint8)
         diff = f0 != f1
         self.update_volatile(diff)
         s = self.key(f0)
