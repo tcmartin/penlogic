@@ -68,7 +68,11 @@ Its other parts:
   - Together: early and middle layers subtract a weighted average of the other patches from each patch (centre-surround, or "remove what the whole image shares"), and the last ten layers gather information.
     In code, layer 0 from position alone is "subtract the image mean", one line. How content changes the attention has not been read.
 - Layer-0 MLP neurons, pulled back to pixels: mostly brightness edge and texture detectors (median colour share 0.21, median frequency 0.24 cycles per pixel).
-- Naming late neurons with text tokens did not work on the first try. Through the linearised projector, the nearest Glimmer token embeddings are whitespace and word pieces (median cosine 0.067). A second try with centred embeddings and a random-direction control is in `understand/glimmer_lens2.py`.
+- Naming late neurons with text tokens does not work as a static reading. I sent each last-layer neuron through the linearised projector and found the nearest Glimmer token embeddings.
+  The answers are whitespace, punctuation and word pieces (median cosine 0.067).
+  A second try (`understand/glimmer_lens2.py`) removed the mean and the top 10 directions of the token table, and compared against random directions sent through the same projector.
+  Real neurons and random directions score the same (median top cosine 0.060 for both). So the static path from a vision neuron to words carries no readable concept.
+  Concepts probably appear only after the language model's own layers process the visual tokens. A static neuron-to-word table is not a usable artefact.
 - Depth statistics (`maps/MAP-glimmer-vision.md`): blocks 0-2 use about a quarter of their directions and shrink their input (norm scales 0.17-0.4). Rank and norm scale rise with depth.
 
 Classification test (Imagenette, same pooling and ridge classifier for every bank): see section 4.
