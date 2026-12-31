@@ -1,0 +1,2 @@
+2x3 test 2000 {'forced': 17, 'greedy optimal': 1949, 'greedy regret': 186, 'greedy sacrifices': 0, 'learned optimal': 1946, 'learned regret': 176, 'learned sacrifices': 0}
+first correct sacrifice None
