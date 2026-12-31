@@ -498,7 +498,7 @@ def run_all(tin, tout, qs, t0, budget):
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
-                lambda: stamps(tin, tout, qs), lambda: obj_stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
+                lambda: stamps(tin, tout, qs), lambda: obj_stamps(tin, tout, qs), lambda: obj_stamps_ref(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
@@ -2155,3 +2155,70 @@ def panel_lift(tin, tout, qs, deadline):
         if r:
             yield 14, "panel-lift:" + m, r
             return
+
+
+def obj_stamps_ref(tin, tout, qs):
+    """Each (multi-colour) object paints cells around it; each painted offset copies the colour of a fixed
+    cell of the object (or a constant). Objects are grouped by their shape."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    for R in (1, 2, 3):
+        for r in _obj_stamps_ref(tin, tout, qs, R):
+            yield r
+            return
+
+
+def _obj_stamps_ref(tin, tout, qs, R):
+    groups = {}
+    for a, b in zip(tin, tout):
+        bg = bg_of(a)
+        h, w = shape(a)
+        for o in objects(a, bg, True, True):
+            if o.size > 12:
+                return
+            key = o.shape_key()
+            rel = sorted((y - o.y0, x - o.x0) for y, x in o.pts)
+            cols = [a[o.y0 + dy][o.x0 + dx] for dy, dx in rel]
+            info = groups.setdefault(key, {})
+            for dy in range(-R, o.h + R):
+                for dx in range(-R, o.w + R):
+                    y, x = o.y0 + dy, o.x0 + dx
+                    if not (0 <= y < h and 0 <= x < w) or a[y][x] != bg:
+                        continue
+                    v = b[y][x]
+                    opts = {("c", v)} | {("ref", i) for i, c in enumerate(cols) if c == v}
+                    if v == bg:
+                        opts = {("bg",)}
+                    info[(dy, dx)] = info[(dy, dx)] & opts if (dy, dx) in info else opts
+    plan = {}
+    for key, info in groups.items():
+        p = {}
+        for d, opts in info.items():
+            if not opts:
+                return
+            if ("bg",) in opts:
+                continue
+            refs = sorted(o for o in opts if o[0] == "ref")
+            p[d] = refs[0] if refs else sorted(opts)[0]
+        plan[key] = p
+    if not any(plan.values()):
+        return
+    def f(g):
+        bg = bg_of(g)
+        h, w = shape(g)
+        m = [list(r) for r in g]
+        for o in objects(g, bg, True, True):
+            p = plan.get(o.shape_key())
+            if p is None:
+                return None
+            rel = sorted((y - o.y0, x - o.x0) for y, x in o.pts)
+            cols = [g[o.y0 + dy][o.x0 + dx] for dy, dx in rel]
+            for (dy, dx), act in p.items():
+                y, x = o.y0 + dy, o.x0 + dx
+                if 0 <= y < h and 0 <= x < w and g[y][x] == bg:
+                    m[y][x] = cols[act[1]] if act[0] == "ref" else act[1]
+        return G(m)
+    if all(f(a) == b for a, b in zip(tin, tout)):
+        preds = [f(q) for q in qs]
+        if all(p is not None for p in preds):
+            yield 13, f"objstamp-ref:{R}", preds
