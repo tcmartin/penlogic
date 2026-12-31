@@ -499,7 +499,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
-                lambda: pre_transformed(tin, tout, qs, deadline)):
+                lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline)):
         if time.process_time() > deadline:
             break
         try:
@@ -2046,3 +2046,68 @@ def object_tables(tin, tout, qs):
             if preds:
                 yield 16, f"objtable:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
                 return
+
+
+# ---------------------------------------------------------------- panel lift: solve on the grid of panels
+
+def _lift(g):
+    lay = _panel_layout(g)
+    if not lay:
+        return None
+    sep, rs, cs = lay
+    small = []
+    for a, b in rs:
+        row = []
+        for x0, x1 in cs:
+            c = Counter(g[y][x] for y in range(a, b) for x in range(x0, x1) if g[y][x] != sep)
+            mc = [v for v, n in c.most_common() if v != 0]
+            row.append(mc[0] if mc else 0)
+        small.append(tuple(row))
+    return G(small), (sep, rs, cs)
+
+
+def _unlift(g, small_old, small_new, lay):
+    sep, rs, cs = lay
+    m = [list(r) for r in g]
+    for i, (a, b) in enumerate(rs):
+        for j, (x0, x1) in enumerate(cs):
+            if small_new[i][j] != small_old[i][j]:
+                for y in range(a, b):
+                    for x in range(x0, x1):
+                        m[y][x] = small_new[i][j]
+    return G(m)
+
+
+def panel_lift(tin, tout, qs, deadline):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    L = [_lift(a) for a in tin]
+    LQ = [_lift(q) for q in qs]
+    if any(x is None for x in L + LQ):
+        return
+    LO = [_lift(b) for b in tout]
+    if any(x is None for x in LO):
+        return
+    sin = [x[0] for x in L]
+    sout = [x[0] for x in LO]
+    sq = [x[0] for x in LQ]
+    if any(shape(a) != shape(b) for a, b in zip(sin, sout)) or sin == sout:
+        return
+    def finish(name, small_preds):
+        if any(shape(p) != shape(s) for p, s in zip(small_preds, sq)):
+            return None
+        return [_unlift(q, s, p, lay) for q, s, p, (_, lay) in zip(qs, sq, small_preds, LQ)]
+    # verify the lift round-trips the demonstrations
+    if not all(_unlift(a, s, so, lay) == b for a, s, so, (_, lay), b in zip(tin, sin, sout, L, tout)):
+        return
+    from .search import search as tsearch
+    for cost, path, preds in tsearch(sin, sout, sq, budget=max(0.2, deadline - time.process_time()), max_depth=2):
+        r = finish(">".join(path), preds)
+        if r:
+            yield 14, "panel-lift:search:" + ">".join(path), r
+            return
+    for pri, m, preds in cell_tables(sin, sout, sq, deadline):
+        r = finish(m, preds)
+        if r:
+            yield 14, "panel-lift:" + m, r
+            return
