@@ -52,6 +52,8 @@ def main():
     todo = [c for c in cases.split(split) if only is None or c.id in only]
     res, rows = Counter(), []
     for c in todo:
+        if os.environ.get("WS_PROGRESS"):
+            print("start", c.id, file=sys.stderr, flush=True)
         text, w, dt = run_case(c, router)
         g = grade(c, text)
         res[g] += 1

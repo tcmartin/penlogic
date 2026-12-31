@@ -12,6 +12,15 @@ _W = {}
 MEMO = {}
 
 
+MEM_LIMIT = int(os.environ.get("WS_WORKER_MEM_MB", "1500")) << 20
+
+
+def _limit():
+    """A solver that runs away (search blow-up) fails with MemoryError instead of taking the machine."""
+    import resource
+    resource.setrlimit(resource.RLIMIT_AS, (MEM_LIMIT, MEM_LIMIT))
+
+
 class Worker:
     def __init__(self, script):
         self.script = script
@@ -21,7 +30,7 @@ class Worker:
     def start(self):
         env = dict(os.environ, PYTHONHASHSEED="0", PYTHONWARNINGS="ignore")
         self.p = subprocess.Popen([PY, str(HERE / self.script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, text=True, env=env)
+                                  stderr=subprocess.DEVNULL, text=True, env=env, preexec_fn=_limit)
         self.info = self._read(120)
 
     def _read(self, timeout):

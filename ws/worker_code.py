@@ -56,8 +56,8 @@ def main():
         try:
             m = req.pop("method")
             out = {"write": write, "run": run}[m](**req)
-        except Exception as e:
-            out = {"error": f"{type(e).__name__}: {e}"}
+        except (Exception, MemoryError) as e:
+            out = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(json.dumps(out), flush=True)
 
 

@@ -126,8 +126,8 @@ def main():
         try:
             m = req.pop("method")
             out = {"word_problem": word_problem, "expression": expression, "word_problem_ranked": word_problem_ranked}[m](**req)
-        except Exception as e:
-            out = {"error": f"{type(e).__name__}: {e}"}
+        except (Exception, MemoryError) as e:
+            out = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(json.dumps(out), flush=True)
 
 
