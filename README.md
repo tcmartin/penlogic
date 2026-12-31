@@ -66,6 +66,21 @@ A single MBPP example rarely fixes the behaviour. Many wrong answers fit it by c
 
 On dev, we ranked the operations each reference solution uses. The word prior alone scores a mean ROC AUC of 0.875. The embedding table alone scores 0.581. Adding it to the word prior gives 0.883. That is a small gain, and we did not add it to the frozen system, so it does not affect any number above. The table is 1,316 words × 135 operations (`data/embed_prior.json`).
 
+### Larger models: Qwen4-35B-A3B and Muse Glimmer 1.5 30B
+
+`embed_gguf.py` repeats the experiment on two larger local GGUF models. It reads both the input embedding (`token_embd.weight`) and the output matrix (`output.weight`), and dequantizes only the rows it needs plus a fixed sample of 20,000 rows to estimate the shared mean. `run_gguf.sh` runs all four (CPU only).
+
+| Matrix | Embedding table alone | Word prior + embedding |
+|---|---:|---:|
+| Word prior alone (no model) | — | 0.875 |
+| Qwen3.5-0.8B, tied embedding | 0.581 | 0.883 |
+| Qwen4-35B-A3B, input embedding | **0.633** | **0.885** |
+| Qwen4-35B-A3B, output matrix | 0.626 | 0.884 |
+| Muse Glimmer 1.5 30B, input embedding | 0.586 | 0.880 |
+| Muse Glimmer 1.5 30B, output matrix | 0.611 | 0.883 |
+
+The larger models give cleaner links on their own. Qwen4's input embedding is the best single table. Glimmer's output matrix is much cleaner than its input embedding: there "lowercase" goes to `lower`, "reverse" to `[::-1]` and "binary" to `bin`, while its input embedding mostly gives noise. But the gain on top of the word prior stays small, between +0.005 and +0.010 AUC, and the differences between models are within noise on 231 dev tasks. The word prior mined from about 700 solved tasks already captures most of what these tables add. None of these tables is part of the scored system.
+
 ## Size
 
 The run-time system needs this much code and data:
@@ -118,4 +133,4 @@ Dev tuning: `run_eval.py BENCH dev OUT --dump` grades every candidate (dev only;
 
 ## Files
 
-`tasks.py` loading, splitting, example parsing · `synth.py` expression search · `solve.py` pipeline and selection · `prior.py` word prior · `retrieve.py`, `build_index.py` retrieval · `recur.py` recurrences · `checks.py` input perturbation · `sandbox.py`, `check_many.py`, `probe_run.py` sandboxed execution · `run_eval.py`, `select_fit.py`, `report.py`, `overlap.py`, `size_report.py` evaluation · `qwen_baseline.py` baseline · `results/` all outputs.
+`tasks.py` loading, splitting, example parsing · `synth.py` expression search · `solve.py` pipeline and selection · `prior.py` word prior · `retrieve.py`, `build_index.py` retrieval · `recur.py` recurrences · `checks.py` input perturbation · `sandbox.py`, `check_many.py`, `probe_run.py` sandboxed execution · `run_eval.py`, `select_fit.py`, `report.py`, `overlap.py`, `size_report.py` evaluation · `qwen_baseline.py` baseline · `embed_prior.py`, `embed_gguf.py`, `run_gguf.sh` weight-reading experiments · `results/` all outputs.
