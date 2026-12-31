@@ -564,7 +564,7 @@ def run_all(tin, tout, qs, t0, budget):
     import signal
     deadline = t0 + budget * 0.3
     cap = max(0.3, budget * 0.3 * FAM_SHARE)
-    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
+    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: repair(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: obj_stamps(tin, tout, qs), lambda: obj_stamps_ref(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
@@ -650,6 +650,156 @@ def object_then_cells(tin, tout, qs, deadline):
                 if m.startswith("table:"):
                     yield pri + 8, f"objcell:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub) + ">" + m, preds
                     return
+
+
+# ---------------------------------------------------------------- noise-robust repair (majority vote)
+
+def _repair_lattice(g, skip=None, thresh=0.8):
+    """Smallest translation lattice (with skew) on which a per-class majority explains >= thresh of the
+    cells (cells of colour `skip` are treated as unknown); every cell becomes its class majority."""
+    h, w = shape(g)
+    if h * w < 16:
+        return None
+    known = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != skip]
+    if len(known) < 8:
+        return None
+    combos = sorted((py * px, py, px) for py in range(1, min(h, 10) + 1) for px in range(1, min(w, 10) + 1)
+                    if py * px * 3 <= h * w and py * px > 1)
+    for _, py, px in combos:
+        for sk in range(0, px if py < h else 1):
+            cls = {}
+            for y, x, v in known:
+                k = (y % py, (x + sk * (y // py)) % px)
+                c = cls.get(k)
+                if c is None:
+                    c = cls[k] = Counter()
+                c[v] += 1
+            if len(cls) < py * px:
+                continue
+            agree = sum(c.most_common(1)[0][1] for c in cls.values())
+            if agree < thresh * len(known):
+                continue
+            # every class needs a clear majority
+            if any(len(c) > 1 and c.most_common(2)[0][1] == c.most_common(2)[1][1] for c in cls.values()):
+                continue
+            maj = {k: c.most_common(1)[0][0] for k, c in cls.items()}
+            out = tuple(tuple(maj[(y % py, (x + sk * (y // py)) % px)] for x in range(w)) for y in range(h))
+            return out if out != g else None
+    return None
+
+
+def _repair_mirror(g, skip=None, thresh=0.8):
+    """Mirror symmetries (left-right, up-down, both diagonals for square grids) with any axis position
+    that agree on >= thresh of the comparable cell pairs; every cell takes the majority over its orbit."""
+    h, w = shape(g)
+    maps = []
+    for a in range(w // 2, w + w // 2):           # x' = a - x
+        maps.append(("lr", a))
+    for b in range(h // 2, h + h // 2):
+        maps.append(("ud", b))
+    good = []
+    for kind, a in maps:
+        agree = tot = 0
+        for y in range(h):
+            for x in range(w):
+                yy, xx = (y, a - x) if kind == "lr" else (a - y, x)
+                if 0 <= yy < h and 0 <= xx < w and (yy, xx) != (y, x):
+                    u, v = g[y][x], g[yy][xx]
+                    if u == skip or v == skip:
+                        continue
+                    tot += 1
+                    agree += u == v
+        if tot >= max(12, h * w // 3) and agree >= thresh * tot:
+            good.append((kind, a))
+    if h == w:
+        for kind in ("T", "aT"):
+            agree = tot = 0
+            for y in range(h):
+                for x in range(w):
+                    yy, xx = (x, y) if kind == "T" else (w - 1 - x, h - 1 - y)
+                    if (yy, xx) != (y, x) and g[y][x] != skip and g[yy][xx] != skip:
+                        tot += 1
+                        agree += g[y][x] == g[yy][xx]
+            if tot >= 12 and agree >= thresh * tot:
+                good.append((kind, 0))
+    if not good:
+        return None
+    # keep at most one axis per direction (the best one)
+    out = [list(r) for r in g]
+    for y in range(h):
+        for x in range(w):
+            orbit = {(y, x)}
+            frontier = [(y, x)]
+            while frontier:
+                p, q = frontier.pop()
+                for kind, a in good:
+                    if kind == "lr":
+                        n = (p, a - q)
+                    elif kind == "ud":
+                        n = (a - p, q)
+                    elif kind == "T":
+                        n = (q, p)
+                    else:
+                        n = (w - 1 - q, h - 1 - p)
+                    if 0 <= n[0] < h and 0 <= n[1] < w and n not in orbit:
+                        orbit.add(n)
+                        frontier.append(n)
+            c = Counter(g[p][q] for p, q in orbit if g[p][q] != skip)
+            if not c:
+                return None
+            m = c.most_common(2)
+            if len(m) > 1 and m[0][1] == m[1][1]:
+                if g[y][x] == skip:
+                    return None
+                continue
+            out[y][x] = m[0][0]
+    out = G(out)
+    return out if out != g else None
+
+
+def repair(tin, tout, qs):
+    """Noisy or masked periodic / symmetric pictures, repaired by majority vote. The masked colour (if any)
+    is the input colour that never survives in the output."""
+    same = all(shape(a) == shape(b) for a, b in zip(tin, tout))
+    skips = [None]
+    gone = None
+    for a, b in zip(tin, tout):
+        ca = {v for r in a for v in r}
+        cb = {v for r in b for v in r}
+        gone = (ca - cb) if gone is None else gone & (ca - cb)
+    skips += sorted(gone or [])
+    for fname, fn in (("lattice", _repair_lattice), ("mirror", _repair_mirror)):
+        for sk in skips:
+            outs = []
+            for a in tin:
+                z = fn(a, sk)
+                if z is None:
+                    break
+                outs.append(z)
+            if len(outs) != len(tin):
+                continue
+            if same:
+                if outs != list(tout):
+                    continue
+                preds = [fn(q, sk) for q in qs]
+            else:
+                # output = the repaired content of the masked area
+                def cut(z, a):
+                    pts = [(y, x) for y, r in enumerate(a) for x, v in enumerate(r) if v == sk]
+                    if not pts:
+                        return None
+                    y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts) + 1
+                    x0, x1 = min(p[1] for p in pts), max(p[1] for p in pts) + 1
+                    return crop(z, y0, x0, y1, x1)
+                if sk is None or any(cut(z, a) != b for z, a, b in zip(outs, tin, tout)):
+                    continue
+                preds = []
+                for q in qs:
+                    z = fn(q, sk)
+                    preds.append(cut(z, q) if z is not None else None)
+            if all(p is not None for p in preds):
+                yield 9, f"repair:{fname}:{sk}", preds
+                return
 
 
 def pre_transformed(tin, tout, qs, deadline):

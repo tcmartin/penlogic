@@ -55,6 +55,33 @@ per benchmark and should be read as a ranking tool, not a forecast.
 The holdout itself is unchanged (sha256(id) % 5 == 0). It was scored with `--loo` only at milestones,
 totals only.
 
+## Self-training on generated tasks (round 2, after freeze-2 candidate d2)
+
+```
+gen/concepts.py ──► 37 generators in 14 concept families (geometry, tiling, objects, gravity, recolour,
+                    counting, symmetry, completion, inside/outside, copying, lines, panels, chains of 2-4
+                    rules), 4 levels (grid size, object count, distractors, noise)
+gen/make.py     ──► deterministic tasks (generator, level, seed); sealed-input hash filter; concept split:
+                    7 generators (whole "inside" family, period fill, connect pairs, holes, count tile,
+                    object gravity) and every chain that uses one of them are held out
+gen/selftrain.py──► the real solver on generated tasks (2 CPU-s each), every candidate and its correctness
+gpu/gsearch.py  ──► brute-force batched search on the GPU over 39 ops that are exact mirrors of CPU
+                    transforms (gpu/verify.py: 0 mismatches on 400 random grids per op), depth 3 = 59k
+                    programs per task, run through gpu_run.sh beside Glimmer
+gen/learn.py    ──► learned search order, macros (frequent sequences become single transforms:
+                    library learning), family precision prior; only train-split and development rows
+```
+
+The leak filter works on real data: 12 inputs of 6 development tasks (27a28665, 6e02f1e3, 834ec97d,
+8403a5d5, 99fa7670, feca6190) have the same hash as a sealed evaluation input (small grids shared by
+both sets), and one generated task in 500 was dropped.
+
+First probe (st0, 2 CPU-s, 550 tasks): 74% solved. Single-concept generators are mostly within reach
+(100% on dihedral, crop, scale, tile, outline, rays, symmetrise); the failures were concept gaps
+(template copy, majority colour, count-dependent tiling) and chains (chain3/chain4 about 23%).
+Mechanisms added from reading them: recolour to the majority/minority colour, count-dependent size
+(tile or scale by the number of colours, objects, or cells of the rarest colour).
+
 ## Building blocks
 
 | Layer | File | What it provides |

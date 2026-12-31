@@ -1356,6 +1356,29 @@ def up_by_ncolors(g):
     return upscale(g, k) if k >= 2 else None
 
 
+def count_feature(g, what):
+    bg = bg_of(g)
+    if what == "ncol":
+        return len([c for c in counts(g) if c != bg])
+    if what == "nobj":
+        return len(objects(g, bg, True, False))
+    if what == "least":   # cells of the least common non-background colour
+        cs = [n for c, n in counts(g).items() if c != bg]
+        return min(cs) if cs else 0
+    return 0
+
+
+def by_count(g, what, op):
+    """Count-dependent size: tile or scale the grid by k = a count taken from the grid itself."""
+    k = count_feature(g, what)
+    if k < 1 or k > 10:
+        return None
+    if op == "up":
+        return upscale(g, k) if k >= 2 else None
+    a, b = {"tile_h": (1, k), "tile_v": (k, 1), "tile_hv": (k, k)}[op]
+    return tile(g, a, b)
+
+
 def kron_mc(g):
     c = counts(g).most_common(1)[0][0]
     h, w = shape(g)
@@ -1495,6 +1518,8 @@ def build():
     ]
     L += make_obj_picks()
     L += [("recolor_major", lambda g: recolor_rank(g, 0)), ("recolor_minor", lambda g: recolor_rank(g, -1))]
+    L += [(f"cnt_{w}_{o}", (lambda w, o: lambda g: by_count(g, w, o))(w, o))
+          for w in ("ncol", "nobj", "least") for o in ("up", "tile_h", "tile_v", "tile_hv")]
     L += load_macros(dict(L))
     return L
 

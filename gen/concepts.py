@@ -1177,6 +1177,73 @@ def g_panel_majority(rng, level):
     return s, rule, {}
 
 
+@gen("completion")
+def g_mosaic_repair(rng, level):
+    """A periodic mosaic with noise pixels (not a separate mask colour) is cleaned up."""
+    def s(r):
+        h, w = size_for(r, level, lo=8)
+        py, px = r.randint(2, 4), r.randint(2, 4)
+        cs = colors(r, r.randint(2, 4), avoid=())
+        tile = {(a, b): r.choice(cs) for a in range(py) for b in range(px)}
+        full = [[tile[(y % py, x % px)] for x in range(w)] for y in range(h)]
+        g = copy(full)
+        for _ in range(max(2, h * w // 25)):
+            g[r.randrange(h)][r.randrange(w)] = r.choice(range(10))
+        return [g, full] if g != full else None
+    return s, lambda pair: pair[1], {"paired": True}
+
+
+@gen("symmetry")
+def g_masked_symmetric_crop(rng, level):
+    """A mirror-symmetric picture has a masked block; the output is what the block hides."""
+    mask_c = rng.choice(range(1, 10))
+
+    def s(r):
+        n = r.randint(8, [10, 12, 16, 20][level])
+        half = [[r.choice([c for c in range(10) if c != mask_c]) for _ in range((n + 1) // 2)] for _ in range(n)]
+        full = [row + row[::-1][n % 2:] for row in half]
+        full = [[full[y][x] if y <= x else full[x][y] for x in range(n)] for y in range(n)]
+        bh, bw = r.randint(2, 4), r.randint(2, 4)
+        oy, ox = r.randint(0, n - bh), r.randint(0, n - bw)
+        g = copy(full)
+        for y in range(oy, oy + bh):
+            for x in range(ox, ox + bw):
+                g[y][x] = mask_c
+        return [g, [row[ox:ox + bw] for row in full[oy:oy + bh]]]
+    return s, lambda pair: pair[1], {"paired": True}
+
+
+@gen("recolor")
+def g_legend_recolor(rng, level):
+    """A legend in the top-left corner lists colour pairs (a above b); objects of colour a become b.
+    The pairs change from example to example (ARC-AGI-2 style: the rule is read from the grid)."""
+    def s(r):
+        h, w = size_for(r, level, lo=9)
+        k = r.randint(2, 3)
+        src = colors(r, k)
+        dst = colors(r, k, avoid=tuple([0] + src))
+        g = blank(h, w)
+        for i, (a, b) in enumerate(zip(src, dst)):
+            g[0][2 * i] = a
+            g[1][2 * i] = b
+        for x in range(2 * k):
+            g[2][x] = 5 if 5 not in src + dst else 8
+        shapes = [(rand_shape(r, 3, 3), r.choice(src)) for _ in range(r.randint(2, [3, 4, 5, 7][level]))]
+        res = place_objects(r, h - 4, w, shapes)
+        if res is None:
+            return None
+        body = res[0]
+        out = g[:4] + body
+        mp = dict(zip(src, dst))
+        res_out = copy(out)
+        for y in range(4, h):
+            for x in range(w):
+                if out[y][x] in mp:
+                    res_out[y][x] = mp[out[y][x]]
+        return [out, res_out]
+    return s, lambda pair: pair[1], {"paired": True}
+
+
 # ---------------------------------------------------------------- composition of rules (harder)
 
 SAME_SHAPE = ["g_dihedral", "g_gravity_cells", "g_color_map", "g_symmetrize", "g_outline", "g_rays", "g_border_objects",
@@ -1246,7 +1313,10 @@ def make_task(name, level, seed, n_train=None, noise=0.0):
     tries = 0
     while len(pairs) < n + 1 and tries < 60:
         tries += 1
-        x = sampler(rng)
+        try:
+            x = sampler(rng)
+        except (ValueError, IndexError, KeyError, ZeroDivisionError):
+            continue
         if x is None:
             continue
         if meta.get("paired"):
@@ -1255,7 +1325,10 @@ def make_task(name, level, seed, n_train=None, noise=0.0):
             a = x
             if noise and level >= 2:
                 a = add_noise(rng, copy(a), noise, [rng.randint(1, 9)])
-            b = rule(copy(a))
+            try:
+                b = rule(copy(a))
+            except (ValueError, IndexError, KeyError, ZeroDivisionError):
+                continue
         if not (_ok(a) and _ok(b)):
             continue
         if any(a == p["input"] for p in pairs):
