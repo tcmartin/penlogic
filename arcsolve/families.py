@@ -1325,7 +1325,7 @@ def move_toward(tin, tout, qs):
 FEAT_NAMES = (["v", "n", "s", "w", "e", "nw", "ne", "sw", "se"] + ["r" + str(i) for i in range(8)] +
               ["rowset", "colset", "osize", "obig", "osmall", "oborder", "enc", "ohw", "opos", "ypar", "xpar",
                "holes", "reg", "mcols", "nnb", "y", "x", "ry", "rx", "isbg", "oshape",
-               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj", "y3", "x3", "mid", "inbb", "regsize"])
+               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj", "y3", "x3", "mid", "inbb", "regsize", "runs"])
 
 
 def cell_features(g):
@@ -1343,6 +1343,26 @@ def cell_features(g):
             if v != bg:
                 by.setdefault(v, []).append((yy, xx))
     bbs = {c: (min(p[0] for p in l), min(p[1] for p in l), max(p[0] for p in l), max(p[1] for p in l)) for c, l in by.items()}
+    hrun = [[0] * w for _ in range(h)]
+    for yy in range(h):
+        x0 = 0
+        while x0 < w:
+            x1 = x0
+            while x1 < w and g[yy][x1] == g[yy][x0]:
+                x1 += 1
+            for xx in range(x0, x1):
+                hrun[yy][xx] = x1 - x0
+            x0 = x1
+    vrun = [[0] * w for _ in range(h)]
+    for xx in range(w):
+        y0 = 0
+        while y0 < h:
+            y1 = y0
+            while y1 < h and g[y1][xx] == g[y0][xx]:
+                y1 += 1
+            for yy in range(y0, y1):
+                vrun[yy][xx] = y1 - y0
+            y0 = y1
     regsize = [[0] * w for _ in range(h)]
     for c, pts in color_regions(g):
         for yy, xx in pts:
@@ -1378,7 +1398,7 @@ def cell_features(g):
                                   if (y + a, x + b) in ctx["obj"] and ctx["obj"][(y + a, x + b)] is not o),
                         y % 3, x % 3, (2 * y + 1 == h, 2 * x + 1 == w),
                         frozenset(c for c, (a0, b0, a1, b1) in bbs.items() if a0 <= y <= a1 and b0 <= x <= b1),
-                        regsize[y][x]))
+                        regsize[y][x], (hrun[y][x] >= w - 2, vrun[y][x] >= h - 2)))
     return out
 
 
