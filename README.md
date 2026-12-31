@@ -60,6 +60,12 @@ It cannot write programs that need several statements, state, nested loops with 
 
 A single MBPP example rarely fixes the behaviour. Many wrong answers fit it by coincidence, for example `sorted(m)` instead of sorting rows by their sum. Yes/no tasks are the worst: any predicate that returns `True` on the one example fits.
 
+## Reading Qwen's weights (exploratory, not in the scored system)
+
+`embed_prior.py` reads only the token-embedding matrix of Qwen3.5-0.8B (no forward pass). Qwen ties input and output embeddings, so this is also the unembedding. For each description word it takes the cosine with the embedding of each operation's Python spelling (`" sorted"`, `" upper"`, `" %"` and so on). The matrix does carry this knowledge: "uppercase" lands nearest `capitalize` and `upper`, "average" nearest `mean` and `median`, "binary" nearest `bin`, "largest" nearest `max`, "reverse" nearest `[::-1]`. Some links are noise: "palindrome" lands nearest `factorial`.
+
+On dev, we ranked the operations each reference solution uses. The word prior alone scores a mean ROC AUC of 0.875. The embedding table alone scores 0.581. Adding it to the word prior gives 0.883. That is a small gain, and we did not add it to the frozen system, so it does not affect any number above. The table is 1,316 words × 135 operations (`data/embed_prior.json`).
+
 ## Size
 
 The run-time system needs this much code and data:
