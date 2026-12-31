@@ -120,6 +120,10 @@ MEDIA = re.compile(r"\b(?:picture|image|photo|grid|cells?|recording|audio|spoken
 def extract_problem(text, ws):
     """A word problem: statement sentences with quantities, then a How many / How much question."""
     sents = [s for s in re.split(r"(?<=[.?!])\s+|(?<=:)\s+(?=[A-Z])", text.strip()) if s.strip()]
+    for i, s in enumerate(sents):                 # "If <statement>, how many ...?" -> statement + question
+        m = re.fullmatch(r"(?:if|suppose|say) (.+?),\s*(how (?:many|much) .+\?)", s.strip(), re.I)
+        if m and re.search(r"\d|" + NUMWORDS, m.group(1), re.I):
+            sents[i:i + 1] = [m.group(1)[0].upper() + m.group(1)[1:] + ".", m.group(2)[0].upper() + m.group(2)[1:]]
     for qi, q in enumerate(sents):
         if not re.match(r"how (?:many|much)\b", q, re.I) or MEDIA.search(q) or not q.rstrip().endswith("?"):
             continue
@@ -166,6 +170,8 @@ class WFlow(flow.Flow):
 
     def clause(self, raw):
         raw = re.sub(r"^\s*(?:on|in) (what|which) (day|weekday|year|month)", r"\1 \2", raw, flags=re.I)
+        raw = re.sub(r"^\s*(?:(?:then|and|now)\s+)*(?:tell me|say|work out|figure out)\s+what (.+?) (?:is|equals|comes to|makes)\s*([?.!]*)$",
+                     r"what is \1\2", raw, flags=re.I)
         return self.ws.route(raw, "clause", lambda: flow.Flow.clause(self, raw))
 
 
@@ -314,7 +320,12 @@ def run(ws):
             nxt = outs[k + 1][2] if k + 1 < len(outs) else None
             if v is not None and v not in parts and not (nxt and nxt.startswith(v + " ")):
                 parts.append(v)
-    return "; ".join(parts) + "."
+    out = "; ".join(parts) + "."
+    unsure = [w for mod, what, how in ws.trace if mod in ("vision", "speech") and isinstance(how, str) and "uncertain" in how
+              for w in [{"classify": "the photo's label", "digit": "the spoken digit"}.get(what)] if w]
+    if unsure:
+        out += " (" + " and ".join(sorted(set(unsure))).capitalize() + " may be wrong: the classifier was unsure.)"
+    return out
 
 
 REFUSAL = "I can't answer that: I couldn't work out every part of the request."

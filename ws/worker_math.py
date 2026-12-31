@@ -77,6 +77,8 @@ def word_problem(text, strict=True):
 
 
 def expression(text):
+    text = re.sub(r"\b(?:lcm|LCM)\b", "least common multiple", text)
+    text = re.sub(r"\b(?:gcd|GCD|hcf|HCF|gcf|GCF)\b", "greatest common divisor", text)
     v = plain(text)
     if isinstance(v, tuple):
         return {"value": v[0], "var": v[1], "via": "plain"}

@@ -25,7 +25,7 @@ request text + attachments
        across modules) ─► final answer text
 ```
 
-## 2. Value kinds (`ws/values.py`)
+## 2. Value kinds (`ws/core.py`)
 
 | Kind | Python data | Produced by | Consumed by |
 |---|---|---|---|
@@ -41,77 +41,87 @@ request text + attachments
 | problem | str (word problem or expression text) | extractor | maths ops |
 | program | `Program(code, name, source)` | code synthesis | run program on a value |
 
-Every value in the workspace is a `V(kind, data, src)` where `src` names the op that made it.
-Flow's history holds the plain Python data, so the existing grammar keeps working unchanged.
+As built: values are plain Python data in flow.py's history (`int`, `float`, `str`, `list`, `date`),
+plus marker classes in `ws/core.py` for the kinds flow does not know (`Image`, `Audio`, `Grid`,
+`Program`). `kind_of(v)` maps a value to its kind. Extracted inputs sit in `Workspace.inputs`
+(`image`, `audio`, `grid_demos` + `grid`, `examples`, `problem`). Because flow's word and list rules
+check types, they refuse an image or a grid instead of misreading it.
 
-## 3. How a module registers an operation (`ws/registry.py`)
+## 3. How a module registers an operation (`ws/core.py`)
 
 ```python
-@op("vision.classify", ins=("image",), out="word",
-    cues="class label name kind object what picture photo image show")
-def classify(ws, image): ...
+@op("vision.count", ins=("image",), out="number",
+    cues="many count number shapes objects circles squares triangles picture image red green ...")
+def count(ws, phrase): ...      # returns a value, None (not mine) or raises Fail (mine, but it failed)
 ```
 
-* `ins` is the typed signature. The executor binds each input from (a) the phrase's own
-  argument, resolved recursively, or (b) the newest workspace value of that kind.
-* `out` is the kind it returns, so callers that need a number skip ops that make a word.
-* `cues` are the op's seed words. They are only the starting router weights; the learned table
-  adds to them.
-* An op raises `Fail` (from flow.py) when it cannot answer. Failure is normal: the executor then
-  tries the next candidate. A module never guesses when its own check fails.
+* `ins` is the typed signature: the op is a candidate only if every input kind can be bound now
+  (from the extracted inputs or a value already on the history). `"text"` is always bound.
+* `out` is the kind it returns; a phrase that asks for a number ("how many", "the number of")
+  skips ops that make a word or a grid.
+* `cues` are seed words for the router (section 5).
+* An op reads its own arguments out of the phrase and resolves sub-phrases with `ws.sub(...)`,
+  which goes back through the whole grammar. That is how "run it on the class name of the
+  picture" calls vision from inside code.
 
-Modules register in `ws/mods/`:
+Operations as built (`ws/mods/`):
 
-| Module | File | Operations |
+| Module | Operations | Source |
 |---|---|---|
-| PenLogic grammar | `ws/mods/flow_mod.py` | `flow.clause` (the whole flow.py clause grammar, as one candidate) |
-| Vision | `ws/mods/vision.py` | `vision.classify` image→word (photo.npz ridge classifier, Imagenette classes); `vision.objects` image→objects; `vision.count` image→number; `vision.count_colour` image,colour→number; `vision.colours` image→list; `vision.main_colour` image→word |
-| Speech | `ws/mods/speech.py` | `speech.digit` audio→number (spoken.npz) |
-| Maths | `ws/mods/maths.py` | `math.word_problem` problem→number (penlogic-math gsm_solver, frozen 011a4e7); `math.expression` problem→number (mathsolve handlers, frozen, then SymPy evaluation); `math.equation` problem→number |
-| Code | `ws/mods/code.py` | `code.write` examples→program (penlogic-code search+retrieval, frozen 177248f); `code.run` program,value→value |
-| ARC | `ws/mods/arc.py` | `arc.solve` grid demos,grid→grid (arcsolve at tag arc-freeze-1); `grid.count_colour`, `grid.size`, `grid.colours`, `grid.cells` |
-| Words | `ws/mods/words.py` | `word.letters`, `word.vowels`, `word.in_words` (thin, typed copies of flow's unary rules, so the router can reach them from any producer) |
+| Vision | `vision.classify` image→word; `vision.count` image→number (with colour and shape filters, or distinct colours); `vision.biggest_colour`, `vision.main_colour` image→word | k-means Imagenette classifier from nonneural-visual (79.9% val), refit as primal ridge weights in `ws/photo_km.npz` (`ws/fit_vision.py`); falls back to `photo.npz` (70%). Objects come from colour segmentation (SciPy labels, colour by nearest palette entry, shape by fill ratio). |
+| Speech | `speech.digit` audio→number | `spoken.npz` linear classifier (FSDD) |
+| Maths | `math.word_problem` problem→number (strict); `math.word_problem_guess` (the solver's best tree below its threshold, tried after the strict op); `math.expression` text→number; `math.variable` ("x" after solving for x) | penlogic-math at 011a4e7 (`gsm_solver`, `mathsolve` handlers) in `ws/worker_math.py`, plus a plain-English expression reader (SymPy) for powers, percentages, linear equations |
+| Code | `code.write` examples→program; `code.run` program,value→value; `code.show` | penlogic-code at 177248f (search + retrieval) in `ws/worker_code.py`; runs in the same kind of sandbox (isolated interpreter, no network, CPU/memory limits) |
+| ARC | `arc.solve` demos,grid→grid; `grid.count` (cells of a colour, non-zero, not-a-colour, all cells); `grid.rows` (a row, or all values) | `arcsolve/` checked out from tag `arc-freeze-1` |
+| Word glue | `words.transform` (in words / backwards / capitals, chained); `date.shift` (N days after a date); `ref.last` ("the colour", "the class", "that product"); `number.digits`, `number.digit_sum`, `number.combine` ("multiply the two answers"); `word.letters`, `word.count_its`; `compare.count` ("are there more than 3 shapes") | new phrase forms that flow.py cannot hold: flow.py is at 49,998 of its 50,000-byte budget |
 
-The maths and code solvers run in their own worker processes (`ws/workers.py`): their module
-names clash with PenLogic's (`solve.py`, `grade.py`), they need SymPy, and a worker can be killed
-on a timeout. Each worker checks at start that the solver files are unchanged since the freeze
-commit and reports it if not.
+The PenLogic grammar itself is candidate `flow` at every decision (see section 4).
+
+The maths and code solvers run in worker processes (`ws/workers.py`): their module names clash
+with PenLogic's (`solve.py`, `grade.py`), they need SymPy, and a stuck call can be killed. Each
+worker checks at start that the solver files are unchanged since the freeze commit
+(`info["frozen"]`). Answers are memoised by request, since the solvers are deterministic.
 
 ## 4. From request to plan (`ws/plan.py`)
 
-1. **Extract** input values with registered extractors: attachments, grids written as rows of
-   digits or JSON, `input -> output` example pairs (lists, numbers, words, grids), a word problem
-   (a sentence with two or more numbers that ends in a question), an arithmetic expression or an
-   equation.
-2. **Split** the remaining instruction into clauses with `flow.split_clauses`.
-3. **Route** each clause. The router scores every registered op plus `flow.clause` on the
-   clause's words and on which input kinds are present. Candidates whose input kinds cannot be
-   bound are dropped (typed-signature matching).
-4. **Execute** in score order; the first candidate that returns a value wins and the value goes
-   on the history. If a clause has no working candidate, the whole request is refused (same rule
-   as flow.py: answer only what was fully understood).
-5. **Nested phrases**: flow.py's noun-phrase grammar is subclassed (`WFlow.np`). For a phrase
-   flow does not know, the workspace tries `HEAD (of|in|for|from) ARG`: ARG resolves recursively
-   to a typed value, and the router picks the op whose cues fit HEAD and whose input kind fits
-   ARG. Bare references to inputs ("the image", "this picture", "the grid", "the recording",
-   "the problem") resolve to the extracted value.
-6. **Answer**: the final value is shown with flow's `show`; grids as rows of digits.
+1. **Extract** inputs: attachments; ARC grids (labelled digit rows or `[[..]] -> [[..]]`);
+   function examples (`f(2) = 4`, `'cat' -> 'tac'`, `[1, 2] -> 3`, `'listen' into 6`); a word
+   problem (statement sentences with quantities followed by a How many / How much question, or
+   "If ..., how many ...?"); "I am 40" / "my age is 33" as memory. Extracted text is removed from
+   the instruction; the question of a word problem stays as a clause.
+2. **Split** the instruction into clauses with `flow.split_clauses`, then also before
+   "and run/apply/use/write/..." (flow's verb list lacks these).
+3. **Route** each clause and, recursively, each noun phrase. `WFlow` subclasses flow.py's `Flow`
+   and overrides `np` and `clause`, so every phrase flow meets (including the inner phrase of
+   "the number of letters in the photo's label") goes through `Workspace.route`.
+4. **Execute** candidates in rank order. The first that returns a value wins. If flow raises
+   `Fail` (it did not understand), the next candidate is tried. If nothing works the request is
+   refused, as in flow.py.
+5. **Answer** with flow's report format (verdicts, answers along the way, final value); grids as
+   rows of digits, programs as their code. If the photo or digit classifier was unsure, the
+   answer says so (without repeating the label or digit).
 
-## 5. The router (`ws/router.py`)
+`ws/chat_hook.py` connects chat.py: requests with grids, function examples, word problems or
+attachments go to the workspace first; anything chat would refuse gets one workspace try.
 
-Score of op `o` for clause words `W` and present kinds `K`:
+## 5. The router (`Router` in `ws/core.py`)
 
-`score(o) = seed(o, W) + Σ_{w ∈ W} learned[w, o] + kind_bonus(o, K)`
+`score(o) = seed(o) + Σ_f w[f, o]` over the phrase's features (its content words, plus a level
+feature that is only updated for phrases with no content words).
 
-* `seed` = number of the op's cue words in the clause (version 0, typed-signature matching
-  plus cues).
-* `learned[w, o]` = log-odds from counts of how often choosing `o` for a clause containing `w`
-  led to a right final answer on dev (`ws/router_table.json`). Dev training tries alternative
-  routings when the greedy one fails (one decision changed at a time), so the table learns which
-  choice fixes a case, not only which choice was made.
-* The table only accumulates counts (no forgetting); halving can be applied when it grows.
+* `seed(flow) = 3`; `seed(op) = min(2, number of cue words in the phrase)`. So with no learning
+  the grammar is always tried first, then ops by cue overlap, then ops with no cue word.
+* Typed filters before scoring: input kinds must be bindable, a number-asking phrase drops ops
+  whose output is not a number, and a clause led by an op verb (apply, run, solve, count, ...)
+  drops ops that lack that verb.
+* Learning (`ws/train_router.py`) is a margin perceptron on development outcomes (dev split +
+  `ws/probes.py`). Each epoch runs every case; for a wrong or refused answer it changes one
+  decision at a time to each other candidate; the first change that makes the answer right is
+  learned: `w` moves on that phrase's words so the working op outranks the failing one by 0.5.
+  Passing cases are rerun each epoch, so an update that breaks one is corrected. Updates are
+  sparse and local; nothing else moves (`ws/router_table.json`).
 
-The held-out comparison runs the same plans with `learned = 0` and with the learned table.
+The held-out comparison runs the same system with `--plain` (seeds only) and with the table.
 
 ## 6. Tests
 
