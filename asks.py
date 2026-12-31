@@ -80,6 +80,8 @@ def puzzle(text, me="Me", tool=None):
             return True
 
     for sent in re.split(r"(?<=[.?!;\n])\s*|:\s+", text):
+        if sent.rstrip().endswith("?"):
+            continue
         sent = tf(sent)
         if not take(sent):
             for piece in re.split(r",\s*|\s+(?:and|but|while|whereas)\s+", sent):
@@ -146,7 +148,7 @@ TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:syno
                    r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
 
-FRAME = (r"^\W*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
+FRAME = (r"^[^\w'\"‘“]*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
          r"(?:and )?one more(?: thing)?|two questions|(?:please )?answer both|(?:use |using )?(?:the )?same rule|take your time|"
          r"(?:compute|answer|solve|do|consider|try) (?:the following|this|these))\b[\s,!.:]*)+")
 
@@ -267,7 +269,7 @@ MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m l
        (r"\b(?:my age is|i just turned|i'?m|i am|i turned) " + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today))", "age"),
        (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$", "name"),
        (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi work as (?:an? )?([a-z]+)", "work"),
-       (r"\bmy (?:favou?rite|fave|favroite) (\w+) is (?:the |a |an )?['\"]?([\w-]+)|\bfave (\w+): ([\w-]+)", "fav"),
+       (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
        (r"\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)", "fav2"),
        (r"\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)", "fav"),
        (r"\bi (?:really |just |absolutely )?(like|love|enjoy|hate|dislike|adore|detest|loathe|can'?t stand|cannot stand|don'?t like)(?: the (?:word|colou?r))? ['\"]?([\w'-]+(?: [\w'-]+)?)['\"]?(?=\s*[.,!]|$)|\bi'?m (?:really )?(into) ([\w-]+)", "taste")]
@@ -276,6 +278,8 @@ MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m l
 def remember(state, text):
     f = state.setdefault("facts", {})
     for s in sentences(text):
+        if s.endswith("?"):
+            continue
         for pat, key in MEM:
             for m in re.finditer(pat, s, re.I):
                 g = [x for x in m.groups() if x]
