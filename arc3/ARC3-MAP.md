@@ -4,6 +4,19 @@ This is the working map of the code-only agent in `agent.py`. Update it whenever
 The agent sees only frames, legal actions, level counts and game state. Nothing here reads game
 source, and nothing is tuned on held-out games (`split.json`).
 
+## Versions
+
+- **arc3-freeze-1** (frozen for the held-out run): the agent from commit 116d1e8. It passes the
+  golden gate because it defines it: over development seeds 0-4 it clears 21 levels in total
+  (ls20 5, tu93 10, lf52 4, cn04 2; no wins).
+- **arc3-candidate-2** (not frozen): adds shape-based motion for turning objects, avatar
+  re-learning, odd-colour clicks, novelty-based credit, a local-appearance click memory, undo-key
+  detection and limited probing. Over the same five seeds it clears 29 levels (adds sc25 9 and
+  tn36 4) but loses cn04 (2 -> 1) and lf52 (4 -> 0), so it fails the no-regression gate. With
+  `credit_novel=false, odd_bonus=0` lf52 recovers (5/5) but cn04 stays at 0/5.
+
+The table below describes the candidate; rows marked "candidate" are not in freeze-1.
+
 ## Parts and how they connect
 
 ```
@@ -27,12 +40,12 @@ frame ──► PERCEPTION ──────────────► state k
 | Part | Code | What it does now | Known gaps |
 |---|---|---|---|
 | Perception | `components`, `update_volatile`, `key` | Single-colour regions; edge-band and 1-px line changes become a volatile mask (step bars), whole rows or columns at a time | Lives/HUD panels inside the play area are not separated from the world; selection highlights are not recognised |
-| Action-effect model | `find_motion`, `learn_motion`, `Stats`, `memo` | Shape-based motion per key (handles turning objects, mirror images, step sizes that change), avatar template, colours entered vs blocked, dead cells; click kinds and keys are credited only when they reach a never-seen state; a click on a spot that looks the same as before is predicted to do what it did then; keys that return to the previous state are marked as undo | No model of *what else* changed (doors, toggles, HUD); no selection model |
+| Action-effect model | `find_motion`, `learn_motion`, `Stats`, `memo` | (candidate) Shape-based motion per key (handles turning objects, mirror images, step sizes that change), avatar template, colours entered vs blocked, dead cells; click kinds and keys are credited only when they reach a never-seen state; a click on a spot that looks the same as before is predicted to do what it did then; keys that return to the previous state are marked as undo | No model of *what else* changed (doors, toggles, HUD); no selection model |
 | Experience graph | `edges`, `adj`, `path_to_frontier`, `td` (horizon.Planner) | Hashed states, death edges, RESET edge to level start; TD backups give deaths -1 and unusual world changes +0.3, and frontier choice adds 0.3 x state value | Graph resets each level |
 | Goal proposer | `targets` | Rare colours, avatar colours, exact-fit slots; visited set reset when the world reacts | No notion of reference/target pairs (match-the-example goals) |
 | Planner | `plan_to` | A* over avatar positions with learned walls, unknown-colour cost, dead and blocked moves | No planning over world state (toggles, ghosts, selections) |
 | Explorer | `explore`, `candidates`, `recent_penalty` | Untried actions by learned response rate; regions that just appeared get a bonus; recently clicked objects get a penalty (re-clicking usually undoes); in avatar games movement keys are left to the planner and the explorer walks to unseen positions | Still blind to what the clicks should achieve (group E) |
-| Arbiter | `act` | Probe each key once per level (movement keys twice if something already moved), then navigate, then explore; after reaching a target try untried non-movement keys there; re-learn the avatar by moving when it changes shape; stall detector and cooldown | — |
+| Arbiter | `act` | (candidate) Probe each key once per level (movement keys twice if something already moved), then navigate, then explore; after reaching a target try untried non-movement keys there; re-learn the avatar by moving when it changes shape; stall detector and cooldown | — |
 | Credit + memory | `credit`, `mem["w"]` | Eligibility trace over option features, pushed towards 1 on a level clear, slight decay on failure; within a game only | Cross-game training hurt (see log), so none is shipped |
 
 ## What goes wrong, grouped by missing capability
@@ -56,8 +69,9 @@ Most budget is lost to C and E. B already clears levels in tu93 and ls20.
 ## Rules for changes
 
 - A change should add or fix a mechanism that serves a whole group above, not one game.
-- Every change is checked on all development games with seeds 0, 1 and 2, and must pass the
-  golden gate (`gate.py`): no game may clear fewer levels than in `golden.json`.
+- Every change is checked on all development games with seeds 0-4 and must pass the golden
+  gate (`gate.py`): no game may clear fewer levels than in `golden.json` (recorded from
+  commit 116d1e8 over the same five seeds).
 - Held-out games are never played during development.
 
 ## Log of findings
@@ -87,3 +101,6 @@ Most budget is lost to C and E. B already clears levels in tu93 and ls20.
 - lf52 (peg jumps) remains a deep search with dead ends. The explorer finds the first jumps but
   wanders among known states afterwards; group H needs dead-end detection that does not also
   cost the games where restarting is wasteful.
+- Single-game successes at 5x budget are often a coin flip (lf52 and cn04 clear in some seeds
+  and not others with the same code). Five seeds are the minimum for a fair gate, and even then
+  a per-game no-regression rule blocks changes that trade one lucky game for two reliable ones.

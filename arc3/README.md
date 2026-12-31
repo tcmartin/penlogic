@@ -47,3 +47,6 @@ journalctl --user -u 'arc3-heldout-*' --no-pager | grep -E "levels|SUMMARY|\.py|
 ```
 
 Each run prints the file hashes first, so the reviewer can check they match the tag.
+
+`arc3-candidate-2` is a later version that clears more development levels but failed the
+gate (see `ARC3-MAP.md`). It was not frozen and has not touched the held-out games.
