@@ -153,7 +153,7 @@ OPS = [
 	(r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip", "w:w", lambda f, w: wd(w)[::-1].lower()),
 	(r"in words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n)) if num(n) == int(num(n)) else None),
 	(r"(?:the )?digit ?sum|(?:the )?sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
-	(r"squared|square(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
+	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
 	(r"(?:a )?prime(?: numbers?)?", "n:y", lambda f, n: prime(n)),
 	(r"even or odd|odd or even|odd/even|even/odd|(even|odd)", "n:y", lambda f, q, n: parity(num(n), q)),
@@ -164,7 +164,7 @@ OPS = [
 	(SYN, "wo:w",
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
 	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b))),
-	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: f.c.synonym(f"synonym for {wd(w)}")),
+	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
 	(r"(?:the )?(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
 	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
@@ -254,7 +254,7 @@ REWRITE = [(r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:
 		   (r"\bwhat (?:is|was|does) (\w+) (?:carrying|holding|carry|hold|have)\b", r"the items carried by \1"),
 		   (r"\b(?:write|spell) (?:it |this |that )?out (.+?) in words", r"\1 in words"), (r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out"),
 		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "),
-		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\s*&\s*", " and "), (r"(?<=\w)\s*=\s*(?=\w)", " is "), (r"\b(?:fav|fave)\b", "favorite"),
+		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\s*&\s*", " and "), (r"(?<=\w)\s*=\s*(?=\w)", " is "), (r"\b(?:fav|fave)\b", "favorite"), (r"\b(\d+) more\b", r"plus \1"),
 		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
 
 
@@ -492,7 +492,7 @@ def parse(f, cl, text, ctx=()):
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
-	f.npc, f.asked, f.cur = getattr(f, "npc", {}), "?" in cl, s
+	f.npc, f.asked, f.cur, f.ctx = getattr(f, "npc", {}), "?" in cl, s, ctx
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	s = s.strip().rstrip("?.!")
 	low = re.sub(asks.FRAME, "", s.lower())
@@ -546,6 +546,6 @@ def context_values(text):
 		d = parse_date(m.group(0)) if "-" not in m.group(0) else date(*map(int, m.group(0).split("-")))
 		if isinstance(d, date):
 			out.append(d)
-	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,]|$)))", text):
+	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these|of|among)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,:]|$)))", text, re.I):
 		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
 	return out[::-1]
