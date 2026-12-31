@@ -145,6 +145,7 @@ if __name__ == "__main__":
         row = dict(psnr=round(psnr(o, Rva), 2), motion_snr=round(motion_snr(o, Rva), 2),
                    by_video={s: round(psnr(o[np.array(names) == s], Rva[np.array(names) == s]), 2) for s in sorted(set(names))}, **extra)
         res[name] = row; print(name, json.dumps(row), f"{time.time()-t00:.0f}s", flush=True)
+        json.dump(res, open(f"{D}/video_motion.json", "w"), indent=1)
     # oracles from the real decoder's own frames
     Rf = Rva.astype(np.float32) / 127.5 - 1
     score("oracle_still_blockmean", tou8(blockmean_f(Rf)))
@@ -176,5 +177,20 @@ if __name__ == "__main__":
         Ws = [fit(Ztr, Rtr, [-1, 0, 1], [1, 2], mask_fn=lambda Z, t, k=k: sel(Z, t) == k, shrink=(A, B, 0.05))[0] for k in range(K)]
         out = decode(Zva, W0, Ws, [-1, 0, 1], sel=sel)
         score(f"gated_K{K}", out, dict(numbers=int(W0.size + sum(w.size for w in Ws)), cluster_sizes=np.bincount(a, minlength=K).tolist()))
+    # ceiling for a linear 't-1..1' table: fitted on training + held-out clips together (optimistic, in-sample)
+    Zall = np.concatenate([Ztr, Zva]); Rall = np.concatenate([Rtr, Rva])
+    W0a, _ = fit(Zall, Rall, [-1, 0, 1], [0]); W1a, _ = fit(Zall, Rall, [-1, 0, 1], [1, 2])
+    score("t-1..1_in_sample_ceiling", decode(Zva, W0a, W1a, [-1, 0, 1]))
+    del Zall, Rall
+    # the same tables for LTX-2 on the same clips (its latents and its real decoder's outputs), for a fair comparison
+    ti = json.load(open(f"{D}/v25_train_idx.json")); ti = [i for i, k in zip(ti, keep) if k]
+    Z2tr = np.load(f"{S}/train_lat.npy", mmap_mode="r")[ti].astype(np.float32); R2tr = np.load(f"{S}/train_rec.npy", mmap_mode="r")[ti]
+    Z2va = np.load(f"{S}/val_lat.npy", mmap_mode="r")[vi].astype(np.float32); R2va = np.load(f"{S}/val_rec.npy", mmap_mode="r")[vi]
+    res["ltx2_real_vs_original_dB"] = psnr(R2va, Vva)
+    for name, taps, still in [("still", [0], True), ("t0", [0], False), ("t-1..1", [-1, 0, 1], False)]:
+        W0, _ = fit(Z2tr, R2tr, taps, [0]); W1, _ = fit(Z2tr, R2tr, taps, [1, 2], still)
+        o = tou8(decode(Z2va, W0, W1, taps, still))
+        res[f"ltx2_{name}"] = dict(psnr=round(psnr(o, R2va), 2), motion_snr=round(motion_snr(o, R2va), 2))
+        print(f"ltx2_{name}", res[f"ltx2_{name}"], flush=True)
     json.dump(res, open(f"{D}/video_motion.json", "w"), indent=1)
     print("VIDEO_MOTION_DONE")

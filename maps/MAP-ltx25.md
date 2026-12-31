@@ -96,7 +96,7 @@ What the tables say (mean |gate| over channels; first step sigma 1.0 / last step
 
 - Self-attention and feed-forward gates grow steadily with depth: early blocks write little into the stream, late blocks a lot.
 - The text cross-attention gate is the same (0.87-0.89) in every block and at every step. Text is offered evenly through the whole depth.
-- The video gates hardly change with sigma. The audio feed-forward gate triples from the first to the last step: the audio stream is shaped late in sampling.
+- The video gates hardly change with sigma: over the 8 steps the whole video modulation varies by 8-11% around its mean (audio: 20-27%). The audio feed-forward gate triples from the first to the last step: the audio stream is shaped late in sampling.
 - The joints between the streams are weak and mid-depth. The audio -> video gate is 0.07-0.09 in blocks 0-15, peaks at 0.19-0.25 in blocks 25-32, and falls to 0.10 at the end. The video -> audio gate is smaller still: 0.01-0.04 early, 0.10-0.13 in blocks 28-44.
 - The input scale (1 + scale) before video self-attention rises from 0.6-0.9 in the first blocks to 1.3-1.4 at the end.
 
@@ -118,6 +118,31 @@ In the split layout each of the 32 heads owns 32 consecutive rotation frequencie
 - The content-free part (the biases of q and k) gives almost flat position kernels (range 0.05). There is no built-in lead or lag between sound and picture; alignment has to come from content.
 - The per-head output gates have a static part of 1.00 (2·sigmoid of a near-zero bias). All gating comes from content and from the AdaLN gates above.
 - The value and output projections of these attentions are larger in the middle blocks (output RMS 0.016 at blocks 24-36 against 0.002-0.007 at blocks 0 and 47), agreeing with the gates: the exchange happens mid-depth.
+
+## How text enters (`ltx25/tx_textproj.py`, `tx_io.py`, `tx_adaln.py`)
+
+1. **All of Gemma, evenly, almost like a random projection.** The projection reads all 49 hidden states (embeddings + 48 layers). Each is RMS-normalised per token first, and the weight energy is the same for every layer (2.0-2.1% each, for both video and audio). Each layer's block is also nearly as flat in spectrum as random noise: its top 32 singular directions hold 4.1-4.8% of the energy for video (a random matrix of that shape: 3.1%) and 8.2-9.4% for audio (random: 4.4%), with no trend over depth (`tx_textproj2.py`). So the projection mixes every Gemma layer into the 4096 / 2048 numbers with only weak learned structure on top.
+2. **Two separate projections.** Video gets 4096 numbers per token, audio 2048, from two independent linear maps of the same 188,160 inputs. The saved conditionings have token RMS about 7 for both halves. Positive prompts here are 96-198 tokens. The negative prompt is either 26 tokens or a single token (probably an empty prompt); with CFG 1 it has no effect on the result.
+3. **Padding with noise.** Each connector pads the prompt to 1024 tokens by tiling 128 learned "register" vectors. Their values have kurtosis 1.80 and no value beyond 3 standard deviations: they are uniformly distributed, as at initialisation, and unrelated to each other (effective rank 124-126 of 128, mean cosine 0.0002). So 80-90% of the text context the transformer sees starts as random vectors, which the 8 connector blocks then fill by attending to the real prompt tokens. A code-only system could regenerate them from a seed.
+4. **Every block, same strength.** The text cross-attention output gate is 0.87-0.89 in all 48 blocks at all 8 steps (above). The text keys and values are themselves modulated by the timestep: they are scaled by about 1.08 (video) and 1.22 (audio).
+
+## Where the transformer meets the latents (`ltx25/tx_io.py`)
+
+- Video: the input projection (128 -> 4096) reads all 128 latent channels almost equally (coefficient of variation 4%); so does the output projection. Neither ranking correlates with the VAE decoder's reading (rank correlation 0.01-0.08). The transformer treats the normalised latent channels as equals.
+- The output projection approximately undoes the input one: in proj_out x patchify_proj (128 x 128), 81% of the energy is on the diagonal.
+- Audio: the input projection reads the 16 frequency rows a little unevenly, the lowest rows about 10% more than the highest; the output projection writes the low rows about 15% more. This follows the latent spread, which also falls from low to high rows (std 1.27 -> 1.07).
+- The 2.5 video VAE decoder reads its 128 latent channels much more evenly than LTX-2's did: 62 channels hold half of conv_in's input weight energy (LTX-2: 29) and 115 hold 90% (LTX-2: 99). Weighted by the stored latent spreads, 6 channels hold half.
+
+## Who writes the final prediction (`ltx25/tx_direct.py`)
+
+The output projection reads a 128-dimensional subspace of the residual stream (video: of 4096; audio: of 2048).
+For each sublayer's output matrix, the share of its energy inside that subspace says how directly it writes the prediction.
+A random matrix would put 3.1% (video) or 6.25% (audio) there.
+
+- The subspace where the latent enters (patchify_proj) and the one the output reads overlap by 50% (random: 3%). Part of the input latent can pass straight to the output along shared directions.
+- In blocks 4-44, every sublayer writes **less** than random into the output subspace (video 1.4-3.4%, audio 3.5-5.6%). The middle of the network writes into hidden features and keeps away from the output directions.
+- The last two blocks write the answer. Block 47's audio text cross-attention puts 33% of its output there (block 46: 13%), its video feed-forward 6.9%, and its audio -> video attention 5.7%. Block 0's audio feed-forward (20%) and block 2's video feed-forward (8.4%) also write directly, early.
+- So for audio, the final word comes from text: the last block's audio cross-attention to the prompt writes straight into the predicted audio latent.
 
 ## The video VAE 2.5 (`ltx25/vae25_read.py`, `vae25_read.json`)
 
