@@ -196,6 +196,8 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     """Answer a multi-skill request with the value grammar; None if any part is not understood."""
     import json
     users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
+    users = [spell(u, "\n".join(users)) for u in users]
+    text = users[-1] if users else text
     story_, demos = [], []
     for u in users:
         for s in sentences(u):
@@ -327,7 +329,7 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
         (r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
         (r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
         (r"\bwhat did i say my name (?:was|is)\b", "what is my name"),
-        (r"\bhow old am i\b", "my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
+        (r"\bhow old am i\b", "my age"), (r"\bwhat number of\b", "how many"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
         (r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
         (r"\bmy age in years\b", "my age")]
 
@@ -378,5 +380,8 @@ def spell(text, full=""):
         if lw in v or lw in known or len(w) < 3 or len(re.findall(r"\b" + lw + r"\b", (text + full).lower())) > 1:
             return w
         c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
+        if not c and w.islower():           # otherwise a swapped pair of letters in any known word or a word used elsewhere
+            c = [x for x in {lw[:i] + lw[i + 1] + lw[i] + lw[i + 2:] for i in range(len(lw) - 1)} if x in known or re.search(r"\b" + x + r"\b", full.lower())]
+            c = c[0] if len(c) == 1 else None
         return w if not c else c.capitalize() if w[0].isupper() else c
     return re.sub(r"[A-Za-z]{3,}", fix, text)
