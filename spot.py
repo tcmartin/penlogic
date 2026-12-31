@@ -199,6 +199,7 @@ OPS = [
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
+LOW, HIGH = {OPS[-5][2], OPS[-4][2]}, {OPS[-2][2], OPS[-1][2]}      # plus, minus bind looser than times, divided by
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
 TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
 ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
@@ -279,15 +280,13 @@ def tokens(f, s, text):
 		spans.append((m.start(), m.end(), "v", [as_num(x) for x in re.findall(r"-?\d+", m.group(0))], "lit"))
 	for m in re.finditer(r"(?:(?<=\s)|^)(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?(?:(?:\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+(?=\([a-e]\)))(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?){2,6}"
 						 r"|(?<=is it )[a-z-]+(?: [a-z-]+)* or [a-z-]+|(?:(?<=of )|(?<=among ))[a-z]+ (?:and|or) [a-z]+(?= (?:are|is|tell|lie))", low):
-		o = [x.strip("'\"") for x in re.split(r"\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+|\(?[a-e]\)", m.group(0)) if x.strip("'\"")]
-		a = m.start()
-		while o and o[0] in OSTOP:
-			a = low.index(o.pop(0), a) + 1
-		while o and o[-1] in OSTOP:
+		o = [x for x in re.finditer(r"['\"]?([a-z-]+)['\"]?", m.group(0)) if not re.fullmatch(r"or|and|[a-e]", x.group(1))]
+		while o and o[0].group(1) in OSTOP:
+			o.pop(0)
+		while o and o[-1].group(1) in OSTOP:
 			o.pop()
-		if len(o) >= 2 and not any(x in OSTOP or any(p.fullmatch(x) for p, _, _ in OPS) for x in o):
-			e = low.rindex(o[-1], a, m.end()) + len(o[-1])
-			spans.append((low.index(o[0], a - 1) - (low[low.index(o[0], a - 1) - 1] in "'\""), e + (low[e:e + 1] in "'\""), "v", o, "lit"))
+		if len(o) >= 2 and not any(x.group(1) in OSTOP or any(p.fullmatch(x.group(1)) for p, _, _ in OPS) for x in o):
+			spans.append((m.start() + o[0].start(), m.start() + o[-1].end(), "v", [x.group(1) for x in o], "lit"))
 	for m in re.finditer(r"[(\d][\d\s+*/x×().-]*[\d)]", s):
 		v = f.c.arithmetic(m.group(0)) if re.search(r"\d\s*[-+*/x×]\s*[\d(]", m.group(0)) and m.group(0).count("(") == m.group(0).count(")") else None
 		if v is not None:
@@ -345,7 +344,7 @@ def tokens(f, s, text):
 			spans.append((a, b, "op", [e], ""))
 	ops = sorted((x for x in spans if x[2] == "op"), key=lambda x: x[0])
 	for x, y in zip(ops, ops[1:]):        # the same operation named twice in a row ("apply the rule") is one
-		if [e[0] for e in x[3]] == [e[0] for e in y[3]] and not re.search(r"\w", low[x[1]:y[0]].replace("the", "")):
+		if [e[1] for e in x[3]] == [e[1] for e in y[3]] and not re.search(r"\w", low[x[1]:y[0]].replace("the", "")):
 			spans.remove(y)
 	for a, b in wl:
 		w = low[a:b].strip("'\"").removesuffix("'s")
@@ -389,8 +388,8 @@ def parse_tokens(f, toks, hist, ctx):
 			C[i][j][key] = (c, v)
 
 	def imp(t):         # implicit argument: the running value, then values spotted elsewhere, nearest first
-		h, x = [v for v in reversed(hist) if fits(v, t)][:2], [v for v in ctx if kind(v) == t][:2]
-		return [(COST["imp"] + COST["ref"] * r, v) for r, v in enumerate(h)] + [(COST["ctx"] + COST["ref"] * r, v) for r, v in enumerate(x)]
+		h, x = [(r, v) for r, v in enumerate(reversed(hist[-3:])) if fits(v, t)], [v for v in ctx if kind(v) == t][:2]
+		return [(COST["imp"] + COST["ref"] * r, v) for r, v in h] + [(COST["ctx"] + COST["ref"] * r, v) for r, v in enumerate(x)]
 
 	def use(i, j, e, slots, c=0, rev=False):
 		sig = e[0].split(":")[0]
@@ -448,7 +447,8 @@ def parse_tokens(f, toks, hist, ctx):
 			for k in range(i + 1, j - 1):        # binary operations inside: infix
 				for e in toks[k][3] if toks[k][2] == "op" else ():
 					if len(e[0].split(":")[0]) == 2:
-						use(i, j, e, [cell(i, k), cell(k + 1, j)], COST["scope"] * (i > 0 and comma(k)))
+						loose = e[1] in HIGH and any(g[1] in LOW for q in range(i, j) if q != k and toks[q][2] == "op" for g in toks[q][3])
+						use(i, j, e, [cell(i, k), cell(k + 1, j)], COST["scope"] * (i > 0 and comma(k) or loose and not comma(k)))
 			if len(C[i][j]) > 8:
 				C[i][j] = dict(sorted(C[i][j].items(), key=lambda x: x[1][0])[:8])
 	return C
@@ -491,6 +491,9 @@ def pieces(f, toks, hist, ctx, qt):
 
 def parse(f, cl, text, ctx=()):
 	"""Values for a clause the grammar could not parse, as [(value, is_out, verdict)]; raises Fail."""
+	m = re.search(r",?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?", cl, re.I)
+	if m:                                  # "if I am 40": a fact for this request
+		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
