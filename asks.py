@@ -147,7 +147,7 @@ def pq(phrase, sol, me="Me"):
 	return None
 
 
-STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,:\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here)\b)"
+STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,:\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here|was|were|is|are|had|has|have|been|be|just|also|and|but|so|who)\b)"
 				   r"[A-Za-z][a-z]+(?: and [A-Za-z][a-z]+)? (?:went|ran|moved|travelled|traveled|journeyed|walked|headed|got|took|grabbed|picked|dropped|"
 				   r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)(?: back| up| down)? (?:(?:to|into|in) )?(?:the )?[a-z]+(?: to (?:the )?[a-z]+)?", re.I)
 
@@ -167,6 +167,33 @@ def event(s):
 	from pipeline import neighbors
 	w[i] = next((n for n in neighbors().get(w[i].lower(), []) if n in known), "UNKNOWN")
 	return " ".join(w)
+
+
+def events(s):
+	"""Story events inside a sentence, and the rest of it. A run-on is cut at commas, colons and
+    connectives; a piece with no subject takes the last one ("went to the den and grabbed the key");
+    particles and double objects are put in the reasoner's form."""
+	if story(s):
+		return [s], ""
+	ev, keep, subj, verb = [], [], None, None
+	b = [0] + [x for m in re.finditer(r"[,;:]|\b(?:and then|and|then|so|okay|um|like)\b", s, re.I) for x in m.span()] + [len(s)]
+	for i, j in zip(b[::2], b[1::2]):
+		p = re.sub(r"^(?:(?:after that|later|next|finally|also)\s+)+|\s+(?:there|too|as well|now)?[.!]*$", "", s[i:j].strip(), flags=re.I)
+		if subj and re.fullmatch(r"(?:the )?\w+", p) and verb:
+			p = f"{verb} {p}"
+		k = re.search(r"\b\w+ (?:\w+ed|went|came|ran|got|took|put|left|gave)\b", p)
+		p = p[k.start():] if k and not story(p) and story(p[k.start():]) and filler(p[:k.start()]) else subj + " " + p if subj and not story(p) and story(subj + " " + p) else p
+		p = re.sub(r"\b(\w+ed|went|came|ran)(?: (?:out|down|up|over|off|back|in|on))+ (to|into|onto)\b", r"\1 \2", p)
+		p = re.sub(r"\b(picked|put) (the \w+) (up|down)\b", r"\1 \3 \2", p)
+		p = re.sub(r"\b(gave|handed|passed) (?!the\b)(\w+) (the \w+)", r"\1 \3 to \2", p)
+		p = re.sub(r"\bleft (the \w+) (?:on|in|at) the \w+", r"dropped \1", re.sub(r"\bleft for\b", "went to", p))
+		if p and story(p):
+			ev.append(p)
+			subj, verb = p.split()[0], (re.match(r"\w+ (\w+(?: up)?)", p) or [0, 0])[1]
+		else:
+			keep.append((i, b[b.index(j) + 1] if j < len(s) else j))
+	rest = " ".join(s[i:j] for i, j in keep) if ev else s
+	return ev, rest if re.search(r"\w", re.sub(r"\b(?:and|then|so|okay|ok|um|like|after that)\b|\W", "", rest, flags=re.I)) else ""
 
 
 def story(s):
@@ -240,8 +267,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	story_, demos = [], []
 	for u in users:
 		for s in sentences(u):
-			if story(s):
-				story_.append(re.sub(r"^\w", lambda c: c.group(0).upper(), event(s)))
+			story_ += [re.sub(r"^\w", lambda c: c.group(0).upper(), event(e)).rstrip(".") + "." for e in events(s)[0]]
 		demos += [(tuple(int(x) for x in re.findall(r"-?\d+", a)), tuple(int(x) for x in re.findall(r"-?\d+", b))) for a, b in PAIR.findall(u)]
 	tool = None
 	for m in reversed(messages):
@@ -268,7 +294,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 			n = re.findall(r"-?\d+(?:\.\d+)?", said[-1])
 			w = re.findall(r"[A-Za-z]+", said[-1])
 			prev = [float(n[-1]) if "." in n[-1] else int(n[-1])] if n else w[-1:]
-	keep = [s for s in sentences(text) if not context(s)]
+	keep = [r for r in (events(s)[1] for s in sentences(text)) if r and not context(r)]
 	if not keep:
 		return None
 	names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}

@@ -103,7 +103,7 @@ class Flow:
 	def np(self, s):
 		s = s.strip().strip("?.!,;:").strip()
 		s = re.sub(r"^(?:the value of|the answer to|exactly)\s+", "", s, flags=re.I)
-		s = re.sub(r"[,\s]+(?:now|right now|for me|please|then|again|instead|at the moment|currently)$", "", s, flags=re.I)
+		s = re.sub(r"[,\s]+(?:now|right now|for me|please|then|again|instead|at the moment|currently|(?:at|in|by) the (?:very )?end)$", "", s, flags=re.I)
 		s = re.sub(r"^(?:the result of|the answer to|the value of|the outcome of)\s+(?=.*[\d\[])", "", s, flags=re.I)
 		if not s:
 			raise Fail("empty phrase")
@@ -361,7 +361,7 @@ class Flow:
 		w = str(what)
 		if w.lower() in ("i", "me") and "name" in self.facts:
 			w = self.facts["name"]
-		q = f"Where is {w}?" if w[:1].isupper() and not w.lower().startswith("the ") else f"Where is the {w.lower().removeprefix('the ')}?"
+		q = f"Where is {w.capitalize()}?" if (w[:1].isupper() or w.capitalize() in self.people()) and not w.lower().startswith("the ") else f"Where is the {w.lower().removeprefix('the ')}?"
 		a = self.ask(q)
 		if not a or a == "Unknown":
 			raise Fail("story does not say")
@@ -583,8 +583,8 @@ class Flow:
 			if a:
 				return s[:m.start()] + self.lit(a[0].strftime("%A")) + s[a[1]:]
 		st = [(r"(?:the )?(?:number|count) of (?:things|objects|items) (\w+) (?:is|was) (?:carrying|holding)|how many (?:things|objects|items) (?:is|does) (\w+) (?:carrying|holding|carry|hold|have)", lambda w: as_num(self.ask(f"How many objects is {w.capitalize()} carrying?").replace("none", "0"))),
-			  (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying)) (?:the )?(\w+)(?: now)?", self.holder),
-			  (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?|(\w+)'s (?:current )?(?:location|room|whereabouts)|(?:the )?(?:place|room|location) (?:with|containing|holding|that has) (?:the )?(\w+)", lambda w: self.where(self.np_or_text(w)))]
+			  (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying|(?:is|has) got)) (?:the )?(\w+)(?: now)?", self.holder),
+			  (r"(?:wherever|the (?:room|place|location|spot) (?:where |that |in which )?|where )(?:the )?(\w+) (?:now )?(?:is|ended up|ends up|was left|lies|is (?:now )?located)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?|(\w+)'s (?:current )?(?:location|room|whereabouts)|(?:the )?(?:place|room|location) (?:with|containing|holding|that has) (?:the )?(\w+)", lambda w: self.where(self.np_or_text(w)))]
 		for pat, f in st:
 			m = re.search(pat, s, re.I)
 			if m and self.c.story:
@@ -672,6 +672,10 @@ class Flow:
 		s = raw.strip().strip(",;").strip()
 		s = re.sub(r"^if you\s+", "", s, flags=re.I)
 		s = re.sub(r"\b(it|that|what|who|where|there|here)'s\b", r"\1 is", s, flags=re.I)
+		# embedded word order ("where Sandra is", "how many liars there are") as a direct question
+		s = re.sub(r"^(where|who) (?!(?:is|are|was|has|did|do|does)\b)(.+?) (is|are|was|were)\b(?= at| in|$)", r"\1 \3 \2", s, flags=re.I)
+		s = re.sub(r"^(which|what) (room|place|location) (?!is\b)(.+?) (?:is|was) in\b", r"\1 \2 is \3 in", s, flags=re.I)
+		s = re.sub(r"^(how many .+?) there (?:are|is|were)$", r"\1", s, flags=re.I)
 		s = re.sub(r"\s*\(a, e, i, o,? (?:and )?u\)", "", s)
 		s = re.sub(r",?\s*\(?(?:ignor\w*|not counting|excluding|without counting) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?", "", s, flags=re.I)
 		s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+|^how (?:do|would|can) (?:you|i|we) (?=spell|write|say)", "", s, flags=re.I)
@@ -764,7 +768,7 @@ class Flow:
 		m = re.fullmatch(r"where am i(?: now)?", low)
 		if m:
 			return self.where("I"), True, None
-		m = re.fullmatch(r"who (?:has|holds|is holding|is carrying|ended up with|ends up with|got) (.+?)(?: now)?", low)
+		m = re.fullmatch(r"who (?:has|holds|is holding|is carrying|ended up with|ends up with|(?:is |has )?got) (.+?)(?: now)?", low)
 		if m:
 			return self.np("the person who has " + sl(m, 1)), True, None
 		m = re.fullmatch(r"what (?:is|does) (\w+) (?:carrying|holding|have|carry|hold)", low)
