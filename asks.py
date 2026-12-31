@@ -236,7 +236,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
             state["last_tool"] = tc[0].get("function", {}).get("name", "")
             break
     # values from the previous user turn, so "it" can refer back across turns
-    prev = []
+    prev, flow.LAST_VALUES[:] = [], []
     idx = [i for i, m in enumerate(messages) if m.get("role") == "user"]
     if len(idx) > 1 and depth < 6:
         cross(messages[:idx[-2] + 1], {"facts": dict(state.get("facts", {}))}, users[-2], flow, EVENT, FACTS, depth + 1)
@@ -287,7 +287,7 @@ def kind(k):
     return {"colour": "color", "favroite": "favorite"}.get(k, k)
 
 
-W = r"([A-Za-z][\w'-]*(?: [A-Z][\w'-]*)*)"
+W = r"([A-Za-z][\w'-]*(?-i: [A-Z][\w'-]*)*)"
 D = r"((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)"
 A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
 MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in) " + W, "home"),
