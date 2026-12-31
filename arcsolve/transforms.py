@@ -446,6 +446,36 @@ def panel_keymask(g, inv=False):
     return tuple(tuple(small[y // ky][x // kx] if big[y][x] not in (0, sep) else 0 for x in range(W)) for y in range(H))
 
 
+def kron_halves(g):
+    """Two halves (or two panels): the single-colour one is a stencil; every cell of the other half becomes
+    a copy of the stencil in that cell's colour."""
+    h, w = shape(g)
+    p = panels(g)
+    if w == 2 * h:
+        A, B = tuple(r[:h] for r in g), tuple(r[h:] for r in g)
+    elif h == 2 * w:
+        A, B = g[:w], g[w:]
+    elif p and len([x for row in p[1] for x in row]) == 2:
+        A, B = [x for row in p[1] for x in row]
+    else:
+        return None
+    if shape(A) != shape(B):
+        return None
+    ca = {v for r in A for v in r} - {0}
+    cb = {v for r in B for v in r} - {0}
+    if len(ca) == 1 and len(cb) > 1:
+        M, C = A, B
+    elif len(cb) == 1 and len(ca) > 1:
+        M, C = B, A
+    else:
+        return None
+    k = len(M)
+    if k * len(C) > 30 or k * len(C[0]) > 30:
+        return None
+    return tuple(tuple(C[Y][X] if M[y][x] else 0 for X in range(len(C[0])) for x in range(len(M[0])))
+                 for Y in range(len(C)) for y in range(k))
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1201,7 +1231,7 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("keymask", panel_keymask), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
+        ("border", border1), ("keymask", panel_keymask), ("kron_halves", kron_halves), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("conn_d", lambda g: connect_general(g, True, False)), ("conn_ph", lambda g: connect_general(g, False, True)),
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
