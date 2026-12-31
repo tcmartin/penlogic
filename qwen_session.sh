@@ -18,7 +18,7 @@ gp=$!
 sleep 30
 while kill -0 $gp 2>/dev/null; do
   f=$(nvidia-smi --query-compute-apps=pid,process_name --format=csv,noheader | grep -v -E "llama-server|cosmic|chrome|ChatGPT|OpenCode|xdg" | grep -v "^$gp," | wc -l)
-  if [ "$f" != "0" ]; then echo "another GPU job appeared; stopping generation $(date)"; kill $gp; break; fi
+  if [ "$f" != "0" ]; then echo "another GPU job appeared; stopping generation $(date)"; nvidia-smi --query-compute-apps=pid,process_name --format=csv,noheader; echo "my pid $gp"; kill $gp; break; fi
   sleep 10
 done
 wait $gp

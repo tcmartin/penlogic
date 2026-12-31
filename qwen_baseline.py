@@ -44,13 +44,17 @@ def extract(t, reply):
     return code
 
 
-def gen(out_path, batch=16, split=None, budget=480):
+def gen(out_path, batch=16, split=None, budget=None):
+    budget = budget or float(os.environ.get("QWEN_BUDGET", 480))
     import os
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
     tok.padding_side = "left"
-    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, dtype=torch.bfloat16).cuda()
+    dev = os.environ.get("QWEN_DEVICE", "cuda")
+    if dev == "cpu":
+        torch.set_num_threads(int(os.environ.get("QWEN_THREADS", "2")))
+    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, dtype=torch.bfloat16).to(dev)
     model.eval()
     done = set()
     if os.path.exists(out_path):
@@ -72,7 +76,7 @@ def gen(out_path, batch=16, split=None, budget=480):
                 print("time budget reached; rerun to continue", flush=True)
                 break
             idx = order[s:s + batch]
-            enc = tok([prompts[i] for i in idx], return_tensors="pt", padding=True).to("cuda")
+            enc = tok([prompts[i] for i in idx], return_tensors="pt", padding=True).to(dev)
             with torch.no_grad():
                 out = model.generate(**enc, max_new_tokens=512, do_sample=False, temperature=None,
                                      top_p=None, top_k=None, pad_token_id=tok.pad_token_id)
@@ -81,7 +85,7 @@ def gen(out_path, batch=16, split=None, budget=480):
                 reply = tok.decode(gen_ids, skip_special_tokens=True)
                 ntok += int((gen_ids != tok.pad_token_id).sum())
                 t = all_tasks[i]
-                fh.write(json.dumps({"bench": t.bench, "task_id": t.task_id, "split": t.split,
+                fh.write(json.dumps({"bench": t.bench, "task_id": t.task_id, "split": t.split, "device": dev,
                                      "prompt": prompts[i], "reply": reply}) + "\n")
             fh.flush()
             print(f"{s + len(idx)}/{len(order)} {time.time() - t0:.0f}s {ntok} tokens", flush=True)
@@ -97,7 +101,7 @@ def grade(in_path, out_path):
         t = T[(r["bench"], r["task_id"])]
         r["code"] = extract(t, r["reply"])
         codes.append(tasks.test_program(t, r["code"]))
-    res = sandbox.run_many(codes, timeout=15, workers=3)
+    res = sandbox.run_many(codes, timeout=15, workers=1)
     with open(out_path, "w") as fh:
         for r, (ok, d) in zip(recs, res):
             r["passed"] = ok
@@ -107,7 +111,8 @@ def grade(in_path, out_path):
         for sp in ("dev", "heldout"):
             sel = [r for r in recs if r["bench"] == b and r["split"] == sp]
             ok = sum(1 for r, (p, _) in zip(recs, res) if r["bench"] == b and r["split"] == sp and p)
-            print(f"qwen {b} {sp}: {ok}/{len(sel)} = {ok / len(sel):.3f}")
+            if sel:
+                print(f"qwen {b} {sp}: {ok}/{len(sel)} = {ok / len(sel):.3f}")
 
 
 if __name__ == "__main__":
