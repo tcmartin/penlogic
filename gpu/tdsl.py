@@ -41,6 +41,39 @@ def gather(X, sy, sx):
     return torch.gather(X.view(M, -1), 1, flat).view(M, S, S)
 
 
+def color_stats(X, H, W):
+    M = X.shape[0]
+    v = valid_mask(H, W)
+    Xl = X.long().view(M, -1)
+    cnt = torch.zeros(M, 16, device=X.device, dtype=torch.long)
+    cnt.scatter_add_(1, Xl, v.view(M, -1).long())
+    cnt[:, PAD] = 0
+    first = torch.full((M, 16), S * S, device=X.device, dtype=torch.long)
+    idx = torch.arange(S * S, device=X.device).view(1, -1).expand(M, -1)
+    idx = torch.where(v.view(M, -1), idx, torch.full_like(idx, S * S))
+    first.scatter_reduce_(1, Xl, idx, reduce="amin")
+    return cnt, first
+
+
+def color_rank(X, H, W, rank):
+    """The rank-th most common non-background colour (counts.most_common order), and whether it exists."""
+    cnt, first = color_stats(X, H, W)
+    bg = bg_of(X, H, W)
+    key = cnt * (S * S + 1) - first
+    absent = (cnt == 0)
+    absent.scatter_(1, bg.view(-1, 1), True)
+    key = torch.where(absent, torch.full_like(key, -10 ** 9), key)
+    order = torch.sort(key, dim=1, descending=True, stable=True).indices
+    n = (~absent).sum(1)
+    if rank >= 0:
+        ok = n > rank
+        c = order[:, rank]
+    else:
+        ok = n >= 1
+        c = torch.gather(order, 1, (n - 1).clamp(min=0).view(-1, 1)).view(-1)
+    return c, ok, bg
+
+
 def bg_of(X, H, W):
     """0 if colour 0 covers at least 20% of the grid, else the most common colour (ties: first seen)."""
     M = X.shape[0]
@@ -220,6 +253,56 @@ def fill_enclosed(X, H, W):
     return finish(out, H, W, torch.ones_like(H, dtype=torch.bool))
 
 
+def keep_color(rank):
+    def f(X, H, W):
+        c, ok, bg = color_rank(X, H, W, rank)
+        keep = (X.long() == c.view(-1, 1, 1)) | (X == PAD)
+        out = torch.where(keep, X, bg.view(-1, 1, 1).to(X.dtype).expand_as(X))
+        return finish(out, H, W, ok)
+    return f
+
+
+def remove_color(rank):
+    def f(X, H, W):
+        c, ok, bg = color_rank(X, H, W, rank)
+        rm = X.long() == c.view(-1, 1, 1)
+        out = torch.where(rm, bg.view(-1, 1, 1).to(X.dtype).expand_as(X), X)
+        return finish(out, H, W, ok)
+    return f
+
+
+def outline(X, H, W):
+    """Interior cells of each object (all 8 neighbours the same non-background colour) become PH."""
+    bg = bg_of(X, H, W)
+    y, x = _yx(X.device)
+    v = valid_mask(H, W)
+    Xi = torch.where(v, X.long(), torch.full_like(X.long(), -1))
+    p = torch.nn.functional.pad(Xi, (1, 1, 1, 1), value=-1)
+    same = torch.ones_like(v)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            if a or b:
+                same = same & (p[:, 1 + a:1 + a + S, 1 + b:1 + b + S] == Xi)
+    inner = same & v & (Xi != bg.view(-1, 1, 1)) & (y >= 1) & (x >= 1) & (y < H.view(-1, 1, 1) - 1) & (x < W.view(-1, 1, 1) - 1)
+    return finish(torch.where(inner, torch.full_like(X, PH), X), H, W, torch.ones_like(H, dtype=torch.bool))
+
+
+def kron(inv):
+    def f(X, H, W):
+        bg = bg_of(X, H, W)
+        y, x = _yx(X.device)
+        M = X.shape[0]
+        Hv, Wv = H.view(-1, 1, 1), W.view(-1, 1, 1)
+        Y, Xc = y // Hv.clamp(min=1), x // Wv.clamp(min=1)
+        yy, xx = y % Hv.clamp(min=1), x % Wv.clamp(min=1)
+        big = gather(X, Y, Xc)
+        small = gather(X, yy, xx)
+        on = (big.long() != bg.view(-1, 1, 1)) != inv
+        out = torch.where(on, small, bg.view(-1, 1, 1).to(X.dtype).expand_as(X))
+        return finish(out, H * H, W * W, (H * H <= S) & (W * W <= S))
+    return f
+
+
 OPS = [
     ("rot90", rot90), ("rot180", rot180), ("rot270", rot270), ("fliplr", fliplr), ("flipud", flipud),
     ("T", transpose), ("antiT", antiT), ("crop_nonbg", crop_nonbg()), ("crop_non0", crop_nonbg(True)),
@@ -229,6 +312,8 @@ OPS = [
     ("mirror_v_rev", mirror_v(True)), ("top", half(0)), ("bottom", half(1)), ("left", half(2)), ("right", half(3)),
     ("grav_d", gravity(0)), ("grav_u", gravity(1)), ("grav_r", gravity(2)), ("grav_l", gravity(3)),
     ("fill_enclosed", fill_enclosed),
+    ("keep_c0", keep_color(0)), ("keep_c1", keep_color(1)), ("keep_clast", keep_color(-1)), ("rm_c0", remove_color(0)),
+    ("rm_clast", remove_color(-1)), ("outline", outline), ("kron", kron(False)), ("kron_inv", kron(True)),
 ]
 
 

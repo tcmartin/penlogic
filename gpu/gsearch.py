@@ -113,8 +113,37 @@ def load(path, n=None):
     return out
 
 
+def solve_stream(split, n, start, depth, dev, out, per=16, hard=False):
+    """Generate tasks on the fly (gen/make.py stream) and record every task's smallest fitting programs."""
+    from gen.make import stream
+    t0 = time.time()
+    done = fitted = 0
+    buf = []
+    with open(out, "a") as w:
+        it = stream(split, n, start=start, levels=(1, 2, 3) if hard else (0, 1, 2, 3), chain_weight=4 if hard else 1)
+        for t in it:
+            buf.append(t)
+            if len(buf) < per:
+                continue
+            found, _ = search(buf, dev, depth)
+            for task, f in zip(buf, found):
+                w.write(json.dumps({"id": task["id"], "gen": task["gen"], "level": task["level"],
+                                    "programs": [list(p) for p in f] if f else None}) + "\n")
+                fitted += f is not None
+            done += len(buf)
+            buf = []
+            if done % (per * 50) == 0:
+                w.flush()
+                print(f"{done} tasks, {fitted} with fitting programs, {time.time() - t0:.0f} s", flush=True)
+    print(f"done: {done} tasks, {fitted} with fitting programs, {time.time() - t0:.0f} s", flush=True)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
+    if cmd == "stream":
+        # stream SPLIT N START DEPTH OUT [--hard]
+        solve_stream(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), "cuda", sys.argv[6],
+                     hard="--hard" in sys.argv)
     if cmd == "bench":
         tasks = load(sys.argv[2], int(sys.argv[3]))
         depth = int(sys.argv[4])

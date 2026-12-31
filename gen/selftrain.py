@@ -47,7 +47,7 @@ def solve_task(args):
         res.append([len(a) > 0 and a[0] == e["output"], any(x == e["output"] for x in a)])
     diag = [(round(p, 2), m, all([list(r) for r in g] == e["output"] for g, e in zip(preds, d["test"])))
             for p, m, preds in info.get("diag", [])[:20]]
-    return {"set": d["family"], "id": d["id"], "gen": d["gen"], "level": d["level"], "res": res,
+    return {"set": d["family"], "id": d["id"], "gen": d["gen"], "level": d["level"], "parts": d.get("parts"), "res": res,
             "cpu": round(time.process_time() - t0, 2), "method": str(info.get("method", "")), "diag": diag}
 
 

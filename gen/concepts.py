@@ -1267,4 +1267,5 @@ def make_task(name, level, seed, n_train=None, noise=0.0):
         return None
     if len({str(p["output"]) for p in pairs}) == 1 and len(pairs) > 2:
         return None
-    return {"train": pairs[:n], "test": pairs[n:], "gen": name, "family": GENS[name][0], "level": level, "seed": seed}
+    return {"train": pairs[:n], "test": pairs[n:], "gen": name, "family": GENS[name][0], "level": level, "seed": seed,
+            "parts": meta.get("chain", [name])}
