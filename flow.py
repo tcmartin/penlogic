@@ -695,6 +695,13 @@ class Flow:
 			return v, False, None
 
 		# yes/no checks and parity
+		m = re.fullmatch(r"(?:whether|if|is|are) (.+?) (?:is |are )?(?:an? )?prime(?: numbers?)?(?: or not| yes or no)?", low)
+		if m:
+			n = as_num(self.ref_or_np(sl(m, 1)))
+			if n is None or n != int(n):
+				raise Fail("prime of non-integer")
+			yes = n > 1 and all(n % k for k in range(2, int(n ** .5) + 1))
+			return n, False, f"{show(n)} is {'' if yes else 'not '}prime, so {'yes' if yes else 'no'}"
 		m = (re.fullmatch(r"(?:whether|if|is) (.+?) (?:is )?(?:an? )?(even or odd|odd or even|even|odd)(?: or (?:even|odd))?(?: number)?", low)
 			 or re.fullmatch(r"(?:is|whether|if) (.+?) (even|odd)(?: or (?:even|odd))?", low))
 		if m:
@@ -978,14 +985,17 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 						break
 				except ERRS:
 					pass
-			for m in [] if got else re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR + r"|(?<=:\s)", cl, re.I):    # a preamble before the request
-				try:
-					if not asks.filler(cl[:m.start()]):
-						continue          # the dropped part must ask for nothing itself
-					got = fl.clause(cl[m.start():])
-					break
-				except ERRS:
-					pass
+			# the request core: drop a preamble and a trailing aside that ask for nothing themselves
+			ends = [len(cl)] + [m.start() for m in re.finditer(r",?\s+(?:it'?s|it is|because|since|as|for|which|that'?s|if you|thanks|thank you|(?:kind |best )?regards|cheers)\b|\s\(", cl) if asks.filler(cl[m.start():])][::-1]
+			for a in [] if got else [m.start() for m in re.finditer(r"(?<=[\s:,(-])[\w'\"\[]", cl)][:30]:
+				if not asks.filler(cl[:a]) or re.search(r"(?i)\b(?:wh(?:at|ich|o|ose|ere|en)|how)", cl[:a]):
+					continue
+				for b in ends:
+					try:
+						if b > a + 3 and not got:
+							got = fl.clause(cl[a:b])
+					except ERRS:
+						pass
 			if got:
 				v, is_out, verdict = got
 			elif asks.filler(cl):

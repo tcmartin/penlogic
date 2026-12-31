@@ -10,14 +10,15 @@ import re
 
 STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", "one", "it", "they", "he", "she",
 		 "nobody", "all", "both", "and", "of", "them", "people", "person", "that", "this", "is", "are", "exactly",
-		 "either", "neither", "here", "below", "rest", "or", "always", "knights", "knaves", "island", "only", "so", "then", "t", "f", "ts", "fs"}
+		 "either", "neither", "here", "below", "rest", "or", "always", "knights", "knaves", "island", "only", "so", "then", "t", "f", "ts", "fs", "at", "in", "on", "when",
+		 "after", "before", "during", "now", "today", "read", "setup", "cheers", "context", "note", "i", "we", "you", "my"}
 
 
 def tf(s):
 	"""Rewrite truth/lie wording into T and F tokens; sets of people become TS and FS."""
-	s = " " + re.sub(r"\bis it (?:true|the case) that ", "is ", s.lower()).replace(" r ", " are ") + " "
-	R = [(r"\b(?:is|are|am|be) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth-?tellers?|knights?)\b", r" \1 t "),
-		 (r"\b(?:is|are|am|be) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest)\b", r" \1 f "),
+	s = " " + re.sub(r"\bis it (?:true|the case) that |'s (?=(?:an? |always )?(?:liar|honest|truth|lying|knight|knave|dishonest|telling))", " is ", s.lower()).replace(" r ", " are ") + " "
+	R = [(r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth-?tellers?|knights?)\b", r" \1 t "),
+		 (r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest)\b", r" \1 f "),
 		 (r"\b(?:(?:honest|truthful) (?:people|ones|persons)|truth-?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
 		 (r"\b(?:liars|knaves|people who (?:always )?lie|dishonest (?:people|ones)|ones who lie)\b", " fs "),
 		 (r"\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) the truth\b", " t "),
@@ -57,16 +58,29 @@ def prop(s):
 
 
 def claim(sent):
-	"""A claim ("x says p") or a fact ("x t") in T/F form, as (constraint, names, is_fact), or None."""
-	sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while)\b,?\s*)+", "", sent.strip(" ,.!?;"))
-	m = re.fullmatch(r"([a-z]+) (?:also )?(?:(?:tells?|told) (?:us|me|you)|\w+s|said|say|claim|insist)(?: that)? (.+)", sent)
-	p = m and m.group(1) not in STOPN and prop(m.group(2))
-	if p:
-		f, ns, args = p
-		neg = m.group(0).split()[1] in ("denies", "doubts")
-		return (lambda v, sp=m.group(1): v[sp] == (f(v, *args) != neg)), [m.group(1), *ns], False
-	m = re.fullmatch(r"([a-z]+) (t|f)", sent)
-	if m and m.group(1) not in STOPN:
+	"""A claim ("x says p", "x has stated that p", "according to x, p") or a fact ("x t") in T/F form,
+    as (constraint, names, is_fact), or None. The speech verb can be any of the first few words."""
+	sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while|whereas)\b,?\s*)+", "", sent.strip(" ,.!?;"))
+	if ":" in sent:
+		return claim(sent.rsplit(":", 1)[1])
+	sent = re.sub(r"^according to ([a-z]+),? ", r"\1 says ", sent)
+	sp = sent.split(" ", 1)[0]
+	for m in re.finditer(r"(?<= )(?:(?:tells?|told) (?:us|me|you)|\w+s|\w+ed|said|say|claim|insist|swore|goes)(?: that)? ", sent):
+		if sent[:m.start()].count(" ") > 5 or sp in STOPN or re.search(r"[,;]", sent[:m.start()]):
+			break
+		w = re.sub(r"\b(?:her|him|he|she|herself|himself)\b", sp, sent[m.end():]).split()
+		p = None
+		for k in range(len(w), 1, -1):      # the longest proposition; the rest must be chatter or the next claim
+			p = prop(" ".join(w[:k]))
+			if p and (k == len(w) or claim(" ".join(w[k:])) or not re.search(r"\b(?:t|f|ts|fs)\b", " ".join(w[k:]))):
+				break
+			p = None
+		if p:
+			f, ns, args = p
+			neg = m.group(0).split()[0] in ("denies", "doubts")
+			return (lambda v, sp=sp: v[sp] == (f(v, *args) != neg)), [sp, *ns], False
+	m = re.fullmatch(r"([a-z]+) (t|f)((?: [a-z']+){0,4})", sent)
+	if m and m.group(1) not in STOPN and not re.search(r"\b(?:t|f|ts|fs)\b", m.group(3)):
 		return (lambda v, a=m.group(1), t=m.group(2) == "t": v[a] == t), [m.group(1)], True
 
 
@@ -88,7 +102,7 @@ def puzzle(text, me="Me", tool=None):
 			continue
 		sent = tf(sent)
 		if not take(sent):
-			for piece in re.split(r",\s*|\s+(?:and|but|while|whereas)\s+", sent):
+			for piece in re.split(r",\s*|\s+(?:and|but|while|whereas)\s+", sent) + [sent[m.start():] for m in re.finditer(r"(?<= )[a-z]+ (?=\w+s |said |swore |goes )", sent)]:
 				take(piece)
 	for k, v in (tool or {}).items():
 		if k.lower() in ("honest", "truthful", "truth_teller", "truthteller", "liar", "dishonest") and isinstance(v, str):
@@ -166,7 +180,7 @@ OPV = (r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|take|st
 ANCHOR = OPV.replace("is|are|does|do|did|", "").replace("|then|now|next|and|also|plus|minus", "")
 TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:synonyms?|opposite|antonym|plural|past tense|means?|meaning|letters?|vowels?|consonants|digits?|sum|total|product|"
 				   r"difference|output|rule|days|weekday|date|birthday|age|liars?|truth|honest|carrying|holding|room|backwards|"
-				   r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
+				   r"reverse|capitals?|even|odd|prime|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
 
 FRAME = (r"^[^\w'\"‘“]*(?:(?:\(?\d\)|ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
@@ -397,7 +411,13 @@ def edits(w, ok):
 			return c.pop() if len(c) == 1 else None
 
 
+import json, pathlib
+WORDS = json.loads((pathlib.Path(__file__).parent / "learned_words.json").read_text())     # learned rewrites (learn_words.py)
+
+
 def spell(text, full=""):
+	if WORDS:
+		text = re.sub(r"(?i)(?<![\w'])(?<!letter )(?:" + "|".join(sorted(map(re.escape, WORDS), key=len)[::-1]) + r")(?![\w'])", lambda m: WORDS[m.group(0).lower()], text)
 	text = re.sub(r"\bhow much (?=[a-z]{3,}s\b|[a-z]'s\b)", "how many ", re.sub(r"(?<!letter )\br\b(?![')])", "are", re.sub(r"(?<!letter )\bu\b(?=\s+[a-z])", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I))), flags=re.I)
 	v, known = vocab(), words_known()
 
