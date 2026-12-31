@@ -2098,8 +2098,12 @@ def remap(tin, tout, qs):
 
 # ---------------------------------------------------------------- per-object action tables
 
-OBJ_FEATS = ["color", "size", "h", "w", "ncol", "border", "holes", "symlr", "symud", "big", "small", "shape", "colcount", "uniqshape", "uniqcolor",
-             "rank", "rrank"]
+_OBJ_FEATS_RAW = ["color", "size", "h", "w", "ncol", "border", "holes", "symlr", "symud", "big", "small", "shape", "colcount",
+                  "uniqshape", "uniqcolor", "rank", "rrank"]
+# general features first, so that the first consistent key is the most general one
+OBJ_FEATS = ["color", "rank", "rrank", "big", "small", "border", "holes", "ncol", "symlr", "symud", "uniqshape", "uniqcolor",
+             "colcount", "h", "w", "size", "shape"]
+_OBJ_PERM = [_OBJ_FEATS_RAW.index(n) for n in OBJ_FEATS]
 
 
 def _obj_rows(g, diag, multi):
@@ -2114,9 +2118,10 @@ def _obj_rows(g, diag, multi):
     rows = []
     for o in obs:
         f = obj_features(o, obs, g)
-        rows.append((o, (o.color, o.size, o.h, o.w, len(o.colors), f["border"], f["holes"], f["symlr"], f["symud"],
-                         o.size == max(sizes), o.size == min(sizes), o.shape_key(), colc[o.color],
-                         shapes[o.shape_key()] == 1, colc[o.color] == 1, us.index(o.size), len(us) - 1 - us.index(o.size))))
+        raw = (o.color, o.size, o.h, o.w, len(o.colors), f["border"], f["holes"], f["symlr"], f["symud"],
+               o.size == max(sizes), o.size == min(sizes), o.shape_key(), colc[o.color],
+               shapes[o.shape_key()] == 1, colc[o.color] == 1, us.index(o.size), len(us) - 1 - us.index(o.size))
+        rows.append((o, tuple(raw[i] for i in _OBJ_PERM)))
     return bg, rows
 
 
