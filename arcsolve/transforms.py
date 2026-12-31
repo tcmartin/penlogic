@@ -296,7 +296,8 @@ def extend_lines(g, d):
     h, w = shape(g)
     m = [list(r) for r in g]
     dirs = {0: [(1, 0)], 1: [(-1, 0)], 2: [(0, 1)], 3: [(0, -1)], 4: [(1, 0), (-1, 0)], 5: [(0, 1), (0, -1)],
-            6: [(1, 0), (-1, 0), (0, 1), (0, -1)], 7: [(1, 1), (-1, -1), (1, -1), (-1, 1)]}[d]
+            6: [(1, 0), (-1, 0), (0, 1), (0, -1)], 7: [(1, 1), (-1, -1), (1, -1), (-1, 1)],
+            8: [(1, 1)], 9: [(-1, -1)], 10: [(1, -1)], 11: [(-1, 1)]}[d]
     pts = [(y, x) for y in range(h) for x in range(w) if g[y][x] != bg]
     if len(pts) > 40:
         return None
@@ -661,6 +662,17 @@ def halo(g, diag):
             if g[y][x] == bg and any(0 <= y + a < h and 0 <= x + b < w and g[y + a][x + b] not in (bg, PH) for a, b in nb):
                 m[y][x] = 11
     return G(m)
+
+
+def embed(g, k, corner):
+    h, w = shape(g)
+    H, W = h * k, w * k
+    if H > 30 or W > 30:
+        return None
+    bg = bg_of(g)
+    oy = 0 if corner in (0, 1) else H - h
+    ox = 0 if corner in (0, 2) else W - w
+    return tuple(tuple(g[y - oy][x - ox] if oy <= y < oy + h and ox <= x < ox + w else bg for x in range(W)) for y in range(H))
 
 
 def transpose_colors_swap(g):
@@ -1052,7 +1064,10 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("row_maj", row_majority), ("halo8", lambda g: halo(g, True)), ("halo4", lambda g: halo(g, False)), ("ext_right", lambda g: extend_lattice(g, "right")),
+        ("hist", histogram), ("row_maj", row_majority), ("ray_dr", lambda g: extend_lines(g, 8)), ("ray_ul", lambda g: extend_lines(g, 9)),
+        ("ray_dl", lambda g: extend_lines(g, 10)), ("ray_ur", lambda g: extend_lines(g, 11)),
+        ("embed2_tl", lambda g: embed(g, 2, 0)), ("embed2_tr", lambda g: embed(g, 2, 1)), ("embed2_bl", lambda g: embed(g, 2, 2)),
+        ("embed2_br", lambda g: embed(g, 2, 3)), ("halo8", lambda g: halo(g, True)), ("halo4", lambda g: halo(g, False)), ("ext_right", lambda g: extend_lattice(g, "right")),
         ("ext_down", lambda g: extend_lattice(g, "down")), ("ext_left", lambda g: extend_lattice(g, "left")),
         ("ext_up", lambda g: extend_lattice(g, "up")), ("ext_out", lambda g: extend_lattice(g, "out")), ("bounce_r", lambda g: bounce_ray(g, 1)), ("bounce_l", lambda g: bounce_ray(g, -1)), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
