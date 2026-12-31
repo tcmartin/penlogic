@@ -728,35 +728,106 @@ def fill_rooms(g):
     return G(m)
 
 
-def sym_about(g, kind, rank):
-    """Reflect all non-bg cells about the centre of the bbox of a colour (rank among non-bg colours by
-    frequency, -1 = least common). kind: 0 lr, 1 ud, 2 both."""
+def _sym_images(Y, X, kind):
+    if kind == 0:
+        return [(Y, -X)]
+    if kind == 1:
+        return [(-Y, X)]
+    if kind == 2:
+        return [(Y, -X), (-Y, X), (-Y, -X)]
+    if kind == 4:
+        return [(X, -Y), (-Y, -X), (-X, Y)]
+    return [(Y, -X), (-Y, X), (-Y, -X), (X, Y), (-X, -Y), (X, -Y), (-X, Y)]
+
+
+def sym_best(g, kind, ph=False):
+    """Complete a symmetry about the centre (searched near the content centre) that has no conflicts
+    and the most agreeing cell pairs."""
     bg = bg_of(g)
-    cs = [c for c, n in counts(g).most_common() if c != bg]
-    if len(cs) < 2:
+    pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v != bg]
+    if not pts or len(pts) > 300:
         return None
-    c = cs[rank]
-    pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c]
+    h, w = shape(g)
     ys = [p[0] for p in pts]
     xs = [p[1] for p in pts]
-    sy, sx = min(ys) + max(ys), min(xs) + max(xs)  # reflection: y' = sy - y
+    cy0, cx0 = min(ys) + max(ys), min(xs) + max(xs)
+    best = None
+    for sy in range(cy0 - 6, cy0 + 7):
+        for sx in range(cx0 - 6, cx0 + 7):
+            good = 0
+            bad = False
+            for y, x in pts:
+                for a, b in _sym_images(2 * y - sy, 2 * x - sx, kind):
+                    if (a + sy) % 2 or (b + sx) % 2:
+                        continue
+                    p, q = (a + sy) // 2, (b + sx) // 2
+                    if 0 <= p < h and 0 <= q < w and g[p][q] != bg:
+                        if g[p][q] != g[y][x]:
+                            bad = True
+                            break
+                        good += 1
+                if bad:
+                    break
+            if not bad and (best is None or good > best[0]):
+                best = (good, sy, sx)
+    if not best or best[0] < len(pts) // 2:
+        return None
+    _, sy, sx = best
+    m = [list(r) for r in g]
+    for y, x in pts:
+        for a, b in _sym_images(2 * y - sy, 2 * x - sx, kind):
+            if (a + sy) % 2 or (b + sx) % 2:
+                continue
+            p, q = (a + sy) // 2, (b + sx) // 2
+            if 0 <= p < h and 0 <= q < w and m[p][q] == bg:
+                m[p][q] = PH if ph else g[y][x]
+    return G(m)
+
+
+def sym_about(g, kind, rank, ph=False):
+    """Reflect/rotate all non-bg cells about the centre of the bbox of one colour (rank among non-bg
+    colours by frequency, -1 = least common) or of all content (rank None).
+    kind: 0 lr, 1 ud, 2 lr+ud, 3 all 8 symmetries, 4 rotations only. ph paints new cells with the placeholder."""
+    bg = bg_of(g)
+    if rank is None:
+        pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v != bg]
+        if not pts:
+            return None
+    else:
+        cs = [c for c, n in counts(g).most_common() if c != bg]
+        if len(cs) < 2:
+            return None
+        c = cs[rank]
+        pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c]
+    ys = [p[0] for p in pts]
+    xs = [p[1] for p in pts]
+    sy, sx = min(ys) + max(ys), min(xs) + max(xs)  # doubled centre
     h, w = shape(g)
     m = [list(r) for r in g]
+    def imgs(y, x):
+        Y, X = 2 * y - sy, 2 * x - sx  # doubled offsets from centre
+        if kind == 0:
+            o = [(Y, -X)]
+        elif kind == 1:
+            o = [(-Y, X)]
+        elif kind == 2:
+            o = [(Y, -X), (-Y, X), (-Y, -X)]
+        elif kind == 4:
+            o = [(X, -Y), (-Y, -X), (-X, Y)]
+        else:
+            o = [(Y, -X), (-Y, X), (-Y, -X), (X, Y), (-X, -Y), (X, -Y), (-X, Y)]
+        for a, b in o:
+            if (a + sy) % 2 or (b + sx) % 2:
+                continue
+            yield (a + sy) // 2, (b + sx) // 2
     for y in range(h):
         for x in range(w):
             v = g[y][x]
             if v == bg:
                 continue
-            imgs = []
-            if kind in (0, 2):
-                imgs.append((y, sx - x))
-            if kind in (1, 2):
-                imgs.append((sy - y, x))
-            if kind == 2:
-                imgs.append((sy - y, sx - x))
-            for a, b in imgs:
+            for a, b in imgs(y, x):
                 if 0 <= a < h and 0 <= b < w and m[a][b] == bg:
-                    m[a][b] = v
+                    m[a][b] = PH if ph else v
     return G(m)
 
 
@@ -868,7 +939,12 @@ def build():
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
         ("keep_blocks", keep_blocks), ("bands", band_colors), ("sample2a", lambda g: sample(g, 2, 0)), ("sample2b", lambda g: sample(g, 2, 1)),
         ("pad_edge", pad_edge), ("up_ncol", up_by_ncolors), ("kron_mc", kron_mc), ("symab_lr", lambda g: sym_about(g, 0, -1)), ("symab_ud", lambda g: sym_about(g, 1, -1)),
-        ("symab_4", lambda g: sym_about(g, 2, -1)), ("symab0_4", lambda g: sym_about(g, 2, 0)), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
+        ("symab_4", lambda g: sym_about(g, 2, -1)), ("symab0_4", lambda g: sym_about(g, 2, 0)),
+        ("symall_8", lambda g: sym_about(g, 3, None)), ("symall_rot", lambda g: sym_about(g, 4, None)),
+        ("symall_rotph", lambda g: sym_about(g, 4, None, True)), ("symall_8ph", lambda g: sym_about(g, 3, None, True)),
+        ("symall_4", lambda g: sym_about(g, 2, None)), ("symbest_rotph", lambda g: sym_best(g, 4, True)),
+        ("symbest_8", lambda g: sym_best(g, 3)), ("symbest_4", lambda g: sym_best(g, 2)), ("symbest_rot", lambda g: sym_best(g, 4)),
+        ("symbest_lr", lambda g: sym_best(g, 0)), ("symbest_ud", lambda g: sym_best(g, 1)), ("symab_8", lambda g: sym_about(g, 3, -1)), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
         ("shearT0", lambda g: T(shear(T(g), 0))), ("shearT1", lambda g: T(shear(T(g), 1))),
         ("top2", lambda g: keep_top_colors(g, 2)), ("top1", lambda g: keep_top_colors(g, 1)), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
         ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
