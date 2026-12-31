@@ -244,7 +244,7 @@ def marked(cl):
 REWRITE = [(r"^\W*\+\s*|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
 		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
-		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (its|their|the) digits(?: of)?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
+		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?(?:sum|total) of (its|their|the) digits(?: (?:of|in))?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
 		   (r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2"),
 		   (r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age"),
 		   (r"\bwhere am i\b", "where is my name"), (r"\bthe name i (?:gave|told) you\b", "my name"),
@@ -253,6 +253,10 @@ REWRITE = [(r"^\W*\+\s*|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\
 		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "),
 		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\s*&\s*", " and "), (r"(?<=\w)\s*=\s*(?=\w)", " is "), (r"\b(?:fav|fave)\b", "favorite"), (r"\b(\d+) more\b", r"plus \1"),
 		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
+
+
+Q = P.with_name("learned_cues.json")      # phrase -> canonical phrase, learned by learn_cues.py
+REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
 
 
 def clean_clause(s):
@@ -503,6 +507,8 @@ def parse(f, cl, text, ctx=()):
 		if [kind(t[3]) if t[2] == "v" else t[2] for t in toks if t[2] in ("v", "r", "op")] == ["o"]:
 			return []                  # options given alone: context for later
 		f.chatter = not any(t[2] == "op" for t in toks)
+		if drop and not any(t[2] == "op" for t in toks):
+			toks = []                  # values alone, with words left unexplained: not understood
 		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
 		if plans:
 			break
