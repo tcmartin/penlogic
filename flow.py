@@ -523,6 +523,8 @@ class Flow:
         return None
 
     def lit(self, v):
+        if v is None:
+            raise Fail("no value")
         if isinstance(v, (list, date)) or is_num(v):
             return show(v) if not isinstance(v, date) else v.isoformat()
         return "'" + str(v) + "'"
@@ -648,7 +650,7 @@ class Flow:
         ops = r"(?:times|multiplied by|plus|added to|minus|less|divided by)\s|squared$|cubed$|doubled$|halved$|(?:(?:spelled|spelt|written|read) )?(?:backwards?|in reverse)$|reversed$|in (?:capitals|capital letters|upper ?case|caps)$|as a word$|in words$|written out$"
         for m in reversed(list(re.finditer(r",?\s+(?=" + ops + ")", s, re.I))):      # the rightmost operation applies last
             h = s[:m.start()]
-            if re.match(r"(?:how many|what|which|who|count|the|where)\b", s, re.I) and h.count("(") == h.count(")") and not re.search(r"\b(?:multiply|divide|add|subtract)\b", h, re.I):
+            if re.match(r"(?:how many|what|which|who|count|the|where)\b|[-\d.]+$|'[^']*'$", s if not re.fullmatch(r"[-\d.]+|'[^']*'", h) else h, re.I) and h.count("(") == h.count(")") and not re.search(r"\b(?:multiply|divide|add|subtract)\b", h, re.I):
                 try:
                     r = self.runop(self.clause1(h)[0], s[m.end():])
                     if r is not None:
