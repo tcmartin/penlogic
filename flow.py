@@ -958,7 +958,7 @@ RUN = [(r"(?:then |take |what is |count )?(?:the |its )?(?:letter count|number o
        (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
        (r"(?:in )?(?:all )?(?:caps|capitals|upper ?case)", lambda v: str(v).upper()), (r"reversed|backwards", lambda v: str(v)[::-1].lower())]
 LAST_FAIL = [None]
-LAST_VALUES = []
+LAST_VALUES, LAST_PARTS = [], [0]
 
 
 def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), prev=(), names=()):
@@ -1005,8 +1005,10 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
     # report: every verdict, the answers to questions along the way, and the final value
     parts = []
     LAST_VALUES[:] = fl.hist[len(prev):]
+    LAST_PARTS[0] = 0                   # how many answers were given, for the caller's completeness check
     for k, (v, is_out, verdict, i) in enumerate(outs):
         last = k == len(outs) - 1
+        LAST_PARTS[0] += bool(verdict or last or is_out or i not in fl.used)
         if verdict:
             parts.append(verdict)
         elif last or is_out or i not in fl.used:

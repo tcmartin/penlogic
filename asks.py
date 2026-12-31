@@ -233,9 +233,14 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
     try:
         flow.LAST_VALUES[:] = []
-        return flow.run(canon_memory(spell(" ".join(keep))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+        out = flow.run(canon_memory(spell(" ".join(keep))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
     except Exception:
         return None
+    req = " ".join(keep)
+    want = max(len(re.findall(r"\(\d\)", req)), 2 * bool(re.search(r"\b(?:two questions|answer both|one more)\b", req, re.I)))
+    if out and flow.LAST_PARTS[0] < want:
+        return None             # fewer answers than questions asked: refuse rather than answer in part
+    return out
 
 
 # ------------------------------------------------------------------ memory: statements about the user
