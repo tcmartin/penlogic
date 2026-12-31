@@ -140,39 +140,57 @@ def gate(name, accept=False):
         print("baseline stored")
 
 
-def score(folder, n, out):
-    """Blind scoring: write all predictions (2 attempts per test input) before reading any answer."""
+def _predict(args):
+    path, budget = args
+    sys.setrecursionlimit(10000)
     from arcsolve.main import solve
+    d = json.loads(Path(path).read_bytes())
+    demos = [(e["input"], e["output"]) for e in d["train"]]
+    queries = [e["input"] for e in d["test"]]
+    signal.signal(signal.SIGPROF, _alarm)
+    signal.setitimer(signal.ITIMER_PROF, budget * 1.5 + 5)
+    try:
+        att = solve(demos, queries, budget=budget, info={})
+    except BaseException:
+        att = [[] for _ in queries]
+    finally:
+        signal.setitimer(signal.ITIMER_PROF, 0)
+    return [[[list(r) for r in g] for g in a[:2]] for a in att]
+
+
+def score(folder, n, out, workers=1, budget=20.0):
+    """Blind scoring: write all predictions (2 attempts per test input) before reading any answer."""
     files = sorted(Path(folder).glob("*.json"))
     assert len(files) == int(n), len(files)
     dest = Path(out)
     if dest.exists():
         raise FileExistsError(dest)
-    with dest.open("x") as w:
-        for i, f in enumerate(files):
-            d = json.loads(f.read_bytes())
-            demos = [(e["input"], e["output"]) for e in d["train"]]
-            queries = [e["input"] for e in d["test"]]
-            signal.signal(signal.SIGPROF, _alarm)
-            signal.setitimer(signal.ITIMER_PROF, 35)
-            try:
-                att = solve(demos, queries, budget=20, info={})
-            except Exception:
-                att = [[] for _ in queries]
-            finally:
-                signal.setitimer(signal.ITIMER_PROF, 0)
-            att = [[[list(r) for r in g] for g in a[:2]] for a in att]
-            print(json.dumps({"id": f.stem, "attempts": att}, separators=(",", ":")), file=w, flush=True)
+    todo = [(str(f), budget) for f in files]
+    if workers > 1:
+        from multiprocessing import Pool
+        with Pool(workers, maxtasksperchild=20) as pool:
+            preds = pool.map(_predict, todo, chunksize=1)
+    else:
+        preds = []
+        for i, t in enumerate(todo):
+            preds.append(_predict(t))
             if (i + 1) % 20 == 0:
                 print("predicted", i + 1, flush=True)
+    with dest.open("x") as w:
+        for f, att in zip(files, preds):
+            print(json.dumps({"id": f.stem, "attempts": att}, separators=(",", ":")), file=w)
     print("predictions sha256", hashlib.sha256(dest.read_bytes()).hexdigest(), flush=True)
     p1 = p2 = 0.0
+    tasks_all = 0
     for f, line in zip(files, dest.read_text().splitlines()):
         att = json.loads(line)["attempts"]
         tests = json.loads(f.read_bytes())["test"]
+        if "output" not in tests[0]:
+            continue
+        tasks_all += 1
         p1 += sum(bool(a) and a[0] == t["output"] for a, t in zip(att, tests)) / len(tests)
         p2 += sum(any(x == t["output"] for x in a) for a, t in zip(att, tests)) / len(tests)
-    print(f"pass@2 {p2:.2f}/{n} = {100*p2/int(n):.2f}%   first attempt {p1:.2f}/{n} = {100*p1/int(n):.2f}%")
+    print(f"pass@2 {p2:.2f}/{n} = {100*p2/int(n):.2f}%   first attempt {p1:.2f}/{n} = {100*p1/int(n):.2f}%   (tasks with answers: {tasks_all})")
 
 
 if __name__ == "__main__":
@@ -185,4 +203,4 @@ if __name__ == "__main__":
     elif cmd in ("gate", "accept"):
         gate(sys.argv[2], cmd == "accept")
     elif cmd == "score":
-        score(sys.argv[2], sys.argv[3], sys.argv[4])
+        score(sys.argv[2], sys.argv[3], sys.argv[4], int(opt("--workers", "1")), float(opt("--budget", "20")))
