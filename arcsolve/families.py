@@ -1387,6 +1387,47 @@ def move_toward(tin, tout, qs):
                         if all(p is not None for p in preds):
                             yield 9, f"toward-all:{tc}:{d8}{rc}{dl}", preds
                             return
+    # several movers, each toward its own target colour
+    allc = set()
+    for a in tin:
+        allc |= set(cells(a)) - {bg_of(a)}
+    rules = []
+    for mc in sorted(allc):
+        for tc in sorted(allc):
+            if mc == tc:
+                continue
+            good = True
+            used = False
+            for a, b in zip(tin, tout):
+                if mc not in set(cells(a)):
+                    continue
+                z = _move_physical(a, mc, tc, bg_of(a))
+                if z is None:
+                    good = False
+                    break
+                used = True
+                if {(y, x) for y, r in enumerate(z) for x, v in enumerate(r) if v == mc} != \
+                        {(y, x) for y, r in enumerate(b) for x, v in enumerate(r) if v == mc}:
+                    good = False
+                    break
+            if good and used:
+                rules.append((mc, tc))
+                break
+    if len(rules) >= 2:
+        def fm(g):
+            cur = g
+            for mc, tc in rules:
+                if mc in set(cells(cur)):
+                    z = _move_physical(cur, mc, tc, bg_of(cur))
+                    if z is None:
+                        return None
+                    cur = z
+            return cur
+        if all(fm(a) == b for a, b in zip(tin, tout)):
+            preds = [fm(q) for q in qs]
+            if all(p is not None for p in preds):
+                yield 9, f"toward-multi:{rules}", preds
+                return
     for tc in sorted(cols):
         for mc in sorted(cols) + [-1]:
             if mc == tc:
