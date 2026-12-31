@@ -102,11 +102,19 @@ def tokens(phrase):
 
 
 class Router:
-    """score(op) = seed + learned log-odds per (word, op).
+    """score(op) = seed + sum of learned weights for (feature, op); features are the phrase's content words
+    plus its level ("clause:*" or "np:*").
 
     Seed: the PenLogic grammar first (it fails cleanly when it does not understand), then ops by
-    number of cue words (capped at 2, so with no learning an op never outranks the grammar)."""
+    number of cue words (capped at 2, so without learning an op never outranks the grammar), then
+    ops whose input kinds can be bound but which share no cue word.
+
+    Learning (ws/train_router.py) is a margin perceptron over dev outcomes: when a different choice at
+    one decision turns a wrong or refused answer into a right one, the weights of that phrase's
+    features move toward the choice that worked and away from the one that failed, just enough for
+    it to rank first by a margin. Updates are sparse and local, so other decisions do not change."""
     FLOW_SEED = 3.0
+    MARGIN = 0.5
 
     def __init__(self, table=None, learned=True):
         self.table = table if table is not None else {}
@@ -117,21 +125,23 @@ class Router:
         t = json.loads(Path(path).read_text()) if Path(path).exists() else {}
         return cls(t, learned)
 
-    def weight(self, word, name):
-        c = self.table.get(name, {}).get(word)
-        if not c:
-            return 0.0
-        good, bad = c
-        return math.log((good + 0.5) / (bad + 0.5))
-
     def features(self, phrase, level):
         ws = [w for w in tokens(phrase) if w not in STOP]
-        return [level + ":*"] + ws
+        return [level + ":*"] + sorted(set(ws))
+
+    def seed(self, o, words):
+        return self.FLOW_SEED if o is FLOW else min(2, len(words & o.cues))
+
+    def score(self, o, feats):
+        s = self.seed(o, set(feats[1:]))
+        if self.learned:
+            row = self.table.get(o.name, {})
+            s += sum(row.get(f, 0.0) for f in feats)
+        return s
 
     def rank(self, phrase, kinds, level, wants=None):
         """Candidates in try order: [(score, op)], op may be FLOW. kinds: kinds bindable now."""
         feats = self.features(phrase, level)
-        words = set(feats[1:])
         head = re.match(r"\W*(?:(?:and|then|now|so|also|please|finally)\s+)*(\w+)", phrase.lower())
         verb = head.group(1) if head and head.group(1) in VERBS else None
         out = []
@@ -143,24 +153,25 @@ class Router:
                     continue
                 if verb and verb not in o.cues:
                     continue                                  # a clause led by another op's verb
-                seed = min(2, len(words & o.cues))
-                if seed == 0:
-                    continue
-            else:
-                seed = self.FLOW_SEED
-            learned = sum(self.weight(f, o.name) for f in feats) if self.learned else 0.0
-            out.append((seed + learned, o))
+            out.append((self.score(o, feats), o))
         out.sort(key=lambda x: -x[0])
         return out
 
-    # counts only accumulate; halve when a row grows large (no forgetting of the sign)
-    def credit(self, phrase, level, name, good):
-        row = self.table.setdefault(name, {})
-        for f in self.features(phrase, level):
-            c = row.setdefault(f, [0, 0])
-            c[0 if good else 1] += 1
-            if c[0] + c[1] > 200:
-                c[0], c[1] = c[0] / 2, c[1] / 2
+    def update(self, phrase, level, good, bad):
+        """Move weights so `good` outranks `bad` on this phrase by MARGIN. Returns the step size."""
+        feats = self.features(phrase, level)
+        ops = {o.name: o for o in [FLOW] + list(OPS.values())}
+        gap = self.score(ops[bad], feats) - self.score(ops[good], feats) + self.MARGIN
+        if gap <= 0:
+            return 0.0
+        upd = feats[1:] or feats[:1]       # content words; the level bias only for phrases without any
+        step = gap / (2 * len(upd))
+        for f in upd:
+            g = self.table.setdefault(good, {})
+            g[f] = round(g.get(f, 0.0) + step, 4)
+            b = self.table.setdefault(bad, {})
+            b[f] = round(b.get(f, 0.0) - step, 4)
+        return step
 
     def save(self, path=HERE / "router_table.json"):
         Path(path).write_text(json.dumps(self.table, indent=0, sort_keys=True))

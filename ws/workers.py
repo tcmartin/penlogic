@@ -7,8 +7,9 @@ import atexit, json, os, select, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).parent
-PY = os.environ.get("WS_PYTHON", "python3")
+PY = os.environ.get("WS_PYTHON", sys.executable)
 _W = {}
+MEMO = {}
 
 
 class Worker:
@@ -33,6 +34,15 @@ class Worker:
         return json.loads(line)
 
     def call(self, method, timeout=60, **kw):
+        key = json.dumps([method, kw], sort_keys=True)
+        if key in MEMO:                    # the solvers are deterministic: reuse answers across requests
+            return MEMO[key]
+        out = self._call(method, timeout, **kw)
+        if "error" not in out:
+            MEMO[key] = out
+        return out
+
+    def _call(self, method, timeout=60, **kw):
         if self.p is None or self.p.poll() is not None:
             self.start()
         self.p.stdin.write(json.dumps({"method": method, **kw}) + "\n")

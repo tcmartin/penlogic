@@ -8,7 +8,13 @@ COLOUR = {"black": 0, "blue": 1, "red": 2, "green": 3, "yellow": 4, "grey": 5, "
           "orange": 7, "azure": 8, "light blue": 8, "cyan": 8, "maroon": 9, "brown": 9}
 
 
+MEMO = {}
+
+
 def solved(ws):
+    key = repr((ws.inputs["grid_demos"], ws.inputs["grid"]))
+    if "arc" not in ws.cache and key in MEMO:
+        ws.cache["arc"] = MEMO[key]
     if "arc" not in ws.cache:
         from arcsolve.main import solve
         demos = [(list(map(list, a)), list(map(list, b))) for a, b in ws.inputs["grid_demos"]]
@@ -20,6 +26,7 @@ def solved(ws):
             ws.trace.append(("arc", "error", str(e)))
         ws.cache["arc"] = Grid(preds[0][0]) if preds and preds[0] else None
         ws.trace.append(("arc", "solve", ws.cache["arc"] is not None))
+        MEMO[key] = ws.cache["arc"]
     if ws.cache["arc"] is None:
         raise Fail("no grid program fits")
     return ws.cache["arc"]

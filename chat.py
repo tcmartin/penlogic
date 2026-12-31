@@ -305,6 +305,10 @@ def respond(messages, tools_spec=None, state=None):
     if re.match(r"^/(?:infer|ask|grid|choice|boxes|python|shelves|risk19|go19|go|chess)(?: |$)",text):
         from commands import command
         return command(text),[]
+    if isinstance(last.get("content"),list) or _ws_claims(text):
+        out = _workspace(messages, text)       # the shared workspace (ws/): vision, speech, maths, code, ARC
+        if out:
+            return out, []
     if isinstance(last.get("content"),list) or re.search(r"\b(?:photo|picture|label|image|spoken digit|recording|audio)\b",text,re.I):
         from combine import media, respond as multimodal
         sensed,error=media(messages,text)
@@ -332,9 +336,28 @@ def respond(messages, tools_spec=None, state=None):
     noted = remember(state, text)
     if noted:
         return "Got it: " + "; ".join(noted) + ".", []
+    out = _workspace(messages, text)
+    if out:
+        return out, []
     if tools_spec:
         return "None of the tools you gave me fit that request, and I can't answer it on my own.", []
     return "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", []
+
+
+def _ws_claims(text):
+    try:
+        from ws.chat_hook import claims
+        return claims(text)
+    except Exception:
+        return False
+
+
+def _workspace(messages, text):
+    try:
+        from ws.chat_hook import respond as ws_respond
+    except Exception:
+        return None
+    return ws_respond(messages, text)
 
 
 def cross(messages, state, text):

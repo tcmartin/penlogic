@@ -183,9 +183,9 @@ class Workspace:
         self.problem_question = None
         self.names = {}
         if image:
-            self.inputs["image"] = Image(Path(image).read_bytes(), image)
+            self.inputs["image"] = Image(image, "") if isinstance(image, bytes) else Image(Path(image).read_bytes(), image)
         if audio:
-            self.inputs["audio"] = Audio(Path(audio).read_bytes(), audio)
+            self.inputs["audio"] = Audio(audio, "") if isinstance(audio, bytes) else Audio(Path(audio).read_bytes(), audio)
         rest = text
         for ex in EXTRACTORS:
             rest = ex(rest, self)
@@ -234,7 +234,10 @@ class Workspace:
         k = len(self.decisions)
         self.decisions.append([level, phrase, [o.name for _, o in cands], None])
         start = self.force.get(k, 0)
-        order = cands[start:] + cands[:start] if start < len(cands) else cands
+        if self.force.get("only") and k in self.force:
+            order = cands[start:start + 1]          # training: test exactly this alternative here
+        else:
+            order = cands[start:] + cands[:start] if start < len(cands) else cands
         last_err = None
         self.depth += 1
         try:

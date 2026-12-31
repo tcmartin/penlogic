@@ -1,0 +1,24 @@
+{
+"code.run": {
+"f": 1.4844,
+"words": -0.2656
+},
+"flow": {
+"backwards": -0.1875,
+"evaluate": -1.25,
+"f": -1.75,
+"number": -0.1875,
+"words": -0.1875,
+"write": -0.1875
+},
+"math.expression": {
+"evaluate": 1.25
+},
+"words.transform": {
+"backwards": 0.1875,
+"f": 0.2656,
+"number": 0.1875,
+"words": 0.4531,
+"write": 0.1875
+}
+}
