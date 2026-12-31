@@ -336,10 +336,13 @@ yellow green
 young older elderly
 =pl
 child children
+foot feet
+ft feet
 go goes
 hero heroes
 leaf leaves
 life lives
+tooth teeth
 wife wives
 woman women
 =past
@@ -348,6 +351,7 @@ become became
 begin began
 bond bound
 break broke
+bring brought
 build built
 buy bought
 catch caught
@@ -359,7 +363,9 @@ control controlled
 copy cop
 dig dug
 do did
+doing did
 draw drew
+drive drove
 drop dropped
 dub dubbed
 fall fell
@@ -369,6 +375,7 @@ find found
 fit fitted
 flight flew
 get got
+give gave
 grow grew
 hear heard
 hold held
@@ -378,6 +385,7 @@ knowledge knew
 lay laid
 layout laid
 lose lost
+lying laid
 make made
 occur occurred
 pay paid

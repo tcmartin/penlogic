@@ -74,7 +74,7 @@ def past(w):
     return w + "d" if w.endswith("e") else w[:-1] + "ied" if re.search("[^aeiou]y$", w) else w + "ed"
 
 
-NOUNY = r"(?:tion|sion|ment|ity|ance|ence|ness|ship|er|or|al|ic|ive|ure|ism|ist|age|th|ty|cy|ing|ed|ly|s)$"
+NOUNY = r"(?:tion|sion|ment|ity|ance|ence|ness|ship|er|or|al|ic|\w{3}ive|ure|ism|ist|age|th|ty|cy|\w{3}ing|ed|ly|s)$"
 
 
 def irregular(rel, zmin):
@@ -85,12 +85,12 @@ def irregular(rel, zmin):
     f = plural if rel == "pl" else past
     E = []
     for a, cs in head(HEADS[rel]).items():
-        if a not in NB or len(a) < 2 or re.search(NOUNY, a) or f(a) in [b for b, z in cs[:2]]:
+        if a not in NB or len(a) < 2 or re.search(NOUNY if rel == "past" else r"(?:s|ed|ing|ly)$", a) or f(a) in [b for b, z in cs[:2]]:
             continue
         for b, z in cs:
             if z < zmin or b not in NB or b == f(a) or b[0] != a[0] or not nb(a, b) or re.search(r"(?:ly|al|ic|ent|ant|ble|y|ern|ous|ful)$", b):
                 continue
-            if rel == "pl" and not (b[:2] == a[:2] and (b in (a + "ren", a + "en", a[:-3] + "men") or re.search(r"(?:eet|eeth|eese|ice|ople)$", b) or re.search(r"fe?$", a) and b.endswith("ves") or b == a + "es" and a.endswith("o"))):
+            if rel == "pl" and not (b[0] == a[0] and (b in (a + "ren", a + "en", a[:-3] + "men") or re.search(r"(?:eet|eeth|eese|ice|ople)$", b) or re.search(r"fe?$", a) and b.endswith("ves") or b == a + "es" and a.endswith("o"))):
                 continue
             if rel == "past" and (len(a) > 3 and re.search(r"(?:en|wn|ne|un)$", a) or not (b == a + a[-1] + "ed" or not re.search(r"(?:ed|s|ing|en|wn|rn|ne|un|ng|nk)$", b) and len(b) <= len(a) + 3)):
                 continue
