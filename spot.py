@@ -212,11 +212,12 @@ NOISE = set("a an the so um uh er like okay ok then if you we i is are was were 
 			"count compute calculate work out figure get let know want need just it's its it that this also now next finally well oh lol tbh rn pls plus and or but there here about "
 			"say write show state provide confirm advise establish determine kindly much many number answer result value question one more "
 			"pick choose select among between great cool nice hmm ngl haha thanks thank cheers quick check sorry yeah yes hey hi hello right "
-			"take takes have has contain contains appear appears get got make makes come comes fall falls land lands leave leaves ended together whichever name".split())
+			"take takes have has contain contains appear appears get got make makes come comes fall falls land lands leave leaves ended together whichever name "
+			"day room place word list sum total count letters".split())
 AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
 RN = r"(?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
-		r"|(?:that|this|(?<!of )the(?= " + RN + AFTER + r")) " + RN + r"|the resulting \w+"
+		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+"
 		r"|it|(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
 QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y")]
 QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
@@ -264,6 +265,7 @@ def clean_clause(s):
 	s = re.sub(r"\b(?:write|spell) (?:it |this |that )?out (.+?) in words", r"\1 in words", s, flags=re.I)
 	s = re.sub(r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out", s, flags=re.I)
 	s = re.sub(r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1", s, flags=re.I)
+	s = re.sub(r"\s*\(a, e, i, o,? (?:and )?u\)", "", s)
 	s = re.sub(r"#\s*", "number of ", s)
 	s = re.sub(r"(?<=[a-z])\s+x\s+(?=\w)", " times ", s)
 	s = re.sub(r"\s*&\s*", " and ", s)
@@ -294,8 +296,11 @@ def tokens(f, s, text):
 		a = m.start()
 		while o and o[0] in OSTOP:
 			a = low.index(o.pop(0), a) + 1
+		while o and o[-1] in OSTOP:
+			o.pop()
 		if len(o) >= 2 and not any(x in OSTOP or any(p.fullmatch(x) for p, _, _ in OPS) for x in o):
-			spans.append((low.index(o[0], a - 1) - (low[low.index(o[0], a - 1) - 1] in "'\""), m.end(), "v", o, "lit"))
+			e = low.rindex(o[-1], a, m.end()) + len(o[-1])
+			spans.append((low.index(o[0], a - 1) - (low[low.index(o[0], a - 1) - 1] in "'\""), e + (low[e:e + 1] in "'\""), "v", o, "lit"))
 	for m in re.finditer(r"[(\d][\d\s+*/x×().-]*[\d)]", s):
 		v = f.c.arithmetic(m.group(0)) if re.search(r"\d\s*[-+*/x×]\s*[\d(]", m.group(0)) and m.group(0).count("(") == m.group(0).count(")") else None
 		if v is not None:
@@ -307,7 +312,12 @@ def tokens(f, s, text):
 	things = {w.lower() for l in f.c.story for w in re.findall(r"\bthe ([a-z]+)", l)}
 	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
 	tw = {w for k in f.tool for w in re.split(r"[_\s]+", k.lower())} - CONN - ENDBAN
-	cut = lambda a, b: any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans)
+	ops = []
+	for p, sig, fn in OPS:
+		for m in filter(None, (p.match(low, q.start()) for q in re.finditer(r"(?<![\w'])\S", low))):
+			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn)))
+	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
+	cut = lambda a, b: any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
 	while i < len(wl):           # values: the longest piece flow.np can evaluate (the old grammar as a proposer)
 		a, got = wl[i][0], None
@@ -327,6 +337,7 @@ def tokens(f, s, text):
 				except F.ERRS:
 					f.npc[key] = None
 			v = f.npc[key]
+			v = None if isinstance(v, str) and v.lower() in (NOISE | OSTOP) & set(low[a:b].split()) else v
 			if not kind(v) and f.strict:
 				ws = set(re.findall(r"[a-z]+", low[a:b])) - {"the", "of", "in", "my", "its", "from"}
 				v = next((x for k, x in flat(f.tool) if ws and ws == set(k)), None)
@@ -339,10 +350,6 @@ def tokens(f, s, text):
 		else:
 			i += 1
 	taken = lambda a, b: any(a < y and x < b for x, y, *_ in spans)
-	ops = []
-	for p, sig, fn in OPS:
-		for m in p.finditer(low):
-			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn)))
 	for a, b, e in sorted(ops, key=lambda x: (x[0] - x[1], x[0])):
 		same = [x for x in spans if x[0] <= a and re.fullmatch(r"(?:(?:is|are|a|an|the) )*", low[x[0]:a]) and b == x[1] and x[2] == "op" and e[0] not in [g[0] for g in x[3]]]
 		if same:              # a cue inside a longer one: another reading of the same words
@@ -441,7 +448,7 @@ def parse_tokens(f, toks, hist, ctx):
 				for e in toks[o][3] if toks[o][2] == "op" else ():
 					sig, side = e[0].split(":")[0], COST["side"] * (o == j - 1)
 					if len(sig) == 1:
-						late = COST["scope"] * (o == j - 1 and i > 0 and comma(o))
+						late = COST["scope"] * (o == j - 1 and i > 0 and (comma(o) or j == n))     # a modifier at the end takes the whole phrase
 						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
 						use(i, j, e, [cell(x, y)], (side * (sig != "w") if o == i else late) + COST["scope"] * wide)
 					elif len(sig) == 2:
