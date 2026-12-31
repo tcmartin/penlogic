@@ -564,8 +564,9 @@ class Flow:
                 y = date(x.year, *y) if isinstance(y, tuple) and isinstance(x, date) else y
                 if isinstance(x, date) and isinstance(y, date):
                     return s[:m.start()] + str(abs((y - x).days)) + s[b[1]:]
-        s = re.sub(r"\b(it|that|my birthday|that day|the date) (falls?|lands?|is|comes?) on in (\d{4})", r"\1 in \3 \2 on", s, flags=re.I)
-        m = re.search(r"\b(?:(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|do|would) |(?:(?:what|which) )?(?:the )?(?:name of the )?(?:day of the week|weekday|day) (?:of |for |that |on which |when )?)", s, re.I)
+        s = re.sub(r"\b(it|that|my birthday|that day|the date) (?:will )?(falls?|lands?|is|comes?|be)(?: on)? in (\d{4})", r"\1 in \3", s, flags=re.I)
+        s = re.sub(r"\bin (which|what) (room|place|location) is (.+?)(?=[?.!]|$)", r"\1 \2 is \3 in", s, flags=re.I)
+        m = re.search(r"\b(?:(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|do|would|will) |(?:(?:what|which) )?(?:the )?(?:name of the )?(?:day of the week|weekday|day) (?:of |for |that |on which |when )?)", s, re.I)
         if m:
             a = self.slot(s, m.end(), lambda v: isinstance(v, date), r"\s+(?:falls?|lands?|is|was|will be|occurs?|happens?|comes?)\b(?: on)?|\s*[?.,]|$")
             if a:
@@ -728,7 +729,7 @@ class Flow:
             return self.pick_synonym(self.np(t), self.options(o)), True, None
         # counting questions become noun phrases
         C = r"['\"]?([a-z])['\"]?"
-        for p, r in ((r"how many letters (?:are )?(?:there )?(?:in|does|do|is) (.+?)(?: (?:have|has|contain|contains|take))?|how long is (.+)|(?:count )?(?:the )?(?:number of )?letters (?:in|of) (.+)|count (?:the letters|how many letters) (?:in )?(.+?)(?: (?:has|have))?", "the number of letters in "),
+        for p, r in ((r"how many letters (?:are )?(?:there )?(?:in |does |do |is )?(.+?)(?: (?:have|has|contain|contains|take))?|how long is (.+)|(?:count )?(?:the )?(?:number of )?letters (?:in|of) (.+)|count (?:the letters|how many letters) (?:in )?(.+?)(?: (?:has|have))?", "the number of letters in "),
                      (r"how many vowels (?:are )?(?:there )?(?:in|does|do|is) (.+?)(?: (?:have|has|contain|contains))?|count (?:the )?vowels (?:in )?(.+)", "the number of vowels in "),
                      (r"how many (?:times does )?(?:the letter )?" + C + r"(?:'s|s)? (?:are |appear |appears |occur |show up )?(?:are )?(?:there )?in (.+)|how many " + C + r"(?:'s|s) (?:does|do) (.+?) (?:have|has|contain)|count (?:the )?(?:letter )?" + C + r"(?:'s|s)? in (.+)|count (?:how many )?(?:times )?(?:the letter )?" + C + r" (?:appears )?in (.+)", "")):
             m = re.fullmatch(p, low)
@@ -877,11 +878,13 @@ class Flow:
             return self.np(sl(m, 2)), bool(tell or m.group(1)), None
         return self.np(q), True, None
 
-    def ref_or_word(self, t):
-        low = t.strip().lower()
-        if re.fullmatch(r"(?:it|that|this|that one|the result|that result|the answer|that answer)", low):
+    def ref_or_np(self, t, word=False):
+        if re.fullmatch(r"(?:it|that|this|that one|the result|that result|the answer|that answer)", t.strip().lower()):
             return self.last()
-        return self.word_np(t)
+        return self.word_np(t) if word else self.np(t)
+
+    def ref_or_word(self, t):
+        return self.ref_or_np(t, True)
 
     def word_np(self, t):
         try:
@@ -892,12 +895,6 @@ class Flow:
                 return t
             raise
 
-    def ref_or_np(self, t):
-        t = t.strip()
-        low = t.lower()
-        if re.fullmatch(r"(?:it|that|this|that one|the result|that result|the answer|that answer)", low):
-            return self.last()
-        return self.np(t)
 
 
 CONTEXT = [
