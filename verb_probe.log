@@ -1,0 +1,16 @@
+Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf GGMLQuantizationType.Q5_K (248320, 1408) 146
+missing ['crept', 'cycled', 'gestured', 'hiked', 'jogged', 'journeyed', 'limped', 'phoned', 'sprinted', 'strolled', 'swam', 'telephoned', 'trotted']
+pointed [('looked', 0.21688), ('referred', 0.20709), ('turned', 0.20157), ('moved', 0.19184), ('headed', 0.19088), ('picked', 0.19054)]
+walked [('marched', 0.3064), ('traveled', 0.27547), ('looked', 0.27171), ('travelled', 0.26689), ('moved', 0.26562), ('wandered', 0.25131)]
+gave [('took', 0.3531), ('got', 0.30706), ('came', 0.284), ('brought', 0.28306), ('wrote', 0.27653), ('offered', 0.27497)]
+carried [('brought', 0.32734), ('held', 0.30784), ('took', 0.24312), ('kept', 0.24134), ('delivered', 0.2342), ('passed', 0.23087)]
+dropped [('removed', 0.30906), ('discarded', 0.30727), ('lost', 0.29827), ('skipped', 0.29722), ('ignored', 0.26837), ('jumped', 0.2679)]
+took [('gave', 0.3531), ('went', 0.33141), ('got', 0.30702), ('came', 0.29057), ('picked', 0.2819), ('brought', 0.28062)]
+Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf GGMLQuantizationType.Q4_K (202048, 3744) 136
+missing ['crawled', 'crept', 'cycled', 'drifted', 'gestured', 'hiked', 'hurried', 'jogged', 'journeyed', 'limped', 'marched', 'objected', 'phoned', 'sailed', 'signaled', 'sprinted', 'stormed', 'strolled', 'swam', 'telephoned', 'trotted', 'wandered', 'yelled']
+pointed [('turned', 0.14784), ('looked', 0.13654), ('took', 0.11922), ('mentioned', 0.11675), ('referred', 0.11369), ('carried', 0.10869)]
+walked [('drove', 0.16467), ('looked', 0.16195), ('talked', 0.15419), ('watched', 0.15411), ('went', 0.14803), ('flew', 0.14521)]
+gave [('took', 0.38778), ('came', 0.34782), ('got', 0.32877), ('found', 0.3196), ('saw', 0.31459), ('left', 0.30425)]
+carried [('held', 0.2203), ('brought', 0.18169), ('took', 0.17278), ('gave', 0.16538), ('kept', 0.16472), ('found', 0.16189)]
+dropped [('removed', 0.23733), ('lost', 0.23509), ('used', 0.17928), ('discarded', 0.16429), ('closed', 0.16273), ('skipped', 0.14706)]
+took [('gave', 0.38778), ('went', 0.35387), ('got', 0.34222), ('came', 0.33369), ('found', 0.31986), ('left', 0.31817)]

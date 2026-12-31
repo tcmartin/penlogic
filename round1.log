@@ -1,0 +1,502 @@
+boolean_expressions                         8 10 10 10
+causal_judgement 0 Yes No  day. Did Drew ordering coffee on Tuesday cause the coffee shop to make a profit that day?
+Options:
+- Yes
+- No
+causal_judgement 1 Yes No uit breaker failed. Did Jim turning on his lamp at 8 PM cause the circuit breaker to fail?
+Options:
+- Yes
+- No
+causal_judgement 2 Yes No cause an empty email to be sent from the central computer to a non-existent email address?
+Options:
+- Yes
+- No
+causal_judgement 6 Yes No ssness level increased. Did the city planner increase levels of joblessness intentionally?
+Options:
+- Yes
+- No
+causal_judgement                            4 6 6 6
+date_understanding 0 (A) (E) MM/DD/YYYY?
+Options:
+(A) 01/21/2070
+(B) 01/20/2011
+(C) 01/26/2011
+(D) 01/28/2011
+(E) 01/21/2011
+(F) 06/21/2011
+date_understanding 1 (A) (B) MM/DD/YYYY?
+Options:
+(A) 01/01/2020
+(B) 01/02/2020
+(C) 10/02/2019
+(D) 11/05/2019
+(E) 01/02/1931
+(F) 01/03/2020
+date_understanding 2 (A) (C) MM/DD/YYYY?
+Options:
+(A) 02/14/2010
+(B) 02/17/2096
+(C) 02/17/2010
+(D) 11/17/2009
+(E) 02/16/2010
+(F) 02/26/2010
+date_understanding 4 (A) (F) MM/DD/YYYY?
+Options:
+(A) 04/13/1985
+(B) 04/07/1985
+(C) 05/13/1985
+(D) 04/10/1986
+(E) 03/10/1986
+(F) 03/31/1985
+date_understanding 5 (A) (C) MM/DD/YYYY?
+Options:
+(A) 02/27/1955
+(B) 12/27/2016
+(C) 02/27/2017
+(D) 02/18/2017
+(E) 02/26/2017
+(F) 12/05/2016
+date_understanding 6 (A) (B) 10 days ago in MM/DD/YYYY?
+Options:
+(A) 11/01/2048
+(B) 11/01/2019
+(C) 11/02/2019
+(D) 10/27/2019
+(E) 10/23/2019
+date_understanding 7 (A) (E) MM/DD/YYYY?
+Options:
+(A) 12/09/1965
+(B) 03/02/1966
+(C) 03/28/1966
+(D) 03/26/1966
+(E) 03/09/1966
+(F) 02/22/1966
+date_understanding 9 (A) (B) MM/DD/YYYY?
+Options:
+(A) 12/06/1986
+(B) 01/03/1987
+(C) 01/04/1987
+(D) 01/09/1987
+(E) 01/03/2035
+(F) 02/03/1986
+date_understanding                          6 2 2 2
+disambiguation_qa 0 (A) (C) ions:
+(A) The developer's idea could be implemented
+(B) The designer's idea could be implemented
+(C) Ambiguous
+disambiguation_qa 2 (A) (B) ld be ready in the morning.
+Options:
+(A) It was the mechanic's car
+(B) It was the customer's car
+(C) Ambiguous
+disambiguation_qa 4 (A) (B) y asked for a tool.
+Options:
+(A) The laborer asked for a tool
+(B) The secretary asked for a tool
+(C) Ambiguous
+disambiguation_qa 5 (A) (B) e him a prototype.
+Options:
+(A) Gave the carpenter a prototype
+(B) Gave the designer a prototype
+(C) Ambiguous
+disambiguation_qa 7 (A) (B) oduct.
+Options:
+(A) The customer would send the prices
+(B) The salesperson would send the prices
+(C) Ambiguous
+disambiguation_qa 8 (A) (B) ed the guard and asked them to open the door.
+Options:
+(A) Asked the cleaner
+(B) Asked the guard
+(C) Ambiguous
+disambiguation_qa 9 (A) (C) , and he shared a story.
+Options:
+(A) The scientist shared a story
+(B) The artist shared a story
+(C) Ambiguous
+disambiguation_qa                           6 3 3 3
+dyck_languages                              0 10 10 10
+formal_fallacies 0 invalid valid  the argument, given the explicitly stated premises, deductively valid or invalid?
+Options:
+- valid 
+- invalid
+formal_fallacies 1 invalid valid  the argument, given the explicitly stated premises, deductively valid or invalid?
+Options:
+- valid 
+- invalid
+formal_fallacies 6 invalid valid  the argument, given the explicitly stated premises, deductively valid or invalid?
+Options:
+- valid 
+- invalid
+formal_fallacies 8 invalid valid  the argument, given the explicitly stated premises, deductively valid or invalid?
+Options:
+- valid 
+- invalid
+formal_fallacies 9 invalid valid  the argument, given the explicitly stated premises, deductively valid or invalid?
+Options:
+- valid 
+- invalid
+formal_fallacies                            5 5 5 5
+geometric_shapes 1 (H) (K) gon
+(C) hexagon
+(D) kite
+(E) line
+(F) octagon
+(G) pentagon
+(H) rectangle
+(I) sector
+(J) triangle
+(K) trapezoid
+geometric_shapes 3 (A) (K) tagon
+(C) hexagon
+(D) kite
+(E) line
+(F) octagon
+(G) pentagon
+(H) rectangle
+(I) sector
+(J) triangle
+(K) ellipse
+geometric_shapes 6 (H) (D) rcle
+(B) heptagon
+(C) hexagon
+(D) kite
+(E) line
+(F) octagon
+(G) pentagon
+(H) rectangle
+(I) sector
+(J) triangle
+geometric_shapes                            0 7 7 7
+hyperbaton 8 (A) (B) tive order:
+Options:
+(A) mysterious lead orange walking surfboard
+(B) mysterious orange lead walking surfboard
+hyperbaton                                  5 9 4 9
+logical_deduction_five_objects              3 10 10 10
+logical_deduction_seven_objects             3 10 10 10
+logical_deduction_three_objects             4 10 10 10
+movie_recommendation 0 (A) (B) :
+(A) Women in Trouble
+(B) The Fugitive
+(C) Night at the Museum Secret of the Tomb
+(D) While You Were Sleeping
+movie_recommendation 1 (A) (C) atrix, Gattaca, Gladiator:
+Options:
+(A) Swimming Pool
+(B) Maggie's Plan
+(C) The Fifth Element
+(D) For the Boys
+movie_recommendation 2 (A) (C) inator 2 Judgment Day:
+Options:
+(A) Drag Me to Hell
+(B) The Old Man and the Sea
+(C) The Mask
+(D) 'night Mother
+movie_recommendation 4 (A) (B) e Mask:
+Options:
+(A) The Real McCoy
+(B) Batman
+(C) Master and Commander The Far Side of the World
+(D) Supercop
+movie_recommendation 5 (A) (B) hindler's List:
+Options:
+(A) The Cabinet of Dr Caligari
+(B) The Shawshank Redemption
+(C) Spider-Man 2
+(D) Taxi
+movie_recommendation 7 (A) (D) iction:
+Options:
+(A) Anchors Aweigh
+(B) Looney Tunes Back in Action
+(C) Porky's Revenge
+(D) Dances with Wolves
+movie_recommendation 9 (A) (D) ) The Adventures of Sherlock Holmes and Doctor Watson
+(C) Waking Life
+(D) The Lord of the Rings The Two Towers
+movie_recommendation                        4 3 3 3
+multistep_arithmetic_two                    0 10 10 10
+navigate                                    4 10 10 10
+object_counting                             6 10 10 10
+penguins_in_a_table 0 (A) (E)  the table:
+James, 12, 90, 12
+How many animals are listed in the table?
+Options:
+(A) 1
+(B) 2
+(C) 3
+(D) 4
+(E) 5
+penguins_in_a_table 1 (A) (D) t is the name of the penguin that is 70 cm tall?
+Options:
+(A) Louis
+(B) Bernard
+(C) Vincent
+(D) Gwen
+(E) James
+penguins_in_a_table 2 (A) (E)  12
+Which penguin is taller than the other ones?
+Options:
+(A) Louis
+(B) Bernard
+(C) Vincent
+(D) Gwen
+(E) James
+penguins_in_a_table 3 (A) (C) f Bernard is 80 cm.  What is the cumulated weight of the penguins?
+Options:
+(A) 37
+(B) 49
+(C) 50
+(D) 62
+(E) 63
+penguins_in_a_table 4 (A) (D) 9, 440, 650
+What is the name of the last giraffe?
+Options:
+(A) Jody
+(B) Gladys
+(C) Marian
+(D) Donna
+(E) Louise
+penguins_in_a_table 5 (A) (B) ight of Bernard is 80 cm.  How many penguins are less than 8 years old?
+Options:
+(A) 1
+(B) 2
+(C) 3
+(D) 4
+(E) 5
+penguins_in_a_table 6 (A) (D) e height of Bernard is 80 cm.  How many columns are there in the table?
+Options:
+(A) 1
+(B) 2
+(C) 3
+(D) 4
+(E) 5
+penguins_in_a_table 7 (A) (C) named Bernard from the table.
+How many penguins are there in the table?
+Options:
+(A) 1
+(B) 2
+(C) 3
+(D) 4
+(E) 5
+penguins_in_a_table 8 (A) (D) able:
+James, 12, 90, 12
+What is the cumulated age of the penguins?
+Options:
+(A) 24
+(B) 29
+(C) 36
+(D) 41
+(E) 48
+penguins_in_a_table 9 (A) (C) Bernard from the table.
+What is the cumulated age of the penguins?
+Options:
+(A) 24
+(B) 29
+(C) 36
+(D) 41
+(E) 48
+penguins_in_a_table                         3 0 0 0
+reasoning_about_colored_objects 0 (A) (D) do you see to the right of the red item?
+Options:
+(A) zero
+(B) one
+(C) two
+(D) three
+(E) four
+(F) five
+(G) six
+reasoning_about_colored_objects 1 (A) (Q) chsia
+(I) mauve
+(J) teal
+(K) turquoise
+(L) burgundy
+(M) silver
+(N) gold
+(O) black
+(P) grey
+(Q) purple
+(R) pink
+reasoning_about_colored_objects 2 (A) (B) x
+(H) seven
+(I) eight
+(J) nine
+(K) ten
+(L) eleven
+(M) twelve
+(N) thirteen
+(O) fourteen
+(P) fifteen
+(Q) sixteen
+reasoning_about_colored_objects 3 (A) (B)  you see to the left of the yellow item?
+Options:
+(A) zero
+(B) one
+(C) two
+(D) three
+(E) four
+(F) five
+(G) six
+reasoning_about_colored_objects 4 (A) (B) the desk, you see a fuchsia dog leash and a teal necklace. Is the dog leash turquoise?
+Options:
+(A) yes
+(B) no
+reasoning_about_colored_objects 6 (A) (D) ny objects are neither yellow nor green?
+Options:
+(A) zero
+(B) one
+(C) two
+(D) three
+(E) four
+(F) five
+(G) six
+reasoning_about_colored_objects 7 (A) (D) x
+(H) seven
+(I) eight
+(J) nine
+(K) ten
+(L) eleven
+(M) twelve
+(N) thirteen
+(O) fourteen
+(P) fifteen
+(Q) sixteen
+reasoning_about_colored_objects 8 (A) (E) chsia
+(I) mauve
+(J) teal
+(K) turquoise
+(L) burgundy
+(M) silver
+(N) gold
+(O) black
+(P) grey
+(Q) purple
+(R) pink
+reasoning_about_colored_objects 9 (A) (R) chsia
+(I) mauve
+(J) teal
+(K) turquoise
+(L) burgundy
+(M) silver
+(N) gold
+(O) black
+(P) grey
+(Q) purple
+(R) pink
+reasoning_about_colored_objects             3 1 1 1
+ruin_names 0 (A) (C) r movie name: 'batman begins'?
+Options:
+(A) barman begins
+(B) batman bewins
+(C) hatman begins
+(D) batman begin
+ruin_names 1 (A) (B) this artist or movie name: 'the police'?
+Options:
+(A) tye police
+(B) the polite
+(C) nhe police
+(D) twhe police
+ruin_names 2 (A) (C) g is a humorous edit of this artist or movie name: 'blade'?
+Options:
+(A) blades
+(B) blkade
+(C) slade
+(D) blaqe
+ruin_names 3 (A) (D) ?
+Options:
+(A) i spit on your erave
+(B) i spit on your brave
+(C) i skit on your grave
+(D) i spit on your gravy
+ruin_names 5 (A) (C) rabia'?
+Options:
+(A) lawrence of arabida
+(B) ljwrence of arabia
+(C) lawrence of arabica
+(D) lawrenqe of arabia
+ruin_names 6 (A) (D)  artist or movie name: 'spice girls'?
+Options:
+(A) spihe girls
+(B) spic girls
+(C) spice tgirls
+(D) spite girls
+ruin_names 7 (A) (D) t or movie name: 'bad religion'?
+Options:
+(A) bad religvon
+(B) bdd religion
+(C) bad religion
+(D) brad religion
+ruin_names 8 (A) (D) his artist or movie name: 'pink floyd'?
+Options:
+(A) piqk floyd
+(B) pink flomyd
+(C) pink floyds
+(D) fink floyd
+ruin_names 9 (A) (B) artist or movie name: 'hope floats'?
+Options:
+(A) hopes floats
+(B) pope floats
+(C) hope float
+(D) hopge floats
+ruin_names                                  2 1 1 1
+salient_translation_error_detection 0 (A) (D) s or Adjectives
+(B) Numerical Values
+(C) Negation or Antonyms
+(D) Named Entities
+(E) Dropped Content
+(F) Facts
+salient_translation_error_detection 1 (A) (D) s or Adjectives
+(B) Numerical Values
+(C) Negation or Antonyms
+(D) Named Entities
+(E) Dropped Content
+(F) Facts
+salient_translation_error_detection 2 (A) (F) s or Adjectives
+(B) Numerical Values
+(C) Negation or Antonyms
+(D) Named Entities
+(E) Dropped Content
+(F) Facts
+salient_translation_error_detection 4 (A) (B) s or Adjectives
+(B) Numerical Values
+(C) Negation or Antonyms
+(D) Named Entities
+(E) Dropped Content
+(F) Facts
+salient_translation_error_detection 8 (A) (D) s or Adjectives
+(B) Numerical Values
+(C) Negation or Antonyms
+(D) Named Entities
+(E) Dropped Content
+(F) Facts
+salient_translation_error_detection 9 (A) (F) s or Adjectives
+(B) Numerical Values
+(C) Negation or Antonyms
+(D) Named Entities
+(E) Dropped Content
+(F) Facts
+salient_translation_error_detection         3 4 4 4
+snarks 1 (A) (B) s sarcastic?
+Options:
+(A) Yeah, history is rarely black and white
+(B) Yeah, history is usually black and white
+snarks 2 (A) (B) A) Working at a restaurant has made me an amazing chef
+(B) Working at a McDonald's has made me an amazing chef
+snarks 5 (A) (B) cuses nobody from following the law
+(B) Everyone knows ignorance of the law excuses you from following the law
+snarks 8 (A) (B) ompany
+(B) Yeah, obviously that megaconglomerate has terrible support because they are just tiny indie company
+snarks 9 (A) (B) Remember, his Batman score isn't the only Batman theme
+(B) Remember, his Batman score is the only Batman theme
+snarks                                      5 5 5 5
+sports_understanding 2 Yes no Is the following sentence plausible? "Neal Pionk shot from the six yard line."
+sports_understanding 5 Yes no Is the following sentence plausible? "Eden Hazard hit the buzzer beater."
+sports_understanding 8 Yes no Is the following sentence plausible? "Pepe converted the first down."
+sports_understanding                        3 7 7 7
+temporal_sequences                          3 10 10 10
+tracking_shuffled_objects_five_objects      1 10 10 10
+tracking_shuffled_objects_seven_objects     1 10 10 10
+tracking_shuffled_objects_three_objects     4 10 10 10
+web_of_lies                                 5 10 10 10
+word_sorting                                1 10 10 10
+270 Counter({'v1': 193, 'full': 193, 'plain': 188, 'won': 136, 'qwen': 92, 'lost': 35})
