@@ -331,7 +331,7 @@ def respond(messages, tools_spec=None, state=None):
     guard = asks.many(text)
     for k, step in enumerate((recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
                  lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk)):
-        if guard and not (k == 1 and not asks.many(text, 0)):   # the list-rule module answers every list it is asked about
+        if guard and not (k == 1 and not asks.many(text, 0) and re.search(r"\[[\d,\s-]*\]", asks.PAIR.sub("", text))):   # the list-rule module answers every list it is asked about
             continue
         out = step(state, text)
         if out:

@@ -449,7 +449,7 @@ class Flow:
                     continue
                 if x is not None and y is not None:
                     return clean({"sum": x + y, "total": x + y, "product": x * y, "difference": abs(x - y), "quotient": x / y if y else None}[m.group(1)])
-        for pat, f in ((r" (?:minus|less) ", lambda a, b: a - b), (r" (?:plus|added to|and) ", lambda a, b: a + b),
+        for pat, f in ((r" (?:more than|greater than) ", lambda a, b: b + a), (r" (?:less|fewer) than ", lambda a, b: b - a), (r" (?:minus|less) ", lambda a, b: a - b), (r" (?:plus|added to|and) ", lambda a, b: a + b),
                        (r" (?:times|multiplied by) ", lambda a, b: a * b), (r" (?:divided by|over) ", lambda a, b: a / b)):
             ms = list(re.finditer(pat, low))
             for m in reversed(ms):
@@ -601,7 +601,8 @@ class Flow:
         o, opts = best
         a, b = min(o.start(), mk.start()), max(o.end(), tg[1])
         mid = s[min(o.end(), mk.start()):max(o.start(), tg[1])] if o.start() > mk.start() else s[o.end():mk.start()]
-        if o.start() > mk.start() and not re.fullmatch(r"[\s'\"’]*(?::|,? ?(?:from|among|in|out of)(?: (?:this|the|these|those) (?:list|options|choices|words))?:?)\s*", s[tg[1]:o.start()], re.I):
+        if o.start() > mk.start() and not re.fullmatch(r"[\s'\"’]*(?::|,? ?(?:from|among|in|out of)(?: (?:this|the|these|those) (?:list|options|choices|words))?:?)\s*", s[tg[1]:o.start()], re.I) \
+                and not (s[:tg[1]].rstrip().endswith(":") and not s[tg[1]:o.start()].strip()):
             return s
         if o.start() < mk.start() and not re.fullmatch(r"[\s,]*(?:that|which|is|are)?\s*", s[o.end():mk.start()], re.I):
             return s
