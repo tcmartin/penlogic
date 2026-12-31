@@ -534,7 +534,7 @@ def constant(tin, tout, qs):
 
 
 def run_all(tin, tout, qs, t0, budget):
-    deadline = t0 + budget * 0.4
+    deadline = t0 + budget * 0.3
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),

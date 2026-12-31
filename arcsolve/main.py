@@ -42,7 +42,7 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
         add(pri, tag + method, preds)
     # staged search: frequent transforms deeper first, then everything at depth 2
     from .transforms import TRANSFORMS
-    stages = [(TRANSFORMS[:45], 2, 0.3), (TRANSFORMS[:20], 3, 0.3), (TRANSFORMS, 2, 0.6), (TRANSFORMS[:70], 3, 1.0)]
+    stages = [(TRANSFORMS[:45], 2, 0.25), (TRANSFORMS[:20], 3, 0.25), (TRANSFORMS, 2, 0.7), (TRANSFORMS[:70], 3, 1.0)]
     found = False
     for tf, depth, share in stages:
         left = budget - (time.process_time() - t0)
@@ -69,7 +69,7 @@ def solve(demos, queries, budget=20.0, info=None):
             return
         cands.append((pri, len(cands), method, [G(p) for p in preds]))
 
-    core(tin, tout, qs, t0, budget * 0.65, add)
+    core(tin, tout, qs, t0, budget * 0.75, add)
     try:
         r = legacy(demos, queries)
         if r:
