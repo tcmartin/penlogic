@@ -39,6 +39,7 @@ def bbh():
 FACTS = [
     (r"\b(?i:my name is) ([A-Z][\w'-]+(?: [A-Z][\w'-]+)?)", "name"),
     (r"\b(?i:call me|i'm called|i am called) ([A-Z][\w'-]+)", "name"),
+    (r"(?:^|[,.!?]\s*|\b(?i:hi|hello|hey),?\s+)(?i:i'm|i am) (?!(?:Sorry|Fine|Good|Great|Okay|Ok|Here|Back|Not|So|Just|Very|Really|Happy|Glad|Tired|Busy|Done|Ready|Sure|From|In|At)\b)([A-Z][a-z][\w'-]*)(?=\s*(?:[.,!?]|$|and\b))", "name"),
     (r"\b(?i:i(?: currently)? live in) ([A-Z][\w'-]*(?: [A-Z][\w'-]*)*)", "home"),
     (r"\b(?i:i'm from|i am from) ([A-Z][\w'-]*(?: [A-Z][\w'-]*)*)", "origin"),
     (r"\bi work (?:as an?|at) ([\w .'-]+?)(?:[.,!?]|$)", "work"),

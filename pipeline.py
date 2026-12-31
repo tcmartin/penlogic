@@ -61,7 +61,10 @@ def clean(x):
 
 def parse_date(s, year=None):
     s = s.lower()
-    m = re.search(MON + r"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?", s) or None
+    m = re.search(r"(?<!\d\s)" + MON + r"\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?,?\s*(\d{4})?", s)
+    m2 = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*(\d{4})?", s)
+    if m2 and (not m or m2.start() < m.start()):
+        m = None
     if m:
         mon, d, y = m.group(1), int(m.group(2)), m.group(3)
     else:
@@ -106,6 +109,12 @@ OPS = [
     ("word", r"\b(?:as|in) (?:a )?words?\b|\bspell(?: it| that| the (?:result|answer|number))? (?:out )?as a word\b|\bin english\b|\bwritten out\b|\bspelled out\b", lambda v, a: words(as_num(v)) if as_num(v) is not None else None, None),
     ("letters", r"\bletters?\b|\bhow long is\b|\blength\b|\bcharacters?\b", lambda v, a: op_letters(v), None),
     ("digitsum", r"\b(?:digit sum|sum of (?:its |the |his |her |their )?digits|add(?: up)? (?:up )?(?:its |the )?digits|digits? add up)\b", lambda v, a: sum(int(c) for c in str(as_num(v) if as_num(v) is not None else v) if c.isdigit()), None),
+    ("sum", r"\b(?:sum|total) of\b|\b(?:add|total) (?:up )?(?:the |all )?(?:results|numbers|values|them|together)\b|\bsum\b", lambda v, a: sum(v) if isinstance(v, list) else None, None),
+    ("first", r"\bfirst (?:number|element|item|value|entry|one)\b", lambda v, a: v[0] if isinstance(v, list) and v else None, None),
+    ("last", r"\blast (?:number|element|item|value|entry|one)\b", lambda v, a: v[-1] if isinstance(v, list) and v else None, None),
+    ("max", r"\b(?:largest|biggest|maximum|highest)\b", lambda v, a: max(v) if isinstance(v, list) else None, None),
+    ("min", r"\b(?:smallest|minimum|lowest)\b", lambda v, a: min(v) if isinstance(v, list) else None, None),
+    ("multiple", r"\b(?:multiple of|divisible by)\s+(\w+)", lambda v, a: "yes" if as_num(v) % a == 0 else "no", "num_in"),
     ("half", r"\b(?:half|halve\w*|split \w+ (?:\w+ )?in half|divided? (?:it |that )?by (?:two|2))\b", lambda v, a: as_num(v) / 2, None),
     ("double", r"\b(?:double\w*|twice)\b", lambda v, a: as_num(v) * 2, None),
     ("triple", r"\btriple\w*|\bthree times\b", lambda v, a: as_num(v) * 3, None),
@@ -113,13 +122,9 @@ OPS = [
     ("cube", r"\bcube\w*\b", lambda v, a: as_num(v) ** 3, None),
     ("add", r"\b(?:add|plus|increase\w* by|more than)\b", lambda v, a: as_num(v) + a, "num"),
     ("sub", r"\b(?:subtract\w*|minus|take away|less|decrease\w* by|reduce\w* by)\b", lambda v, a: as_num(v) - a, "num"),
-    ("mul", r"\b(?:multipl\w*|times)\b", lambda v, a: as_num(v) * a, "num"),
+    ("mul", r"\b(?:multipl(?:y|ied|ying)|times)\b", lambda v, a: as_num(v) * a, "num"),
     ("div", r"\b(?:divid\w*|over|split \w+ into)\b", lambda v, a: as_num(v) / a if a else None, "num"),
-    ("multiple", r"\b(?:multiple of|divisible by)\s+(\w+)", lambda v, a: "yes" if as_num(v) % a == 0 else "no", "num_in"),
     ("parity", r"\beven\b|\bodd\b", lambda v, a: "even" if as_num(v) % 2 == 0 else "odd", None),
-    ("sum", r"\b(?:sum|total|add (?:up )?(?:the |all )?(?:results|numbers|values|them)|add them)\b", lambda v, a: sum(v) if isinstance(v, list) else None, None),
-    ("max", r"\b(?:largest|biggest|maximum|highest)\b", lambda v, a: max(v) if isinstance(v, list) else None, None),
-    ("min", r"\b(?:smallest|minimum|lowest)\b", lambda v, a: min(v) if isinstance(v, list) else None, None),
     ("weekday", r"\b(?:day of the week|weekday|what day)\b", lambda v, a: v.strftime("%A") if isinstance(v, date) else None, None),
 ]
 
@@ -166,6 +171,9 @@ class Ctx:
             return None
         from events import reason
         low = s.lower()
+        if self.facts.get("name"):
+            low = re.sub(r"\b(?:am i|i am|i'm)\b", "is " + self.facts["name"].lower(), low)
+            low = re.sub(r"\b(?:i|me)\b", self.facts["name"].lower(), low)
         people = sorted({w for line in self.story for w in re.findall(r"\b([A-Z][a-z]+)\b", line)} - {"The", "Then", "After", "Afterwards", "Mary's"})
         ask = lambda q: reason(" ".join(self.story + [q]))[0]
         m = re.search(r"\bwho (?:has|is holding|holds|is carrying|ended up with|ends up with|got|is left with) (?:the )?(\w+)", low)
@@ -274,7 +282,7 @@ class Ctx:
         low = s.lower()
         bd = self.facts.get("birthday")
         yr = re.search(r"\bin (\d{4})\b", low)
-        ds = [m for m in re.finditer(MON + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{0,4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*\d{0,4}", low)]
+        ds = [m for m in re.finditer(r"\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*(?:\d{4})?|" + MON + r"\s+\d{1,2}(?!\d)(?:st|nd|rd|th)?,?\s*(?:\d{4})?", low)]
         pts = [parse_date(m.group(0)) for m in ds]
         if bd and re.search(r"\bmy birthday\b", low):
             pts.append(parse_date(bd, int(yr.group(1)) if yr else None))
@@ -323,71 +331,122 @@ PREV = r"\b(?:it|that|this|the (?:result|answer|number|total|value|outcome|word|
 
 
 def split_steps(q):
-    parts = re.split(r"(?<=[.?!])\s+|,\s*(?:and\s+)?(?:then\s+)?|\s+(?:and then|then|and)\s+(?=(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work out|what|how|turn|convert|put)\b)", q.strip(), flags=re.I)
-    return [p.strip() for p in parts if p and p.strip()]
+    # keep commas inside [lists] and numbers like 1,000 from splitting a step
+    prot = re.sub(r"\[[^\]]*\]", lambda m: m.group(0).replace(",", "\u0001"), q.strip())
+    prot = re.sub(r"(?<=\d),(?=\d{3}\b)", "\u0002", prot)
+    parts = re.split(r"(?<=[.?!])\s+|,\s*(?:and\s+)?(?:then\s+)?|\s+(?:and then|then|and)\s+(?=(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work out|what|how|turn|convert|put)\b)", prot, flags=re.I)
+    return [p.replace("\u0001", ",").replace("\u0002", "").strip() for p in parts if p and p.strip()]
+
+
+def ops_in(step):
+    """Every operation named in a step, left to right, without overlaps (earlier table entries win)."""
+    found = []
+    for name, pat, f, argt in OPS:
+        for m in re.finditer(pat, step, re.I):
+            if any(not (m.end() <= a or m.start() >= b) for a, b, *_ in found):
+                continue
+            found.append((m.start(), m.end(), name, m, f, argt))
+    return sorted(found)
 
 
 def op_of(step):
-    for name, pat, f, argt in OPS:
-        m = re.search(pat, step, re.I)
-        if m:
-            return name, m, f, argt
-    return None
+    o = ops_in(step)
+    return (o[0][2], o[0][3], o[0][4], o[0][5]) if o else None
 
 
-def num_arg(step, m, argt, ctx):
+def num_arg(step, m, argt, ctx, stop=None):
     if argt == "char":
         return next((g for g in m.groups() if g), None)
     if argt == "num_in":
-        x = m.group(1)
-        return as_num(x)
-    after = step[m.end():]
+        return as_num(m.group(1))
+    after = step[m.end():stop]
+    lead = re.match(r"\s*(-?\d+(?:\.\d+)?)(?!\s*[-+*/x×]\s*\d)", after)
+    if lead:
+        return as_num(lead.group(1))
     v = ctx.arithmetic(after) if re.search(r"\d\s*[-+*/]", after) else None
     if v is None:
         mm = re.search(r"-?\d+(?:\.\d+)?|\b(" + "|".join(NUMW) + r")\b", after, re.I)
         if mm:
             v = as_num(mm.group(0))
-        else:
-            src, _ = ctx.find(after) if after.strip() else (None, None)
-            v = as_num(src) if src is not None else None
+        elif after.strip():
+            src, how = ctx.find(after)
+            v = as_num(src) if src is not None and how != "literal" else None
     return v
+
+
+WHOLE = ("dates", "logic", "list_rule", "synonym", "story_query")
+VERDICT = ("multiple", "parity")
 
 
 def run(question, state, story, tool, demos, text):
     ctx = Ctx(state, story, tool, demos, text)
+    cur, trace, verdicts, shown = None, [], [], []
     steps = split_steps(question)
-    cur, trace = None, []
-    for step in steps:
+    for si, step in enumerate(steps):
+        if si and cur is not None and re.match(r"\s*(?:what|which|who|how)\b", steps[si - 1], re.I) and not isinstance(cur, (int, float)):
+            shown.append(show(cur))
         low = step.lower()
-        o = op_of(step)
-        # turning an age: "In how many years will I turn 100?"
-        m = re.search(r"\b(?:in )?how many years (?:until|till|before|will) i (?:turn|be|reach) (\d+)", low)
+        m = re.search(r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", low)
         if m and "age" in ctx.facts:
             cur = int(m.group(1)) - as_num(ctx.facts["age"])
-            trace.append(("until", cur))
+            trace += [("memory", as_num(ctx.facts["age"])), ("until", cur)]
             continue
         m = re.search(r"\bhow old will i be in (\d+) years\b|\bmy age in (\d+) years\b", low)
         if m and "age" in ctx.facts:
             cur = as_num(ctx.facts["age"]) + int(m.group(1) or m.group(2))
-            trace.append(("future age", cur))
+            trace += [("memory", as_num(ctx.facts["age"])), ("future age", cur)]
             continue
-        # argument: an explicit source in this step, else the running value
-        src_text = step
-        if o:
-            src_text = step[:o[1].start()] + " " + step[o[1].end():] if o[3] not in ("num",) else step[:o[1].start()]
-        val, how = ctx.find(src_text) if not re.fullmatch(r"\W*" + PREV + r"\W*", src_text.strip(), re.I) else (None, None)
-        if val is not None and (cur is None or how not in ("number",) or o is None):
-            if not (cur is not None and o and o[3] == "num" and how == "number"):
-                cur = clean(val)
-                trace.append((how, cur))
-        elif val is None and re.search(PREV, step, re.I) is None and cur is None and o is None:
-            continue
-        if o:
-            name, mm, f, argt = o
-            arg = num_arg(step, mm, argt, ctx) if argt else None
-            if argt in ("num", "num_in") and arg is None:
-                continue
-            if cur is None:
+        found = ops_in(step)
+        # where does this step's value come from?
+        whole, whow = ctx.find(step)
+        if found:
+            first = found[0]
+            if first[5] == "num":
+                src_text = step[:first[0]]
+            else:
+                src_text = step[:first[0]] + " " + step[first[1]:]
+        else:
+            src_text = step
+        refers_back = re.search(PREV, src_text, re.I) and cur is not None
+        val, how = (None, None) if refers_back or re.fullmatch(r"\W*", src_text) else ctx.find(src_text)
+        if whow in WHOLE and (how not in WHOLE or how is None) and not refers_back:
+            val, how = whole, whow
+        pair = None
+        if found and found[0][2] in ("add", "sub", "mul", "div") and cur is None:
+            mm = re.match(r"\s*(.+?)\s+(by|to|from|and|with)\s+(.+?)\s*(?:[.?!]|$)", step[found[0][1]:], re.I)
+            if mm:
+                a, ah = ctx.find(mm.group(1))
+                b, bh = ctx.find(mm.group(3))
+                if as_num(a) is not None and as_num(b) is not None:
+                    pair = (a, b) if found[0][2] in ("mul", "div") else (b, a)
+        if pair:
+            cur = clean(as_num(pair[0]))
+            trace.append(("pair", cur))
+            f = found[0][4]
+            try:
+                cur = clean(f(cur, as_num(pair[1])))
+            except (TypeError, ZeroDivisionError):
+                return None
+            trace.append((found[0][2], cur))
+            found = found[1:]
+            val = None
+        elif val is None and cur is None and found:
+            if found[0][5] == "num":
+                rest = re.sub(r"-?\d+(?:\.\d+)?", " ", step[found[0][1]:], count=1)
+                val, how = ctx.find(rest)
+                if how == "number":
+                    val, how = None, None
+            else:
+                val, how = whole, whow
+        if pair:
+            pass
+        elif val is not None and not (cur is not None and how == "number" and found):
+            cur = clean(val)
+            trace.append((how, cur))
+        for k, (a, b, name, mm, f, argt) in enumerate(found):
+            stop = found[k + 1][0] if k + 1 < len(found) else None
+            arg = num_arg(step, mm, argt, ctx, stop) if argt else None
+            if (argt in ("num", "num_in") and arg is None) or cur is None:
                 continue
             try:
                 out = f(cur, arg)
@@ -395,27 +454,41 @@ def run(question, state, story, tool, demos, text):
                 out = None
             if out is None:
                 continue
+            if name in VERDICT:
+                if any(v[0] == cur and v[1] == name for v in verdicts):
+                    continue
+                verdicts.append((cur, name, out, arg))
+                trace.append((name, out))
+                continue
             cur = clean(out)
             trace.append((name, cur))
-    if cur is None or len(trace) < 2:
-        return None
-    # only a real composition: some module gave a value and an operation then used it
-    srcs = {"synonym", "logic", "dates", "list_rule", "story_query", "memory", "tool_field", "literal", "arithmetic", "number", "until", "future age"}
+    srcs = {"synonym", "logic", "dates", "list_rule", "story_query", "memory", "tool_field", "literal", "arithmetic", "number", "pair"}
     first_src = next((k for k, t in enumerate(trace) if t[0] in srcs), None)
-    if first_src is None or not any(t[0] not in srcs for t in trace[first_src + 1:]):
+    if cur is None or first_src is None:
         return None
-    return say(cur, trace, question)
+    composed = any(t[0] not in srcs for t in trace[first_src + 1:])
+    # a whole-question module answering about the user ("my birthday", "where am I") also combines two modules
+    personal = (re.search(r"\b(?:my|i|me|i'm)\b", question, re.I) and trace[first_src][0] in WHOLE + ("pair",)) or trace[first_src][0] == "logic"
+    if not (composed or personal):
+        return None
+    return say(cur, trace, verdicts, shown)
 
 
-def say(v, trace, q):
+def show(v):
     if isinstance(v, date):
-        v = v.strftime("%A")
+        return v.strftime("%A")
     if isinstance(v, list):
-        v = "[" + ", ".join(str(x) for x in v) + "]"
-    if trace[-1][0] in ("multiple",):
-        prev = next((t[1] for t in reversed(trace[:-1]) if as_num(t[1]) is not None), None)
-        return f"{prev}: {v}." if prev is not None else f"{v}."
-    if trace[-1][0] == "parity":
-        prev = next((t[1] for t in reversed(trace[:-1]) if as_num(t[1]) is not None), None)
-        return f"{prev}, which is {v}."
-    return f"{v}."
+        return "[" + ", ".join(str(x) for x in v) + "]"
+    return str(v)
+
+
+def say(v, trace, verdicts, shown=()):
+    parts = list(shown)
+    for n, name, out, arg in verdicts:
+        if name == "parity":
+            parts.append(f"{show(n)} is {out}")
+        else:
+            parts.append(f"{show(n)} {'is' if out == 'yes' else 'is not'} a multiple of {arg}, so {out}")
+    if trace[-1][0] not in VERDICT:
+        parts.append(show(v))
+    return "; ".join(parts) + "."

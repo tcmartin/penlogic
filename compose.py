@@ -181,6 +181,8 @@ def chain(text):
                 x = f(x, num(mm.group(1)) if mm.groups() else None)
                 break
         else:
+            if tail is not None or not re.search(r"multiple of|even or odd|is it even|is it odd", s2):
+                return None
             tail = s2
     x = int(x) if isinstance(x, float) and x == int(x) else x
     if tail:
