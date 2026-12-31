@@ -568,6 +568,18 @@ def histogram(g, sort_desc=True):
     return tuple(tuple(v if y < n else bg for n, v in c) for y in range(H))
 
 
+def row_majority(g):
+    return tuple((Counter(r).most_common(1)[0][0],) * len(r) for r in g)
+
+
+def stripe_majority(g):
+    a = row_majority(g)
+    b = T(row_majority(T(g)))
+    da = sum(x != y for r, s in zip(a, g) for x, y in zip(r, s))
+    db = sum(x != y for r, s in zip(b, g) for x, y in zip(r, s))
+    return a if da <= db else b
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -934,7 +946,7 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
+        ("hist", histogram), ("row_maj", row_majority), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),

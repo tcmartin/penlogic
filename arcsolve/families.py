@@ -494,7 +494,7 @@ def run_all(tin, tout, qs, t0, budget):
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
-                lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
+                lambda: stamps(tin, tout, qs), lambda: obj_stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
@@ -855,6 +855,8 @@ def _count_feats(g):
     c = counts(g)
     f["ncells"] = sum(n for v, n in c.items() if v != bg)
     f["ncolors"] = len([v for v in c if v != bg])
+    nb = [v for v, n in c.most_common() if v != bg]
+    f["maincolor"] = nb[0] if nb else -1
     for v in range(10):
         f[f"c{v}"] = c.get(v, 0)
         f[f"o{v}"] = sum(1 for o in objects(g, bg, True, False) if o.color == v)
@@ -954,6 +956,52 @@ def counting(tin, tout, qs):
 
 
 # ---------------------------------------------------------------- stamps around single pixels
+
+def obj_stamps(tin, tout, qs):
+    """Each single-colour object paints a fixed pattern relative to its bounding box (learned per colour and size)."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    R = 2
+    pats = {}
+    for a, b in zip(tin, tout):
+        bg = bg_of(a)
+        h, w = shape(a)
+        for o in objects(a, bg, True, False):
+            k = (o.color, o.h, o.w)
+            here = {}
+            for dy in range(-R, o.h + R):
+                for dx in range(-R, o.w + R):
+                    y, x = o.y0 + dy, o.x0 + dx
+                    if 0 <= y < h and 0 <= x < w and a[y][x] == bg:
+                        here[(dy, dx)] = b[y][x]
+            if k not in pats:
+                pats[k] = here
+            else:
+                pats[k] = {d: v for d, v in pats[k].items() if here.get(d, v) == v}
+    bg0 = bg_of(tin[0])
+    pats = {k: {d: v for d, v in p.items() if v != bg0} for k, p in pats.items()}
+    if not any(pats.values()):
+        return
+    def f(g):
+        bg = bg_of(g)
+        h, w = shape(g)
+        m = [list(r) for r in g]
+        for o in objects(g, bg, True, False):
+            p = pats.get((o.color, o.h, o.w))
+            if p is None:
+                if any(k[0] == o.color for k in pats):
+                    return None
+                continue
+            for (dy, dx), v in p.items():
+                y, x = o.y0 + dy, o.x0 + dx
+                if 0 <= y < h and 0 <= x < w and g[y][x] == bg:
+                    m[y][x] = v
+        return G(m)
+    if all(f(a) == b for a, b in zip(tin, tout)):
+        preds = [f(q) for q in qs]
+        if all(p is not None for p in preds):
+            yield 13, "objstamp", preds
+
 
 def stamps(tin, tout, qs):
     """Each input cell of colour c paints a fixed pattern of offsets (learned) onto background cells."""
@@ -1171,6 +1219,28 @@ def _move_each_toward(g, mc, tc, bg):
     return G(m)
 
 
+def _step_toward(g, mc, tc, bg):
+    h, w = shape(g)
+    mov = [(y, x) for y in range(h) for x in range(w) if g[y][x] == mc]
+    tgt = [(y, x) for y in range(h) for x in range(w) if g[y][x] == tc]
+    if not mov or not tgt:
+        return None
+    cy = sum(p[0] for p in mov) / len(mov)
+    cx = sum(p[1] for p in mov) / len(mov)
+    ty = sum(p[0] for p in tgt) / len(tgt)
+    tx = sum(p[1] for p in tgt) / len(tgt)
+    dy = (ty > cy) - (ty < cy)
+    dx = (tx > cx) - (tx < cx)
+    m = [list(r) for r in g]
+    for y, x in mov:
+        m[y][x] = bg
+    for y, x in mov:
+        a, b = y + dy, x + dx
+        if 0 <= a < h and 0 <= b < w:
+            m[a][b] = mc
+    return G(m)
+
+
 def move_toward(tin, tout, qs):
     if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
         return
@@ -1181,7 +1251,7 @@ def move_toward(tin, tout, qs):
         for tc in sorted(cols):
             if mc == tc:
                 continue
-            for fn in (_move_toward, _move_each_toward):
+            for fn in (_move_toward, _move_each_toward, _step_toward):
                 if all(fn(a, mc, tc, bg_of(a)) == b for a, b in zip(tin, tout)):
                     preds = [fn(q, mc, tc, bg_of(q)) for q in qs]
                     if all(p is not None for p in preds):
@@ -1194,7 +1264,7 @@ def move_toward(tin, tout, qs):
 FEAT_NAMES = (["v", "n", "s", "w", "e", "nw", "ne", "sw", "se"] + ["r" + str(i) for i in range(8)] +
               ["rowset", "colset", "osize", "obig", "osmall", "oborder", "enc", "ohw", "opos", "ypar", "xpar",
                "holes", "reg", "mcols", "nnb", "y", "x", "ry", "rx", "isbg", "oshape",
-               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj"])
+               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel", "vrank", "nb4set", "nb8set", "rowuni", "coluni", "nbobj", "y3", "x3", "mid", "inbb", "regsize"])
 
 
 def cell_features(g):
@@ -1206,6 +1276,16 @@ def cell_features(g):
     mx, mn = (max(sizes), min(sizes)) if sizes else (0, 0)
     rows = [frozenset(r) for r in g]
     cols = [frozenset(c) for c in T(g)]
+    by = {}
+    for yy, r in enumerate(g):
+        for xx, v in enumerate(r):
+            if v != bg:
+                by.setdefault(v, []).append((yy, xx))
+    bbs = {c: (min(p[0] for p in l), min(p[1] for p in l), max(p[0] for p in l), max(p[1] for p in l)) for c, l in by.items()}
+    regsize = [[0] * w for _ in range(h)]
+    for c, pts in color_regions(g):
+        for yy, xx in pts:
+            regsize[yy][xx] = len(pts)
     cc = counts(g).most_common()
     vrank = {}
     for i, (c, n) in enumerate(cc):
@@ -1234,7 +1314,10 @@ def cell_features(g):
                         (h - 1 - y) % 2, (w - 1 - x) % 2, g[y][0], g[y][w - 1], g[0][x], g[h - 1][x], orel,
                         vrank[v], frozenset(nb[:4]) - {-1}, frozenset(nb) - {-1}, len(rows[y]) == 1, len(cols[x]) == 1,
                         frozenset(ctx["obj"][(y + a, x + b)].size for a, b in N8
-                                  if (y + a, x + b) in ctx["obj"] and ctx["obj"][(y + a, x + b)] is not o)))
+                                  if (y + a, x + b) in ctx["obj"] and ctx["obj"][(y + a, x + b)] is not o),
+                        y % 3, x % 3, (2 * y + 1 == h, 2 * x + 1 == w),
+                        frozenset(c for c, (a0, b0, a1, b1) in bbs.items() if a0 <= y <= a1 and b0 <= x <= b1),
+                        regsize[y][x]))
     return out
 
 
@@ -1566,6 +1649,9 @@ def panel_tables(tin, tout, qs):
         mc = Counter(v for r in p for v in r if v not in (0, sep)).most_common(1)
         if mc and all(v == mc[0][0] for r in tp for v in r):
             acts.add(("fillown",))
+        for vi in range(8):
+            if VIEWS[vi](ps[0][2]) == tp:
+                acts.add(("view0", vi))
         return acts
     data = []
     for a, b in zip(tin, tout):
@@ -1609,6 +1695,11 @@ def panel_tables(tin, tout, qs):
                     continue
                 if act[0] == "fill":
                     newp = full(b0 - a0, x1 - x0, act[1])
+                elif act[0] == "view0":
+                    newp = VIEWS[act[1]](ps[0][2])
+                    if shape(newp) != (b0 - a0, x1 - x0):
+                        preds = None
+                        break
                 elif act[0] == "fillown":
                     mc = Counter(v for r in p for v in r if v not in (0, sep)).most_common(1)
                     newp = full(b0 - a0, x1 - x0, mc[0][0] if mc else 0)
