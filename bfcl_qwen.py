@@ -57,17 +57,21 @@ if __name__ == "__main__":
     out = Path(f"bfcl-qwen-{split}.jsonl")
     done = {json.loads(l)["id"] for l in out.open()} if out.exists() else set()
     t0, n = time.time(), 0
-    with out.open("a") as f:
-        for cat, q, a in sample(split):
-            if q["id"] in done:
-                continue
-            try:
-                calls, text, usage = ask(q["question"][0], q["function"])
-            except Exception as e:
-                calls, text, usage = [{"name": "__error__", "arguments": {"error": repr(e)[:200]}}], "", {}
-            f.write(json.dumps({"id": q["id"], "category": cat, "calls": calls, "text": text[:2000], "usage": usage}) + "\n")
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    todo = [(cat, q) for cat, q, a in sample(split) if q["id"] not in done]
+
+    def one(cat, q):
+        try:
+            calls, text, usage = ask(q["question"][0], q["function"])
+        except Exception as e:
+            calls, text, usage = [{"name": "__error__", "arguments": {"error": repr(e)[:200]}}], "", {}
+        return {"id": q["id"], "category": cat, "calls": calls, "text": text[:2000], "usage": usage}
+
+    with out.open("a") as f, ThreadPoolExecutor(int(sys.argv[2]) if len(sys.argv) > 2 else 1) as ex:
+        for fu in as_completed([ex.submit(one, c, q) for c, q in todo]):
+            f.write(json.dumps(fu.result()) + "\n")
             f.flush()
             n += 1
-            if n % 25 == 0:
-                print(n, "done", round((time.time() - t0) / n, 1), "s each", flush=True)
+            if n % 100 == 0:
+                print(n, "done", round(time.time() - t0), "s", flush=True)
     print("complete", split)
