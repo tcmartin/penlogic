@@ -107,6 +107,8 @@ E. **Learned pieces, guarded by the gate.** (1) word-to-operation mapping from n
 | framing words, typo map, tool fields | | 201 | 50 (freeze-1) | 156/1/11 |
 | noun phrases, multi-skill fallback guard, learned lexicon | | 298 | | 156/1/11 |
 | puzzle fixes, synonym yes/no, running-value table, arrows | | 381, 27 wrong | 78, 10 wrong (freeze-2) | 156/1/11 |
+| memory, completeness check, occupations, spelling | | 425, 15 wrong | 86, 10 wrong (freeze-3) | 156/1/11 |
+| TD(lambda) rule choice, claim-based setup detection, event-verb mapping, robustness fixes from perturbation and probe sets | | 440, 6 wrong | 89, 5 wrong (freeze-4) | 156/1/11 |
 
 Notes:
 - The scorer counted refusals as passes when the refusal text happened to contain an expected string
@@ -118,6 +120,26 @@ Notes:
   Another move, about 3.3 KB, not a cut.
 - Golden regressions were fixed without reading mixed_sealed: by switching mechanisms off one at a
   time and keeping only versions that pass.
+
+### Mechanisms added (where)
+- asks.cross: segmentation into setup (story, list examples, puzzle claims, memory statements) and
+  requests; spelling over every turn; values carried across turns; completeness check.
+- asks.puzzle/claim/pq: verb-agnostic claim parser in a T/F normal form, brute-force solver.
+- asks.remember/canon_memory: memory statement table and canonical memory questions.
+- flow.reduce/slot/synspan: recognisers that turn skill phrases into literals anywhere in a clause.
+- flow.runop + RUN: one table of running-value operations, used for steps and trailing operations.
+- flow.toolref: field matching by stem and two-hop word neighbours, never absorbing numbers or
+  operation words.
+- chat.respond guard: one-skill modules may not answer a multi-skill or multi-question message.
+- Learned: learned_lexicon.json (learn_lexicon.py, counterfactual replay) and learned_rules.json
+  (learn_rules.py, TD(lambda) over rule shapes with replay), both from the train split only.
+
+### Robustness checks that are not the check split
+- Perturbations of passing train cases (new preambles, sign-offs, lowercase, verb and noun
+  paraphrases, typos, enumerator styles, story verbs): after fixes, 0-2 wrong per family. Unknown
+  story verbs now give refusals instead of wrong answers.
+- Two fresh hand-written probe sets of 20 multi-skill conversations, scored before any fix made
+  from them: 17/20 (0 wrong) and 16/20 (1 wrong).
 
 ### Failure clusters now (train)
 - list-rule induction cannot find the rule (inducer limit, not grammar);
