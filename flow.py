@@ -872,7 +872,7 @@ class Flow:
                 out *= x
             return out, False, None
         # word transformations
-        m = (re.fullmatch(r"(?:reverse|flip) (.+)", low) or re.fullmatch(r"(?:spell|write|say) (.+?) (?:backwards?|in reverse|reversed)", low))
+        m = (re.fullmatch(r"(?:reverse|flip) (.+)", low) or re.fullmatch(r"(?:spell|write|say|give|put|show|print|type) (.+?) (?:backwards?|in reverse|reversed)", low))
         if m:
             x = self.ref_or_np(sl(m, 1))
             return (x[::-1] if isinstance(x, list) else str(x)[::-1].lower()), True, None
@@ -891,7 +891,11 @@ class Flow:
         m = re.fullmatch(r"(?:what|which|who)(?:'s| is| are| was| would be| will be| do you get(?: for| from)?) (.+)", low)
         if m:
             return self.np(sl(m, 1)), True, None
-        m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|evaluate|give|take|think of|consider|remember|(pick|choose|select|name|write|say)) (.+)", low)
+        w = low.split(" ", 1)[0]
+        if not re.match(asks.OPV, w) and set(neighbors().get(w, [])[:8]) & {"find", "calculate", "compute", "determine", "give", "take", "pick", "choose", "select"}:
+            low = "find" + low[len(w):]           # an unfamiliar verb whose neighbours are value verbs
+            q = "find" + q[len(w):]
+        m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|start from|evaluate|give|think of|consider|remember|determine|(pick|choose|select|name|write|say)) (.+)", low)
         if m:
             return self.np(sl(m, 2)), bool(tell or m.group(1)), None
         return self.np(q), True, None
