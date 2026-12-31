@@ -333,7 +333,7 @@ def least_color_1x1(g):
     return ((c[-1],),) if c else None
 
 
-def panel_op(g, op):
+def panel_op(g, op, autobg=False):
     p = panels(g)
     if not p:
         # try halves without separators
@@ -351,6 +351,9 @@ def panel_op(g, op):
         return None
     a, b = ps[0], ps[1]
     bga, bgb = 0, 0
+    if autobg:
+        allc = Counter(v for x in ps for r in x for v in r)
+        bga = bgb = allc.most_common(1)[0][0]
     hh, ww = shape(a)
     if op == "and":
         f = lambda u, v: PH if u != bga and v != bgb else 0
@@ -369,7 +372,7 @@ def panel_op(g, op):
         for q in ps[1:]:
             for y in range(hh):
                 for x in range(ww):
-                    if q[y][x] != 0:
+                    if q[y][x] != bga:
                         out[y][x] = q[y][x]
         return G(out)
     elif op == "under":
@@ -377,7 +380,7 @@ def panel_op(g, op):
         for q in ps[-2::-1]:
             for y in range(hh):
                 for x in range(ww):
-                    if q[y][x] != 0:
+                    if q[y][x] != bga:
                         out[y][x] = q[y][x]
         return G(out)
     else:
@@ -1171,6 +1174,9 @@ def build():
         ("p_and", lambda g: panel_op(g, "and")), ("p_or", lambda g: panel_op(g, "or")), ("p_xor", lambda g: panel_op(g, "xor")),
         ("p_nor", lambda g: panel_op(g, "nor")), ("p_anotb", lambda g: panel_op(g, "anotb")), ("p_bnota", lambda g: panel_op(g, "bnota")),
         ("p_over", lambda g: panel_op(g, "over")), ("p_under", lambda g: panel_op(g, "under")),
+        ("p_over_bg", lambda g: panel_op(g, "over", True)), ("p_under_bg", lambda g: panel_op(g, "under", True)),
+        ("p_and_bg", lambda g: panel_op(g, "and", True)), ("p_xor_bg", lambda g: panel_op(g, "xor", True)),
+        ("p_or_bg", lambda g: panel_op(g, "or", True)), ("p_nor_bg", lambda g: panel_op(g, "nor", True)),
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
