@@ -200,9 +200,9 @@ def context(s):
         return "story"
     if PAIR.search(s) and not re.search(r"\?|\b(?:what|how|which)\b", PAIR.sub("", s), re.I):
         return "demo"
-    if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK + r"|\b(?:take|add|subtract|multiply|divide|write|spell|count|what|how|which|start with|begin with|work out|pick)\b", s, re.I):
+    if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK + r"|\b(?:take|add|subtract|multiply|divide|write|spell|count|what|how|which|start with|begin with|work out|pick|give|find|name)\b", s, re.I):
         return None
-    if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)) and not re.search(r"\bthe (?:only )?(?:t|f) one|\bthe (?:number of )?(?:ts|fs)\b|\bwhoever (?:t|f)\b", tf(s)):
+    if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)) and not re.search(r"\bthe (?:only )?(?:t|f) one|\bthe (?:number of )?(?:ts|fs)\b|\b(?:whoever|one who) (?:t|f)\b", tf(s)):
         return "puzzle"      # a claim; "the truth-teller", "the number of liars" refer, so they are requests
     if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I):
         return "memory"
