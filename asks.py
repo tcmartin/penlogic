@@ -56,28 +56,32 @@ def prop(s):
     return None
 
 
+def claim(sent):
+    """A claim ("x says p") or a fact ("x t") in T/F form, as (constraint, names, is_fact), or None."""
+    sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while)\b,?\s*)+", "", sent.strip(" ,.!?;"))
+    m = re.fullmatch(r"([a-z]+) (?:also )?(?:(?:tells?|told) (?:us|me|you)|\w+s|said|say|claim|insist)(?: that)? (.+)", sent)
+    p = m and m.group(1) not in STOPN and prop(m.group(2))
+    if p:
+        f, ns, args = p
+        neg = m.group(0).split()[1] in ("denies", "doubts")
+        return (lambda v, sp=m.group(1): v[sp] == (f(v, *args) != neg)), [m.group(1), *ns], False
+    m = re.fullmatch(r"([a-z]+) (t|f)", sent)
+    if m and m.group(1) not in STOPN:
+        return (lambda v, a=m.group(1), t=m.group(2) == "t": v[a] == t), [m.group(1)], True
+
+
 def puzzle(text, me="Me", tool=None):
     """Return the unique assignment {name: honest} or None."""
     text = re.sub(r"\bI\b", me, re.sub(r"\bI(?:'m| am)\b", me + " is", text))
     cons, names, said = [], set(), set()
 
     def take(sent):
-        sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while)\b,?\s*)+", "", sent.strip(" ,.!?;"))
-        m = re.fullmatch(r"([a-z]+) (?:also )?(?:(?:tells?|told) (?:us|me|you)|\w+s|said|say|claim|insist)(?: that)? (.+)", sent)
-        if m and m.group(1) not in STOPN:
-            p = prop(m.group(2))
-            if p:
-                f, ns, args = p
-                neg = m.group(0).split()[1] in ("denies", "doubts")
-                cons.append(lambda v, sp=m.group(1), f=f, args=args, neg=neg: v[sp] == (f(v, *args) != neg))
-                names.update([m.group(1), *ns])
-                return True
-        m = re.fullmatch(r"([a-z]+) (t|f)", sent)
-        if m and m.group(1) not in STOPN:
-            cons.append(lambda v, a=m.group(1), t=m.group(2) == "t": v[a] == t)
-            names.add(m.group(1))
-            said.add(m.group(1))
-            return True
+        c = claim(sent)
+        if c:
+            cons.append(c[0])
+            names.update(c[1])
+            said.update(c[1] if c[2] else ())
+        return c
 
     for sent in re.split(r"(?<=[.?!;\n])\s*|:\s+", text):
         if sent.rstrip().endswith("?"):
@@ -202,8 +206,9 @@ def context(s):
         return "demo"
     if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK + r"|\b(?:take|add|subtract|multiply|divide|write|spell|count|what|how|which|start with|begin with|work out|pick|give|find|name)\b", s, re.I):
         return None
-    if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)) and not re.search(r"\bthe (?:only )?(?:t|f) one|\bthe (?:number of )?(?:ts|fs)\b|\b(?:whoever|one who) (?:t|f)\b", tf(s)):
-        return "puzzle"      # a claim; "the truth-teller", "the number of liars" refer, so they are requests
+    t = tf(s)
+    if any(claim(x) for x in [t] + re.split(r",\s*|\s+(?:and|but|while|whereas)\s+|:\s*", t)) or re.search(r"\bts?\b.*\b(?:or|and)\b.*\bfs?\b|\bfs?\b.*\b(?:or|and)\b.*\bts?\b", t):
+        return "puzzle"      # a claim, a fact, or a preamble naming both kinds; "the truth-teller" is a request
     if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I):
         return "memory"
     return None
