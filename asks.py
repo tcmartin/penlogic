@@ -138,18 +138,24 @@ def story(s):
     return not s.endswith("?") and bool(STORY.fullmatch(s.rstrip(".!")))
 
 
-VALUE = re.compile(r"\d|\[|['\"‘“]|\b(?:it|its|that|them|those|their|my|me|i|mine|the (?:result|number|total|count|sum|word|name|list|value|date|output)|"
-                   r"zero|one|two|three|four|five|six|seven|eight|nine|ten|"
-                   r"jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\b", re.I)
+OPV = (r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|take|start|begin|count|add|subtract|multiply|divide|times|write|spell|give|"
+       r"find|pick|choose|select|work|compute|calculate|use|apply|double|triple|halve|square|cube|reverse|flip|say|tell|think|name|"
+       r"sum|total|convert|put|turn|check|determine|figure|get|report|state|show me|list|then|now|next|and|also|plus|minus)\b")
+ANCHOR = OPV.replace("is|are|does|do|did|", "").replace("|then|now|next|and|also|plus|minus", "")
+TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:synonyms?|means?|meaning|letters?|vowels?|consonants|digits?|sum|total|product|"
+                   r"difference|output|rule|days?|weekday|date|birthday|age|liars?|truth|honest|carrying|holding|room|backwards|"
+                   r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
 
-def bearing(cl, names=()):
-    """Does a clause carry a value that the answer would depend on?"""
-    low = cl.lower()
-    low = re.sub(r"\b(?:two|both|one more|this|these|the following|following|that's all|it's|it is|let me|i'm|i am|i would|i'd|i have|i want|i need|i was|i got|i hope|is it|me this|for me|tell me|my (?:mom|dad|kids?|grandson|granddaughter|son|daughter|friend|boss|teacher|wife|husband|cousin|class|students|team))\b", " ", low)
-    if VALUE.search(low):
-        return True
-    return any(re.search(r"\b" + re.escape(n.lower()) + r"\b", low) for n in names)
+def filler(cl):
+    """A clause we could not parse that asks for nothing: greetings, framing, format requests."""
+    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*", "", cl.strip(), flags=re.I)
+    s = re.sub(r"^\W*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|good|got it|q|quick (?:q|one))\b[\s,!.]*)+", "", s, flags=re.I)
+    if TOPIC.search(s):
+        return False
+    if s.rstrip().endswith("?"):
+        return bool(re.match(r"\W*(?:can|could|would|will|do|are|ready|got|right|make sense|ok)\b", s, re.I)) and not re.match(r"\W*(?:can|could|would) you (?:tell|give|say|count|work|find|spell|write)", s, re.I)
+    return not re.match(r"\W*" + OPV, s, re.I)
 
 
 PAIR = re.compile(r"\[([-\d,\s]*)\]\s*(?:->|→|=>|⇒|:|\b(?:becomes|turns into|gives|maps to|goes to|yields|is turned into|is mapped to|produces|outputs|returns|became|turned into|gave)\b)\s*\[([-\d,\s]*)\]")
@@ -306,3 +312,10 @@ def canon_memory(s):
     for p, r in MEMQ:
         s = re.sub(p, r, s, flags=re.I)
     return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")
+
+
+def many(text):
+    """Does the message ask more than one thing? Then a one-skill module must not answer it alone."""
+    req = " ".join(x for x in sentences(text) if not context(x))
+    n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
+    return n > 1

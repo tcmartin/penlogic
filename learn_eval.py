@@ -33,7 +33,8 @@ def run_case(case):
                 except Exception as e:
                     text = f"ERROR {type(e).__name__}: {e}"
                 msgs.append({"role": "assistant", "content": text})
-    ok = any(all(x.lower() in text.lower() for x in (a if isinstance(a, list) else [a])) for a in expect)
+    # a refusal never passes, even when its wording happens to contain an expected string ("no" in "know")
+    ok = not refusal(text) and any(all(x.lower() in text.lower() for x in (a if isinstance(a, list) else [a])) for a in expect)
     return "pass" if ok else ("refuse" if refusal(text) else "wrong"), text
 
 

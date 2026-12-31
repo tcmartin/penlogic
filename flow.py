@@ -816,10 +816,18 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
         try:
             v, is_out, verdict = fl.clause(cl)
         except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
-            if not asks.bearing(cl, names) and not re.match(r"\W*(?:what|how|which|who|where|when|why|whose)\b", cl, re.I):
-                continue
-            LAST_FAIL[0] = f"{cl!r}: {type(e).__name__} {e}"
-            return None
+            err = f"{cl!r}: {type(e).__name__} {e}"
+            for m in re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR, cl, re.I):    # a preamble before the request
+                try:
+                    v, is_out, verdict = fl.clause(cl[m.start():])
+                    break
+                except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError):
+                    pass
+            else:
+                if asks.filler(cl):
+                    continue
+                LAST_FAIL[0] = err
+                return None
         if verdict == "__skip__":
             continue
         if v is None and verdict is None:

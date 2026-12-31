@@ -321,6 +321,9 @@ def respond(messages, tools_spec=None, state=None):
     if composed:
         remember(state, text)
         return composed, []
+    import asks
+    if asks.many(text):
+        return "I can't answer all of that, so I won't answer part of it.", []
     if re.search(r"\b(?:then|after that|next|finally)\b|;", text,re.I):
         from combine import respond as learned
         result=learned(text,state,messages,{})
