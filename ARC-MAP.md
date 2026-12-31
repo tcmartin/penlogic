@@ -80,3 +80,12 @@ ARC-AGI-2 failures are more compositional: 16 of 60 need three or more interacti
 
 Expectation: code-only search will stay in the low single digits on ARC-AGI-2 evaluation; the
 published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-reported public) agree.
+
+## Compositions (added after the taxonomy)
+
+- `pre_transformed`: a whole-grid transform followed by a same-size family fitted on the transformed
+  input (for example tile, then a cell table).
+- `panel_lift`: separator-delimited panels become one cell each (main colour); search and cell tables
+  run on that small grid, and changed cells are painted back into their panels.
+- Staged search: the 45 most used transforms at depth 2, the top 20 at depth 3, all at depth 2, then
+  the top 70 at depth 3, as budget allows. The order comes from development-split solutions only.
