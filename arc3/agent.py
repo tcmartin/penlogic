@@ -878,6 +878,8 @@ class Agent:
                 if best is None or score > best[0]:
                     best = (score, m)
             mot = best[1] if best else None
+        if mot is None and self.avatar is not None and self.av_pos is not None and act not in self.moves():
+            self.retemplate(f1, diff)
         if mot is None:
             mv = self.moves()
             if act in mv and self.av_pos is not None:
@@ -910,6 +912,30 @@ class Agent:
         for c in set(f0[m1 & ~oldmask].tolist()):
             self.passable[c] += 1
         self.av_pos = (int(ys.min()), int(xs.min()))
+
+    def retemplate(self, f1, diff):
+        """The avatar changed appearance in place (rotated, resized, recoloured): take the new
+        object at its old location as the template, so navigation can continue."""
+        own = self.avatar_mask(self.av_pos)
+        if not (diff & binary_dilation(own, iterations=2)).any():
+            return
+        cols = set(self.avatar[1].tolist()) | set(f1[diff & binary_dilation(own, iterations=6)].tolist())
+        floorish = Counter(f1[binary_dilation(own, iterations=4) & ~own].tolist()).most_common(1)
+        if floorish:
+            cols.discard(floorish[0][0])
+        lab, n = label(np.isin(f1, list(cols)), structure=EIGHT)
+        ids = set(np.unique(lab[binary_dilation(own, iterations=1)]).tolist()) - {0}
+        if not ids:
+            return
+        m = np.isin(lab, list(ids))
+        if m.sum() > 3 * own.sum() + 20:
+            return
+        ys, xs = np.nonzero(m)
+        tm = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+        ty, tx = np.nonzero(tm)
+        self.avatar = (tm, f1[ty + ys.min(), tx + xs.min()])
+        self.av_pos = (int(ys.min()), int(xs.min()))
+        self.lost = False
 
     def kind_of(self, s, a):
         for b, k, _ in self.cands.get(s, []):
