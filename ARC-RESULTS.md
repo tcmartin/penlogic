@@ -70,7 +70,7 @@ arcprize.org/competitions/2026). Those systems use large neural models.
 
 ## What helped
 
-Counts are tasks whose first-ranked program was correct, at the freeze (development / holdout at 20 CPU-s).
+Counts are solved tasks, by the family of the first-ranked program (development at 6 CPU-s, holdout at 20).
 
 - **Composition search over whole-grid transforms** (about 240 transforms, depth up to 3, outputs
   deduplicated, a final colour map, staged by a frequency order learned from solved development tasks).
