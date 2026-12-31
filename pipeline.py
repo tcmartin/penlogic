@@ -82,6 +82,11 @@ def parse_date(s, year=None):
         return None
 
 
+RULES = json.loads((HERE / "learned_rules.json").read_text()) if (HERE / "learned_rules.json").exists() else {}
+CHOOSE, TRACE = None, []           # set by learn_rules.py while training
+shape = lambda prog: re.sub(r"\d+", "N", " + ".join(prog))
+
+
 @lru_cache(None)
 def neighbors():
     p = HERE / "weights-neighbors.json"
@@ -106,10 +111,17 @@ class Ctx:
             return None
         from fragments import fragmented
         from learned import TEMPLATES
-        from induction import run
+        from induction import run, pieces
+        q = tuple(int(t) for t in re.findall(r"-?\d+", m.group(1)))
         prog = fragmented(tuple(self.demos), TEMPLATES, 6)
+        # several one-piece rules fit the examples but disagree here: choose by the learned value of
+        # each rule shape (learn_rules.py, TD(lambda) on training outcomes); else keep the search order
+        fits = [(p,) for p in pieces(self.demos) if all(run((p,), x) == y for x, y in self.demos)]
+        if len({run(f, q) for f in fits}) > 1:
+            prog = max(fits, key=lambda f: RULES.get(shape(f), 0)) if not CHOOSE else CHOOSE(fits)
+            TRACE.append(shape(prog))
         if prog:
-            out = run(prog, tuple(int(t) for t in re.findall(r"-?\d+", m.group(1))))
+            out = run(prog, q)
             return list(out) if out is not None else None
         import recurrence
         rule = recurrence.learn(tuple(self.demos))

@@ -1,0 +1,1 @@
+{"x[N:]":1.0,"tuple(v for v in x if v%N==N)":0.99,"tuple(v for i,v in enumerate(x) if v!=N)":-0.76,"x[N:N]":-0.97,"x[N:-N]":0.97,"x[-N:]":0.16,"tuple(N*v+N*i+-N for i,v in enumerate(x))":0.97,"tuple(dict.fromkeys(x))[-N:]":-0.66,"x[N::N]":-0.92}
