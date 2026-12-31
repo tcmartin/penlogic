@@ -192,16 +192,17 @@ OPS = [
 	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that )?(?:always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
 	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
 	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
-	(r"plus|\+|added to|add|more than|sum of", "nn:n", lambda f, a, b: num(a) + num(b)),
+	(r"plus|\+|added to|add|(?:more|greater) than|(?:sum|total) of", "nn:n", lambda f, a, b: num(a) + num(b)),
+	(r"(?:less|fewer) than", "nn:n", lambda f, a, b: num(b) - num(a)),
 	(r"minus|less|subtract(?:ed)?|take away|taken away|take off|−|-(?= ?\d)", "nn:n", lambda f, a, b: num(a) - num(b)),
 	(r"(?:the )?(?:difference|gap) (?:between|of)", "nn:n", lambda f, a, b: abs(num(a) - num(b))),
 	(r"times|multiplied by|multiply|x|×|\*|product of", "nn:n", lambda f, a, b: num(a) * num(b)),
-	(r"divided by|divide|over|/(?= ?\d)|÷", "nn:n", lambda f, a, b: num(a) / num(b)),
+	(r"divided by|divide|over|/(?= ?\d)|÷|quotient of", "nn:n", lambda f, a, b: num(a) / num(b)),
 ]
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
-LOW, HIGH = {OPS[-5][2], OPS[-4][2]}, {OPS[-2][2], OPS[-1][2]}      # plus, minus bind looser than times, divided by
+LOW, HIGH = {OPS[-6][2], OPS[-5][2], OPS[-4][2]}, {OPS[-2][2], OPS[-1][2]}      # plus, minus bind looser than times, divided by
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
 TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
 ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
@@ -214,10 +215,10 @@ NOISE = set("a an the so um uh er like okay ok then if you we i is are was were 
 			"ended together whichever name day room place word list sum total letters".split())
 AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
 RN = r"(?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)"
-REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
+REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)(?! of)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+"
 		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
-QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y")]
+QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y"), (r"what", "nwldmo")]
 QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
 OSTOP = ENDBAN | QW | {"these", "those", "them", "it", "from", "of", "among", "between", "means", "mean"}
 MARK = r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|take|start|begin|work out|use|convert|put|compute|calculate)\b"
@@ -439,7 +440,7 @@ def parse_tokens(f, toks, hist, ctx):
 						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1 and "l:l" not in [g[0] for g in toks[y - 1][3]]) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
 						use(i, j, e, [cell(x, y)], (side * (sig != "w") if o == i else late) + COST["scope"] * wide)
 					elif len(sig) == 2:
-						for m in range(x + 1, y):
+						for m in range(x + 1, y) if o == i or sig != "nn" else ():
 							use(i, j, e, [cell(x, m), cell(m, y)], side, fr and o == i and sig == "nn")
 						if o == i or sig[0] != sig[1]:
 							use(i, j, e, [imp(sig[0]), cell(x, y)], .2 * (o != i))
@@ -478,7 +479,7 @@ def pieces(f, toks, hist, ctx, qt):
 			bare = not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in seg) and any(t[2] == "v" for t in seg)
 			for (k, _), (c, v) in sorted(C[0][j].items(), key=lambda x: x[1][0])[:3]:
 				only = not any(t[2] in ("op", "r") for t in seg)
-				c += COST["piece"] * (n > 0 and not (j == 1 and seg[0][2] == "r")) + COST["piece"] * (only and k == "d") + COST["lit"] * bare * (qt is not None or n > 0 or j < len(toks) or f.asked or not f.start) + COST["qtype"] * (n == 0 and qt is not None and k != qt)
+				c += COST["piece"] * (n > 0 and not (j == 1 and seg[0][2] == "r")) + COST["piece"] * (only and k == "d") + COST["lit"] * bare * (qt is not None or n > 0 or j < len(toks) or f.asked or not f.start) + COST["qtype"] * (n == 0 and qt is not None and k not in qt)
 				if c < 5:
 					out += [(c + c2, [v] + rest) for c2, rest in go(i + j, h + [v], n + 1)]
 		return sorted({repr(v): (c, v) for c, v in sorted(out, key=lambda x: -x[0])}.values(), key=lambda x: x[0])[:6]
