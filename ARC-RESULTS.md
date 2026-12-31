@@ -4,7 +4,28 @@ The solver in `arcsolve/` is plain Python (standard library only). No neural net
 point. It sees the demonstration pairs and the test inputs, never the test outputs. How the parts fit
 together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC-MAP.md).
 
-RESULTS_TABLE
+## Scores at the freeze (tag `arc-freeze-1`)
+
+Pass@2 is the ARC Prize score (two attempts per test input). "First attempt" uses only the first.
+Development numbers are what the work was tuned on; the holdout was never used to choose changes.
+
+| Split | Budget per task | ARC-AGI-1 pass@2 | first attempt | ARC-AGI-2-only pass@2 | first attempt |
+|---|---|---:|---:|---:|---:|
+| Development (309 / 186 tasks) | 6 CPU-s | 214.5 (69.4%) | 201.7 (65.3%) | 13 (7.0%) | 12 (6.5%) |
+| Development | 20 CPU-s | DEV20_A1 | DEV20_A1P1 | DEV20_A2 | DEV20_A2P1 |
+| Holdout (90 / 47 tasks) | 6 CPU-s | 40 (44.4%) | 39 (43.3%) | 2 (4.3%) | 2 (4.3%) |
+| Holdout | 20 CPU-s | 42 (46.7%) | 40 (44.4%) | 3 (6.4%) | 3 (6.4%) |
+| Holdout, starting solver (base1) | 6 CPU-s | 29.5 (32.8%) | — | 0 (0%) | — |
+
+The old frozen solver (fd2c5bf) solved 87/400 ARC-AGI-1 training tasks and scored 34/400 (8.5%) and
+0/120 on the public evaluation sets.
+
+**What the holdout says.** Development rose from 35% to 69% while the ARC-AGI-1 holdout rose from 33%
+to 44–47%. About a third of the development gain transfers; the rest is mechanisms that fit particular
+development tasks. The public evaluation sets are harder than the training sets, so expect lower
+scores there than on this holdout. A plausible range for ARC-AGI-1 public evaluation is the high teens
+to the mid twenties; for ARC-AGI-2 public evaluation, 0–4%. These are guesses, not measurements.
+
 
 ## Scoring rules
 
