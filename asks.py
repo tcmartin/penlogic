@@ -170,7 +170,7 @@ def context(s):
     """What kind of setup sentence this is, or None if it may be a request."""
     if story(s):
         return "story"
-    if PAIR.search(s):
+    if PAIR.search(s) and not re.search(r"\?|\b(?:what|how|which)\b", PAIR.sub("", s), re.I):
         return "demo"
     if s.rstrip().endswith("?") or re.match(ASK, s, re.I):
         return None

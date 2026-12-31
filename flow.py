@@ -159,11 +159,6 @@ class Flow:
             return {"first": lst[0], "last": lst[-1]}.get(m.group(1), max(lst) if m.group(1) in ("largest", "biggest", "highest") else min(lst))
         if re.fullmatch(r"(?:the |its |that )?digit sum|the sum of (?:its|the|their) digits", low):
             return sum(int(ch) for ch in show(self.last("num")) if ch.isdigit())
-        if re.fullmatch(r"(?:the|that) (?:sum|total)", low):
-            v = self.last()
-            if isinstance(v, list):
-                return sum(v)
-            return self.last("num")
         m = re.fullmatch(r"(.+?)\s*\((.+)\)", s)
         if m:
             try:
@@ -286,9 +281,6 @@ class Flow:
                 if got and str(what).lower().removeprefix("the ") in got.split(","):
                     return p
             raise Fail("nobody holds it")
-        m = re.fullmatch(r"(?:the number of )?(?:objects|things|items) (\w+) (?:is|was) (?:carrying|holding)", low)
-        if m:
-            return as_num(self.ask(f"How many objects is {m.group(1).capitalize()} carrying?"))
         return None
 
     def np_or_text(self, t):
@@ -441,6 +433,124 @@ class Flow:
             raise Fail("no synonym evidence")
         return best
 
+    # ---------------------------------------------------------------- reduce skill phrases to literals
+    # A recogniser finds a skill phrase anywhere in a clause, evaluates it and puts a literal in its
+    # place, so every skill phrasing composes with every operation. Slots take the longest piece of
+    # text that evaluates to the right kind of value.
+    def slot(self, s, i, ok, sep=None):
+        ends = sorted({m.start() for m in re.finditer(r"(?=[\s,?.!;:]|$)", s[i:])}, reverse=True)
+        used = set(self.used)
+        for j in ends:
+            self.used = set(used)
+            if sep and not re.match(sep, s[i + j:]):
+                continue
+            piece = s[i:i + j].strip(" ,'\"")
+            if not piece:
+                continue
+            try:
+                v = self.np(piece)
+            except (Fail, TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError):
+                continue
+            if ok(v):
+                return v, i + j + (re.match(sep, s[i + j:]).end() if sep else 0)
+        self.used = used
+        return None
+
+    def lit(self, v):
+        if isinstance(v, (list, date)) or is_num(v):
+            return show(v) if not isinstance(v, date) else v.isoformat()
+        return "'" + str(v) + "'"
+
+    def reduce(self, s):
+        for _ in range(6):
+            t = self.reduce1(s)
+            if t == s:
+                break
+            s = t
+        return s
+
+    def reduce1(self, s):
+        D = lambda v: isinstance(v, (date, tuple))
+        L = r"(\[[-\d,\s]*\])"
+        for pat in (r"(?:the )?(?:list|output|result|answer)s? (?:that )?(?:you|we) (?:get|end up with|obtain) (?:from|for|out of|by applying the rule to) " + L,
+                    r"(?:what )?" + L + r" (?:becomes|turns into|would become|will become|gives|maps to|is turned into|is mapped to|yields|produces|is sent to|changes into)(?!\s*\[)",
+                    r"(?:the )?(?:output|result)s? (?:for|of|from) (?:applying (?:the |that |this )?rule to )?" + L,
+                    r"(?:(?:use|apply|run|using|applying) )?(?:the |that |this )?(?:same )?(?:rule|pattern) (?:applied to|on|to) " + L):
+            m = re.search(pat, s, re.I)
+            if m:
+                try:
+                    return s[:m.start()] + self.lit(self.apply_rule(self.np(m.group(1)))) + s[m.end():]
+                except Fail:
+                    pass
+        m = re.search(r"\b(?:numbers?|entry|entries|elements?|values?|items?|ones?|terms?) (?:that )?(?:you|we) (?:get|end up with) (?:from|for|out of) " + L, s, re.I)
+        if m:
+            try:
+                return s[:m.start()] + m.group(0).split()[0] + " in " + self.lit(self.apply_rule(self.np(m.group(1)))) + s[m.end():]
+            except Fail:
+                pass
+        m = re.search(r"\b(?:how many days (?:are there |is it |will it be )?|(?:the )?(?:number|count) of days |count the days |days )(?:from|between|since|starting) ", s, re.I)
+        if m:
+            a = self.slot(s, m.end(), D, r"\s*,?\s+(?:to|and|until|till|through)\s+")
+            b = a and self.slot(s, a[1], D)
+            if b:
+                x, y = a[0], b[0]
+                x = date(y.year, *x) if isinstance(x, tuple) and isinstance(y, date) else x
+                y = date(x.year, *y) if isinstance(y, tuple) and isinstance(x, date) else y
+                if isinstance(x, date) and isinstance(y, date):
+                    return s[:m.start()] + str(abs((y - x).days)) + s[b[1]:]
+        m = re.search(r"\b(?:(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|do|would) |(?:the )?(?:name of the )?(?:day of the week|weekday|day) (?:of |for |that |on which |when )?)", s, re.I)
+        if m:
+            a = self.slot(s, m.end(), lambda v: isinstance(v, date), r"\s+(?:falls?|lands?|is|was|will be|occurs?|happens?|comes?)\b(?: on)?|\s*[?.,]|$")
+            if a:
+                return s[:m.start()] + self.lit(a[0].strftime("%A")) + s[a[1]:]
+        st = [(r"(?:the )?(?:number|count) of (?:things|objects|items) (\w+) (?:is|was) (?:carrying|holding)|how many (?:things|objects|items) (?:is|does) (\w+) (?:carrying|holding|carry|hold|have)", lambda w: as_num(self.ask(f"How many objects is {w.capitalize()} carrying?"))),
+              (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying)) (?:the )?(\w+)(?: now)?", lambda w: self.np("the person who has " + w)),
+              (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?", lambda w: self.where(self.np_or_text(w)))]
+        for pat, f in st:
+            m = re.search(pat, s, re.I)
+            if m and self.c.story:
+                try:
+                    return s[:m.start()] + self.lit(f(next(g for g in m.groups() if g))) + s[m.end():]
+                except Fail:
+                    pass
+        return self.synspan(s)
+
+    OPT = r"(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?"
+    OPTS = OPT + r"(?:(?:\s*,\s*(?:or\s+|and\s+)?|\s+or\s+|\s*/\s*|\s+(?=\(?[a-e]\)))" + OPT + r"){1,6}"
+    MARK = (r"(?:(?:is|are) )?(?:a |the )?(?:synonym|another word|other word) (?:of|for)|(?:that |which )?(?:means?|meaning)(?: the same(?: thing)? as)?"
+            r"|(?:(?:is|are) )?(?:the )?(?:same|similar)(?: in meaning)? (?:as|to)|(?:(?:is|are) )?(?:closest|nearest) (?:in meaning )?to")
+
+    def synspan(self, s):
+        mk = re.search(r"\b(?:" + self.MARK + r")\s+", s, re.I)
+        if not mk:
+            return s
+        m = re.match(r"['\"‘]([A-Za-z-]+)['\"’]|(?!(?:it|that|this|them|my|the|its|his|her|their)\b)([A-Za-z-]+)(?=\s*[:,?.)]|\s+(?:from|among|in|out of)\b|\s*$)", s[mk.end():])
+        tg = (m.group(1) or m.group(2), mk.end() + m.end()) if m else self.slot(s, mk.end(), lambda v: isinstance(v, str) and re.fullmatch(r"[A-Za-z-]+", v), r"\s*[:,?.]|\s+(?:from|among|in|out of)\b|$")
+        if not tg:
+            return s
+        best = None
+        for o in re.finditer(self.OPTS, s, re.I):
+            opts = [x.strip("'\"") for x in re.findall(r"(?:\([a-e]\)\s*)?(['\"]?[a-z-]+['\"]?)", o.group(0).replace(" or ", " , ").replace(" and ", " , "), re.I) if x.lower() not in ("or", "and")]
+            if len([x for x in opts if x.lower() != str(tg[0]).lower()]) >= 2 and (o.start() >= tg[1] or o.end() <= mk.start()):
+                best = (o, opts)
+        if not best:
+            return s
+        o, opts = best
+        a, b = min(o.start(), mk.start()), max(o.end(), tg[1])
+        mid = s[min(o.end(), mk.start()):max(o.start(), tg[1])] if o.start() > mk.start() else s[o.end():mk.start()]
+        if o.start() > mk.start() and not re.fullmatch(r"[\s'\"’]*(?::|,? ?(?:from|among|in|out of)(?: (?:this|the|these|those) (?:list|options|choices|words))?:?)\s*", s[tg[1]:o.start()], re.I):
+            return s
+        if o.start() < mk.start() and not re.fullmatch(r"[\s,]*(?:that|which|is|are)?\s*", s[o.end():mk.start()], re.I):
+            return s
+        h = re.search(r"\b(?:(?:which|whichever)(?: (?:one|word|option)s?)?(?: (?:of|among|from|out of|in)(?: (?:these|those|them|the following|the (?:words?|options?|list|choices)))?)?|"
+                      r"(?:the|a|one) (?:word|one|option|synonym)s?(?: (?:of|among|from|out of|in)(?: (?:these|the following|this list|the list|the options))?)?)[:,]?\s*(?:(?:is|are) )?$", s[:a], re.I)
+        if h:
+            a = h.start()
+        try:
+            return s[:a] + self.lit(self.pick_synonym(tg[0], [x for x in opts if x.lower() != str(tg[0]).lower()])) + s[b:]
+        except Fail:
+            return s
+
     # ---------------------------------------------------------------- clauses
     POSTFIX = [
         (r",?\s*(?:times|multiplied by)\s+(.+)$", lambda v, a: v * a),
@@ -460,6 +570,7 @@ class Flow:
 
     def clause(self, raw):
         """Return (value, is_output, verdict_text), applying any trailing operation to the rest."""
+        raw = self.reduce(raw)
         s = raw.strip().rstrip("?.!").strip()
         m = re.search(r",?\s*(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?", s, re.I)
         if m:
@@ -495,10 +606,6 @@ class Flow:
 
     def clause1(self, raw):
         s = raw.strip().strip(",;").strip()
-        m = re.search(r",?\s*(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?", s, re.I)
-        if m:
-            self.facts["age"] = f"{m.group(1)} years old"
-            s = s[:m.start()] + s[m.end():]
         s = re.sub(r"^if you\s+", "", s, flags=re.I)
         s = re.sub(r"\b(it|that|what|who|where|there|here)'s\b", r"\1 is", s, flags=re.I)
         s = re.sub(r",?\s*ignoring (?:spaces|hyphens|punctuation)(?:,? (?:and|or) (?:spaces|hyphens|punctuation))*", "", s, flags=re.I)
@@ -543,27 +650,15 @@ class Flow:
             return a, False, f"{show(a)}, so {'yes' if yes else 'no'}"
         # logic puzzle questions
         pq = self.logicref(q, low)
-        if pq is None and re.fullmatch(r"(?:is|does) (\w+) (?:telling the truth|tell the truth|lying|lie|honest|a liar)", low):
-            pq = self.c.logic(low + "?")
         if pq is not None:
             return pq, True, None
         # synonym choice
-        m = (re.fullmatch(r"which (?:one )?of (.+?) (?:is|means) (?:a synonym (?:of|for)|the same as|similar to) (.+)", low)
-             or re.fullmatch(r"which (?:word|option|one) (?:means|is a synonym (?:of|for)) (.+?)[:,]? (?:from |among |out of )?(.+)", low)
-             or re.fullmatch(r"(?:pick|choose|select|find|which is) (?:the |a )?(?:synonym (?:of|for)|word (?:that means|meaning)) (.+?),? (?:out of|from|among|in)(?: this list| these| the list| the options)?:? (.+)", low)
-             or re.fullmatch(r"(?:from|out of|among) (.+?),? (?:pick|choose|select|find|which is) (?:the |a )?(?:synonym (?:of|for)|word (?:that means|meaning)) (.+)", low))
+        m = re.fullmatch(r"which (?:one )?of (.+?) (?:is|means) (?:a synonym (?:of|for)|the same as|similar to) (.+)", low)
         if m:
-            a, b = sl(m, 1), sl(m, 2)
-            if m.re.pattern.startswith("which (?:one )?of") or m.re.pattern.startswith("(?:from"):
-                opts_t, target_t = a, b
-            else:
-                target_t, opts_t = a, b
-            mm = re.fullmatch(r"(.+?)[:,]\s*(.+)", target_t) if m.re.pattern.startswith("which (?:one )?of") else None
-            if m.re.pattern.startswith("which (?:one )?of") and ":" in b:
-                target_t, opts_t = b.split(":", 1)[0], b.split(":", 1)[1]
-            target = self.np(target_t)
-            choice = self.pick_synonym(target, self.options(opts_t))
-            return choice, True, None
+            o, t = sl(m, 1), sl(m, 2)
+            if ":" in t:
+                t, o = t.split(":", 1)
+            return self.pick_synonym(self.np(t), self.options(o)), True, None
         # counting questions
         m = (re.fullmatch(r"how many letters (?:are )?(?:there )?(?:in|does|do) (.+?)(?: (?:have|has|contain|contains))?", low)
              or re.fullmatch(r"how long is (.+)", low)
@@ -597,15 +692,11 @@ class Flow:
         m = re.fullmatch(r"what (?:is|does) (\w+) (?:carrying|holding|have|carry|hold)", low)
         if m:
             return self.ask(f"What is {m.group(1).capitalize()} carrying?"), True, None
-        m = re.fullmatch(r"how many (?:objects|things|items) (?:is|does) (\w+) (?:carrying|holding|have|carry|hold)", low)
-        if m:
-            return as_num(self.ask(f"How many objects is {m.group(1).capitalize()} carrying?")), True, None
         m = re.fullmatch(r"how many (?:people|persons) (?:are )?(?:in|at) (?:the )?(\w+)", low)
         if m:
             return sum(self.ask(f"Where is {p}?") == m.group(1) for p in self.people()), True, None
         # dates
-        m = (re.fullmatch(r"(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|falls?) (.+?)(?: (?:on|fall on|falls on|land on|be))?(?: in (\d{4}))?", low)
-             or re.fullmatch(r"(?:find |get |work out )?(?:the )?(?:weekday|day of the week) (?:of|for) (.+?)(?: in (\d{4}))?", low))
+        m = re.fullmatch(r"(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|falls?) (.+?)(?: (?:on|fall on|falls on|land on|be))?(?: in (\d{4}))?", low)
         if m:
             x = sl(m, 1) + (f" in {m.group(2)}" if m.group(2) else "")
             d = self.np(x)
@@ -740,9 +831,9 @@ class Flow:
         m = re.fullmatch(r"(?:what|which|who)(?:'s| is| are| was| would be| will be| do you get(?: for| from)?) (.+)", low)
         if m:
             return self.np(sl(m, 1)), True, None
-        m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|evaluate|give|take) (.+)", low)
+        m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|evaluate|give|take|(pick|choose|select|name|write|say)) (.+)", low)
         if m:
-            return self.np(sl(m, 1)), bool(tell), None
+            return self.np(sl(m, 2)), bool(tell or m.group(1)), None
         return self.np(q), True, None
 
     def ref_or_word(self, t):
