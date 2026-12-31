@@ -828,7 +828,7 @@ class Flow:
         for p, f in RUN:
             m = re.fullmatch(p, re.sub(RUNW, lambda m: {"mu": "* ", "ti": "* ", "di": "/ ", "ad": "+ ", "pl": "+ "}.get(m.group(0)[:2], "- "), low.strip(" =?")))
             try:
-                v = m and f(self.last(), *[as_num(self.np(g)) for g in m.groups()])
+                v = m and f(self.last(), *[g if len(g) == 1 and g.isalpha() else as_num(self.np(g)) for g in m.groups()])
             except (Fail, TypeError):
                 continue
             if v is not None:
@@ -838,6 +838,7 @@ class Flow:
             (r"(?:multiply|times) " + V + r" (?:by|and|with) " + V, lambda a, b: a * b),
             (r"divide " + V + r" by " + V, lambda a, b: a / b),
             (r"add " + V + r" to " + V, lambda a, b: b + a),
+            (r"add " + V + r" and " + V, lambda a, b: a + b),
             (r"subtract " + V + r" from " + V, lambda a, b: b - a),
         ]
         for pat, f in arith:
@@ -933,7 +934,7 @@ def split_clauses(q):
     prot = re.sub(r":\s*([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)", lambda m: ": " + m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
     prot = re.sub(r"\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))", lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
     verbs = r"(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)"
-    prot = re.sub(r"\s*(?:->|→|=>|>)\s*", ". ", prot)
+    prot = re.sub(r"\s*(?:->|→|=>)\s*", ". ", prot)
     parts = re.split(r"(?<=[.?!;])\s+|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)", prot, flags=re.I)
     out = []
     for p in parts:
@@ -949,6 +950,7 @@ RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|(?:add|plus)
 RUN = [(r"(?:then |take )?(?:the )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
        (r"(?:then |take )?(?:the )?(?:vowel count|number of vowels|vowels)", lambda v: sum(c in "aeiou" for c in str(v).lower())),
        (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
+       (r"(?:then )?count (?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)?", lambda v, c: str(v).lower().count(c)),
        (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
        (r"\+\s*((?:(?! to ).)+)", lambda v, a: N_(v) + a), (r"[-−]\s*((?:(?! from ).)+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
        (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
@@ -977,7 +979,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
             v, is_out, verdict = fl.clause(cl)
         except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
             err = f"{cl!r}: {type(e).__name__} {e}"
-            for m in re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR, cl, re.I):    # a preamble before the request
+            for m in re.finditer(r"(?<=[\s:,(-])" + asks.ANCHOR + r"|(?<=:\s)", cl, re.I):    # a preamble before the request
                 try:
                     v, is_out, verdict = fl.clause(cl[m.start():])
                     break

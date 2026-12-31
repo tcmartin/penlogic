@@ -154,7 +154,10 @@ FRAME = (r"^[^\w'\"‘“]*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right
 
 
 def filler(cl):
-    """A clause we could not parse that asks for nothing: greetings, framing, format requests."""
+    """A clause we could not parse that asks for nothing: greetings, framing, format requests,
+    or a statement about the user (already remembered)."""
+    if any(re.search(p, cl, re.I) for p, k in MEM if k in ("age", "fav", "work", "home", "origin")):
+        return True
     s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*", "", cl.strip(), flags=re.I)
     s = re.sub(FRAME, "", s, flags=re.I)
     if not s.strip(" .!?"):
@@ -184,7 +187,7 @@ def context(s):
         return None
     if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)):
         return "puzzle"
-    if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|favou?rite)\b", s, re.I):
+    if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I):
         return "memory"
     return None
 
@@ -266,7 +269,7 @@ A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
 MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in) " + W, "home"),
        (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
        (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
-       (r"\b(?:my age is|i just turned|i'?m|i am|i turned) " + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today))", "age"),
+       (r"\b(?:my age is|i just turned|i'?m|i am|i turned) " + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|and\b))", "age"),
        (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$", "name"),
        (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi work as (?:an? )?([a-z]+)", "work"),
        (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
@@ -361,13 +364,13 @@ def edits(w, ok):
 
 
 def spell(text, full=""):
-    text = re.sub(r"(?<!letter )\br\b(?!')", "are", re.sub(r"\bu\b(?!')", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I)))
+    text = re.sub(r"\bhow much (?=\w+s\b|\w'?s\b)", "how many ", re.sub(r"(?<!letter )\br\b(?![')])", "are", re.sub(r"(?<!letter )\bu\b(?=\s+[a-z])", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I))), flags=re.I)
     v, known = vocab(), words_known()
 
     def fix(m):
         w = m.group(0)
         lw = w.lower()
-        if lw in v or lw in known or len(w) < 4 or len(re.findall(r"\b" + lw + r"\b", (text + full).lower())) > 1:
+        if lw in v or lw in known or len(w) < 3 or len(re.findall(r"\b" + lw + r"\b", (text + full).lower())) > 1:
             return w
         c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
         return w if not c else c.capitalize() if w[0].isupper() else c
