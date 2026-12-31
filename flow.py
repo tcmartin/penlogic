@@ -952,7 +952,7 @@ RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|(?:add|plus)
 RUN = [(r"(?:then |take |what is |count )?(?:the |its )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
        (r"(?:then |take |what is |count )?(?:the |its )?(?:vowel count|number of vowels|vowels)(?: in it)?", lambda v: sum(c in "aeiou" for c in str(v).lower())),
        (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
-       (r"(?:then )?count (?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)?", lambda v, c: str(v).lower().count(c)),
+       (r"(?:then )?count (?:how many times )?(?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)?(?: appears?)?(?: in it)?", lambda v, c: str(v).lower().count(c)),
        (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
        (r"\+\s*((?:(?! to ).)+)", lambda v, a: N_(v) + a), (r"[-−]\s*((?:(?! from ).)+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
        (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),

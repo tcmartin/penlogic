@@ -131,7 +131,7 @@ def pq(phrase, sol, me="Me"):
 
 STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,:\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here)\b)"
                    r"[A-Za-z][a-z]+(?: and [A-Za-z][a-z]+)? (?:went|go|ran|moved|travelled|traveled|journeyed|walked|headed|got|took|grabbed|picked|dropped|"
-                   r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)\b(?: back| up| down)? (?:to|the|up|down|into|in|back)\b.*", re.I)
+                   r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)(?: back| up| down)? (?:(?:to|into|in) )?(?:the )?[a-z]+(?: to (?:the )?[a-z]+)?", re.I)
 
 
 def story(s):
@@ -185,8 +185,8 @@ def context(s):
         return "demo"
     if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK + r"|\b(?:take|add|subtract|multiply|divide|write|spell|count|what|how|which|start with|begin with|work out|pick)\b", s, re.I):
         return None
-    if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)):
-        return "puzzle"
+    if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)) and not re.search(r"\bthe (?:only )?(?:t|f) one|\bthe (?:number of )?(?:ts|fs)\b|\bwhoever (?:t|f)\b", tf(s)):
+        return "puzzle"      # a claim; "the truth-teller", "the number of liars" refer, so they are requests
     if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I):
         return "memory"
     return None
@@ -233,7 +233,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
     try:
         flow.LAST_VALUES[:] = []
-        out = flow.run(canon_memory(spell(" ".join(keep))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+        out = flow.run(canon_memory(spell(" ".join(keep), " ".join(users[:-1]) + " ".join(x for x in sentences(text) if context(x)))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
     except Exception:
         return None
     req = " ".join(keep)
