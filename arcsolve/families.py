@@ -1951,6 +1951,12 @@ def _obj_actions(o, b, bg):
         acts.add(("delete",))
     if len(set(vals)) == 1 and vals[0] != bg:
         acts.add(("recolor", vals[0]))
+    H, W = shape(b)
+    if o.size <= 40:
+        for dy in range(-6, 7):
+            for dx in range(-6, 7):
+                if (dy or dx) and all(0 <= y + dy < H and 0 <= x + dx < W and b[y + dy][x + dx] == o.g[y][x] for y, x in o.pts):
+                    acts.add(("move", dy, dx))
     region = crop(b, o.y0, o.x0, o.y1, o.x1)
     m = o.mask()
     for vi in range(1, 8):
@@ -1963,6 +1969,16 @@ def _obj_actions(o, b, bg):
 
 def _obj_render(g, bg, plan):
     out = [list(r) for r in g]
+    H, W = shape(g)
+    for o, act in plan:
+        if act[0] == "move":
+            for y, x in o.pts:
+                out[y][x] = bg
+    for o, act in plan:
+        if act[0] == "move":
+            for y, x in o.pts:
+                if 0 <= y + act[1] < H and 0 <= x + act[2] < W:
+                    out[y + act[1]][x + act[2]] = g[y][x]
     for o, act in plan:
         if act[0] == "delete":
             for y, x in o.pts:
