@@ -112,3 +112,15 @@ before the first verified program went from 6,045 to 6,063 (Qwen4) and 6,091 (Gl
 tasks and faster on 5–6 (`weights/order-*.log`). Which parent is expanded first dominates, and the
 frequency order learned from solved development tasks already covers that. The solver does not use the
 embeddings.
+
+## Internal holdout (fixed 20%, scored at milestones only)
+
+| Code | ARC-AGI-1 holdout (90) | ARC-AGI-2-only holdout (47) |
+|---|---:|---:|
+| base1 (start) | 29.5 (32.8%) | 0 |
+| r5 milestone | 39.0 (43.3%) | 2.0 (4.3%) |
+
+Development rose by 30 points over the same span and the holdout by 10.5, so roughly a third of the
+development gain transferred. Many of the added mechanisms are narrow; the generic ones (cell and
+object tables, staged search, templates, rays, moves) carry most of the transfer. Expect the public
+evaluation sets, which are harder than training, to score lower than this holdout.
