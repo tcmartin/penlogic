@@ -493,7 +493,7 @@ def run_all(tin, tout, qs, t0, budget):
     deadline = t0 + budget * 0.5
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
-                lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
+                lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
@@ -860,6 +860,27 @@ def _count_feats(g):
         f[f"o{v}"] = sum(1 for o in objects(g, bg, True, False) if o.color == v)
         f[f"ob{v}"] = sum(1 for o in objects(g, bg, False, False) if o.color == v and o.size > 1)
     return f
+
+
+def count_lookup(tin, tout, qs):
+    """Output is one of the demonstration outputs, chosen by a count that separates them (the test count
+    must have been seen), or a fixed-shape output filled in a learned order (nested fills)."""
+    fe = [_count_feats(a) for a in tin]
+    qf = [_count_feats(q) for q in qs]
+    if len(set(tout)) < 2:
+        return
+    for k in fe[0]:
+        table = {}
+        okk = True
+        for f, b in zip(fe, tout):
+            if table.setdefault(f.get(k, 0), b) != b:
+                okk = False
+                break
+        if not okk or len(table) < 2:
+            continue
+        if all(f.get(k, 0) in table for f in qf):
+            yield 40, f"countlookup:{k}", [table[f.get(k, 0)] for f in qf]
+            return
 
 
 def counting(tin, tout, qs):
