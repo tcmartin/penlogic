@@ -60,3 +60,20 @@ About a third of the failures were judged easy (one generic primitive), half med
 primitives composed), the rest hard (task-specific logic). Several easy ones were fixed by the
 transforms added after base1 (flip handled by search once object selection stopped claiming the whole
 grid, scale by colour count, block denoise, stamps). Raw per-task lines are kept outside the repo.
+
+## Failure taxonomy (ARC-AGI-2-only training tasks, random sample of 60 failures from run r2)
+
+ARC-AGI-2 failures are more compositional: 16 of 60 need three or more interacting rules, and only 6 of
+60 were judged easy. The largest groups:
+
+| Capability group | Tasks of 60 | Notes |
+|---|---:|---|
+| Per-object transforms driven by the object's own properties (move by own size, rotate, recolour by marker) | ~11 | generalise `translate` and per-object views to property-driven amounts |
+| Panel or block reduction then combine (overlay, stack, sort, select) on noisy backgrounds | ~11 | needs robust block detection on textured backgrounds |
+| Template find, match and stamp (with flips, partial fragments, mirror lines) | ~9 | `templates` covers only the simplest forms |
+| Measurement rendered as a drawing (count, difference, extreme) | ~7 | counting covers only fixed layouts |
+| Whole-grid index remaps (fixed permutations, shears, cyclic rolls, reading-order recolour) | ~7 | shears added; fixed permutations and rolls planned |
+| Rays with per-colour stop/overwrite rules, simple routing | ~6 | rays family is a start |
+
+Expectation: code-only search will stay in the low single digits on ARC-AGI-2 evaluation; the
+published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-reported public) agree.
