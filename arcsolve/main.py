@@ -9,12 +9,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
 def legacy(demos, queries):
-    import compose_grid
-    out = compose_grid.solve_task(demos, queries)
-    key = out[0][1]
-    if key and key[0] in ("identity-fallback",):
-        return None
-    return [G(z) for z, k in out], "legacy:" + str(key[0])
+    """The earlier exact programs (grids.py / compose_grid.py), without the slow cell-tree fallback."""
+    import compose_grid as cg
+    import grids as base
+    pairs = [(G(a), G(b)) for a, b in demos]
+    qs = [G(q) for q in queries]
+    rules = base.programs(pairs)
+    if rules:
+        res = [base.apply(rules, g, pairs) for g in qs]
+        if all(res):
+            return [G(z) for z, k in res], "legacy:" + str(res[0][1][0])
+    same = all(shape(a) == shape(b) for a, b in pairs)
+    for fn in ([cg.periodic, cg.stamp, cg.compose, cg.local] if same else [cg.compose]):
+        r = fn(pairs, qs)
+        if r:
+            pred, key = r
+            return [G(z) for z in pred], "legacy:" + str(key[0])
+    return None
 
 
 def solve(demos, queries, budget=20.0, info=None):
@@ -40,7 +51,7 @@ def solve(demos, queries, budget=20.0, info=None):
     try:
         r = legacy(demos, queries)
         if r:
-            add(60 if not r[1].startswith("legacy:cells") else 80, r[1], r[0])
+            add(60, r[1], r[0])
     except Exception:
         pass
     cands.sort()

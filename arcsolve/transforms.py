@@ -68,6 +68,8 @@ def remove_sep_lines(g):
 
 
 def upscale(g, k):
+    if len(g) * k > 30 or len(g[0]) * k > 30:
+        return None
     return tuple(tuple(v for v in r for _ in range(k)) for r in g for _ in range(k))
 
 
@@ -89,6 +91,8 @@ def downscale_runs(g):
 
 
 def tile(g, a, b):
+    if len(g) * a > 30 or len(g[0]) * b > 30:
+        return None
     return tuple(r * b for r in g) * a
 
 

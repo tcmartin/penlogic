@@ -423,7 +423,8 @@ def constant(tin, tout, qs):
 
 def run_all(tin, tout, qs, t0, budget):
     deadline = t0 + budget * 0.5
-    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs),
+    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
+                lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -432,3 +433,218 @@ def run_all(tin, tout, qs, t0, budget):
                 yield r
         except RecursionError:
             pass
+
+
+# ---------------------------------------------------------------- block composition of views
+
+def block_compose(tin, tout, qs):
+    ratios = {(len(b) // len(a), len(b[0]) // len(a[0])) if len(b) % len(a) == 0 and len(b[0]) % len(a[0]) == 0 else None
+              for a, b in zip(tin, tout)}
+    if len(ratios) != 1 or None in ratios:
+        return
+    (A, B), = ratios
+    if A * B < 2 or A > 6 or B > 6:
+        return
+    plan = {}
+    for i in range(A):
+        for j in range(B):
+            opts = None
+            for a, b in zip(tin, tout):
+                h, w = shape(a)
+                blk = crop(b, i * h, j * w, (i + 1) * h, (j + 1) * w)
+                here = set()
+                for vi, V in enumerate(VIEWS):
+                    z = V(a)
+                    if shape(z) == (h, w) and z == blk:
+                        here.add(("v", vi))
+                bg = bg_of(a)
+                if all(v == bg for r in blk for v in r):
+                    here.add(("bg",))
+                opts = here if opts is None else opts & here
+                if not opts:
+                    return
+            plan[i, j] = sorted(opts)[0]
+    preds = []
+    for q in qs:
+        h, w = shape(q)
+        bg = bg_of(q)
+        rows = []
+        for i in range(A):
+            blocks = []
+            for j in range(B):
+                p = plan[i, j]
+                if p[0] == "v":
+                    z = VIEWS[p[1]](q)
+                    if shape(z) != (h, w):
+                        return
+                else:
+                    z = full(h, w, bg)
+                blocks.append(z)
+            for y in range(h):
+                rows.append(sum((blk[y] for blk in blocks), ()))
+        preds.append(tuple(rows))
+    yield 6, f"blocks:{A}x{B}", preds
+
+
+# ---------------------------------------------------------------- per-object in-place transforms
+
+def _obj_place(g, objs_new, bg):
+    m = [list(r) for r in g]
+    for o, z in objs_new:
+        for y, x in o.pts:
+            m[y][x] = bg
+    h, w = shape(g)
+    for o, z in objs_new:
+        for dy, r in enumerate(z):
+            for dx, v in enumerate(r):
+                y, x = o.y0 + dy, o.x0 + dx
+                if v != bg and 0 <= y < h and 0 <= x < w:
+                    m[y][x] = v
+    return G(m)
+
+
+def per_object(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    for diag, multi in ((True, True), (False, False), (True, False)):
+        for vi in range(1, 8):
+            V = VIEWS[vi]
+            def f(g):
+                bg = bg_of(g)
+                obs = objects(g, bg, diag, multi)
+                if not obs or len(obs) > 30:
+                    return None
+                new = []
+                for o in obs:
+                    z = V(o.mask())
+                    if shape(z) != (o.h, o.w):
+                        return None
+                    new.append((o, z))
+                return _obj_place(g, new, bg)
+            if all(f(a) == b for a, b in zip(tin, tout)):
+                preds = [f(q) for q in qs]
+                if all(p is not None for p in preds):
+                    yield 7, f"perobj:view{vi}:{diag}{multi}", preds
+                    return
+
+
+# ---------------------------------------------------------------- sliding objects
+
+def _slide(g, color_moves, d, bg, until_obstacle=True):
+    """Move all objects whose colour is in color_moves in direction d until blocked."""
+    h, w = shape(g)
+    dy, dx = ((1, 0), (-1, 0), (0, 1), (0, -1))[d]
+    obs = [o for o in objects(g, bg, True, True) if set(o.colors) <= color_moves]
+    if not obs:
+        return None
+    m = [list(r) for r in g]
+    # process in order closest to the wall first
+    key = {0: lambda o: -o.y1, 1: lambda o: o.y0, 2: lambda o: -o.x1, 3: lambda o: o.x0}[d]
+    for o in sorted(obs, key=key):
+        for y, x in o.pts:
+            m[y][x] = bg
+        k = 0
+        while True:
+            nk = k + 1
+            good = True
+            for y, x in o.pts:
+                a, b = y + dy * nk, x + dx * nk
+                if not (0 <= a < h and 0 <= b < w) or m[a][b] != bg:
+                    good = False
+                    break
+            if not good:
+                break
+            k = nk
+        for y, x in o.pts:
+            m[y + dy * k][x + dx * k] = g[y][x]
+    return G(m)
+
+
+def slide(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    allc = set()
+    for a in tin:
+        allc |= set(cells(a))
+    for d in range(4):
+        for c in sorted(allc):
+            for mode in ("only", "except"):
+                def f(g, c=c, mode=mode):
+                    bg = bg_of(g)
+                    cs = set(cells(g)) - {bg}
+                    mv = {c} if mode == "only" else cs - {c}
+                    if not mv or (mode == "only" and c not in cs):
+                        return None
+                    return _slide(g, mv, d, bg)
+                if all(f(a) == b for a, b in zip(tin, tout)):
+                    preds = [f(q) for q in qs]
+                    if all(p is not None for p in preds):
+                        yield 9, f"slide:{d}:{mode}{c}", preds
+                        return
+
+
+# ---------------------------------------------------------------- output shape prediction
+
+def predict_shapes(tin, tout, qs):
+    """Return list of candidate output shapes for each query (same order for all), simplest first."""
+    rules = []
+    ins = [shape(a) for a in tin]
+    outs = [shape(b) for b in tout]
+    if len(set(outs)) == 1:
+        rules.append(lambda s, o=outs[0]: o)
+    if all(i == o for i, o in zip(ins, outs)):
+        rules.append(lambda s: s)
+    if all(i == o[::-1] for i, o in zip(ins, outs)):
+        rules.append(lambda s: s[::-1])
+    for ky in range(1, 5):
+        for kx in range(1, 5):
+            if all(o == (i[0] * ky, i[1] * kx) for i, o in zip(ins, outs)) and (ky, kx) != (1, 1):
+                rules.append(lambda s, ky=ky, kx=kx: (s[0] * ky, s[1] * kx))
+    dy = {o[0] - i[0] for i, o in zip(ins, outs)}
+    dx = {o[1] - i[1] for i, o in zip(ins, outs)}
+    if len(dy) == 1 and len(dx) == 1:
+        a, b = dy.pop(), dx.pop()
+        rules.append(lambda s, a=a, b=b: (s[0] + a, s[1] + b))
+    res = []
+    for r in rules:
+        ss = [r(shape(q)) for q in qs]
+        if all(1 <= s[0] <= 30 and 1 <= s[1] <= 30 for s in ss) and ss not in res:
+            res.append(ss)
+    return res
+
+
+def min_period(g, exact=True):
+    h, w = shape(g)
+    best = None
+    for py in range(1, h + 1):
+        for px in range(1, w + 1):
+            if best and py * px >= best[0] * best[1]:
+                continue
+            if all(g[y][x] == g[y % py][x % px] for y in range(h) for x in range(w)):
+                best = (py, px)
+    return best
+
+
+def periodic_extend(tin, tout, qs):
+    if all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    from .search import fits, apply_map
+    def make(g, s):
+        p = min_period(g)
+        if p is None or p == shape(g):
+            # allow treating the whole input as one tile
+            p = shape(g)
+        py, px = p
+        return tuple(tuple(g[y % py][x % px] for x in range(s[1])) for y in range(s[0]))
+    for mode in ("tile", "mirror"):
+        if mode == "mirror":
+            continue
+        preds_tr = [make(a, shape(b)) for a, b in zip(tin, tout)]
+        mp = fits(preds_tr, tout)
+        if mp is None:
+            continue
+        for ss in predict_shapes(tin, tout, qs):
+            preds = [apply_map(make(q, s), mp) for q, s in zip(qs, ss)]
+            if all(p is not None for p in preds):
+                yield 12, "extend:" + mode, preds
+                break

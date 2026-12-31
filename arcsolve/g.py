@@ -221,7 +221,19 @@ def objects(g, bg=None, diag=False, multi=False):
     return r
 
 
+_SPL = {}
+
+
 def split_lines(g):
+    r = _SPL.get(g, 0)
+    if r == 0:
+        if len(_SPL) > 5000:
+            _SPL.clear()
+        r = _SPL[g] = _split_lines(g)
+    return r
+
+
+def _split_lines(g):
     """Find full rows/cols of a single colour that act as separators. Returns (color, rows, cols) or None."""
     h, w = shape(g)
     best = None
@@ -250,7 +262,19 @@ def segments(n, lines):
     return out
 
 
+_PAN = {}
+
+
 def panels(g):
+    r = _PAN.get(g, 0)
+    if r == 0:
+        if len(_PAN) > 5000:
+            _PAN.clear()
+        r = _PAN[g] = _panels(g)
+    return r
+
+
+def _panels(g):
     """Split by separator lines into a 2D list of sub-grids (row-major). None if no separators."""
     sp = split_lines(g)
     if not sp:

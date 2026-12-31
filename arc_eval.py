@@ -14,9 +14,9 @@ import hashlib, json, os, signal, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DATA = {"arc1": HERE.parent / "arc-data/data/training", "arc2": HERE.parent / "arc2-data/data/training"}
-RUNS = HERE / "arc-runs"
-BASE = HERE / "arc-runs/baseline.json"
+DATA = {"arc1": Path("/home/trevor/Projects/Research/penlogic/arc-data/data/training"), "arc2": Path("/home/trevor/Projects/Research/penlogic/arc2-data/data/training")}
+RUNS = Path(os.environ.get("ARC_RUNS", HERE / "arc-runs"))
+BASE = RUNS / "baseline.json"
 
 
 def is_holdout(tid):

@@ -11,3 +11,4 @@ bbh-source/
 arc-runs/*.log
 arc-runs/t*.json
 __pycache__/
+arc-runs/code-*/
