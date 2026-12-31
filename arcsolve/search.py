@@ -40,6 +40,25 @@ def map_cost(mp):
 
 
 STATS = {"nodes": 0}
+MEMO = {}
+
+
+def reset_memo():
+    MEMO.clear()
+
+
+def _apply(name, f, g):
+    k = (name, g)
+    r = MEMO.get(k, MEMO)
+    if r is MEMO:
+        try:
+            r = f(g)
+        except Exception:
+            r = None
+        if len(MEMO) > 20000:
+            MEMO.clear()
+        MEMO[k] = r
+    return r
 CHILD_ORDER = None  # optional: function(last_transform_name, transforms) -> reordered transforms
 
 
@@ -81,10 +100,7 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                 STATS["nodes"] += 1
                 if time.process_time() - t0 > budget:
                     return sorted(sols, key=lambda s: s[0])
-                try:
-                    z0 = f(state[0])
-                except Exception:
-                    z0 = None
+                z0 = _apply(name, f, state[0])
                 if z0 is None or not ok(z0):
                     continue
                 cand = shape(z0) == shp0 and color_map(z0, tgt0, {}) is not None
@@ -93,10 +109,7 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                 new = [z0]
                 good = True
                 for g in state[1:]:
-                    try:
-                        z = f(g)
-                    except Exception:
-                        z = None
+                    z = _apply(name, f, g)
                     if z is None or not ok(z):
                         good = False
                         break

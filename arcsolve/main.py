@@ -57,6 +57,7 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
 
 def solve(demos, queries, budget=20.0, info=None):
     info = {} if info is None else info
+    search.reset_memo()
     t0 = time.process_time()
     tin = [G(a) for a, b in demos]
     tout = [G(b) for a, b in demos]
