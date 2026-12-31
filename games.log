@@ -1,0 +1,4 @@
+go random Counter({1: 40})
+go capture Counter({1: 40})
+chess random Counter({1: 19, 0: 1})
+chess capture Counter({1: 19, 0: 1})

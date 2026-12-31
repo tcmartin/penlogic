@@ -1,0 +1,3 @@
+Count the letters in the label, then add the spoken digit, then double it Image looks like tench (uncertain). Spoken digit sounds like 5. Using those guesses, I get 20.
+Count the vowels in the label, then multiply by the spoken digit Image looks like tench (uncertain). Spoken digit sounds like 2. Using those guesses, I get 2.
+{'total': 300, 'photo': 216, 'audio': 290, 'numeric': 218, 'strict': 207, 'accepted': 43, 'strict_accepted': 41, 'both_inputs': 207, 'refused': 0}

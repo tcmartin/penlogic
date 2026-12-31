@@ -1,0 +1,6 @@
+[
+  {"start":"hazelnut","steps":["blip","zorp"],"answer":9},
+  {"start":"tulip","steps":["blip","zorp"],"answer":6},
+  {"start":"ammonia","steps":["blip","zorp"],"answer":12},
+  {"start":"brisk","steps":["blip","zorp"],"answer":3}
+]

@@ -302,6 +302,14 @@ def respond(messages, tools_spec=None, state=None):
     text = last.get("content") or ""
     if isinstance(text, list):
         text = " ".join(x.get("text", "") for x in text if isinstance(x, dict))
+    if re.match(r"^/(?:python|shelves|go|chess)(?: |$)",text):
+        from commands import command
+        return command(text),[]
+    if isinstance(last.get("content"),list) or re.search(r"\b(?:photo|picture|label|image|spoken digit|recording|audio)\b",text,re.I):
+        from combine import media, respond as multimodal
+        sensed,error=media(messages,text)
+        if error:return error,[]
+        if sensed:return multimodal(text,state,messages,sensed),[]
     if tools_spec:
         funcs = [t["function"] if "function" in t else t for t in tools_spec]
         calls = tools.predict([{"role": "user", "content": text}], funcs)
@@ -311,6 +319,10 @@ def respond(messages, tools_spec=None, state=None):
     if composed:
         remember(state, text)
         return composed, []
+    if re.search(r"\b(?:then|after that|next|finally)\b|;", text,re.I):
+        from combine import respond as learned
+        result=learned(text,state,messages,{})
+        if result:return result,[]
     for step in (recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
                  lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk):
         out = step(state, text)

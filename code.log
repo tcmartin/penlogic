@@ -1,0 +1,4 @@
+prune False unit {'expanded': 1840, 'found': 71, 'correct': 63, 'length': 221}
+prune False trained {'expanded': 2042, 'found': 59, 'correct': 53, 'length': 187}
+prune True unit {'expanded': 1098, 'found': 90, 'correct': 75, 'length': 263}
+prune True trained {'expanded': 1278, 'found': 86, 'correct': 72, 'length': 256}

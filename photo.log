@@ -1,0 +1,2 @@
+training holdout 0.7005555555555556 margin 0.4331147849559784
+Validation 3925 top1 2758 top3 3509 accepted 740 correct among accepted 722 bytes 51004

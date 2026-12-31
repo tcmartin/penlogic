@@ -1,0 +1,6 @@
+runtime 20943 of 24000 bytes
+tables 79988 of 83000 bytes
+planner {'correct': 300, 'refusal': 20}
+operations {'add': 180, 'reverse': 120, 'square': 100, 'mul': 80, 'sub': 80, 'double': 80, 'letters': 60, 'vowels': 40, 'triple': 40, 'upper': 40, 'digitsum': 40, 'consonants': 20, 'max': 20, 'first': 20, 'lower': 20, 'parity': 20, 'min': 20, 'last': 20, 'sum': 20}
+distinct transitions 33
+PASS

@@ -1,0 +1,6 @@
+original {'n': 320, 'exact': 40, 'wrong': 40, 'refused': 240, 'memory': 0, 'tool': 0, 'story': 0, 'number': 40, 'list': 0, 'literal': 0}
+chat {'n': 320, 'exact': 300, 'wrong': 0, 'refused': 20, 'memory': 40, 'tool': 60, 'story': 60, 'number': 60, 'list': 60, 'literal': 20}
+immediate {'n': 320, 'exact': 220, 'wrong': 0, 'refused': 100, 'memory': 20, 'tool': 60, 'story': 40, 'number': 60, 'list': 20, 'literal': 20}
+td0 {'n': 320, 'exact': 260, 'wrong': 0, 'refused': 60, 'memory': 20, 'tool': 60, 'story': 60, 'number': 60, 'list': 40, 'literal': 20}
+traces {'n': 320, 'exact': 280, 'wrong': 0, 'refused': 40, 'memory': 40, 'tool': 60, 'story': 60, 'number': 60, 'list': 40, 'literal': 20}
+expanded {'n': 320, 'exact': 300, 'wrong': 0, 'refused': 20, 'memory': 40, 'tool': 60, 'story': 60, 'number': 60, 'list': 60, 'literal': 20}

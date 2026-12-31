@@ -1,0 +1,13 @@
+FrozenLake training loss 12665 weights 2 0
+lake breadth {'expanded': 4491, 'found': 2, 'correct': 2, 'length': 40}
+lake unit {'expanded': 4252, 'found': 42, 'correct': 42, 'length': 766}
+lake trained {'expanded': 2466, 'found': 96, 'correct': 96, 'length': 1768}
+lake greedy {'expanded': 2429, 'found': 96, 'correct': 96, 'length': 1828}
+shelves breadth {'expanded': 15000}
+shelves unit {'expanded': 11696, 'found': 38, 'correct': 38, 'length': 353}
+shelves trained {'expanded': 6768, 'found': 77, 'correct': 77, 'length': 819}
+shelves greedy {'expanded': 2883, 'found': 100, 'correct': 100, 'length': 1194}
+python breadth {'expanded': 3993, 'found': 2, 'correct': 2, 'length': 4}
+python unit {'expanded': 2151, 'found': 61, 'correct': 47, 'length': 160}
+python trained {'expanded': 2210, 'found': 55, 'correct': 43, 'length': 144}
+python greedy {'expanded': 2427, 'found': 47, 'correct': 36, 'length': 117}

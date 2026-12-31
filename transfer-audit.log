@@ -1,0 +1,7 @@
+original 0 '2; 7' expected '7'
+original 1 '6' expected '9'
+original 5 'Pia is in the attic' expected '10'
+original {'correct': 1, 'refusal': 20, 'other': 3}
+chat 0 '2; 7' expected '7'
+chat 1 '6' expected '9'
+chat {'correct': 8, 'refusal': 14, 'other': 2}

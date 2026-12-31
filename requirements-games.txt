@@ -1,0 +1,4 @@
+gymnasium==1.1.1
+pettingzoo==1.26.1
+chess==1.11.2
+pygame-ce>=2.3
