@@ -13,7 +13,8 @@ def main(game, steps, png=None, show=""):
     meta = guard.metadata(gid)
     env = a.make(gid, seed=42)
     obs = env.reset()
-    ag = Agent(meta["baseline_actions"])
+    import os
+    ag = Agent(meta["baseline_actions"], params=json.loads(os.environ.get("ARC3_PARAMS", "{}")))
     keep = set(int(x) for x in show.split(",") if x)
     frames, labels = [], []
     for i in range(steps):

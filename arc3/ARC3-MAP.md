@@ -70,3 +70,14 @@ Most budget is lost to C and E. B already clears levels in tu93 and ls20.
 - Exact-fit slots made every repeated floor tile a target; repeated tiles are now excluded.
 - A moving mirror image (ar25) breaks single-object motion detection; motion is now tried per
   cluster of changes, preferring the cluster that contains the avatar.
+- A colour-free cross-game feature memory (TD-trained over two passes of the development
+  games) lowered development results (14 -> 10-12 levels over three seeds) and failed the gate.
+  With only a handful of cleared levels, the cross-game signal is mostly "features used in
+  failing games", so the shipped agent learns within a game only (across its levels).
+- Objects that turn while moving (sc25 after its shrink spell) defeated colour-exact motion
+  matching. Motion is now accepted on shape, with colour agreement as a tie-breaker, and the
+  avatar is re-learned by moving when it changes shape.
+- Among many same-shaped cells, cells of a minority colour get a click bonus (the active keypad
+  cells in sc25). This is a weak form of group E: it finds what is editable, not what to make.
+- A turn in place still sometimes registers as a one-pixel diagonal move; the next real move of
+  that key overrides it.

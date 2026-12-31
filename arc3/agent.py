@@ -176,7 +176,7 @@ class Agent:
         self.rng = random.Random(seed)
         self.baselines = baselines
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
-                           unknown_cost=3.0, target_patience=40)
+                           unknown_cost=3.0, target_patience=40, odd_bonus=0.15)
         if params:
             self.params.update(params)
         self.mem = memory if memory is not None else {}
@@ -310,7 +310,7 @@ class Agent:
         if kind[3] and self.click_kind.n.get(kind) is None:
             p += 0.25  # things that just appeared are often the next thing to press
         if kind[4] and self.click_kind.n.get(kind) is None:
-            p += 0.15
+            p += self.params["odd_bonus"]
         return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
 
     def action_value(self, kind, feats):
@@ -670,7 +670,8 @@ class Agent:
                     return a
         if self.lost and self.moves():
             self.lost_steps = getattr(self, "lost_steps", 0) + 1
-            if self.lost_steps <= 6:
+            # Give up quickly if moving does nothing (e.g. nothing is selected any more).
+            if self.lost_steps <= 4 and not (self.lost_steps > 2 and self.stale >= 2):
                 mv = sorted(self.moves())
                 self.why = "relocate"
                 return (mv[self.lost_steps % len(mv)],)
@@ -738,14 +739,17 @@ class Agent:
         changed = t != s
         if a[0] == 6 and changed:
             self.recent_clicks.append((a[1], a[2]))
-        self.stale = 0 if t not in self.frames else self.stale + 1
+        novel = t not in self.frames
+        self.stale = 0 if novel else self.stale + 1
         kind = self.kind_of(s, a)
         if kind and a not in self.tried[s]:
             if kind[0] == "simple":
                 self.simple.add(kind[1], changed)
             else:
-                self.click_color.add(kind[1], changed or anim)
-                self.click_kind.add(kind, changed or anim)
+                # Credit clicks that reach new states; re-selecting things that only cycle
+                # between known states loses value.
+                self.click_color.add(kind[1], (changed and novel) or (anim and not changed))
+                self.click_kind.add(kind, (changed and novel) or (anim and not changed))
         before = self.av_pos
         if a[0] != 6:
             self.learn_motion(a[0], f0, f1, diff)
