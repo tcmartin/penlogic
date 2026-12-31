@@ -125,16 +125,69 @@ The held-out comparison runs the same system with `--plain` (seeds only) and wit
 
 ## 6. Tests
 
-* `ws/cases.py`: cross-module questions (each needs two or more modules) and single-module
-  regression checks. Split dev/held-out by `sha256(id) % 2`. Development looks at dev only.
-* `ws/eval.py`: `python3 ws/eval.py dev` / `heldout` / `regress`; strict scorer: a refusal never
-  passes.
+* `ws/cases.py`: 112 cross-module questions written before the build (each needs two or more
+  modules), split dev 55 / held-out 57 by `sha256(id) % 2`, plus 28 single-module regression
+  checks (`regress`).
+* `ws/probes.py`: 62 development probes written after the first dev runs.
+* `ws/cases2.py`: 60 held-out questions written after held-out 1 was scored, before round two.
+* `ws/cases3.py`: 60 held-out questions written blind by a separate agent that read only
+  `ws/cases.py` (not the grammar, ops or results).
+* `ws/eval.py SPLIT [--plain]`: strict scorer (a refusal never passes); `--plain` turns the
+  learned router weights off. `ws/eval_before.py SPLIT` scores main's chat (e75633f) on the
+  same questions, with images and audio sent as inline parts.
+* Each held-out set is scored once at a tagged freeze, then becomes development data.
 * `golden.py` must still pass on this branch.
 
-## 7. Gaps known at the start
+## 7. Results (strict: pass / wrong / refused)
 
-* The byte LM is not wired yet (planned use: rank candidate parses and paraphrases).
-* The maths solver is weak on word problems (GSM8K 2.1%); cross-module scores that depend on it
-  will show that.
-* The vision classifier in this repo is the 70% hand-feature model (photo.npz), not the 80% one in
-  nonneural-visual; facts questions use synthetic shape images where ground truth is exact.
+Cross-module sets. "Plain" is the router with cue words only; "learned" adds the perceptron table.
+"Main chat" is chat.respond on branch main (e75633f), the system before the workspace.
+
+| Set (n) | Scored | Plain | Learned | Main chat |
+|---|---|---|---|---|
+| Dev (55) | development | 49 / 6 / 0 | 52 / 3 / 0 | 4 / 30 / 21 |
+| Held-out 1 (57), written before the build | once, at `workspace-freeze-1` | 42 / 8 / 7 | 42 / 8 / 7 | 1 / 33 / 23 |
+| Held-out 2 (60), written by the same author after round one | once, at `workspace-freeze-2b` | 53 / 2 / 5 | 55 / 0 / 5 | 3 / 35 / 22 |
+| Held-out 3 (60), written blind by a separate agent | once, at `workspace-freeze-3` | 30 / 7 / 23 | 31 / 6 / 23 | 4 / 33 / 23 |
+
+After round three (all of the above except held-out 3 used as development data): dev 52/55,
+probes 59/62, held-out 1 50/57 (all 7 misses are photo-classifier errors), held-out 2 59/60.
+
+Single-module regression checks (28: photo class, shape count, spoken digit, word problem, MATH
+expressions, code writing, ARC grids, flow): 27/28 through the workspace at every freeze; the one
+miss is the photo classifier's own error. Main chat: 13/28. `golden.py`: 155/168, gate PASS,
+unchanged from main. `test_multimodal`: OK.
+
+The first held-out-2 run was OOM-killed at case h57 (the code worker's search grew past 4 GB)
+before any score was recorded; worker memory is now capped at 1.5 GB and the set was then scored
+once. The subagent's report quoted five of the blind questions to me before scoring.
+
+What the numbers say:
+* Wiring the parts together is most of the gain: 1-4 right per set before, 31-55 after.
+* The learned router helped a little and only on held-out sets 2 and 3 (+2, +1; each a wrong
+  answer turned right); it made no difference on held-out 1. It learned 5 updates from ~230
+  development questions; it can only reorder existing candidates, not learn new phrasings.
+* My own questions overstate generality: 55/60 on held-out 2 against 31/60 on the blind set. On
+  the blind set the misses are mostly refusals (23), not wrong answers (6).
+
+
+## 8. Gaps
+
+From the blind set (held-out 3), largest first:
+* Phrase coverage (about 15 refusals): grid cell and row wording ("its top row", "the top-left
+  cell", "the last row of the output grid"), comparisons between counts ("more circles than
+  triangles"), "add up the circles and the squares", "which kind of shape is the biggest",
+  "pictured here", relative weekdays ("if today is Wednesday ... after N days"), money in word
+  problems ("$75"), "in reverse order". The grammar is still hand-written regular expressions;
+  the router cannot learn a phrase form no operation accepts.
+* Code synthesis (3 "no program fits", 1 overfit): the penlogic-code search is the limit.
+* Maths: word problems below the solver's threshold are guessed and are sometimes wrong
+  (GSM solver at 2.1% on GSM8K); some MATH-style phrasings are not read.
+* Perception: the photo classifier (79.9%) causes nearly all wrong answers on held-out 1.
+  Answers say when it was unsure.
+* Not wired: the byte LM (planned: rank candidate parses and paraphrases, so wording that is
+  close to a known form can be mapped to it), the speech recogniser beyond single digits, and
+  image facts for real photos (colours and counts work only on the synthetic shape pictures).
+* Next structural step: learn phrase-to-operation mappings from data (paraphrase normalisation
+  with the byte LM or from the Glimmer/Qwen routing maps) instead of adding regexes per phrase.
+
