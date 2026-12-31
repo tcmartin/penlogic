@@ -88,46 +88,6 @@ def neighbors():
     return {w: [v for v, _ in ns[:12]] for w, ns in json.loads(p.read_text()).items()} if p.exists() else {}
 
 
-# ------------------------------------------------------------------ operations on the running value
-
-def op_letters(v, a=None):
-    return sum(c.isalpha() for c in str(v))
-
-
-def op_count_char(v, c):
-    return str(v).lower().count(c.lower())
-
-
-OPS = [
-    # (name, trigger regex, function(value, argument), argument pattern or None)
-    ("vowels", r"\bvowels?\b", lambda v, a: sum(c in "aeiou" for c in str(v).lower()), None),
-    ("consonants", r"\bconsonants?\b", lambda v, a: sum(c.isalpha() and c not in "aeiou" for c in str(v).lower()), None),
-    ("char", r"\b(?:how many|count(?: the)?|number of)\s+(?:the letter\s+)?['\"]?([a-z])['\"]?(?:'s|s)\b|\bletter ['\"]?([a-z])['\"]?\b", lambda v, a: op_count_char(v, a), "char"),
-    ("reverse", r"\brevers\w*|\bbackwards?\b", lambda v, a: str(v)[::-1].lower() if isinstance(v, str) else (v[::-1] if isinstance(v, list) else str(v)[::-1]), None),
-    ("upper", r"\bcapital\w*|\bupper ?case\b|\bcaps\b|\bshout", lambda v, a: str(v).upper(), None),
-    ("lower", r"\blower ?case\b|\bsmall letters\b", lambda v, a: str(v).lower(), None),
-    ("word", r"\b(?:as|in) (?:a )?words?\b|\bspell(?: it| that| the (?:result|answer|number))? (?:out )?as a word\b|\bin english\b|\bwritten out\b|\bspelled out\b", lambda v, a: words(as_num(v)) if as_num(v) is not None else None, None),
-    ("letters", r"\bletters?\b|\bhow long is\b|\blength\b|\bcharacters?\b", lambda v, a: op_letters(v), None),
-    ("digitsum", r"\b(?:digit sum|sum of (?:its |the |his |her |their )?digits|add(?: up)? (?:up )?(?:its |the )?digits|digits? add up)\b", lambda v, a: sum(int(c) for c in str(as_num(v) if as_num(v) is not None else v) if c.isdigit()), None),
-    ("sum", r"\b(?:sum|total) of\b|\b(?:add|total) (?:up )?(?:the |all )?(?:results|numbers|values|them|together)\b|\bsum\b", lambda v, a: sum(v) if isinstance(v, list) else None, None),
-    ("first", r"\bfirst (?:number|element|item|value|entry|one)\b", lambda v, a: v[0] if isinstance(v, list) and v else None, None),
-    ("last", r"\blast (?:number|element|item|value|entry|one)\b", lambda v, a: v[-1] if isinstance(v, list) and v else None, None),
-    ("max", r"\b(?:largest|biggest|maximum|highest)\b", lambda v, a: max(v) if isinstance(v, list) else None, None),
-    ("min", r"\b(?:smallest|minimum|lowest)\b", lambda v, a: min(v) if isinstance(v, list) else None, None),
-    ("multiple", r"\b(?:multiple of|divisible by)\s+(\w+)", lambda v, a: "yes" if as_num(v) % a == 0 else "no", "num_in"),
-    ("half", r"\b(?:half|halve\w*|split \w+ (?:\w+ )?in half|divided? (?:it |that )?by (?:two|2))\b", lambda v, a: as_num(v) / 2, None),
-    ("double", r"\b(?:double\w*|twice)\b", lambda v, a: as_num(v) * 2, None),
-    ("triple", r"\btriple\w*|\bthree times\b", lambda v, a: as_num(v) * 3, None),
-    ("square", r"\bsquare\w*\b", lambda v, a: as_num(v) ** 2, None),
-    ("cube", r"\bcube\w*\b", lambda v, a: as_num(v) ** 3, None),
-    ("add", r"\b(?:add|plus|increase\w* by|more than)\b", lambda v, a: as_num(v) + a, "num"),
-    ("sub", r"\b(?:subtract\w*|minus|take away|less|decrease\w* by|reduce\w* by)\b", lambda v, a: as_num(v) - a, "num"),
-    ("mul", r"\b(?:multipl(?:y|ied|ying)|times)\b", lambda v, a: as_num(v) * a, "num"),
-    ("div", r"\b(?:divid\w*|over|split \w+ into)\b", lambda v, a: as_num(v) / a if a else None, "num"),
-    ("parity", r"\beven\b|\bodd\b", lambda v, a: "even" if as_num(v) % 2 == 0 else "odd", None),
-    ("weekday", r"\b(?:day of the week|weekday|what day)\b", lambda v, a: v.strftime("%A") if isinstance(v, date) else None, None),
-]
-
 # ------------------------------------------------------------------ argument sources
 
 class Ctx:

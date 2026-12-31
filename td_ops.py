@@ -4,7 +4,47 @@ from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
 import json, re
-from pipeline import OPS, neighbors, NUMW
+from datetime import date
+from pipeline import neighbors, NUMW, words, as_num
+
+
+def op_letters(v, a=None):
+    return sum(c.isalpha() for c in str(v))
+
+
+def op_count_char(v, c):
+    return str(v).lower().count(c.lower())
+
+
+# the operations this policy may run (moved here from pipeline.py, which no longer needs them)
+EXEC = {
+    "vowels": lambda v, a: sum(c in "aeiou" for c in str(v).lower()),
+    "consonants": lambda v, a: sum(c.isalpha() and c not in "aeiou" for c in str(v).lower()),
+    "char": lambda v, a: op_count_char(v, a),
+    "reverse": lambda v, a: str(v)[::-1].lower() if isinstance(v, str) else (v[::-1] if isinstance(v, list) else str(v)[::-1]),
+    "upper": lambda v, a: str(v).upper(),
+    "lower": lambda v, a: str(v).lower(),
+    "word": lambda v, a: words(as_num(v)) if as_num(v) is not None else None,
+    "letters": lambda v, a: op_letters(v),
+    "digitsum": lambda v, a: sum(int(c) for c in str(as_num(v) if as_num(v) is not None else v) if c.isdigit()),
+    "sum": lambda v, a: sum(v) if isinstance(v, list) else None,
+    "first": lambda v, a: v[0] if isinstance(v, list) and v else None,
+    "last": lambda v, a: v[-1] if isinstance(v, list) and v else None,
+    "max": lambda v, a: max(v) if isinstance(v, list) else None,
+    "min": lambda v, a: min(v) if isinstance(v, list) else None,
+    "multiple": lambda v, a: "yes" if as_num(v) % a == 0 else "no",
+    "half": lambda v, a: as_num(v) / 2,
+    "double": lambda v, a: as_num(v) * 2,
+    "triple": lambda v, a: as_num(v) * 3,
+    "square": lambda v, a: as_num(v) ** 2,
+    "cube": lambda v, a: as_num(v) ** 3,
+    "add": lambda v, a: as_num(v) + a,
+    "sub": lambda v, a: as_num(v) - a,
+    "mul": lambda v, a: as_num(v) * a,
+    "div": lambda v, a: as_num(v) / a if a else None,
+    "parity": lambda v, a: "even" if as_num(v) % 2 == 0 else "odd",
+    "weekday": lambda v, a: v.strftime("%A") if isinstance(v, date) else None,
+}
 
 # Types constrain which functions can run. No trigger regex is used here.
 ACTIONS = {
@@ -13,7 +53,6 @@ ACTIONS = {
     "list": "sum max min first last reverse".split(),
     "argument": "add sub mul".split(),
 }
-EXEC = {name: fn for name, _, fn, _ in OPS}
 STOP = set(
     "a an the and its it those that of this from to as in on by out for me now then next please result answer give show tell get make take just all how is what are with find them into return only".split()
 )
