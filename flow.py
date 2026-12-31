@@ -42,7 +42,6 @@ TOOLFRAME = set("the a an of in on at for from that this its it their they them 
 FILLER = {"the", "my", "a", "an", "of", "in", "on", "at", "for", "from", "that", "this", "its", "their", "his", "her", "s", "trip", "order", "result", "tool", "now", "current", "currently", "right", "home", "city", "value", "field"}
 REF = (r"(?:it|that|this|them|those|the (?:resulting|new|final) (?:list|number|word|value|figure|total|answer|count)|"
 	   r"(?:the|that|this|the same) (?:" + "|".join(REFTYPE) + r")|the result(?:ing list)?)")
-POSS = r"(?:its|their|his|her|that word's|that name's|that place's|the word's|the name's)"
 
 
 def is_num(v):
@@ -110,11 +109,6 @@ class Flow:
 		if not s:
 			raise Fail("empty phrase")
 		low = s.lower()
-		if re.fullmatch(r"(?:the|that) (?:sum|total)", low):
-			v = self.last()
-			return sum(v) if isinstance(v, list) else self.last("num")
-		if re.fullmatch(r"what (?:you|we) (?:get|got|have|end up with)|what(?: is|'s) left|(?:the )?result|what number (?:is that|you get|do you get)|that number", low):
-			return self.last()
 		m = re.fullmatch(r"(?:the )?number (\d+)", low)
 		if m:
 			return int(m.group(1))
@@ -138,14 +132,6 @@ class Flow:
 		m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
 		if m:
 			return date(*map(int, m.groups()))
-		if re.fullmatch(r"[\d\s+\-*/x×().]+", low) and re.search(r"\d\s*[-+*/x×]\s*[\d(]", low):
-			v = self.c.arithmetic(low)
-			if v is None:
-				raise Fail("bad arithmetic")
-			return v
-		m = re.fullmatch(r"(?:the list )?\[(.*)\]", s)
-		if m:
-			return [as_num(self.np(x)) for x in m.group(1).split(",") if x.strip()] if m.group(1).strip() else []
 		m = re.fullmatch(r"(.+?) (?:comes? (?:round|around|up) )?in (\d{4})", low)
 		if m and not re.match(r"\d", m.group(1)):
 			try:
@@ -167,42 +153,15 @@ class Flow:
 			d = parse_date(low)
 			if isinstance(d, date):
 				return d
-		m = re.fullmatch(r"(?:the )?word for (.+)", low)
-		if m:
-			v = self.np(s[m.start(1):])
-			if not is_num(v):
-				raise Fail("word for non-number")
-			return words(as_num(v))
 		m = re.fullmatch(r"(?:the )?name of (.+)", low)
 		if m:
 			return self.np(s[m.start(1):])
-		m = re.fullmatch(r"(?:a |the |another )?(?:synonym|word that means|other word) (?:for|of) (.+)", low)
-		if m:
-			t = self.word_np(s[m.start(1):])
-			syn = self.c.synonym(f"synonym for {t}")
-			if not syn:
-				raise Fail("no synonym")
-			return syn
 		m = re.fullmatch(r"(?:the |an? )?(opposite|antonym|plural|past tense)(?: form)? (?:for|of) (.+)", low)
 		if m:
 			v = relword(m.group(1)[:2], self.word_np(s[m.start(2):]))
 			if not v:
 				raise Fail("no relation")
 			return v
-		if re.fullmatch(r"(?:their|his|her|its) name|(?:that|the) (?:person|one)", low):
-			return self.last(str)
-		m = re.fullmatch(r"(?:its|their|the|that list's) (first|last|largest|biggest|smallest|highest|lowest) (?:number|element|item|value|entry)", low)
-		if m:
-			lst = self.last(list)
-			return {"first": lst[0], "last": lst[-1]}.get(m.group(1), max(lst) if m.group(1) in ("largest", "biggest", "highest") else min(lst))
-		if re.fullmatch(r"(?:the |its |that )?digit sum|the sum of (?:its|the|their) digits", low):
-			return sum(int(ch) for ch in show(self.last("num")) if ch.isdigit())
-		m = re.fullmatch(r"(.+?)\s*\((.+)\)", s)
-		if m:
-			try:
-				return self.np(m.group(2))
-			except Fail:
-				pass
 		for f in (self.memory, self.listrule, self.toolref, self.logicref):
 			v = f(s, low)
 			if v is not None:
@@ -407,17 +366,6 @@ class Flow:
 
 
 
-CONTEXT = [
-	r"^\s*\[.*\]\s*(?:->|→|=>)",                                     # list examples
-	r"\b(?:always )?tells? the truth or (?:always )?lies?\b",          # puzzle preamble
-	r"^\s*(?:two|three|four|five|\d) (?:people|persons|friends|players|suspects)\s*:",
-	r"^\s*[A-Z][a-z]+ (?:always )?(?:tells the truth|lies|is a liar|is honest)\s*[.!]?$",
-	r"^\s*[A-Z][a-z]+ says\b",
-	r"^\s*I (?:say|said|claim|tell you)\b(?:.*)(?:truth|lie|liar|honest)",
-	r"^\s*(?:learn|here is|here's|look at|consider) (?:this|the|a) (?:rule|pattern|example)s?\b.*?:?\s*$",
-]
-
-
 def split_clauses(q):
 	prot = re.sub(r"\[[^\]]*\]", lambda m: m.group(0).replace(",", "\u0001"), q.strip())
 	prot = re.sub(r"(?<=\d),(?=\d{3}\b)", "", prot)
@@ -436,7 +384,6 @@ def split_clauses(q):
 
 import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
-N_ = lambda v: as_num(v) if is_num(v) else None
 LAST_FAIL = [None, False]
 LAST_VALUES, LAST_PARTS = [], [0]
 
@@ -447,10 +394,8 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	fl.hist = list(prev)
 	outs = []
 	import spot
-	marks, ctx = any(spot.marked(c) for c in split_clauses(question)), spot.context_values(text, question)
+	marks, ctx = any(spot.marked(c) for c in split_clauses(question)), spot.context_values(text)
 	for cl in split_clauses(question):
-		if any(re.search(p, cl, 0 if i in (3, 4) else re.I) for i, p in enumerate(CONTEXT)):
-			continue
 		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.search(r"(?i)^(?:is|does|do|are)\b|\b(?:what|where|who|which|how|whether)\b", cl):
 			continue
 		if any(re.search(p, cl, 0 if k in ("name", "home", "origin") else re.I) for p, k in fact_res) and not re.search(r"\b(?:what|how|which|who|where|count|multiply|add|subtract)\b", cl, re.I):
