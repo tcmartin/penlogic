@@ -13,6 +13,8 @@ whole reply if there is none) is the program; for HumanEval it is appended
 after the original prompt so helper functions and imports stay defined.
 """
 import json
+import os
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 import re
 import sys
 import time
@@ -42,15 +44,20 @@ def extract(t, reply):
     return code
 
 
-def gen(out_path, batch=16):
+def gen(out_path, batch=16, split=None, budget=480):
+    import os
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
     tok.padding_side = "left"
-    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, dtype=torch.bfloat16,
-                                                 device_map="cuda")
+    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, dtype=torch.bfloat16).cuda()
     model.eval()
-    all_tasks = tasks.load("humaneval") + tasks.load("mbpp")
+    done = set()
+    if os.path.exists(out_path):
+        done = {(json.loads(l)["bench"], json.loads(l)["task_id"]) for l in open(out_path)}
+    all_tasks = [t for t in tasks.load("humaneval") + tasks.load("mbpp")
+                 if (split is None or t.split == split) and (t.bench, t.task_id) not in done]
+    print(f"{len(all_tasks)} prompts to generate ({len(done)} already done)", flush=True)
     prompts = []
     for t in all_tasks:
         msgs = [{"role": "user", "content": user_message(t)}]
@@ -59,8 +66,11 @@ def gen(out_path, batch=16):
     order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))
     t0 = time.time()
     ntok = 0
-    with open(out_path, "w") as fh:
+    with open(out_path, "a") as fh:
         for s in range(0, len(order), batch):
+            if time.time() - t0 > budget:
+                print("time budget reached; rerun to continue", flush=True)
+                break
             idx = order[s:s + batch]
             enc = tok([prompts[i] for i in idx], return_tensors="pt", padding=True).to("cuda")
             with torch.no_grad():
@@ -73,6 +83,7 @@ def gen(out_path, batch=16):
                 t = all_tasks[i]
                 fh.write(json.dumps({"bench": t.bench, "task_id": t.task_id, "split": t.split,
                                      "prompt": prompts[i], "reply": reply}) + "\n")
+            fh.flush()
             print(f"{s + len(idx)}/{len(order)} {time.time() - t0:.0f}s {ntok} tokens", flush=True)
     print(f"done in {time.time() - t0:.0f}s, {ntok / (time.time() - t0):.0f} tok/s")
 
@@ -101,6 +112,7 @@ def grade(in_path, out_path):
 
 if __name__ == "__main__":
     if sys.argv[1] == "gen":
-        gen(sys.argv[2])
+        gen(sys.argv[2], batch=int(sys.argv[3]) if len(sys.argv) > 3 else 16,
+            split=sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != "all" else None)
     else:
         grade(sys.argv[2], sys.argv[3])

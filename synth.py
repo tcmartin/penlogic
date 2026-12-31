@@ -370,6 +370,7 @@ class Search:
         self.bank = collections.defaultdict(lambda: collections.defaultdict(list))
         self.seen = {}
         self.pending = collections.defaultdict(list)
+        self.npending = 0
         self.nterms = 0
         self.solutions = []
         self.target_typ = vectype(target) if target is not None else None
@@ -543,7 +544,7 @@ class Search:
                     found_at = c
                 if found_at is not None and stop_on_solution and c >= found_at + extra_after:
                     break
-        except Budget:
+        except (Budget, MemoryError):
             pass
         return self.solutions
 
@@ -655,7 +656,7 @@ def add_hofs(search, params_typed, body_costs, consts, depth, taken, sub_time, m
             continue
         sub = Search(sub_ctx, variables, consts, search.costs, max_cost=max_body, n_real=sub_real,
                      deadline=min(deadline, time.process_time() + sub_time),
-                     max_terms=25000 if not aggregates_only else 6000,
+                     max_terms=15000 if not aggregates_only else 4000,
                      banned=search.banned | {"ifelse", "pair", "zip", "rangelist2", "slice", "replace"})
         sub_taken = taken | set(evars) | {vi}
         if depth > 1:
@@ -703,8 +704,9 @@ def _emit_hofs(search, render, icost, elems, groups, bodies, evars, vi, unpack, 
                     vals.append(ERR)
         vals = tuple(vals)
         ty = typ or vectype(vals)
-        if ty is None:
+        if ty is None or search.npending > 40000:
             return
+        search.npending += 1
         pend[cost].append(Term(expr, vals, ty, cost, (uses - local) | iuses))
 
     preds = [b for b in bodies if b.typ == "bool"][:60]

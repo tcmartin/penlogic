@@ -20,6 +20,9 @@ DUMP = False
 def _init(use_prior, use_retr, dump):
     global _PRIOR, _RETR, DUMP
     DUMP = dump
+    import resource
+    lim = int(os.environ.get("PLC_WORKER_MEM", 850 << 20))
+    resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
     if use_prior:
         import prior
         _PRIOR = prior.Prior.load()
@@ -56,7 +59,7 @@ def _work(args):
             seen.add(c["code"])
             ok, _ = sandbox.run(tasks.test_program(task, c["code"]), timeout=15)
             allc.append({"source": c["source"], "features": c["features"], "passed": ok,
-                         "expr": str(c.get("expr"))[:200]})
+                         "expr": str(c.get("expr"))[:200], "code": c["code"]})
         rec["all"] = allc
     if res is None:
         rec.update(abstain=True, passed=False)

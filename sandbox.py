@@ -16,7 +16,7 @@ def _limits(cpu):
     def f():
         os.nice(10)
         resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
-        resource.setrlimit(resource.RLIMIT_AS, (2 << 30, 2 << 30))
+        resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
         resource.setrlimit(resource.RLIMIT_FSIZE, (16 << 20, 16 << 20))
         os.setsid()
     return f

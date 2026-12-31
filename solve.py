@@ -90,13 +90,13 @@ def search_examples(task, examples, costs, consts, budget, max_cost=12, hof_cost
         hc.update(hof_costs)
     # cheap levels first, so trivial programs never wait for the HOF phase
     s = synth.Search(contexts, variables, consts, costs, target=target, cmp=cmp, n_real=n_real,
-                     max_cost=4, deadline=deadline, max_terms=600000)
+                     max_cost=4, deadline=deadline, max_terms=150000)
     s.run(stop_on_solution=True, extra_after=2)
     quick = rank_solutions(task, s, s.solutions[:300], strong, probs)
     if quick and quick[0].miss == 0:
         return quick, s
     s = synth.Search(contexts, variables, consts, costs, target=target, cmp=cmp, n_real=n_real,
-                     max_cost=max_cost, deadline=deadline, max_terms=600000)
+                     max_cost=max_cost, deadline=deadline, max_terms=150000)
     synth.add_hofs(s, variables, hc, consts, depth, set(params),
                    sub_time=budget * 0.12, deadline=time.process_time() + budget * 0.35)
     s.run(stop_on_solution=True, extra_after=2)
@@ -132,11 +132,14 @@ def rank_solutions(task, s, sols, strong=(), probs=None):
 # Selection between sources. Weights were set on the dev split only
 # (see select_fit.py); a candidate's score is higher = better.
 WEIGHTS = {
-    "search_base": 10.0, "search_rank": -1.0, "search_drop": -2.0, "bool_target": -2.0,
-    "corpus_base": 6.0, "corpus_sim": 6.0, "template_base": 2.0, "template_sim": 6.0,
-    "template_chg": -1.0, "library_base": 2.0, "library_sim": 4.0, "stdlib_base": 3.0, "stdlib_sim": 4.0,
-    "unchecked_base": -5.0, "unchecked_sim": 8.0, "min_score": -99.0,
-    "recurrence_base": 4.0, "recurrence_cost": -1.0, "n_examples": 1.0,
+    # fitted by select_fit.py on dev dumps results/dev-mbpp-v4.jsonl + results/dev-he-v4.jsonl
+    # (dev 78/238 vs 75/238 with the hand-set start); "agree" was fit to -2 but set to 0,
+    # since its effect on dev was within one task and a negative sign has no good reason.
+    "search_base": 10.0, "search_rank": -1.0, "search_drop": 0.0, "bool_target": 0.0,
+    "corpus_base": 6.0, "corpus_sim": 2.0, "template_base": 0.0, "template_sim": 6.0,
+    "template_chg": 0.0, "library_base": 6.0, "library_sim": 3.0, "stdlib_base": 0.0, "stdlib_sim": 0.0,
+    "unchecked_base": 0.0, "unchecked_sim": 0.0, "min_score": -2.0,
+    "recurrence_base": 0.0, "recurrence_cost": 0.0, "n_examples": 0.0, "agree": 0.0,
 }
 
 
@@ -173,6 +176,51 @@ def features(task, c):
 def score(f, w=None):
     w = w or WEIGHTS
     return sum(w.get(k, 0.0) * v for k, v in f.items())
+
+
+def agreement(task, cands, nprobe=10):
+    """Run every candidate on perturbed copies of the example inputs. A
+    candidate's `agree` value is log(1 + number of other candidates, from any
+    source, that give identical outputs on all probes)."""
+    import json, math, os, subprocess, tempfile
+    import sandbox
+    for c in cands:
+        c["agree"] = 0.0
+    if len(cands) < 2 or not task.examples:
+        return
+    probes = [list(a) for a in checks.probe_args(task.examples, nprobe, seed=7)]
+    try:
+        job = json.dumps({"cands": [c["code"] for c in cands], "name": task.name, "probes": probes,
+                          "total": 6})
+    except (TypeError, ValueError):
+        return
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory(prefix="plp-") as d:
+        cmd = ["unshare", "-rn", sandbox.PY, "-I", os.path.join(here, "probe_run.py")]
+        try:
+            p = subprocess.run(cmd, input=job, capture_output=True, text=True, cwd=d, timeout=120,
+                               preexec_fn=sandbox._limits(20), env={"PATH": "/usr/bin:/bin", "HOME": d})
+            out = p.stdout
+        except subprocess.TimeoutExpired as e:
+            out = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
+    lines = out.split("@@START@@\n", 1)[-1].split("\n")
+    sigs = []
+    for c, ln in zip(cands, lines):
+        try:
+            sigs.append(tuple(json.loads(ln)))
+        except Exception:
+            sigs.append(None)
+    sigs += [None] * (len(cands) - len(sigs))
+    groups = {}
+    for i, sg in enumerate(sigs):
+        if sg is None or "LOADFAIL" in sg or all(x in ("EXC", "TIME") for x in sg):
+            continue
+        groups.setdefault(sg, []).append(i)
+    for sg, idx in groups.items():
+        # count distinct sources/refs, not duplicate copies of one function
+        keys = {(cands[i]["source"].split("-")[0], cands[i].get("ref", cands[i].get("expr"))) for i in idx}
+        for i in idx:
+            cands[i]["agree"] = math.log(len(keys))
 
 
 def candidates(task, budget=20.0, prior=None, retriever=None):
@@ -213,8 +261,14 @@ def candidates(task, budget=20.0, prior=None, retriever=None):
                           "code": code})
     if retriever is not None:
         cands.extend(retriever.candidates(task))
+    if WEIGHTS.get("agree"):
+        agreement(task, cands)
+    else:
+        for c in cands:
+            c["agree"] = 0.0
     for c in cands:
         c["features"] = features(task, c)
+        c["features"]["agree"] = c["agree"]
         c["score"] = score(c["features"])
     cands.sort(key=lambda c: -c["score"])
     return cands
