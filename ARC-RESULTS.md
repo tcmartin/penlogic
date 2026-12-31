@@ -67,3 +67,40 @@ Non-neural program search:
 Best overall (any method): ARC-AGI-1 semi-private 98.5% (several frontier models, late 2026); ARC-AGI-2
 semi-private 95.8% (GPT-6.3 Astra Max), Kaggle 2026 private winner 91.25% (arcprize.org/leaderboard,
 arcprize.org/competitions/2026). Those systems use large neural models.
+
+## What helped
+
+Counts are tasks whose first-ranked program was correct, at the freeze (development / holdout at 20 CPU-s).
+
+- **Composition search over whole-grid transforms** (about 240 transforms, depth up to 3, outputs
+  deduplicated, a final colour map, staged by a frequency order learned from solved development tasks).
+  It is the largest contributor: 107 development tasks and 21 of the 45 solved holdout tasks.
+- **Cell action tables.** Each cell gets about 60 features. The solver finds the smallest feature subset
+  whose key decides either a constant colour or "copy this colour feature" (identity, a neighbour, the
+  first colour hit by a ray, the row's edge colour). This replaced most hand-written local rules and
+  transfers well: 16 development tasks and 7 holdout tasks.
+- **Object selection, object action tables, templates, rays with learned stop rules, moves toward a
+  colour, panel tables and panel lift, view blocks, pattern completion on skewed lattices.** Each adds a
+  few tasks, and together they make up most of the rest.
+- **Organising work by a failure taxonomy** (ARC-MAP.md). Reading all 202 failing ARC-AGI-1 development
+  tasks and grouping them by missing capability produced mechanisms that cover groups. Single-task
+  patches mostly did not transfer.
+- **Memoising transform results within a task**, and giving more of the budget to the staged search.
+
+## What did not help, or hurt
+
+- **Concept order from model weights.** Ordering search children by the similarity of Qwen4 or Glimmer
+  input embeddings for concept words did not reduce search effort (ARC-MAP.md, `weights/`).
+- **Count lookup** (answer = the demonstration output with the same count) fired on unrelated tasks and
+  cost 6 development tasks in r4. It is now limited to small answer sets and ranked low.
+- **Lenient cell rules and the old cell decision tree.** Their guesses are rarely right (2 of 118
+  wrong-but-answered development tasks were from lenient rules). The tree was also slow and was removed
+  from the legacy path.
+- **Table back-off** for unseen keys produced no new correct answers in spot checks; it ranks low.
+- **Budget sensitivity.** At 6 CPU-seconds some depth-3 programs are found or missed depending on how the
+  budget is split. The 20-second scoring budget adds 2 ARC-AGI-1 and 1 ARC-AGI-2 holdout tasks.
+- **Overfitting.** Roughly two thirds of the development gain did not reach the holdout.
+- **ARC-AGI-2.** Crop and selection tasks in ARC-AGI-2 (0 of 35 development tasks) and most same-size
+  tasks need three or more interacting rules. The current families rarely compose that deeply.
+
+No neural network was run. The GPU was not used: the search is pure Python and would not benefit.
