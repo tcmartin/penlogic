@@ -1,0 +1,20 @@
+date_understanding                         opt 180->181/200
+disambiguation_qa                          opt 149->148/200
+geometric_shapes                           opt 200->200/200
+hyperbaton                                 opt 200->200/200
+logical_deduction_five_objects             opt 200->200/200 obj 118->118/118
+logical_deduction_seven_objects            opt 200->200/200 obj 123->123/123
+logical_deduction_three_objects            opt 200->200/200 obj 117->117/117
+movie_recommendation                       opt 198->198/199
+navigate                                   steps 200->200/200
+penguins_in_a_table                        opt 87->87/96
+reasoning_about_colored_objects            opt 199->199/200
+ruin_names                                 opt 163->160/198
+salient_translation_error_detection        opt 93->93/200
+snarks                                     opt 75->72/128
+temporal_sequences                         opt 200->200/200
+tracking_shuffled_objects_five_objects     opt 200->200/200 name 200->200/200
+tracking_shuffled_objects_seven_objects    opt 200->200/200 name 200->200/200
+tracking_shuffled_objects_three_objects    opt 200->200/200 name 200->200/200
+web_of_lies                                name 200->200/200
+TOTAL opt: 2944 -> 2938 of 3221 | name: 800 -> 800 of 800 | obj: 358 -> 358 of 358 | steps: 200 -> 200 of 200

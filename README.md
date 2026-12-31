@@ -1,6 +1,10 @@
 # PenLogic
 
-[New experiment: learning from its own mistakes](FEEDBACK.md)
+[Head to head with Qwen3.5-0.8B: unseen BBH, tool calls and conversation](HEAD-TO-HEAD.md)
+
+[What we read from the Qwen weights](WEIGHTS.md)
+
+[Learning from its own mistakes](FEEDBACK.md)
 
 [Learning reusable Python operations from examples](DISCOVERY.md)
 

@@ -1,0 +1,39 @@
+american-english 9f513f1ceadb6a01c5485b7dbdfd5118dc66cd70b59cae2851292112d4066a32
+cracklib-small a209692299ff87431db030aa9996c1e51e286f32ce567d78f600d5ae7068ec7f
+ngerman 4864ca7300aae638c611114092ed566ba232b35e42280fcfb5509c5d121b307d
+task                                             n    rules penlogic_strict penlogic_guess direct_n   direct direct_rules direct_penlogic    cot_n      cot cot_rules cot_penlogic
+boolean_expressions                            200      200      200      200      200      147      200      200       40       29       40       40
+causal_judgement                               135       68        0       60      135       76       68       60       40       17       19       18
+date_understanding                             200      180      130      135      200       77      180      135       40       17       37       28
+disambiguation_qa                              200      149        0       62      200       95      149       62       40       14       31        8
+dyck_languages                                 200      200      200      200      200        1      200      200       40        0       40       40
+formal_fallacies                               200      178        0       95      200       97      178       95       40       18       37       21
+geometric_shapes                               200      200      158      158      200       40      200      158       40       11       40       30
+hyperbaton                                     200      200      167      183      200      100      200      183       40       21       40       37
+logical_deduction_five_objects                 200      200      200      200      200       54      200      200       40       15       40       40
+logical_deduction_seven_objects                200      200      200      200      200       47      200      200       40       13       40       40
+logical_deduction_three_objects                200      200      200      200      200       86      200      200       40       18       40       40
+movie_recommendation                           200      198        0       44      200      106      198       44       40       15       40        9
+multistep_arithmetic_two                       200      200      200      200      200        0      200      200       40       32       40       40
+navigate                                       200      200      200      200      200      117      200      200       40       31       40       40
+object_counting                                200      200      162      162      200       72      200      162       40       23       40       34
+penguins_in_a_table                             96       87       55       63       96       33       87       63       40       24       37       28
+reasoning_about_colored_objects                200      199      180      180      200       77      199      180       40       33       40       35
+ruin_names                                     200      163        0       54      200       72      163       54       40       17       31       11
+salient_translation_error_detection            200       93        0       26      200       66       93       26       40       18       16        7
+snarks                                         128       75        0       60      128       62       75       60       40       23       23       19
+sports_understanding                           198      172        0       85      198      113      172       85       40       18       35       13
+temporal_sequences                             200      200      200      200      200       48      200      200       40        8       40       40
+tracking_shuffled_objects_five_objects         200      200      200      200      200       38      200      200       40       13       40       40
+tracking_shuffled_objects_seven_objects        200      200      200      200      200       23      200      200       40       17       40       40
+tracking_shuffled_objects_three_objects        200      200      200      200      200       67      200      200       40       21       40       40
+web_of_lies                                    200      200      200      200      200      101      200      200       40       38       40       40
+word_sorting                                   200      200      200      200      200       17      200      200       40        7       40       40
+total                                         5157     4762     3452     3967     5157     1832     4762     3967     1080      511      986      818
+bbh/solve.py c816ae622d4f828e5b610cf8cbf7c3f7f4792df0512c4464de5afbbd1e9f4e15
+bbh/logic.py 8955847a500ed83eaeca12c951c9a68c387ec8c84e098c432a2c272111a97f6b
+bbh/fuzzy.py 633e599fe3587f1f1128befee573fb723e89f4585907ff862046e3865040de41
+bbh/knowledge.py ca33c91f0773ad3839977409dbf5ae1d69a4551514cf0efff686b06185b9ffb8
+bbh/grade.py 98f59e07fc67aef729d13821a879fbbfc676cd1f2ff13939fee034aa8b413d4e
+solve.py 8d0774eedc5704cfd05c43683303db90120911b1d3acda1cd91345c93ab22d7a
+sealed_eval.py 86d3618e8b64ea0105bbe04ddacc69ea51e2fa50a2028e55be83693904d659b5
