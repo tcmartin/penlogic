@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 BASELINE = HERE / "golden_baseline.json"
-BUDGET = {"flow.py": 59_800, "pipeline.py": 8_600, "asks.py": 21_400, "learned_lexicon.json": 200}   # bytes; total capped at 90,000 (never raise the total)
+BUDGET = {"flow.py": 59_700, "pipeline.py": 8_600, "asks.py": 21_400, "learned_lexicon.json": 300}   # bytes; total capped at 90,000 (never raise the total)
 SUITES = ["mixed_cases", "mixed_dev2", "mixed_sealed"]
 
 

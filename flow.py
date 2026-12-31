@@ -71,6 +71,7 @@ class Flow:
         self.tool_name = (state.get("last_tool") or "")
         self.hist = []          # values produced so far, newest last
         self.used = set()       # indices of values a later clause consumed
+        self.depth = 0
         self.text = text
 
     # ---------------------------------------------------------------- references
@@ -103,6 +104,14 @@ class Flow:
         s = re.sub(r"^(?:the result of|the answer to|the value of|the outcome of)\s+(?=.*[\d\[])", "", s, flags=re.I)
         if not s:
             raise Fail("empty phrase")
+        if self.depth < 2 and not re.fullmatch(r"['\"].*['\"]|[-\d., \[\]]+", s):    # skill phrases nested inside this one
+            self.depth += 1
+            try:
+                t = self.reduce(s)
+            finally:
+                self.depth -= 1
+            if t != s:
+                return self.np(t)
         low = s.lower()
         if re.fullmatch(r"(?:the|that) (?:sum|total)", low):
             v = self.last()
@@ -185,7 +194,7 @@ class Flow:
                 return self.np(m.group(2))
             except Fail:
                 pass
-        for f in (self.memory, self.unary, self.story, self.listrule, self.toolref, self.logicref, self.binary):
+        for f in (self.memory, self.unary, self.listrule, self.toolref, self.logicref, self.binary):
             v = f(s, low)
             if v is not None:
                 return v
@@ -296,22 +305,12 @@ class Flow:
                 return v
         return None
 
-    def story(self, s, low):
-        m = (re.fullmatch(r"(?:the )?(?:place|room|location|spot) (?:where )?(.+?) (?:is|ended up|ends up|was left)(?: in| at)?(?: now)?", low)
-             or re.fullmatch(r"where (.+?) (?:is|ended up|ends up)(?: now)?", low)
-             or re.fullmatch(r"(?:the )?(?:place|room|location) (?:with|containing|holding|that has) (.+)", low))
-        if m:
-            what = self.np_or_text(s[m.start(1):m.end(1)])
-            return self.where(what)
-        m = re.fullmatch(r"(?:the (?:person|one) (?:who (?:has|holds|is holding|is carrying|got)|holding|carrying)|who(?:ever)? (?:has|holds|is holding|got|is carrying)) (.+)", low)
-        if m:
-            what = self.np_or_text(s[m.start(1):m.end(1)])
-            for p in self.people():
-                got = self.ask(f"What is {p} carrying?")
-                if got and str(what).lower().removeprefix("the ") in got.split(","):
-                    return p
-            raise Fail("nobody holds it")
-        return None
+    def holder(self, what):
+        for p in self.people():
+            got = self.ask(f"What is {p} carrying?")
+            if got and str(what).lower() in got.split(","):
+                return p
+        raise Fail("nobody holds it")
 
     def np_or_text(self, t):
         t = t.strip()
@@ -563,8 +562,8 @@ class Flow:
             if a:
                 return s[:m.start()] + self.lit(a[0].strftime("%A")) + s[a[1]:]
         st = [(r"(?:the )?(?:number|count) of (?:things|objects|items) (\w+) (?:is|was) (?:carrying|holding)|how many (?:things|objects|items) (?:is|does) (\w+) (?:carrying|holding|carry|hold|have)", lambda w: as_num(self.ask(f"How many objects is {w.capitalize()} carrying?").replace("none", "0"))),
-              (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying)) (?:the )?(\w+)(?: now)?", lambda w: self.np("the person who has " + w)),
-              (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?|(\w+)'s (?:current )?(?:location|room|whereabouts)", lambda w: self.where(self.np_or_text(w)))]
+              (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying)) (?:the )?(\w+)(?: now)?", self.holder),
+              (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?|(\w+)'s (?:current )?(?:location|room|whereabouts)|(?:the )?(?:place|room|location) (?:with|containing|holding|that has) (?:the )?(\w+)", lambda w: self.where(self.np_or_text(w)))]
         for pat, f in st:
             m = re.search(pat, s, re.I)
             if m and self.c.story:
