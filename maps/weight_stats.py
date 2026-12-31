@@ -24,6 +24,14 @@ def tensors(model):
         f = safe_open("/media/trevor/ac1a2184-6372-4fc3-914c-df1aa95655bd/trevor/models/LTX-2/vae/diffusion_pytorch_model.safetensors", "pt")
         for k in f.keys():
             yield k, f.get_tensor(k).float().numpy()
+    elif model in ("ltx25_vae", "ltx25_audio_vae"):
+        from safetensors import safe_open
+        M = "/home/trevor/Projects/distributed-video-pipeline/vendor/ComfyUI/models/vae/"
+        f = safe_open(M + ("ltx-2.5-video-vae-conv-bf16.safetensors" if model == "ltx25_vae" else "ltx-2.5-audio-vae-bf16.safetensors"), "pt")
+        for k in f.keys():
+            if k.endswith(".filter") or "mel_stft" in k:
+                continue
+            yield k, f.get_tensor(k).float().numpy()
     elif model == "glimmer_vision":
         sys.path.insert(0, "/home/trevor/Projects/Research/nonneural-visual/understand")
         from glimmer_deep import loader, V
