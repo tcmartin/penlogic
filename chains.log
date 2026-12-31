@@ -1,0 +1,2 @@
+signatures 209 positions 1000 {'forced': 6, 'greedy optimal': 993, 'greedy sacrifices': 0, 'greedy regret': 20, 'lookahead optimal': 994, 'lookahead sacrifices': 0, 'lookahead regret': 16, 'learned optimal': 1000, 'learned sacrifices': 6, 'learned regret': 0}
+first extra sacrifice ([0, 2, 5, 8, 11, 13], {'greedy': (13, 1, -1), 'lookahead': (13, 1, -1), 'learned': (0, 0, 1)})

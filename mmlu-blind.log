@@ -1,0 +1,15 @@
+knowledge.py 1de8f51d34d3b9f183bbc38ea6dd9589156b5fbc794679f05f1097fd8499349a
+blind_qa.py 7d5e2f724a4753e3faf5a889d87878877d953e1bfceb2ecd460743282837af78
+practice.jsonl 471fef67a16891a222d4bb176e9d50a527a2cecd12300f5b48ce05468635b325
+mmlu.parquet 74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7
+predicted 256
+predicted 2304
+predicted 4352
+predicted 6400
+predicted 8448
+predicted 10496
+predicted 12544
+predictions cea103c3cac41e1150e8d2bd7dc6c44f11e57b7bfb71ebf59a3f720c726e1218
+ranker, retrieval correct [3988 3590] of 14042 micro [0.28400513 0.25566159]
+macro [0.2891692  0.25847671]
+ranker-only, retrieval-only [2378 1980]
