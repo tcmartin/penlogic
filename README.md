@@ -187,6 +187,11 @@ Random filters do as well as the trained ones.
 Whatever the first layer contributes inside Qwen, it is about how later layers use it, and pooled rectified responses cannot exploit it.
 This is a negative result about using first layers as feature extractors, not about the reading itself.
 
+Muse Glimmer's first-layer filters (1,536 of 14x14, `eval_banks.py glimmer_mmproj real`) score 72.6% alone, 3 points above Qwen's 768.
+That is not a like-for-like comparison: Glimmer's bank has twice as many filters, and I did not test random filters at that size.
+Added to k-means in one ridge (`combine.py kmeans,glimmer_bank`), they give 79.3%, no better than k-means alone (79.9%).
+So Glimmer's first layer adds nothing the k-means words lack.
+
 ImageNet-1k was not available (the folder is still empty), so there is no ImageNet number.
 After Trevor's rule I did not run Qwen3.5-0.8B as a zero-shot comparison. No measured local VLM number is included.
 
@@ -237,6 +242,8 @@ The weight study of Z-Image's 6B transformer was not done. That is where the sha
 - No speech work. That is another agent's part of the project.
 - No reinforcement learning or continual learning in this part.
 - The Z-Image transformer and the LTX transformer were not studied. LTX-2.5 needs its terms accepted first.
+- Content-based attention (what the query-key forms do on real patch content) was not read, in either the VAE or Glimmer.
+- The same-Gram filter-bank control and the remaining Glimmer depth statistics were cut for time.
 
 ## Reproducing
 

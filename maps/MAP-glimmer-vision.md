@@ -61,4 +61,5 @@ What this says:
 
 - Which layer first mixes distant patches?
 - Do late MLP neurons name objects when sent through the projector, or does the linearised projector scramble them?
-- Is anything in the first layer useful for Imagenette beyond k-means? Queued: Glimmer bank features plus k-means in one classifier.
+- Answered: the first layer adds nothing for Imagenette beyond k-means. Alone it scores 72.6% (1,536 filters); combined with k-means it scores 79.3%, against 79.9% for k-means alone.
+- Next: read the content-based QK of the early layers. Do the negative-OV heads attend to similar-looking patches (subtract the local texture mean) or to neighbours?

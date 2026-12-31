@@ -2,3 +2,4 @@
 {"bank": "qwen35_08b", "kind": "radial", "stored_bytes": 66, "top1": 0.678, "top5": 0.9417, "ridge": 0.3, "seconds": 565}
 {"bank": "qwen35_08b", "kind": "flat_dct", "stored_bytes": 0, "top1": 0.693, "top5": 0.9445, "ridge": 0.3, "seconds": 783}
 {"bank": "qwen35_08b", "kind": "random", "stored_bytes": 0, "top1": 0.6983, "top5": 0.9434, "ridge": 0.3, "seconds": 860}
+{"bank": "glimmer_mmproj", "kind": "real", "stored_bytes": 1806336, "top1": 0.7264, "top5": 0.9539, "ridge": 0.3, "seconds": 410}
