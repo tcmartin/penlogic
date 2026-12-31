@@ -1020,6 +1020,23 @@ def crop_color_bbox(g, rank):
     return crop(g, *bbox(pts))
 
 
+def crop_color_grow(g, rank, mode):
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if not cs or rank >= len(cs) or -rank > len(cs):
+        return None
+    c = cs[rank]
+    pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c]
+    from .g import bbox
+    y0, x0, y1, x1 = bbox(pts)
+    h, w = shape(g)
+    if mode in ("all", "v"):
+        y0, y1 = max(0, y0 - 1), min(h, y1 + 1)
+    if mode in ("all", "h"):
+        x0, x1 = max(0, x0 - 1), min(w, x1 + 1)
+    return crop(g, y0, x0, y1, x1)
+
+
 def crop_inside_color(g, rank):
     z = crop_color_bbox(g, rank)
     if z is None or len(z) < 3 or len(z[0]) < 3:
@@ -1083,7 +1100,12 @@ def build():
         ("symbest_lr", lambda g: sym_best(g, 0)), ("objsym8", lambda g: obj_sym(g, 3)), ("objsym4", lambda g: obj_sym(g, 2)), ("objsymrot", lambda g: obj_sym(g, 4)), ("symbest_ud", lambda g: sym_best(g, 1)), ("symab_8", lambda g: sym_about(g, 3, -1)), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
         ("shearT0", lambda g: T(shear(T(g), 0))), ("shearT1", lambda g: T(shear(T(g), 1))),
         ("top2", lambda g: keep_top_colors(g, 2)), ("top1", lambda g: keep_top_colors(g, 1)), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
-        ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
+        ("crop_c0", lambda g: crop_color_bbox(g, 0)),
+        ("grow_c0", lambda g: crop_color_grow(g, 0, "all")), ("grow_c1", lambda g: crop_color_grow(g, 1, "all")),
+        ("grow_clast", lambda g: crop_color_grow(g, -1, "all")), ("growv_c0", lambda g: crop_color_grow(g, 0, "v")),
+        ("growv_c1", lambda g: crop_color_grow(g, 1, "v")), ("growv_clast", lambda g: crop_color_grow(g, -1, "v")),
+        ("growh_c0", lambda g: crop_color_grow(g, 0, "h")), ("growh_c1", lambda g: crop_color_grow(g, 1, "h")),
+        ("growh_clast", lambda g: crop_color_grow(g, -1, "h")), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
         ("crop_clast", lambda g: crop_color_bbox(g, -1)), ("in_c0", lambda g: crop_inside_color(g, 0)),
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
