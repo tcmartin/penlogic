@@ -8,6 +8,7 @@ memory, stories, list rules, logic and arithmetic, small talk. Otherwise it says
 what it cannot do instead of guessing.
 """
 
+import os
 import json, re, sys, time, uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -44,7 +45,7 @@ FACTS = [
     (r"\b(?i:i'm from|i am from) ([A-Z][\w'-]*(?: [A-Z][\w'-]*)*)", "origin"),
     (r"\bi work (?:as an?|at) ([\w .'-]+?)(?:[.,!?]|$)", "work"),
     (r"\bmy favou?rite (\w+(?: \w+)?) is ([\w .'-]+?)(?:[.,!?]|$)", "favorite"),
-    (r"\bi(?: really)? (like|love|enjoy|hate|dislike) ([\w .'-]+?)(?:[.,!?]|$)", "taste"),
+    (r"\bi(?: really)? (like|love|enjoy|hate|dislike|adore|detest|loathe|can't stand|cannot stand|don't like) ([\w'-]+(?: [\w'-]+){0,3}?)(?=\s+(?:but|and|though|although|while|whereas)\b|[.,!?;]|$)", "taste"),
     (r"\bmy birthday is (?:on )?([\w ,]+?)(?:[.!?]|$)", "birthday"),
     (r"\bi(?:'m| am) (\d{1,3}) years old", "age"),
 ]
@@ -325,8 +326,7 @@ def respond(messages, tools_spec=None, state=None):
 
 
 def cross(messages, state, text):
-    """Questions that need several modules: hand them to the shared workspace in compose.py."""
-    from compose import compose
+    """Questions that need several modules: parse them with the value grammar in flow.py."""
     ctx = {"story": list(state.get("story", []))}
     # this turn's own story sentences count too
     for s in re.split(r"(?<=[.?!])\s+", text.strip()):
@@ -347,18 +347,24 @@ def cross(messages, state, text):
         ctx["list_demos"] = [(conv(a), conv(b)) for a, b in pairs]
     # ask only the last sentence that is a question or instruction
     sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
-    keep = [s for s in sents if not EVENT.match(s) and not re.search(r"\]\s*(?:->|→|=>)", s) and not re.match(r"[A-Z][a-z]+ (?:tells the truth|lies|is a liar|says )", s)]
+    keep = [s for s in sents if not (EVENT.match(s) and not s.rstrip().endswith("?")) and not re.search(r"\]\s*(?:->|→|=>)", s) and not re.match(r"[A-Z][a-z]+ (?:tells the truth|lies|is a liar|says )", s)]
     q = " ".join(keep) if keep else (sents[-1] if sents else text)
     remember(state, text)
-    last_q = sents[-1] if sents else text
-    out = compose(last_q, state, ctx)
-    if out:
-        return out[0]
-    from pipeline import run as pipeline_run
+    import flow
+    for m in reversed(messages):
+        for tc in (m.get("tool_calls") or []):
+            state["last_tool"] = tc.get("function", {}).get("name", "")
+            break
+        else:
+            continue
+        break
     try:
-        return pipeline_run(q, state, ctx["story"], ctx.get("tool"), ctx.get("list_demos"), text)
+        f = flow.run(q, state, ctx["story"], ctx.get("tool"), ctx.get("list_demos"), text, EVENT, FACTS)
     except Exception:
-        return None
+        f = None
+    if f:
+        return f
+    return None
 
 
 def replay(history):
