@@ -1,0 +1,112 @@
+"""Breadth-first composition search over whole-grid transforms, with output dedup and a final colour map."""
+import time
+from .g import shape, ok
+from .transforms import TRANSFORMS, PH
+
+
+def color_map(pred, tgt, mp):
+    """Extend mapping mp so that mp(pred) == tgt cellwise. Returns new dict or None."""
+    if shape(pred) != shape(tgt):
+        return None
+    mp = dict(mp)
+    for r, s in zip(pred, tgt):
+        for a, b in zip(r, s):
+            c = mp.get(a)
+            if c is None:
+                mp[a] = b
+            elif c != b:
+                return None
+    return mp
+
+
+def fits(preds, targets):
+    mp = {}
+    for p, t in zip(preds, targets):
+        mp = color_map(p, t, mp)
+        if mp is None:
+            return None
+    return mp
+
+
+def apply_map(g, mp):
+    out = tuple(tuple(mp.get(v, v) for v in r) for r in g)
+    if any(v > 9 for r in out for v in r):
+        return None
+    return out
+
+
+def map_cost(mp):
+    return sum(1 for a, b in mp.items() if a != b)
+
+
+def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=None, max_solutions=6):
+    """Returns list of (cost, path, test_predictions)."""
+    t0 = time.process_time()
+    TF = transforms or TRANSFORMS
+    n = len(train_in)
+    inputs = tuple(train_in) + tuple(test_in)
+    sols = []
+    seen = {inputs}
+    frontier = [((), inputs)]
+    tgt0 = train_out[0]
+    shp0 = shape(tgt0)
+
+    def check(path, state):
+        mp = fits(state[:n], train_out)
+        if mp is None:
+            return False
+        preds = []
+        for g in state[n:]:
+            z = apply_map(g, mp)
+            if z is None:
+                return False
+            preds.append(z)
+        # colour maps that send many colours somewhere else are suspicious; prefer identity
+        sols.append((len(path) + 0.5 * map_cost(mp), path, preds))
+        return True
+
+    # depth 0: identity with colour map
+    check((), inputs)
+    for depth in range(1, max_depth + 1):
+        nxt = []
+        last = depth == max_depth
+        for path, state in frontier:
+            for name, f in TF:
+                if time.process_time() - t0 > budget:
+                    return sorted(sols, key=lambda s: s[0])
+                try:
+                    z0 = f(state[0])
+                except Exception:
+                    z0 = None
+                if z0 is None or not ok(z0):
+                    continue
+                cand = shape(z0) == shp0 and color_map(z0, tgt0, {}) is not None
+                if not cand and last:
+                    continue
+                new = [z0]
+                good = True
+                for g in state[1:]:
+                    try:
+                        z = f(g)
+                    except Exception:
+                        z = None
+                    if z is None or not ok(z):
+                        good = False
+                        break
+                    new.append(z)
+                if not good:
+                    continue
+                new = tuple(new)
+                if new in seen:
+                    continue
+                seen.add(new)
+                p = path + (name,)
+                if cand and check(p, new) and len(sols) >= max_solutions:
+                    return sorted(sols, key=lambda s: s[0])
+                if not last:
+                    nxt.append((p, new))
+        frontier = nxt
+        if sols and depth >= 1:
+            # stop after the first depth with a solution, but finish quickly
+            break
+    return sorted(sols, key=lambda s: s[0])

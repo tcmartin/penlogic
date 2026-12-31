@@ -8,3 +8,6 @@ bbh-source/
 
 *.sqlite
 *.sqlite-*
+arc-runs/*.log
+arc-runs/t*.json
+__pycache__/

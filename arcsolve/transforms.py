@@ -1,0 +1,510 @@
+"""Whole-grid unary transforms used by the composition search."""
+from collections import Counter
+from .g import (G, shape, ok, cells, counts, bg_of, full, T, fliplr, flipud, rot90, rot180, rot270, antiT,
+                crop, nonbg_bbox, objects, panels, split_lines, segments, recolor, color_regions)
+
+PH = 10  # placeholder colour, mapped to a real colour by the final colour map
+
+
+def crop_nonbg(g):
+    bg = bg_of(g)
+    b = nonbg_bbox(g, bg)
+    return crop(g, *b) if b else None
+
+
+def crop_non0(g):
+    b = nonbg_bbox(g, 0)
+    return crop(g, *b) if b else None
+
+
+def _obj_pick(g, key, diag, multi, maskit, reverse=False):
+    obs = objects(g, None, diag, multi)
+    if len(obs) < 2:
+        return None
+    vals = sorted(obs, key=key, reverse=reverse)
+    if key(vals[0]) == key(vals[1]):
+        return None
+    o = vals[0]
+    return o.mask() if maskit else o.crop()
+
+
+def make_obj_picks():
+    out = []
+    for diag in (False, True):
+        for multi in (False, True):
+            for maskit in (False, True):
+                tag = f"{'d' if diag else 'o'}{'m' if multi else 's'}{'k' if maskit else 'c'}"
+                for kname, key, rev in [("big", lambda o: o.size, True), ("small", lambda o: o.size, False),
+                                        ("bboxbig", lambda o: o.h * o.w, True),
+                                        ("ncol", lambda o: len(o.colors), True)]:
+                    out.append((f"pick_{kname}_{tag}", (lambda k, d, m, mk, r: lambda g: _obj_pick(g, k, d, m, mk, r))(key, diag, multi, maskit, rev)))
+    return out
+
+
+def compress_dups(g):
+    rows = [g[0]] + [g[i] for i in range(1, len(g)) if g[i] != g[i - 1]]
+    t = T(rows)
+    cols = [t[0]] + [t[i] for i in range(1, len(t)) if t[i] != t[i - 1]]
+    return T(cols)
+
+
+def remove_bg_lines(g):
+    bg = bg_of(g)
+    rows = [r for r in g if any(v != bg for v in r)]
+    if not rows:
+        return None
+    t = [c for c in T(rows) if any(v != bg for v in c)]
+    return T(t) if t else None
+
+
+def remove_sep_lines(g):
+    sp = split_lines(g)
+    if not sp:
+        return None
+    c, rows, cols = sp
+    rr = [r for i, r in enumerate(g) if i not in rows]
+    t = [col for j, col in enumerate(T(rr)) if j not in cols]
+    return T(t) if t else None
+
+
+def upscale(g, k):
+    return tuple(tuple(v for v in r for _ in range(k)) for r in g for _ in range(k))
+
+
+def downscale(g):
+    """Inverse of upscale when the grid consists of uniform k x k blocks (largest k)."""
+    h, w = shape(g)
+    for k in range(min(h, w), 1, -1):
+        if h % k or w % k:
+            continue
+        good = all(g[y][x] == g[y - y % k][x - x % k] for y in range(h) for x in range(w))
+        if good:
+            return tuple(tuple(g[y][x] for x in range(0, w, k)) for y in range(0, h, k))
+    return None
+
+
+def downscale_runs(g):
+    """Collapse runs of equal rows and equal columns (blocks of uneven size)."""
+    return compress_dups(g)
+
+
+def tile(g, a, b):
+    return tuple(r * b for r in g) * a
+
+
+def mirror_h(g):
+    return tuple(r + r[::-1] for r in g)
+
+
+def mirror_v(g):
+    return g + g[::-1]
+
+
+def mirror_4(g):
+    return mirror_v(mirror_h(g))
+
+
+def mirror_h_rev(g):
+    return tuple(r[::-1] + r for r in g)
+
+
+def mirror_v_rev(g):
+    return g[::-1] + g
+
+
+def half(g, which):
+    h, w = shape(g)
+    if which == 0:
+        return g[: h // 2] if h >= 2 else None
+    if which == 1:
+        return g[(h + 1) // 2:] if h >= 2 else None
+    if which == 2:
+        return tuple(r[: w // 2] for r in g) if w >= 2 else None
+    return tuple(r[(w + 1) // 2:] for r in g) if w >= 2 else None
+
+
+def gravity(g, d):
+    """d=0 down,1 up,2 right,3 left: non-bg cells slide."""
+    bg = bg_of(g)
+    if d >= 2:
+        return T(gravity(T(g), d - 2)) if g else None
+    cols = []
+    for col in T(g):
+        vals = [v for v in col if v != bg]
+        pad = [bg] * (len(col) - len(vals))
+        cols.append(tuple(pad + vals) if d == 0 else tuple(vals + pad))
+    return T(cols)
+
+
+def fill_enclosed(g):
+    """Background regions not touching the border get the placeholder colour."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    changed = False
+    for c, pts in color_regions(g):
+        if c != bg:
+            continue
+        if any(y in (0, h - 1) or x in (0, w - 1) for y, x in pts):
+            continue
+        for y, x in pts:
+            m[y][x] = PH
+        changed = True
+    return G(m) if changed else None
+
+
+def outline_objects(g):
+    """Interior cells of each object become placeholder (keeps border)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    ch = False
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            v = g[y][x]
+            if v != bg and all(g[y + a][x + b] == v for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1))):
+                m[y][x] = PH
+                ch = True
+    return G(m) if ch else None
+
+
+def bbox_fill(g):
+    """Fill bounding box of each single-colour object (bg cells inside get placeholder)."""
+    bg = bg_of(g)
+    m = [list(r) for r in g]
+    ch = False
+    for o in objects(g, bg, True, False):
+        for y in range(o.y0, o.y1):
+            for x in range(o.x0, o.x1):
+                if m[y][x] == bg:
+                    m[y][x] = PH
+                    ch = True
+    return G(m) if ch else None
+
+
+def symmetrize(g, kind):
+    bg = bg_of(g)
+    h, w = shape(g)
+    fs = {0: [fliplr], 1: [flipud], 2: [fliplr, flipud, rot180], 3: [T], 4: [rot90, rot180, rot270],
+          5: [fliplr, flipud, rot180, T, rot90, rot270, antiT]}[kind]
+    m = [list(r) for r in g]
+    for f in fs:
+        z = f(g)
+        if shape(z) != (h, w):
+            return None
+        for y in range(h):
+            for x in range(w):
+                if m[y][x] == bg and z[y][x] != bg:
+                    m[y][x] = z[y][x]
+    return G(m)
+
+
+def keep_color_mask(g, rank):
+    """Keep only the rank-th most common non-bg colour."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if rank >= len(cs):
+        return None
+    c = cs[rank] if rank >= 0 else cs[rank]
+    return tuple(tuple(v if v == c else bg for v in r) for r in g)
+
+
+def remove_color(g, rank):
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if not cs or rank >= len(cs) or -rank > len(cs):
+        return None
+    c = cs[rank]
+    return tuple(tuple(bg if v == c else v for v in r) for r in g)
+
+
+def denoise_small(g):
+    bg = bg_of(g)
+    m = [list(r) for r in g]
+    ch = False
+    for o in objects(g, bg, False, False):
+        if o.size <= 2:
+            for y, x in o.pts:
+                m[y][x] = bg
+            ch = True
+    return G(m) if ch else None
+
+
+def keep_largest(g):
+    bg = bg_of(g)
+    obs = objects(g, bg, True, True)
+    if len(obs) < 2:
+        return None
+    o = max(obs, key=lambda o: o.size)
+    m = [[bg] * len(g[0]) for _ in g]
+    for y, x in o.pts:
+        m[y][x] = g[y][x]
+    return G(m)
+
+
+def extend_lines(g, d):
+    """Every non-bg cell shoots a ray (d: 0 down,1 up,2 right,3 left,4 both v,5 both h,6 cross) over bg."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    dirs = {0: [(1, 0)], 1: [(-1, 0)], 2: [(0, 1)], 3: [(0, -1)], 4: [(1, 0), (-1, 0)], 5: [(0, 1), (0, -1)],
+            6: [(1, 0), (-1, 0), (0, 1), (0, -1)], 7: [(1, 1), (-1, -1), (1, -1), (-1, 1)]}[d]
+    pts = [(y, x) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if len(pts) > 40:
+        return None
+    for y, x in pts:
+        for dy, dx in dirs:
+            a, b = y + dy, x + dx
+            while 0 <= a < h and 0 <= b < w:
+                if g[a][b] == bg and m[a][b] == bg:
+                    m[a][b] = g[y][x]
+                a += dy
+                b += dx
+    return G(m)
+
+
+def kron_self(g, inv=False):
+    bg = bg_of(g)
+    h, w = shape(g)
+    if h * h > 30 or w * w > 30:
+        return None
+    return tuple(tuple((g[y][x] if (g[Y][X] != bg) != inv else bg) for X in range(w) for x in range(w))
+                 for Y in range(h) for y in range(h))
+
+
+def most_color_1x1(g):
+    bg = bg_of(g)
+    c = [c for c, n in counts(g).most_common() if c != bg]
+    return ((c[0],),) if c else None
+
+
+def least_color_1x1(g):
+    bg = bg_of(g)
+    c = [c for c, n in counts(g).most_common() if c != bg]
+    return ((c[-1],),) if c else None
+
+
+def panel_op(g, op):
+    p = panels(g)
+    if not p:
+        # try halves without separators
+        h, w = shape(g)
+        if w % 2 == 0 and w >= h:
+            ps = [tuple(r[: w // 2] for r in g), tuple(r[w // 2:] for r in g)]
+        elif h % 2 == 0:
+            ps = [g[: h // 2], g[h // 2:]]
+        else:
+            return None
+    else:
+        c, grid2 = p
+        ps = [x for row in grid2 for x in row]
+    if len(ps) < 2 or len({shape(x) for x in ps}) != 1:
+        return None
+    a, b = ps[0], ps[1]
+    bga, bgb = 0, 0
+    hh, ww = shape(a)
+    if op == "and":
+        f = lambda u, v: PH if u != bga and v != bgb else 0
+    elif op == "or":
+        f = lambda u, v: PH if u != bga or v != bgb else 0
+    elif op == "xor":
+        f = lambda u, v: PH if (u != bga) != (v != bgb) else 0
+    elif op == "nor":
+        f = lambda u, v: PH if u == bga and v == bgb else 0
+    elif op == "anotb":
+        f = lambda u, v: PH if u != bga and v == bgb else 0
+    elif op == "bnota":
+        f = lambda u, v: PH if v != bgb and u == bga else 0
+    elif op == "over":  # overlay all panels, later panels on top
+        out = [list(r) for r in ps[0]]
+        for q in ps[1:]:
+            for y in range(hh):
+                for x in range(ww):
+                    if q[y][x] != 0:
+                        out[y][x] = q[y][x]
+        return G(out)
+    elif op == "under":
+        out = [list(r) for r in ps[-1]]
+        for q in ps[-2::-1]:
+            for y in range(hh):
+                for x in range(ww):
+                    if q[y][x] != 0:
+                        out[y][x] = q[y][x]
+        return G(out)
+    else:
+        return None
+    return tuple(tuple(f(a[y][x], b[y][x]) for x in range(ww)) for y in range(hh))
+
+
+def panel_pick(g, kind):
+    p = panels(g)
+    if not p:
+        return None
+    c, grid2 = p
+    ps = [x for row in grid2 for x in row]
+    if len(ps) < 2:
+        return None
+    def nb(x):
+        return sum(v != 0 and v != c for r in x for v in r)
+    def ncol(x):
+        return len({v for r in x for v in r})
+    if kind == "most":
+        k = nb
+        rev = True
+    elif kind == "least":
+        k = nb
+        rev = False
+    elif kind == "mostcol":
+        k, rev = ncol, True
+    elif kind == "leastcol":
+        k, rev = ncol, False
+    elif kind == "unique":
+        cnt = Counter(ps)
+        u = [x for x in ps if cnt[x] == 1]
+        return u[0] if len(u) == 1 else None
+    elif kind == "common":
+        cnt = Counter(ps).most_common()
+        return cnt[0][0] if len(cnt) > 1 and cnt[0][1] > cnt[1][1] else None
+    else:
+        return None
+    s = sorted(ps, key=k, reverse=rev)
+    if k(s[0]) == k(s[1]):
+        return None
+    return s[0]
+
+
+def border1(g):
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    for y in range(h):
+        for x in range(w):
+            if y in (0, h - 1) or x in (0, w - 1):
+                m[y][x] = PH
+    return G(m)
+
+
+def inner(g):
+    h, w = shape(g)
+    if h < 3 or w < 3:
+        return None
+    return tuple(r[1:-1] for r in g[1:-1])
+
+
+def color_count_bar(g):
+    """1 x n row listing non-bg colours by decreasing frequency."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    return (tuple(cs),) if cs else None
+
+
+def holes_fill_objects(g):
+    """Fill holes inside each object (bg cells enclosed by one object) with placeholder."""
+    return fill_enclosed(g)
+
+
+def connect_same(g):
+    """Draw straight lines between pairs of same-coloured cells in the same row or column."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    ch = False
+    for y in range(h):
+        xs = {}
+        for x in range(w):
+            if g[y][x] != bg:
+                xs.setdefault(g[y][x], []).append(x)
+        for c, l in xs.items():
+            if len(l) >= 2:
+                for x in range(l[0], l[-1] + 1):
+                    if m[y][x] == bg:
+                        m[y][x] = c
+                        ch = True
+    for x in range(w):
+        ys = {}
+        for y in range(h):
+            if g[y][x] != bg:
+                ys.setdefault(g[y][x], []).append(y)
+        for c, l in ys.items():
+            if len(l) >= 2:
+                for y in range(l[0], l[-1] + 1):
+                    if m[y][x] == bg:
+                        m[y][x] = c
+                        ch = True
+    return G(m) if ch else None
+
+
+def transpose_colors_swap(g):
+    """Swap the two most common non-bg colours."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if len(cs) < 2:
+        return None
+    a, b = cs[0], cs[1]
+    return recolor(g, {a: b, b: a})
+
+
+def unique_rows(g):
+    seen = []
+    for r in g:
+        if r not in seen:
+            seen.append(r)
+    return tuple(seen)
+
+
+def unique_cols(g):
+    return T(unique_rows(T(g)))
+
+
+def sort_rows_by_count(g):
+    bg = bg_of(g)
+    return tuple(sorted(g, key=lambda r: sum(v != bg for v in r)))
+
+
+def sort_cols_by_count(g):
+    return T(sort_rows_by_count(T(g)))
+
+
+def max_square_ph(g):
+    return None
+
+
+def build():
+    L = [
+        ("rot90", rot90), ("rot180", rot180), ("rot270", rot270), ("fliplr", fliplr), ("flipud", flipud),
+        ("T", T), ("antiT", antiT),
+        ("crop_nonbg", crop_nonbg), ("crop_non0", crop_non0),
+        ("compress", compress_dups), ("rm_bg_lines", remove_bg_lines), ("rm_sep", remove_sep_lines),
+        ("up2", lambda g: upscale(g, 2)), ("up3", lambda g: upscale(g, 3)), ("up4", lambda g: upscale(g, 4)),
+        ("down", downscale),
+        ("tile2x2", lambda g: tile(g, 2, 2)), ("tile1x2", lambda g: tile(g, 1, 2)), ("tile2x1", lambda g: tile(g, 2, 1)),
+        ("tile3x3", lambda g: tile(g, 3, 3)), ("tile1x3", lambda g: tile(g, 1, 3)), ("tile3x1", lambda g: tile(g, 3, 1)),
+        ("mirror_h", mirror_h), ("mirror_v", mirror_v), ("mirror_4", mirror_4),
+        ("mirror_h_rev", mirror_h_rev), ("mirror_v_rev", mirror_v_rev),
+        ("top", lambda g: half(g, 0)), ("bottom", lambda g: half(g, 1)), ("left", lambda g: half(g, 2)), ("right", lambda g: half(g, 3)),
+        ("grav_d", lambda g: gravity(g, 0)), ("grav_u", lambda g: gravity(g, 1)), ("grav_r", lambda g: gravity(g, 2)), ("grav_l", lambda g: gravity(g, 3)),
+        ("fill_enclosed", fill_enclosed), ("outline", outline_objects), ("bbox_fill", bbox_fill),
+        ("sym_lr", lambda g: symmetrize(g, 0)), ("sym_ud", lambda g: symmetrize(g, 1)), ("sym_4", lambda g: symmetrize(g, 2)),
+        ("sym_T", lambda g: symmetrize(g, 3)), ("sym_rot", lambda g: symmetrize(g, 4)), ("sym_8", lambda g: symmetrize(g, 5)),
+        ("keep_c0", lambda g: keep_color_mask(g, 0)), ("keep_c1", lambda g: keep_color_mask(g, 1)), ("keep_clast", lambda g: keep_color_mask(g, -1)),
+        ("rm_c0", lambda g: remove_color(g, 0)), ("rm_clast", lambda g: remove_color(g, -1)),
+        ("denoise", denoise_small), ("keep_largest", keep_largest),
+        ("ray_d", lambda g: extend_lines(g, 0)), ("ray_u", lambda g: extend_lines(g, 1)), ("ray_r", lambda g: extend_lines(g, 2)),
+        ("ray_l", lambda g: extend_lines(g, 3)), ("ray_v", lambda g: extend_lines(g, 4)), ("ray_h", lambda g: extend_lines(g, 5)),
+        ("ray_x", lambda g: extend_lines(g, 6)), ("ray_diag", lambda g: extend_lines(g, 7)),
+        ("kron", kron_self), ("kron_inv", lambda g: kron_self(g, True)),
+        ("most1", most_color_1x1), ("least1", least_color_1x1),
+        ("p_and", lambda g: panel_op(g, "and")), ("p_or", lambda g: panel_op(g, "or")), ("p_xor", lambda g: panel_op(g, "xor")),
+        ("p_nor", lambda g: panel_op(g, "nor")), ("p_anotb", lambda g: panel_op(g, "anotb")), ("p_bnota", lambda g: panel_op(g, "bnota")),
+        ("p_over", lambda g: panel_op(g, "over")), ("p_under", lambda g: panel_op(g, "under")),
+        ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
+        ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
+        ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
+        ("border", border1), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
+        ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
+        ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
+    ]
+    L += make_obj_picks()
+    return L
+
+
+TRANSFORMS = build()
