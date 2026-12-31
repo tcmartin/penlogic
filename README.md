@@ -20,6 +20,9 @@ To use it, someone signed in to the token's account needs to open https://huggin
   The LTX-2 VAE encoded and decoded 96 training and 42 validation clips (17 frames, 256 px) cut from three local videos.
   Z-Image-Turbo made 144 reference images (12 subjects x 6 settings x 2 seeds, 512 px).
   Those outputs are kept and used only as data to fit against and score against. No more model runs were made after the rule.
+- Following Trevor's "gestalt" request, each model has a system map in `maps/` (`MAP-zimage-vae.md`, `MAP-ltx2.md`, `MAP-glimmer-vision.md`).
+  Each map gives the block order and shapes, statistics by depth, and a hypothesis per stage with its evidence. The pieces below are read in the context of those maps.
+- Two small early probes also ran the real decoders, both before the rule. One added small random changes to the latents to test linearity. The other decoded single-voxel changes through LTX-2.
 - The code-only decoders and the generator use no neural network at inference: only numpy table lookups, sums and FFTs.
   Some tables were fitted to the model outputs with closed-form least squares. Others come from the weights alone; each section says which.
 
@@ -37,6 +40,7 @@ That information is in the bank's Gram matrix, W^T W.
 | Qwen3.5-0.8B | 768 x 3x16x16 | 255 | 0.82 | 0.93 | 0.80 / 0.08 / 0.11 |
 | Qwen4-35B-A3B mmproj | 1152 x 3x16x16 | 252 | 0.86 | 0.91 | 0.79 / 0.10 / 0.11 |
 | DINOv2 ViT-g/14 | 1536 x 3x14x14 | 214 | 0.86 | 0.94 | 0.75 / 0.12 / 0.13 |
+| Muse Glimmer 1.5 mmproj | 1536 x 3x14x14 | 201 | 0.87 | 0.94 | 0.80 / 0.08 / 0.12 |
 
 What the weights compute, in plain terms:
 - Take a JPEG-style transform of the patch: a 2-D cosine transform, done separately for brightness, red-green and blue-yellow.
@@ -143,6 +147,16 @@ What the weights say (`video/weights_ltx.py`, no model run):
 - Decoding a one-voxel change through the real decoder (an early probe) changes the image mostly along the edges that are already there.
   The change spreads over about 16 frames, and only 13% of it lands in the voxel's own 32x32 block.
   So the decoder edits existing structure rather than painting a fixed pattern, which is why linear tables plateau at about 21 dB.
+- The three upsampling convolutions each write 8 sub-voxels (2 time steps x 2 x 2) per position (`video/ltx_upsamplers.py`).
+  Only 24-26% of their weight energy is shared by all 8 sub-voxels, twice the level of unrelated blocks.
+  The two time halves of each channel are far apart (median cosine 0.32, 0.26 and 0.15 from coarse to fine).
+  So the decoder makes new time detail at every upsampling step, while a separate residual path carries the plain copy.
+  In the data-fitted linear table this detail averages out to still patches, which places the decoder's motion in its content-dependent (nonlinear) part.
+- The decoder's middle block is the narrowest stage (`video/ltx_midblock.py`). In each of its 5 ResNets, the first convolution is nearly rank one: one direction holds 77-87% of its energy.
+  That direction is a blurred, single-signed mix of 500-670 channels over all 27 taps, written into about 80 output channels.
+  It acts like a local gain control: a measure of "how much signal is here" that rescales a set of channels.
+  As code it is a 1,024-weight channel mix, a box blur and an 80-channel output vector per ResNet.
+- Weight statistics by depth and the open questions are in `maps/MAP-ltx2.md`.
 
 ## 4. Understanding: Imagenette classification without a neural network
 
@@ -207,7 +221,7 @@ The weight study of Z-Image's 6B transformer was not done. That is where the sha
 | image decoder, small (`decode/tiny_decoder_r0.py`) | 3,752 |
 | image decoder, better (`decode/tiny_decoder_r1x.py`) | 39,203 |
 | generator + decoder (`generate/nnv_gen_g8.py`) | 61,990 |
-| patch-embedding gain curves (3 models) | about 66 numbers each, under 100 bytes each |
+| patch-embedding gain curves (4 models) | 57-66 numbers each, under 100 bytes each |
 | k-means classifier: dictionary + whitening (float32, unpacked) | 739,018 (+ ridge weights 8,000 x 10) |
 | LTX-2 still-patch video decoder table at 6 bits | about 371,520 |
 
