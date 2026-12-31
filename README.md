@@ -10,7 +10,7 @@ Models studied (licences): Qwen3.5-0.8B vision tower (Apache-2.0), Qwen4-35B-A3B
 Z-Image-Turbo 6B and its FLUX.1-type VAE (Apache-2.0), and the LTX-2 video VAE (LTX-2 community licence; the repo is not gated).
 LTX-2.5 is gated on Hugging Face. The token's account has not accepted its terms, and I did not accept them myself.
 To use it, someone signed in to the token's account needs to open https://huggingface.co/Lightricks/LTX-2.5 and accept.
-`/srv/ai/projects/nonneural-visual/watch_ltx25.sh` waits for that and then fetches only the 2.5 video VAE.
+`/srv/ai/projects/nonneural-visual/watch_ltx25.sh` checks every 10 minutes and then fetches only the 2.5 video VAE. It is not running now: it stopped along with the download unit, so start it again after accepting the terms.
 
 ## How the work was done
 
