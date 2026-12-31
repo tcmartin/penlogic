@@ -1953,9 +1953,36 @@ def _obj_rows(g, diag, multi):
     return bg, rows
 
 
+def _derived_colors(o, bg):
+    """Colours an object could take from its surroundings: adjacent other colour, colour in its columns/rows."""
+    g = o.g
+    h, w = shape(g)
+    own = set(o.colors)
+    pts = set(o.pts)
+    adj = Counter()
+    for y, x in o.pts:
+        for a in (-1, 0, 1):
+            for b2 in (-1, 0, 1):
+                p, q = y + a, x + b2
+                if 0 <= p < h and 0 <= q < w and (p, q) not in pts and g[p][q] not in own and g[p][q] != bg:
+                    adj[g[p][q]] += 1
+    col = Counter(g[y][x] for x in range(o.x0, o.x1) for y in range(h) if (y, x) not in pts and g[y][x] not in own and g[y][x] != bg)
+    row = Counter(g[y][x] for y in range(o.y0, o.y1) for x in range(w) if (y, x) not in pts and g[y][x] not in own and g[y][x] != bg)
+    out = {}
+    for name, c in (("adj", adj), ("col", col), ("row", row)):
+        m = c.most_common(2)
+        if m and (len(m) == 1 or m[0][1] > m[1][1]):
+            out[name] = m[0][0]
+    return out
+
+
 def _obj_actions(o, b, bg):
     acts = set()
     vals = [b[y][x] for y, x in o.pts]
+    if len(set(vals)) == 1 and vals[0] != bg:
+        for name, c in _derived_colors(o, bg).items():
+            if c == vals[0]:
+                acts.add(("recolor_from", name))
     if all(v == o.g[y][x] for v, (y, x) in zip(vals, o.pts)):
         acts.add(("keep",))
     if all(v == bg for v in vals):
@@ -1997,6 +2024,12 @@ def _obj_render(g, bg, plan):
         elif act[0] == "recolor":
             for y, x in o.pts:
                 out[y][x] = act[1]
+        elif act[0] == "recolor_from":
+            c = _derived_colors(o, bg).get(act[1])
+            if c is None:
+                return None
+            for y, x in o.pts:
+                out[y][x] = c
         elif act[0] == "view":
             for y, x in o.pts:
                 out[y][x] = bg
