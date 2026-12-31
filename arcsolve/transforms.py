@@ -35,6 +35,7 @@ def make_obj_picks():
             for maskit in (False, True):
                 tag = f"{'d' if diag else 'o'}{'m' if multi else 's'}{'k' if maskit else 'c'}"
                 for kname, key, rev in [("big", lambda o: o.size, True), ("small", lambda o: o.size, False),
+                                        ("other", lambda o: sum(1 for r in o.crop() for v in r if v != o.bg) - o.size, True),
                                         ("bboxbig", lambda o: o.h * o.w, True),
                                         ("ncol", lambda o: len(o.colors), True)]:
                     out.append((f"pick_{kname}_{tag}", (lambda k, d, m, mk, r: lambda g: _obj_pick(g, k, d, m, mk, r))(key, diag, multi, maskit, rev)))

@@ -40,9 +40,19 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
     from . import families
     for pri, method, preds in families.run_all(tin, tout, qs, t0, budget):
         add(pri, tag + method, preds)
-    left = budget - (time.process_time() - t0)
-    for cost, path, preds in search.search(tin, tout, qs, budget=max(0.5, left * 0.8)):
-        add(10 + cost, tag + "search:" + ">".join(path), preds)
+    # staged search: frequent transforms deeper first, then everything at depth 2
+    from .transforms import TRANSFORMS
+    stages = [(TRANSFORMS[:45], 2, 0.3), (TRANSFORMS[:20], 3, 0.3), (TRANSFORMS, 2, 0.6), (TRANSFORMS[:70], 3, 1.0)]
+    found = False
+    for tf, depth, share in stages:
+        left = budget - (time.process_time() - t0)
+        if left <= 0.2:
+            break
+        for cost, path, preds in search.search(tin, tout, qs, budget=max(0.3, left * share), max_depth=depth, transforms=tf):
+            add(10 + cost, tag + "search:" + ">".join(path), preds)
+            found = True
+        if found:
+            break
 
 
 def solve(demos, queries, budget=20.0, info=None):
@@ -58,14 +68,14 @@ def solve(demos, queries, budget=20.0, info=None):
             return
         cands.append((pri, len(cands), method, [G(p) for p in preds]))
 
-    core(tin, tout, qs, t0, budget * 0.55, add)
+    core(tin, tout, qs, t0, budget * 0.65, add)
     try:
         r = legacy(demos, queries)
         if r:
             add(60, r[1], r[0])
     except Exception:
         pass
-    if not any(c[0] < 50 for c in cands) and time.process_time() - t0 < budget * 0.8:
+    if not any(c[0] < 30 for c in cands) and time.process_time() - t0 < budget * 0.8:
         # second pass with per-pair colour normalisation, so rules can refer to "most common colour" etc.
         perms = [palette_perm(a) for a in tin]
         qperms = [palette_perm(q) for q in qs]
