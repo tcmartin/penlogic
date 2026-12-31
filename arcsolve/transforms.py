@@ -650,6 +650,19 @@ def extend_lattice(g, mode):
     return _period_fill(g, unk)
 
 
+def halo(g, diag):
+    """Background cells next to any non-background cell get a second placeholder (11)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    nb = [(-1, 0), (1, 0), (0, -1), (0, 1)] + ([(-1, -1), (-1, 1), (1, -1), (1, 1)] if diag else [])
+    m = [list(r) for r in g]
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] == bg and any(0 <= y + a < h and 0 <= x + b < w and g[y + a][x + b] not in (bg, PH) for a, b in nb):
+                m[y][x] = 11
+    return G(m)
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -1016,7 +1029,7 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("row_maj", row_majority), ("ext_right", lambda g: extend_lattice(g, "right")),
+        ("hist", histogram), ("row_maj", row_majority), ("halo8", lambda g: halo(g, True)), ("halo4", lambda g: halo(g, False)), ("ext_right", lambda g: extend_lattice(g, "right")),
         ("ext_down", lambda g: extend_lattice(g, "down")), ("ext_left", lambda g: extend_lattice(g, "left")),
         ("ext_up", lambda g: extend_lattice(g, "up")), ("ext_out", lambda g: extend_lattice(g, "out")), ("bounce_r", lambda g: bounce_ray(g, 1)), ("bounce_l", lambda g: bounce_ray(g, -1)), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
