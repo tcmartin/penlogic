@@ -19,6 +19,18 @@ MODEL = glob.glob(os.path.expanduser(
     "~/.cache/huggingface/hub/models--Qwen--Qwen3.5-0.8B/snapshots/*"))[0]
 
 
+def other_gpu_jobs():
+    """True if another process (not llama-server, not this one) holds over 1 GB of GPU memory."""
+    import subprocess
+    out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory",
+                          "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+    for line in out.strip().splitlines():
+        pid, name, mem = [x.strip() for x in line.split(",")]
+        if int(pid) != os.getpid() and "llama-server" not in name and int(mem) > 1000:
+            return True
+    return False
+
+
 def main():
     import sys
     sys.path.insert(0, HERE)
@@ -66,6 +78,9 @@ def main():
         for b in range(0, len(prompts), args.batch):
             if time.time() - t_start > args.budget:
                 print("time budget reached; stopping", flush=True)
+                break
+            if other_gpu_jobs():
+                print("another GPU job started; stopping", flush=True)
                 break
             chunk = prompts[b:b + args.batch]
             enc = tok([p for _, p in chunk], return_tensors="pt", padding=True).to("cuda")

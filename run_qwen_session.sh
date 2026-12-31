@@ -17,13 +17,21 @@ fi
 TRAIN_PID=$(pgrep -f "^[^ ]*python[^ ]* train_gsm.py" | head -1)
 [ -n "$TRAIN_PID" ] && kill -STOP $TRAIN_PID && log "paused CPU training $TRAIN_PID"
 restart() {
+  for i in $(seq 1 240); do
+    n=$(nvidia-smi --query-compute-apps=used_memory --format=csv,noheader,nounits | awk '$1>1000' | wc -l)
+    [ "$n" = 0 ] && break
+    [ $i = 1 ] && log "waiting for another GPU job to finish before restarting Glimmer"
+    sleep 15
+  done
   log "restarting Glimmer"
   (cd "$COMPOSE_DIR" && docker compose start)
   [ -n "$TRAIN_PID" ] && kill -CONT $TRAIN_PID 2>/dev/null
 }
 trap restart EXIT
 (cd "$COMPOSE_DIR" && docker compose stop)
-sleep 3
+sleep 20
+n=$(nvidia-smi --query-compute-apps=used_memory --format=csv,noheader,nounits | awk '$1>1000' | wc -l)
+[ "$n" != 0 ] && { log "another GPU job took the GPU; not running"; exit 4; }
 [ "$QUALIFY" = 1 ] && { rm -f qwen_outputs/qual_b1.jsonl qwen_outputs/qual_b4.jsonl; nice -n 10 $PY qwen_baseline.py gsm8k --limit 4 --batch 1 --max-new 64 --out qwen_outputs/qual_b1.jsonl; nice -n 10 $PY qwen_baseline.py gsm8k --limit 4 --batch 4 --max-new 64 --out qwen_outputs/qual_b4.jsonl; }
 T0=$(date +%s)
 for bench in $BENCHES; do
@@ -31,6 +39,6 @@ for bench in $BENCHES; do
   [ $left -lt 90 ] && break
   [ -e STOP ] && { log "STOP file found"; break; }
   log "$bench heldout, budget ${left}s"
-  nice -n 10 $PY qwen_baseline.py $bench --split ${SPLIT:-heldout} --batch 32 --budget $((left - 80)) 2>&1 | grep --line-buffered -E "batch|done|items|budget|Error|error"
+  $PY qwen_baseline.py $bench --split ${SPLIT:-heldout} --batch 32 --budget $((left - 80)) 2>&1 | grep --line-buffered -E "batch|done|items|budget|Error|error"
 done
 log "session done"
