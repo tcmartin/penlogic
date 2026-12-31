@@ -18,7 +18,7 @@ def tf(s):
     s = " " + s.lower().replace("teh", "the").replace(" r ", " are ") + " "
     R = [(r"\b(?:is|are|am|be) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth-?tellers?|knights?)\b", r" \1 t "),
          (r"\b(?:is|are|am|be) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest)\b", r" \1 f "),
-         (r"\b(?:honest (?:people|ones|persons)|truth-?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
+         (r"\b(?:(?:honest|truthful) (?:people|ones|persons)|truth-?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
          (r"\b(?:liars|knaves|people who (?:always )?lie|dishonest (?:people|ones)|ones who lie)\b", " fs "),
          (r"\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) the truth\b", " t "),
          (r"\b(?:always )?(?:lies|lie|lying)\b", " f "),
@@ -329,7 +329,8 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
         (r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
         (r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
         (r"\bwhat did i say my name (?:was|is)\b", "what is my name"),
-        (r"\bhow old am i\b", "my age"), (r"\bwhat number of\b", "how many"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
+        (r"\bhow old am i\b", "my age"), (r"\bwhat number of\b", "how many"), (r"\bcharacters\b", "letters"), (r"\bsum of (?:the |its )?digits\b", "digit sum"),
+        (r"\bhow many (?:things|objects|items) (?:does )?(\w+) (?:has|have|holds?|is holding|carries|is carrying)\b", r"the number of things \1 is carrying"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
         (r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
         (r"\bmy age in years\b", "my age")]
 

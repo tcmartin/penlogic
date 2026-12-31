@@ -783,7 +783,7 @@ class Flow:
         m = re.fullmatch(r"how old will i be in (\d+) years|my age in (\d+) years", low)
         if m:
             return as_num(self.np("my age")) + int(m.group(1) or m.group(2)), True, None
-        m = re.fullmatch(r"(?:add up|sum|total(?: up)?) (?:the |all )?digits (?:of|in) (.+)|(?:take|find|get|compute|work out) the digit sum of (.+)", low)
+        m = re.fullmatch(r"(?:add up|sum|total(?: up)?) (?:the |all )?digits (?:of|in) (.+)", low)
         if m:
             x = self.ref_or_np(next(g for g in m.groups() if g))
             if not is_num(x):
