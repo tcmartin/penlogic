@@ -1,0 +1,30 @@
+{
+ "blocks": [
+  "sift",
+  "color"
+ ],
+ "bits": 4,
+ "qscale": 2.0,
+ "shapes": {
+  "sq": [
+   160,
+   160
+  ],
+  "land": [
+   160,
+   212
+  ],
+  "port": [
+   212,
+   160
+  ]
+ },
+ "step": 4,
+ "sift_cells": [
+  4,
+  6,
+  8
+ ],
+ "ksift": 256,
+ "kcolor": 128
+}
