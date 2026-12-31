@@ -1,0 +1,12 @@
+[
+ {
+  "file": "tiny_decoder_r0.py",
+  "bytes": 3752,
+  "psnr_vs_vae": 20.57
+ },
+ {
+  "file": "tiny_decoder_r1x.py",
+  "bytes": 39203,
+  "psnr_vs_vae": 22.84
+ }
+]

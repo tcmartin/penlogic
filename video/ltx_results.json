@@ -1,0 +1,107 @@
+[
+ {
+  "model": "real LTX-2 VAE",
+  "psnr_vs_original": 24.56,
+  "latent_shape": [
+   128,
+   3,
+   8,
+   8
+  ],
+  "pixels_per_latent_number": 136.0
+ },
+ {
+  "radius": 0,
+  "bits": 32,
+  "numbers": 3566592,
+  "bytes": 7133184,
+  "psnr_vs_vae": 20.58,
+  "psnr_vs_original": 19.74,
+  "by_video_vs_vae": {
+   "cat": 22.51,
+   "rec": 21.83,
+   "screen": 17.46
+  }
+ },
+ {
+  "radius": 0,
+  "bits": 8,
+  "numbers": 3566592,
+  "bytes": 3566592,
+  "psnr_vs_vae": 20.58,
+  "psnr_vs_original": 19.74,
+  "by_video_vs_vae": {
+   "cat": 22.51,
+   "rec": 21.83,
+   "screen": 17.46
+  }
+ },
+ {
+  "radius": 0,
+  "bits": 4,
+  "numbers": 3566592,
+  "bytes": 1783296,
+  "psnr_vs_vae": 20.48,
+  "psnr_vs_original": 19.67,
+  "by_video_vs_vae": {
+   "cat": 22.4,
+   "rec": 21.68,
+   "screen": 17.41
+  }
+ },
+ {
+  "analysis": "time",
+  "still_share_median": 0.91,
+  "channels_mostly_still_over_0.9": 68,
+  "channels_mostly_moving_below_0.5": 0,
+  "moving_part_energy_by_temporal_component": [
+   0.815,
+   0.119,
+   0.033,
+   0.014,
+   0.01,
+   0.006,
+   0.004,
+   0.0
+  ]
+ },
+ {
+  "radius": 1,
+  "bits": 32,
+  "numbers": 31878144,
+  "bytes": 63756288,
+  "psnr_vs_vae": 21.05,
+  "psnr_vs_original": 20.02,
+  "by_video_vs_vae": {
+   "cat": 22.96,
+   "rec": 22.63,
+   "screen": 17.66
+  }
+ },
+ {
+  "radius": 1,
+  "bits": 8,
+  "numbers": 31878144,
+  "bytes": 31878144,
+  "psnr_vs_vae": 21.04,
+  "psnr_vs_original": 20.02,
+  "by_video_vs_vae": {
+   "cat": 22.96,
+   "rec": 22.63,
+   "screen": 17.66
+  }
+ },
+ {
+  "radius": 1,
+  "bits": 4,
+  "numbers": 31878144,
+  "bytes": 15939072,
+  "psnr_vs_vae": 20.53,
+  "psnr_vs_original": 19.61,
+  "by_video_vs_vae": {
+   "cat": 22.51,
+   "rec": 21.75,
+   "screen": 17.42
+  }
+ }
+]

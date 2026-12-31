@@ -1,0 +1,74 @@
+{
+ "qwen35_08b": {
+  "filters": 768,
+  "kernel": 16,
+  "pcs_for_90_95_99pct": [
+   227,
+   255,
+   283
+  ],
+  "brightness_energy_share": 0.803,
+  "flat_colour_energy_share": 0.001,
+  "median_peak_frequency_cycles_per_px": 0.225,
+  "share_filters_single_frequency_over_half": 0.005,
+  "orientation_hist_0_45_90_135": [
+   163,
+   136,
+   274,
+   159,
+   36
+  ],
+  "norm_ratio_max_median": 1.29,
+  "dead_filters_norm_below_5pct_median": 0,
+  "frame0_frame1_cosine_median": 0.944,
+  "share_filters_motion_like_cos_below_0": 0.0,
+  "temporal_difference_energy_share": 0.105
+ },
+ "qwen4_35b_mmproj": {
+  "filters": 1152,
+  "kernel": 16,
+  "pcs_for_90_95_99pct": [
+   222,
+   252,
+   281
+  ],
+  "brightness_energy_share": 0.791,
+  "flat_colour_energy_share": 0.004,
+  "median_peak_frequency_cycles_per_px": 0.14,
+  "share_filters_single_frequency_over_half": 0.025,
+  "orientation_hist_0_45_90_135": [
+   430,
+   188,
+   371,
+   138,
+   25
+  ],
+  "norm_ratio_max_median": 3.13,
+  "dead_filters_norm_below_5pct_median": 0,
+  "frame0_frame1_cosine_median": 0.954,
+  "share_filters_motion_like_cos_below_0": 0.0,
+  "temporal_difference_energy_share": 0.031
+ },
+ "dinov2_g14": {
+  "filters": 1536,
+  "kernel": 14,
+  "pcs_for_90_95_99pct": [
+   192,
+   214,
+   245
+  ],
+  "brightness_energy_share": 0.751,
+  "flat_colour_energy_share": 0.001,
+  "median_peak_frequency_cycles_per_px": 0.295,
+  "share_filters_single_frequency_over_half": 0.003,
+  "orientation_hist_0_45_90_135": [
+   334,
+   289,
+   507,
+   259,
+   147
+  ],
+  "norm_ratio_max_median": 1.31,
+  "dead_filters_norm_below_5pct_median": 7
+ }
+}

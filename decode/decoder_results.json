@@ -1,0 +1,231 @@
+[
+ {
+  "model": "real VAE decoder",
+  "psnr_vs_original": 30.28
+ },
+ {
+  "radius": 0,
+  "extras": false,
+  "bits": 32,
+  "numbers": 3264,
+  "bytes": 6528,
+  "psnr_vs_vae": 20.58,
+  "psnr_vs_original": 20.53
+ },
+ {
+  "radius": 0,
+  "extras": false,
+  "bits": 8,
+  "numbers": 3264,
+  "bytes": 3648,
+  "psnr_vs_vae": 20.58,
+  "psnr_vs_original": 20.53
+ },
+ {
+  "radius": 0,
+  "extras": false,
+  "bits": 6,
+  "numbers": 3264,
+  "bytes": 2832,
+  "psnr_vs_vae": 20.58,
+  "psnr_vs_original": 20.52
+ },
+ {
+  "radius": 0,
+  "extras": false,
+  "bits": 4,
+  "numbers": 3264,
+  "bytes": 2016,
+  "psnr_vs_vae": 20.49,
+  "psnr_vs_original": 20.44
+ },
+ {
+  "radius": 0,
+  "extras": false,
+  "bits": 3,
+  "numbers": 3264,
+  "bytes": 1608,
+  "psnr_vs_vae": 20.15,
+  "psnr_vs_original": 20.1
+ },
+ {
+  "radius": 1,
+  "extras": false,
+  "bits": 32,
+  "numbers": 27840,
+  "bytes": 55680,
+  "psnr_vs_vae": 22.12,
+  "psnr_vs_original": 22.04
+ },
+ {
+  "radius": 1,
+  "extras": false,
+  "bits": 8,
+  "numbers": 27840,
+  "bytes": 28224,
+  "psnr_vs_vae": 22.11,
+  "psnr_vs_original": 22.04
+ },
+ {
+  "radius": 1,
+  "extras": false,
+  "bits": 6,
+  "numbers": 27840,
+  "bytes": 21264,
+  "psnr_vs_vae": 22.08,
+  "psnr_vs_original": 22.0
+ },
+ {
+  "radius": 1,
+  "extras": false,
+  "bits": 4,
+  "numbers": 27840,
+  "bytes": 14304,
+  "psnr_vs_vae": 21.62,
+  "psnr_vs_original": 21.56
+ },
+ {
+  "radius": 1,
+  "extras": false,
+  "bits": 3,
+  "numbers": 27840,
+  "bytes": 10824,
+  "psnr_vs_vae": 20.36,
+  "psnr_vs_original": 20.32
+ },
+ {
+  "radius": 1,
+  "extras": true,
+  "bits": 32,
+  "numbers": 37056,
+  "bytes": 74112,
+  "psnr_vs_vae": 22.85,
+  "psnr_vs_original": 22.76
+ },
+ {
+  "radius": 1,
+  "extras": true,
+  "bits": 8,
+  "numbers": 37056,
+  "bytes": 37440,
+  "psnr_vs_vae": 22.84,
+  "psnr_vs_original": 22.76
+ },
+ {
+  "radius": 1,
+  "extras": true,
+  "bits": 6,
+  "numbers": 37056,
+  "bytes": 28176,
+  "psnr_vs_vae": 22.71,
+  "psnr_vs_original": 22.63
+ },
+ {
+  "radius": 1,
+  "extras": true,
+  "bits": 4,
+  "numbers": 37056,
+  "bytes": 18912,
+  "psnr_vs_vae": 21.86,
+  "psnr_vs_original": 21.79
+ },
+ {
+  "radius": 1,
+  "extras": true,
+  "bits": 3,
+  "numbers": 37056,
+  "bytes": 14280,
+  "psnr_vs_vae": 20.25,
+  "psnr_vs_original": 20.2
+ },
+ {
+  "radius": 2,
+  "extras": false,
+  "bits": 32,
+  "numbers": 76992,
+  "bytes": 153984,
+  "psnr_vs_vae": 22.2,
+  "psnr_vs_original": 22.12
+ },
+ {
+  "radius": 2,
+  "extras": false,
+  "bits": 8,
+  "numbers": 76992,
+  "bytes": 77376,
+  "psnr_vs_vae": 22.19,
+  "psnr_vs_original": 22.11
+ },
+ {
+  "radius": 2,
+  "extras": false,
+  "bits": 6,
+  "numbers": 76992,
+  "bytes": 58128,
+  "psnr_vs_vae": 22.2,
+  "psnr_vs_original": 22.12
+ },
+ {
+  "radius": 2,
+  "extras": false,
+  "bits": 4,
+  "numbers": 76992,
+  "bytes": 38880,
+  "psnr_vs_vae": 21.44,
+  "psnr_vs_original": 21.39
+ },
+ {
+  "radius": 2,
+  "extras": false,
+  "bits": 3,
+  "numbers": 76992,
+  "bytes": 29256,
+  "psnr_vs_vae": 20.32,
+  "psnr_vs_original": 20.28
+ },
+ {
+  "radius": 2,
+  "extras": true,
+  "bits": 32,
+  "numbers": 86208,
+  "bytes": 172416,
+  "psnr_vs_vae": 22.93,
+  "psnr_vs_original": 22.84
+ },
+ {
+  "radius": 2,
+  "extras": true,
+  "bits": 8,
+  "numbers": 86208,
+  "bytes": 86592,
+  "psnr_vs_vae": 22.91,
+  "psnr_vs_original": 22.82
+ },
+ {
+  "radius": 2,
+  "extras": true,
+  "bits": 6,
+  "numbers": 86208,
+  "bytes": 65040,
+  "psnr_vs_vae": 22.72,
+  "psnr_vs_original": 22.64
+ },
+ {
+  "radius": 2,
+  "extras": true,
+  "bits": 4,
+  "numbers": 86208,
+  "bytes": 43488,
+  "psnr_vs_vae": 21.62,
+  "psnr_vs_original": 21.56
+ },
+ {
+  "radius": 2,
+  "extras": true,
+  "bits": 3,
+  "numbers": 86208,
+  "bytes": 32712,
+  "psnr_vs_vae": 20.19,
+  "psnr_vs_original": 20.15
+ }
+]
