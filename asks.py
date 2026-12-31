@@ -242,7 +242,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
         cross(messages[:idx[-2] + 1], {"facts": dict(state.get("facts", {}))}, users[-2], flow, EVENT, FACTS, depth + 1)
         prev = list(flow.LAST_VALUES)
         said = [m.get("content") or "" for m in messages[idx[-2] + 1:] if m.get("role") == "assistant" and m.get("content")]
-        if not prev and said and not re.search(r"can't|cannot|haven't", said[-1]):
+        if not prev and said and not re.search(r"can't|cannot|haven't|^Got it", said[-1]):
             n = re.findall(r"-?\d+(?:\.\d+)?", said[-1])
             w = re.findall(r"[A-Za-z]+", said[-1])
             prev = [float(n[-1]) if "." in n[-1] else int(n[-1])] if n else w[-1:]
@@ -345,7 +345,8 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
         (r"\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b", r"what is the thing i \1"),
         (r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
         (r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
-        (r"\bwhat did i say my name (?:was|is)\b", "what is my name"),
+        (r"\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b", "what is my name"),
+        (r"\bwhat i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the thing i \1"),
         (r"\bhow old am i\b", "my age"), (r"\bwhat number of\b", "how many"), (r"\bcharacters\b", "letters"), (r"\bsum of (?:the |its )?digits\b", "digit sum"),
         (r"\bhow many (?:things|objects|items) (?:does )?(\w+) (?:has|have|holds?|is holding|carries|is carrying)\b", r"the number of things \1 is carrying"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
         (r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),

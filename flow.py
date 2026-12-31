@@ -157,6 +157,12 @@ class Flow:
                 v = None
             if isinstance(v, (date, tuple)):
                 return date(int(m.group(2)), v.month, v.day) if isinstance(v, date) else date(int(m.group(2)), *v)
+        m = re.fullmatch(r"(\w+(?:-\w+)?) (days?|weeks?) (after|before|from) (.+)", low)
+        if m and asks.wnum(m.group(1)) is not None:
+            v = self.np(s[m.start(4):])
+            if isinstance(v, date):
+                from datetime import timedelta
+                return v + timedelta(asks.wnum(m.group(1)) * (7 if m.group(2)[0] == "w" else 1) * (-1 if m.group(3) == "before" else 1))
         if re.fullmatch(r"then|that (?:day|date)", low):
             return self.last(date)
         low = re.sub(r"^the (?=\d)", "", low)
