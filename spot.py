@@ -175,7 +175,7 @@ OPS = [
 	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b))),
 	(SYN, "w:w", lambda f, w: f.c.synonym(f"synonym for {wd(w)}")),
 	(r"(?:the )?(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
-	(r"output(?:s)?(?: for| of| from)?|out for|comes? out(?: of| for| from)?|becomes?|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
+	(r"output(?:s)?(?: for| of| from)?|out for|comes? out(?: of| for| from)?|becomes?|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
 	(r"(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added", "l:n", lambda f, l: sum(lst(l))),
 	(r"how many (?:numbers|values|items|elements|entries)|(?:the )?(?:number|count) of (?:numbers|values|items|elements|entries)|length", "l:n", lambda f, l: len(lst(l))),
@@ -207,13 +207,14 @@ ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
+TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
 ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
 CONN = {"by", "to", "from", "and", "with", "into", "than", "of", "in", "for", "on"}
 NOISE = set("a an the so um uh er like okay ok then if you we i is are was were be been to by from of in on at for with what how which who whose where when do does did can could would will please me us tell give find "
 			"count compute calculate work out figure get let know want need just it's its it that this also now next finally well oh lol tbh rn pls plus and or but there here about "
 			"say write show state provide confirm advise establish determine kindly much many number answer result value question one more "
 			"great cool nice hmm ngl haha thanks thank cheers quick check sorry yeah yes hey hi hello right "
-			"take takes have has contain contains appear appears get got make makes come comes fall falls land lands leave leaves end ended".split())
+			"take takes have has contain contains appear appears get got make makes come comes fall falls land lands leave leaves ended together whichever name".split())
 AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|with|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over|mean|means)\b))"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?<!of )(?:the|that|this) (?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)" + AFTER + r"|the resulting \w+"
@@ -258,6 +259,7 @@ def clean_clause(s):
 	s = re.sub(r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2", s, flags=re.I)
 	s = re.sub(r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age", s, flags=re.I)
 	s = re.sub(r"\bwhere am i\b", "where is my name", s, flags=re.I)
+	s = re.sub(r"\bthe name i (?:gave|told) you\b", "my name", s, flags=re.I)
 	s = re.sub(r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1", s, flags=re.I)
 	s = re.sub(r"#\s*", "number of ", s)
 	s = re.sub(r"(?<=[a-z])\s+x\s+(?=\w)", " times ", s)
@@ -282,7 +284,7 @@ def tokens(f, s, text):
 	low = s.lower()
 	spans = []
 	for m in re.finditer(r"\[[-\d,\s]*\]", s):
-		spans.append((m.start(), m.end(), "v", [as_num(x) for x in re.findall(r"-?\d+", m.group(0))], "comp" if any(a <= m.start() and m.end() <= b for a, b in f.spot_lits) else "lit"))
+		spans.append((m.start(), m.end(), "v", [as_num(x) for x in re.findall(r"-?\d+", m.group(0))], "comp" if any(a <= m.start() + 1 and m.end() - 1 <= b for a, b in f.spot_lits) else "lit"))
 	for m in re.finditer(r"(?:(?<=\s)|^)(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?(?:(?:\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+(?=\([a-e]\)))(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?){2,6}"
 						 r"|(?<=is it )[a-z-]+(?: [a-z-]+)* or [a-z-]+|(?:(?<=of )|(?<=among ))[a-z]+ (?:and|or) [a-z]+(?= (?:are|is|tell|lie))", low):
 		o = [x.strip("'\"") for x in re.split(r"\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+|\(?[a-e]\)", m.group(0)) if x.strip("'\"")]
@@ -309,7 +311,7 @@ def tokens(f, s, text):
 		for j in range(min(len(wl), i + 14), i, -1):
 			b = wl[j - 1][1]
 			w0 = low[a:b].split()[0]
-			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0 in tw or asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for p in (REFS,) for m in re.finditer(r"(?<![\w'])" + p + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
+			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0 in tw or re.search(r"\w", w0) and asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for p in (REFS,) for m in re.finditer(r"(?<![\w'])" + p + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
 				continue
 			if j > i + 1 and (POST.search(low[a:b]) or INFIX.search(low[a:b], 1) or not f.strict and set(low[a:b].split()) & CONN - {"of", "in"}):
 				continue
@@ -322,7 +324,7 @@ def tokens(f, s, text):
 				except F.ERRS:
 					f.npc[key] = None
 			v = f.npc[key]
-			if v is None and f.strict:
+			if not kind(v) and f.strict:
 				ws = set(re.findall(r"[a-z]+", low[a:b])) - {"the", "of", "in", "my", "its", "from"}
 				v = next((x for k, x in flat(f.tool) if ws and ws == set(k)), None)
 			if kind(v) and not (j == i + 1 and s[a:b][0] == "["):
@@ -344,6 +346,10 @@ def tokens(f, s, text):
 			same[0][3].append(e)
 		elif not taken(a, b):
 			spans.append((a, b, "op", [e], ""))
+	ops = sorted((x for x in spans if x[2] == "op"), key=lambda x: x[0])
+	for x, y in zip(ops, ops[1:]):        # the same operation named twice in a row ("apply the rule") is one
+		if [e[0] for e in x[3]] == [e[0] for e in y[3]] and not re.search(r"\w", low[x[1]:y[0]].replace("the", "")):
+			spans.remove(y)
 	for a, b in wl:
 		w = low[a:b].strip("'\"").removesuffix("'s")
 		if taken(a, b):
@@ -497,8 +503,11 @@ def parse(f, cl, text, ctx=()):
 			break
 		p = next((k for k in range(min(len(s), len(t))) if s[k] != t[k]), min(len(s), len(t)))
 		q = next((k for k in range(min(len(s), len(t)) - p) if s[-1 - k] != t[-1 - k]), min(len(s), len(t)) - p)
-		d = len(t) - len(s)
-		lits = [(a + d * (a >= len(s) - q), b + d * (b >= len(s) - q)) for a, b in lits if b <= p or a >= len(s) - q] + [(p, len(t) - q)]
+		d, e = len(t) - len(s), len(t) - q
+		e = t.index("]", e) + 1 if t[p:e].count("[") > t[p:e].count("]") else e
+		while e < len(t) and (t[e].isalnum() or t[e] in "'\""):     # a shared suffix may cut into the new literal
+			e += 1
+		lits = [(a + d * (a >= len(s) - q), b + d * (b >= len(s) - q)) for a, b in lits if b <= p or a >= len(s) - q] + [(p, e)]
 		s = t
 	f.spot_lits, f.npc, f.asked = lits, getattr(f, "npc", {}), "?" in cl
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
@@ -516,6 +525,15 @@ def parse(f, cl, text, ctx=()):
 		if plans:
 			break
 	f.strict = 0
+	head = re.search(r"\b(?:which|what) ([a-z]+)", s.lower())
+	if plans and head and head.group(1) not in NOISE | {"day", "room"} and all(t[2] == "r" for t in toks):
+		plans = []                   # "which warehouse is it?": not a reference to the last answer
+	if not plans and f.tool and qt != "y" and (f.asked or head):     # a question about a tool result, by field name or word neighbours
+		ws = [w for w in re.findall(r"[a-z]+", s.lower()) if w not in TOOLQ]
+		v = f.toolref(" ".join(ws), " ".join(ws)) if ws else None
+		v = v.get("name") if isinstance(v, dict) else v
+		if kind(v):
+			return [(v, True, None)]
 	if not plans:
 		raise F.Fail("no plan")
 	c0, v0 = plans[0]

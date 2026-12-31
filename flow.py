@@ -690,7 +690,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	for cl in split_clauses(question):
 		if any(re.search(p, cl, 0 if i in (3, 4) else re.I) for i, p in enumerate(CONTEXT)):
 			continue
-		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.match(r"(?:what|where|who|which|how|is|does|do|are)\b", cl, re.I):
+		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.search(r"(?i)^(?:is|does|do|are)\b|\b(?:what|where|who|which|how|whether)\b", cl):
 			continue
 		if any(re.search(p, cl, 0 if k in ("name", "home", "origin") else re.I) for p, k in fact_res) and not re.search(r"\b(?:what|how|which|who|where|count|multiply|add|subtract)\b", cl, re.I):
 			continue

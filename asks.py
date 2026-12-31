@@ -152,7 +152,7 @@ def pq(phrase, sol, me="Me"):
 
 STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|finally)[,:\s]+)?(?!(?:i|we|you|it|this|that|my|he|she|they|there|here|was|were|is|are|had|has|have|been|be|just|also|and|but|so|who)\b)"
 				   r"[A-Za-z][a-z]+(?: and [A-Za-z][a-z]+)? (?:went|ran|moved|travelled|traveled|journeyed|walked|headed|got|took|grabbed|picked|dropped|"
-				   r"discarded|put|left|gave|handed|passed|received|came|returned|\w+ed)(?: back| up| down)? (?:(?:to|into|in) )?(?:the )?[a-z]+(?: to (?:the )?[a-z]+)?", re.I)
+				   r"discarded|put|left|gave|handed|passed|received|came|returned|(?!(?:end|need|want|start|ask|tri|us|lik|lov|hat|wonder|count|add|decid)ed\b)\w+ed)(?: back| up| down)? (?:(?:to|into|in) )?(?:the )?[a-z]+(?: to (?:the )?[a-z]+)?", re.I)
 
 
 def event(s):
@@ -168,7 +168,10 @@ def event(s):
 	if i >= len(w) or w[i].lower() in known or i + 1 < len(w) and w[i + 1].lower() in ("to", "into", "back", "up", "down"):
 		return s
 	from pipeline import neighbors
-	w[i] = next((n for n in neighbors().get(w[i].lower(), []) if n in known), "UNKNOWN")
+	v = w[i].lower()
+	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])      # snatched -> snatch, snagged -> snag
+	cls = dict.fromkeys("grab take get seize steal catch collect pick".split(), "took") | dict.fromkeys("drop discard abandon throw".split(), "dropped") | dict.fromkeys("walk move go run travel wander hike roam".split(), "went") | dict.fromkeys("give hand pass".split(), "gave")
+	w[i] = next((n for n in ns if n in known), None) or next((cls[n] for n in ns if n in cls), "UNKNOWN")
 	return " ".join(w)
 
 
@@ -178,14 +181,15 @@ def events(s):
 	if story(s):
 		return [s], ""
 	ev, keep, subj, verb = [], [], None, None
-	b = [0] + [x for m in re.finditer(r"[,;:]|\b(?:and then|and|then|so|okay|um|like)\b", s, re.I) for x in m.span()] + [len(s)]
+	b = [0] + [x for m in re.finditer(r"[,;:]|\b(?:and then|and|then|so|okay|um|like|after that|afterwards|later|next|meanwhile)\b", s, re.I) for x in m.span()] + [len(s)]
 	for i, j in zip(b[::2], b[1::2]):
 		p = re.sub(r"^(?:(?:after that|later|next|finally|also)\s+)+|\s+(?:there|too|as well|now)?[.!]*$", "", s[i:j].strip(), flags=re.I)
 		if subj and re.fullmatch(r"(?:the )?\w+", p) and verb:
 			p = f"{verb} {p}"
 		k = re.search(r"\b\w+ (?:\w+ed|went|came|ran|got|took|put|left|gave)\b", p)
-		p = p[k.start():] if k and not story(p) and story(p[k.start():]) and filler(p[:k.start()]) else subj + " " + p if subj and not story(p) and story(subj + " " + p) else p
-		p = re.sub(r"\b(\w+ed|went|came|ran)(?: (?:out|down|up|over|off|back|in|on))+ (to|into|onto)\b", r"\1 \2", p)
+		p = p[k.start():] if k and not story(p) and story(p[k.start():]) and filler(p[:k.start()]) and not re.search(r"(?i)\b(?:where|what|which|who|how|whether)\b", p[:k.start()]) else subj + " " + p if subj and not story(p) and story(subj + " " + p) else p
+		p = re.sub(r"\b(?:made it|got|arrived|ended up)(?: back)? (?:to|at|in|into)\b", "went to", p)
+		p = re.sub(r"\b(\w+ed|went|came|ran)(?: (?:out|down|up|over|off|back|in|on|across))+ (to|into|onto|on)\b", lambda m: m.group(1) + " " + m.group(2).replace("onto", "to").replace("on", "to"), p)
 		p = re.sub(r"\b(picked|put) (the \w+) (up|down)\b", r"\1 \3 \2", p)
 		p = re.sub(r"\b(gave|handed|passed) (?!the\b)(\w+) (the \w+)", r"\1 \3 to \2", p)
 		p = re.sub(r"\bleft (the \w+) (?:on|in|at) the \w+", r"dropped \1", re.sub(r"\bleft for\b", "went to", p))
@@ -255,7 +259,7 @@ def context(s):
 	t = tf(s)
 	if any(claim(x) for x in [t] + re.split(r",\s*|\s+(?:and|but|while|whereas)\s+|:\s*", t)) or re.search(r"\bts?\b.*\b(?:or|and)\b.*\bfs?\b|\bfs?\b.*\b(?:or|and)\b.*\bts?\b", t):
 		return "puzzle"      # a claim, a fact, or a preamble naming both kinds; "the truth-teller" is a request
-	if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I):
+	if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I) and not __import__("spot").asks_for(s):
 		return "memory"
 	return None
 
@@ -346,7 +350,8 @@ MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m l
 	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
 	   (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
 	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|and\b))", "age"),
-	   (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$", "name"),
+	   (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$|^\W*name\s*:\s*([A-Za-z]+)", "name"),
+	   (r"^\W*(?:home|city)\s*:\s*([A-Za-z]+)", "home"), (r"^\W*(?:me|age)\s*:\s*(\d{1,3})\b", "age"), (r"^\W*(?:bday|birthday)\s*:?\s*" + D, "birthday"),
 	   (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
 	   (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
 	   (r"\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)", "fav2"),
