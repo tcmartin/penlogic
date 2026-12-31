@@ -89,3 +89,13 @@ published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-rep
   run on that small grid, and changed cells are painted back into their panels.
 - Staged search: the 45 most used transforms at depth 2, the top 20 at depth 3, all at depth 2, then
   the top 70 at depth 3, as budget allows. The order comes from development-split solutions only.
+
+## Progress log (development split, budget 6 CPU-seconds per task, pass@2)
+
+| Run | ARC-AGI-1 dev (309) | ARC-AGI-2-only dev (186) | Main change |
+|---|---:|---:|---|
+| base1 | 108.0 (35.0%) | 3.0 | transform search, object selection, local rules, legacy programs |
+| r2 | 126.0 (40.8%) | 5.0 | stamps, rays, moves, counting, reductions, palette-normalised pass |
+| r3 | 157.5 (51.0%) | — | cell action tables, templates, panels, translations, symmetry about a centre |
+| r4 | 172.0 (55.7%) | 12.0 | object tables, remap, compositions; count lookup over-fired (6 losses) |
+| r5 | 201.0 (65.0%) | 13.0 | taxonomy-driven mechanisms, learned order, staged search, count lookup restricted |
