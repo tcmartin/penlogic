@@ -219,6 +219,9 @@ class Agent:
         self.dead_moves = set()  # (pos, action)
         self.blocked_moves = Counter()  # (pos, action) -> times it did nothing
         self.goal_pos = set()
+        self.last_diff = np.zeros((64, 64), bool)
+        self.last_click = None
+        self.probes = Counter()
         self.seen_pos = set()
         self.interact = 0
         self.stale = 0  # steps since the last never-seen state
@@ -248,8 +251,12 @@ class Agent:
             for c in comps:
                 if c["area"] > 64 * 64 * 0.4:
                     continue
-                feats = self.click_feats(c, f)
-                kind = ("click", c["color"], size_bucket(c["area"]))
+                fresh = bool(self.last_diff[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1].any())
+                lc = self.last_click
+                if lc and c["x0"] - 2 <= lc[0] <= c["x1"] + 2 and c["y0"] - 2 <= lc[1] <= c["y1"] + 2:
+                    fresh = False  # the object just clicked is not news
+                feats = self.click_feats(c, f) + (("cnew", fresh),)
+                kind = ("click", c["color"], size_bucket(c["area"]), fresh)
                 scored.append((self.click_value(kind, feats), (6, c["x"], c["y"]), kind, feats))
             scored.sort(key=lambda t: -t[0])
             out += [(a, k, ft) for _, a, k, ft in scored[: self.params["max_clicks"]]]
@@ -258,6 +265,8 @@ class Agent:
 
     def click_value(self, kind, feats):
         p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(kind)
+        if kind[3] and self.click_kind.n.get(kind) is None:
+            p += 0.25  # things that just appeared are often the next thing to press
         return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
 
     def action_value(self, kind, feats):
@@ -570,7 +579,8 @@ class Agent:
         # Probe each simple action once so movement can be learned.
         for a, k, ft in cands:
             if k[0] == "simple" and a[0] not in self.disp and a not in self.tried[s] \
-                    and self.simple.n.get(a[0], (0, 0))[1] < 3:
+                    and self.probes[a[0]] < 2:
+                self.probes[a[0]] += 1
                 self.why = "probe"
                 return a
         if self.interact > 0:
@@ -627,6 +637,8 @@ class Agent:
         self.update_volatile(diff)
         s = self.key(f0)
         diff &= ~self.vol
+        self.last_diff = diff.copy()
+        self.last_click = (a[1], a[2]) if a[0] == 6 else None
         anim = False
         if len(nxt.frame) > 1:
             anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
