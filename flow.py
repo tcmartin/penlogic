@@ -40,7 +40,7 @@ REFTYPE = {
 TOOLFRAME = set("the a an of in on at for from that this its it their they them value field count number tool result returned reported gave give gives says said "
 				"shows there is are was were does did do have has i me my how many much what which whose with inside into is to by".split())
 FILLER = {"the", "my", "a", "an", "of", "in", "on", "at", "for", "from", "that", "this", "its", "their", "his", "her", "s", "trip", "order", "result", "tool", "now", "current", "currently", "right", "home", "city", "value", "field"}
-REF = (r"(?:it|that|this|them|those|the (?:resulting|new|final) (?:list|number|word|value)|"
+REF = (r"(?:it|that|this|them|those|the (?:resulting|new|final) (?:list|number|word|value|figure|total|answer|count)|"
 	   r"(?:the|that|this|the same) (?:" + "|".join(REFTYPE) + r")|the result(?:ing list)?)")
 POSS = r"(?:its|their|his|her|that word's|that name's|that place's|the word's|the name's)"
 
@@ -339,8 +339,6 @@ class Flow:
 				if key.lower() == k and isinstance(v, str):
 					return v
 			return t
-		if re.fullmatch(r"i|me", low) and "name" in self.facts:
-			return self.facts["name"]
 		try:
 			return self.np(t)
 		except Fail:
@@ -552,7 +550,9 @@ class Flow:
 		for pat in (r"(?:the )?(?:list|output|result|answer)s? (?:that )?(?:you|we) (?:get|end up with|obtain) (?:from|for|out of|by applying the rule to) " + L,
 					r"(?:what )?" + L + r" (?:becomes|turns into|would become|will become|gives|maps to|is turned into|is mapped to|yields|produces|is sent to|changes into)(?!\s*\[)",
 					r"(?:the )?(?:output|result)s? (?:for|of|from) (?:applying (?:the |that |this )?rule to )?" + L,
-					r"(?:(?:use|apply|run|using|applying) )?(?:the |that |this )?(?:same )?(?:rule|pattern|transformation|mapping) (?:applied to|on|to) " + L):
+					r"(?:(?:use|apply|run|using|applying) )?(?:the |that |this )?(?:same )?(?:rule|pattern|transformation|mapping) (?:applied to|on|to) " + L,
+					r"(?:(?:that |which )?(?:is |are )?(?:obtained|produced|resulting|returned|you(?:'d)? get|we get|comes? out)\s+)?(?:from |when |if |after )?(?:you |we )?(?:the application of )?(?:the |that |this |same )*(?:rule|procedure|transformation|pattern|machine|mapping)\s+(?:is |are )?(?:applied |used |run )?(?:to|on|through|for) " + L,
+					r"(?:if |when )?(?:you |we )?(?:apply|do|run|put|feed)(?: it| that| this| the same(?: thing)?| that thing)? (?:to |on |through |for |with |in )?" + L + r"(?: through it)?"):
 			m = re.search(pat, s, re.I)
 			if m:
 				try:
@@ -685,6 +685,7 @@ class Flow:
 			return None, False, "__skip__"
 		s = re.sub(r"^(?:(?:can|could|would) you(?: please)?|please|i'?d like (?:you )?to|i want (?:you )?to|let me know|i need)\s+", "", s, flags=re.I)
 		s = re.sub(r"[,\s]+(?:for me|please|together|right now|now)\s*([?.!]*)$", r"\1", s, flags=re.I)
+		s = re.sub(r"^(?!" + asks.OPV + r")[a-z]+ (?:\(\w+\) )?(?:(?:me|us) )?(?:on |as to |of )?(?=(?:whether|if|how|what|which|who|where|when)\b)", "", s)
 		q = s.rstrip("?.!").strip()
 		low = q.lower()
 		tell = re.match(r"(?:tell me|give me|say|show me|let me know|report|state)\s+", low)
@@ -758,9 +759,6 @@ class Flow:
 			if m:
 				g = [x for x in m.groups() if x]
 				return self.np(r + g[0] if r else f"the number of {g[0]} in {g[1]}"), True, None
-		m = re.fullmatch(r"(?:count )?(?:its|their|his|her) letters|how many letters (?:it|that|that word|that name|that place|that weekday|the word|the name) (?:has|have|contains)", low)
-		if m:
-			return letters(self.last(str)), True, None
 		# story questions
 		m = re.fullmatch(r"where (?:is|are|was|did) (.+?)(?: (?:now|end up|go|at the end|right now))?", low)
 		if m:
@@ -813,7 +811,7 @@ class Flow:
 		m = re.fullmatch(r"(?:what (?:do|does) )?(?:its|their|the) digits add up to", low)
 		if m:
 			return sum(int(ch) for ch in show(self.last("num")) if ch.isdigit()), True, None
-		m = re.fullmatch(r"add (?:up )?(?:the |all )?(?:results?|numbers|values|elements|items|them|those|it up|the (?:resulting )?list)(?: up)?|add (?:it|them|those) (?:all )?up|sum (?:it|them|those|the result|the list)(?: up)?|total (?:it|them) up", low)
+		m = re.fullmatch(r"(?:add (?:up )?|sum (?:up )?|total (?:up )?)(?:the |all )?(?:results?|numbers|values|elements|items|figures|entries|them|those|it up|the (?:resulting )?list)(?: up| together)?|add (?:it|them|those) (?:all )?up|sum (?:it|them|those|the result|the list)(?: up)?|total (?:it|them) up|(?:add up|sum|total) (?:the )?resulting \w+", low)
 		if m:
 			lst = self.last(list)
 			return sum(lst), False, None
@@ -892,7 +890,7 @@ class Flow:
 		if m:
 			return self.np(sl(m, 1)), True, None
 		w = low.split(" ", 1)[0]
-		if not re.match(asks.OPV, w) and set(neighbors().get(w, [])[:8]) & {"find", "calculate", "compute", "determine", "give", "take", "pick", "choose", "select"}:
+		if not re.match(asks.OPV, w) and (set(neighbors().get(w, [])[:8]) & {"find", "calculate", "compute", "determine", "give", "take", "pick", "choose", "select"} or w.isalpha() and w not in neighbors() or re.match(r"\w+ (?:the|my|its|that) ", low)):
 			low = "find" + low[len(w):]           # an unfamiliar verb whose neighbours are value verbs
 			q = "find" + q[len(w):]
 		m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|start from|evaluate|give|think of|consider|remember|determine|(pick|choose|select|name|write|say)) (.+)", low)
@@ -934,7 +932,8 @@ def split_clauses(q):
 	prot = re.sub(r"\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))", lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
 	verbs = r"(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)"
 	prot = re.sub(r"\s*(?:->|→|=>)\s*", ". ", prot)
-	parts = re.split(r"(?<=[.?!;])\s+|\s+(?=what do you get\b)|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)", prot, flags=re.I)
+	parts = re.split(r"(?<=[.?!;])\s+|\s+(?=what do you get\b)|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)"
+					 r"|,?\s*(?:and\s+)?(?:also\s+)?\((?:\d|i{1,3}|iv)\)\s*|(?:[,;]\s*(?:and\s+)?|\s+and\s+)\([a-e]\)\s*|,\s*(?:and\s+)?(?:also\s+)?(?=[a-z]+\s+(?:me|us|whether|if|how|what|which|who|where)\b)", prot, flags=re.I)
 	out = []
 	for p in parts:
 		if p and p.strip():

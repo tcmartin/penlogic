@@ -7,8 +7,8 @@ in order: ppl -> people, bday -> birthday); "<word> is" for a fused contraction 
 Each candidate is replayed on the dev-train cases that contain the word, with the rewrites accepted so
 far. Reward per case: pass 3, wrong -6, refusal 0. (A shaped reward for refusals, the share of clauses
 parsed before the first failure, was tried first: it let through rewrites that only moved the failure
-point, such as he -> who and swears -> nothing.) A candidate is kept if it adds at least one pass on
-those cases without adding a wrong
+point, such as he -> who and swears -> nothing; so did counting a wrong answer turned into a refusal as a
+gain.) A candidate is kept if it adds at least one pass on those cases without adding a wrong
 answer, and does not lose a pass on the mixed_train train cases that contain the word.
 Only dev-train and the mixed_train train split are read; dev-check, heldout and the check split are not.
 
@@ -94,7 +94,7 @@ def main():
             for k, c in enumerate(cs):
                 part = rest[k * len(di):(k + 1) * len(di)]
                 s, wr = sum(x for _, x in part), sum(r == "wrong" for r, _ in part)
-                if s >= b + 3 and wr <= bw and (best is None or s > best[0]):
+                if sum(r == "pass" for r, _ in part) > sum(r == "pass" for r, _ in base) and wr <= bw and (best is None or s > best[0]):
                     best = (s, c)
             if not best:
                 continue
