@@ -1,0 +1,2186 @@
+[
+{
+"id": "train-5525",
+"labels": [],
+"primary": "plain 1-3 step arithmetic",
+"nsteps": 2,
+"prog": "(Q0 - Q1) (R0 + Q2)"
+},
+{
+"id": "train-4814",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "C10"
+},
+{
+"id": "train-6755",
+"labels": [
+"rate/each",
+"value used twice",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 7,
+"prog": "(C1 + Q1) (R0 * Q3) (Q4 - R1) (Q0 * Q2) (R2 - R3) (R4 / Q2) (R5 / Q5)"
+},
+{
+"id": "train-6282",
+"labels": [
+"unit conversion constant",
+"percent",
+"fraction",
+"comparison",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 8,
+"prog": "(Q4 * Q5) (R0 * C3/2) ((Q4 + R0) + R1) (Q0 - C1) (R3 * R3) (R2 - R4) (Q2 * C12) (R6 - R5)"
+},
+{
+"id": "train-1432",
+"labels": [
+"percent"
+],
+"primary": "percent",
+"nsteps": 1,
+"prog": "(Q0 / Q1)"
+},
+{
+"id": "train-2736",
+"labels": [
+"rate/each",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 3,
+"prog": "(Q1 * C2) (Q0 * Q2) (R1 * C42)"
+},
+{
+"id": "train-7363",
+"labels": [
+"fraction",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "fraction",
+"nsteps": 5,
+"prog": "((Q0 * Q2) / Q3) (Q0 - R0) ((R0 * Q4) / Q5) (R0 - R2) (R3 + R3)"
+},
+{
+"id": "train-1395",
+"labels": [
+"percent",
+"comparison"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "(Q1 * Q0) ((Q2 / C100) * R0) (R0 + R1)"
+},
+{
+"id": "train-4333",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"rate/each",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q0 / C2) (R0 * Q1) (R0 * Q3) (R1 + R2)"
+},
+{
+"id": "train-6342",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (R0 * Q2)"
+},
+{
+"id": "train-0443",
+"labels": [
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 4,
+"prog": "(Q0 * Q1) (R0 * Q3) (R0 + R1) (R2 / Q3)"
+},
+{
+"id": "train-4047",
+"labels": [
+"fraction",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "fraction",
+"nsteps": 5,
+"prog": "(Q9 * C1/2) (Q9 + R0) (Q7 * Q0) (R0 * Q2) ((R1 + R2) + R3)"
+},
+{
+"id": "train-1629",
+"labels": [
+"percent",
+"rate/each"
+],
+"primary": "percent",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (R0 * Q2)"
+},
+{
+"id": "train-2869",
+"labels": [
+"percent",
+"remainder",
+"value used twice"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "(Q1 * Q0) (Q0 - R0) (R1 - Q2)"
+},
+{
+"id": "train-6520",
+"labels": [
+"unit conversion constant",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 4,
+"prog": "(Q3 * Q2) (R0 + Q3) (C24 * R1) (C1440 / R2)"
+},
+{
+"id": "train-6997",
+"labels": [
+"comparison"
+],
+"primary": "comparison",
+"nsteps": 2,
+"prog": "(Q2 * Q0) (R0 * Q1)"
+},
+{
+"id": "train-2229",
+"labels": [
+"implicit count (world knowledge)",
+"rate/each"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (R0 * C3) (R1 * Q2)"
+},
+{
+"id": "train-5960",
+"labels": [
+"value used twice",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 4,
+"prog": "(Q1 * Q0) (R0 + Q2) (Q1 + Q0) (R1 + R2)"
+},
+{
+"id": "train-1864",
+"labels": [
+"value used twice"
+],
+"primary": "value used twice",
+"nsteps": 3,
+"prog": "(Q2 + Q0) (Q1 * R0) (R1 - Q0)"
+},
+{
+"id": "train-1831",
+"labels": [
+"comparison",
+"rate/each",
+"4+ steps"
+],
+"primary": "comparison",
+"nsteps": 6,
+"prog": "(Q4 * Q5) (Q3 * R0) (Q1 * R0) (R2 + Q0) (R3 * Q2) (R4 + R1)"
+},
+{
+"id": "train-4249",
+"labels": [
+"fraction",
+"value used twice",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "((Q2 / Q3) * Q0) ((Q0 + C160) + R0)"
+},
+{
+"id": "train-2179",
+"labels": [
+"unit conversion constant",
+"fraction",
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "unit conversion constant",
+"nsteps": 5,
+"prog": "(Q2 * Q1) ((Q3 * C60) + Q4) (((Q1 + R0) + R1) + C60) (R2 / C60) (Q0 - R3)"
+},
+{
+"id": "train-1884",
+"labels": [
+"percent"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (R0 * Q2) (R0 + R1)"
+},
+{
+"id": "train-4074",
+"labels": [],
+"primary": "plain 1-3 step arithmetic",
+"nsteps": 2,
+"prog": "((Q0 + Q1) + Q2) (Q3 - R0)"
+},
+{
+"id": "train-2199",
+"labels": [
+"percent"
+],
+"primary": "percent",
+"nsteps": 2,
+"prog": "((Q1 / C100) * Q0) (R0 + Q2)"
+},
+{
+"id": "train-2538",
+"labels": [
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 4,
+"prog": "(Q1 * Q2) (R0 / C5) (Q1 / C5) (R1 - R2)"
+},
+{
+"id": "train-7282",
+"labels": [
+"remainder",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 5,
+"prog": "(Q1 * C1/4) (Q0 + R0) (Q3 * C1/4) (R2 + Q2) (R1 - R3)"
+},
+{
+"id": "train-5206",
+"labels": [
+"percent"
+],
+"primary": "percent",
+"nsteps": 2,
+"prog": "((Q0 * Q1) * C1/100) ((R0 * Q2) * C1/100)"
+},
+{
+"id": "train-7471",
+"labels": [
+"fraction",
+"rate/each",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 2,
+"prog": "(((Q1 + Q2) + C1) + Q3) (Q4 * R0)"
+},
+{
+"id": "train-6319",
+"labels": [
+"percent",
+"rate/each",
+"value used twice",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 5,
+"prog": "(Q2 * Q1) (Q2 - R0) (R1 * Q0) (R2 * Q3) (R2 + R3)"
+},
+{
+"id": "train-1633",
+"labels": [
+"value used twice",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 4,
+"prog": "(C5 * Q0) (Q0 * Q1) (R0 + R1) (Q2 / R2)"
+},
+{
+"id": "train-0923",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (Q2 * R0)"
+},
+{
+"id": "train-3630",
+"labels": [
+"rate/each",
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 2,
+"prog": "(Q2 * C24) (Q3 * R0)"
+},
+{
+"id": "train-1438",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"rate/each",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q0 / C2) (R0 / C2) (R1 / C2) (R2 / C2)"
+},
+{
+"id": "train-4902",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"rate/each",
+"remainder",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q2 * Q1) (Q0 - R0) (R1 * (C1 / C2)) (R1 - R2)"
+},
+{
+"id": "train-2620",
+"labels": [
+"backward/unknown-start",
+"implicit count (world knowledge)",
+"fraction",
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "backward/unknown-start",
+"nsteps": 6,
+"prog": "(Q0 / C3) (Q0 / C4) ((R0 + R1) + Q3) (Q0 - R2) (C2 * Q4) (R3 + R4)"
+},
+{
+"id": "train-4527",
+"labels": [
+"comparison",
+"value used twice"
+],
+"primary": "comparison",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (R0 * Q2) ((Q0 + R0) + R1)"
+},
+{
+"id": "train-5746",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 3,
+"prog": "(Q0 * Q2) (Q1 * Q3) (R1 + R1)"
+},
+{
+"id": "train-4799",
+"labels": [
+"unit conversion constant",
+"percent",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 4,
+"prog": "((Q0 * Q1) / C100) (Q0 - R0) (Q3 * Q4) (C1425 + R2)"
+},
+{
+"id": "train-1720",
+"labels": [
+"percent",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "(Q2 / C4/5)"
+},
+{
+"id": "train-0168",
+"labels": [
+"percent",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 5,
+"prog": "(Q2 * Q3) (Q4 * Q5) (Q6 * Q7) ((R0 + R1) + R2) (R3 - Q4)"
+},
+{
+"id": "train-6479",
+"labels": [
+"fraction",
+"rate/each",
+"remainder",
+"value used twice"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "((Q1 / Q2) * Q0) (Q0 - R0) (Q3 * R1)"
+},
+{
+"id": "train-3004",
+"labels": [
+"rate/each",
+"unused text number",
+"4+ steps"
+],
+"primary": "unused text number",
+"nsteps": 6,
+"prog": "(Q5 * Q4) (R0 / Q1) (R1 * Q0) (R0 / R1) (R3 * Q2) (R2 - R4)"
+},
+{
+"id": "train-6553",
+"labels": [
+"comparison",
+"value used twice",
+"unused text number"
+],
+"primary": "comparison",
+"nsteps": 3,
+"prog": "(Q2 * Q3) (Q2 + R0) (R1 * Q0)"
+},
+{
+"id": "train-0540",
+"labels": [
+"implicit count (world knowledge)",
+"value used twice",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q0 * C3) (Q1 * Q1) (Q2 * Q0) ((R0 + R1) + R2)"
+},
+{
+"id": "train-1414",
+"labels": [
+"percent",
+"value used twice",
+"unused text number"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "((Q2 * C1/100) * Q1) (R0 + Q3) (Q1 - R1)"
+},
+{
+"id": "train-2791",
+"labels": [
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 2,
+"prog": "(Q4 * Q2) (R0 + Q1)"
+},
+{
+"id": "train-0316",
+"labels": [
+"unit conversion constant",
+"percent",
+"value used twice"
+],
+"primary": "unit conversion constant",
+"nsteps": 2,
+"prog": "((Q0 * Q1) / C100) (Q0 + R0)"
+},
+{
+"id": "train-4342",
+"labels": [],
+"primary": "plain 1-3 step arithmetic",
+"nsteps": 2,
+"prog": "(Q1 - C1) (R0 * Q0)"
+},
+{
+"id": "train-6533",
+"labels": [
+"unit conversion constant",
+"percent",
+"comparison",
+"unused text number"
+],
+"primary": "unit conversion constant",
+"nsteps": 1,
+"prog": "(C1/2 * C100)"
+},
+{
+"id": "train-6324",
+"labels": [
+"rate/each",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 3,
+"prog": "(C1/10 * Q2) (Q3 - R0) (R1 / C1/20)"
+},
+{
+"id": "train-2389",
+"labels": [
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "((C1 / C6) * Q1)"
+},
+{
+"id": "train-1604",
+"labels": [
+"backward/unknown-start",
+"value used twice"
+],
+"primary": "backward/unknown-start",
+"nsteps": 2,
+"prog": "(Q0 + Q1) ((Q2 - Q0) - R0)"
+},
+{
+"id": "train-3045",
+"labels": [
+"percent",
+"rate/each",
+"remainder",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 6,
+"prog": "(Q0 * Q1) ((R0 * Q3) / Q7) (R0 - R1) ((R2 * Q5) / Q1) (R2 - R3) C950"
+},
+{
+"id": "train-4228",
+"labels": [
+"implicit count (world knowledge)",
+"unit conversion constant",
+"fraction",
+"rate/each",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(C7 - C1) (R0 * R0) ((Q0 * C1) / C4) (R2 + R1)"
+},
+{
+"id": "train-4796",
+"labels": [
+"value used twice"
+],
+"primary": "value used twice",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (R0 + Q1)"
+},
+{
+"id": "train-2342",
+"labels": [
+"unit conversion constant",
+"percent",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "unit conversion constant",
+"nsteps": 4,
+"prog": "((Q2 * Q0) / C100) (R0 * Q3) (Q2 * Q3) (R2 - R1)"
+},
+{
+"id": "train-2571",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q1 * Q0) (R0 * Q2)"
+},
+{
+"id": "train-1880",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 3,
+"prog": "(Q2 / Q0) (R0 / Q1) (Q3 * R1)"
+},
+{
+"id": "train-4564",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "(C6 / Q0)"
+},
+{
+"id": "train-7317",
+"labels": [
+"unit conversion constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 2,
+"prog": "(Q2 * C7) ((Q0 + Q1) + R0)"
+},
+{
+"id": "train-2696",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"comparison",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "(Q3 / Q0) (R0 / C2) (Q2 * R1)"
+},
+{
+"id": "train-2518",
+"labels": [
+"fraction",
+"rate/each",
+"remainder"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "(Q0 - Q1) ((R0 * Q2) / Q3) (R0 - R1)"
+},
+{
+"id": "train-5272",
+"labels": [
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "comparison",
+"nsteps": 4,
+"prog": "(Q4 + Q5) (R0 + Q5) (R0 * Q3) (R2 + R1)"
+},
+{
+"id": "train-1685",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 + Q1) (R0 * Q2)"
+},
+{
+"id": "train-3568",
+"labels": [
+"value used twice"
+],
+"primary": "value used twice",
+"nsteps": 2,
+"prog": "(Q1 * Q0) (Q0 + R0)"
+},
+{
+"id": "train-7322",
+"labels": [
+"implicit count (world knowledge)"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "(Q0 * C2) (Q1 * C3) (R0 + R1)"
+},
+{
+"id": "train-2526",
+"labels": [
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "(C672 + Q2)"
+},
+{
+"id": "train-5664",
+"labels": [
+"rate/each",
+"value used twice"
+],
+"primary": "value used twice",
+"nsteps": 3,
+"prog": "(Q0 * Q2) (Q1 / Q0) (R0 * R1)"
+},
+{
+"id": "train-2157",
+"labels": [
+"fraction",
+"comparison",
+"value used twice",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "(Q2 * Q0) (Q2 / Q0) (R0 - R1)"
+},
+{
+"id": "train-3106",
+"labels": [
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 4,
+"prog": "(Q0 - Q1) (R0 - Q2) (Q3 * Q0) (R1 + R2)"
+},
+{
+"id": "train-6129",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "(C21 - Q2) (C21 - R0)"
+},
+{
+"id": "train-3212",
+"labels": [
+"value used twice",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 4,
+"prog": "(Q0 - Q2) (Q1 * R0) (Q3 * Q2) (R1 + R2)"
+},
+{
+"id": "train-1458",
+"labels": [
+"percent",
+"rate/each",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 4,
+"prog": "(Q1 * Q2) (R0 + Q0) (R1 * Q3) (R1 + R2)"
+},
+{
+"id": "train-2855",
+"labels": [
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 5,
+"prog": "(Q4 * Q2) (Q2 * Q3) (Q2 * R1) ((R2 + R1) + R2) (R2 * R3)"
+},
+{
+"id": "train-1098",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q1 + Q2) (Q0 / R0)"
+},
+{
+"id": "train-0996",
+"labels": [
+"percent",
+"rate/each",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 7,
+"prog": "(Q1 * Q2) (R0 + Q3) (R1 * Q4) (R2 + Q5) (R3 * Q6) (R3 + R4) (R5 + Q0)"
+},
+{
+"id": "train-1707",
+"labels": [
+"unparsed_solution"
+],
+"primary": "unparsed_solution",
+"nsteps": null,
+"prog": null
+},
+{
+"id": "train-4496",
+"labels": [
+"percent"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "(Q0 - Q1) (R0 * Q2) (R0 - R1)"
+},
+{
+"id": "train-2517",
+"labels": [
+"unparsed_solution"
+],
+"primary": "unparsed_solution",
+"nsteps": null,
+"prog": null
+},
+{
+"id": "train-3536",
+"labels": [
+"comparison",
+"value used twice"
+],
+"primary": "comparison",
+"nsteps": 3,
+"prog": "(Q0 + Q1) (R0 * Q2) (R1 - Q0)"
+},
+{
+"id": "train-7056",
+"labels": [
+"fraction",
+"comparison",
+"value used twice",
+"4+ steps"
+],
+"primary": "fraction",
+"nsteps": 4,
+"prog": "(Q1 * Q0) (R0 + Q0) ((Q2 / Q3) * R1) (R2 + R1)"
+},
+{
+"id": "train-0181",
+"labels": [
+"percent",
+"comparison",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 5,
+"prog": "((Q0 * Q2) / Q0) (Q0 + R0) ((R1 * R0) / Q0) (R1 + R2) (R3 - Q0)"
+},
+{
+"id": "train-4845",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"comparison",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "(Q2 + Q1) ((C1 / C3) * R0) ((R1 + R1) + R0)"
+},
+{
+"id": "train-5305",
+"labels": [
+"implicit count (world knowledge)",
+"percent",
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q4 - C3) (R0 * Q0) (R0 * Q1) ((R2 + R2) + Q4)"
+},
+{
+"id": "train-1657",
+"labels": [
+"value used twice"
+],
+"primary": "value used twice",
+"nsteps": 3,
+"prog": "(Q2 / Q1) (Q0 * R0) ((R0 + R1) + Q2)"
+},
+{
+"id": "train-1350",
+"labels": [
+"percent",
+"rate/each",
+"remainder",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 4,
+"prog": "(Q0 * Q1) (R0 * Q2) (R0 - R1) (R2 * Q3)"
+},
+{
+"id": "train-0318",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "(C120 + Q2) (Q1 + R0)"
+},
+{
+"id": "train-6058",
+"labels": [
+"percent",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 6,
+"prog": "(Q0 * Q1) (Q1 * Q3) (Q1 + R1) (R2 - Q6) (R3 * Q4) (R4 / Q5)"
+},
+{
+"id": "train-2732",
+"labels": [
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 7,
+"prog": "(Q0 * Q2) (Q3 * R0) (R1 * Q0) (Q4 * R0) (R3 * Q4) (R2 + R4) (R5 * Q5)"
+},
+{
+"id": "train-6916",
+"labels": [
+"percent",
+"value used twice",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 6,
+"prog": "((Q2 * Q0) / C100) (Q2 + R0) ((R1 * Q1) / C100) (R1 - R2) (R3 - Q2) ((R4 / Q2) * C100)"
+},
+{
+"id": "train-6405",
+"labels": [
+"rate/each",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 5,
+"prog": "(Q3 + Q2) (C180 / R0) (R1 * Q4) (C180 - R2) (R2 * Q1)"
+},
+{
+"id": "train-1513",
+"labels": [
+"fraction",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 2,
+"prog": "(Q0 / C2) (R0 * Q2)"
+},
+{
+"id": "train-3796",
+"labels": [
+"remainder"
+],
+"primary": "remainder",
+"nsteps": 2,
+"prog": "(Q0 - Q1) (R0 - Q2)"
+},
+{
+"id": "train-3553",
+"labels": [
+"remainder",
+"value used twice",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 5,
+"prog": "(Q2 / Q0) (Q3 * R0) (Q2 / Q1) (Q3 * R2) ((Q2 + R3) - R1)"
+},
+{
+"id": "train-2111",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q0 / C2) (R0 + Q0) (R1 * Q2) (R2 + R1)"
+},
+{
+"id": "train-6893",
+"labels": [
+"unit conversion constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 2,
+"prog": "(Q1 * C60) (R0 - Q0)"
+},
+{
+"id": "train-6839",
+"labels": [
+"fraction",
+"remainder",
+"value used twice"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "((Q0 * Q1) / Q2) ((Q0 * Q3) / Q4) ((Q0 - R0) - R1)"
+},
+{
+"id": "train-3423",
+"labels": [
+"unparsed_solution"
+],
+"primary": "unparsed_solution",
+"nsteps": null,
+"prog": null
+},
+{
+"id": "train-6265",
+"labels": [
+"comparison",
+"value used twice",
+"unused text number"
+],
+"primary": "comparison",
+"nsteps": 3,
+"prog": "((Q0 * Q1) + (Q0 * Q2)) (R0 * Q0) (R1 / C4)"
+},
+{
+"id": "train-0769",
+"labels": [
+"unit conversion constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 2,
+"prog": "(Q0 * C60) (R0 - Q1)"
+},
+{
+"id": "train-2152",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q1 + Q2) (Q0 / R0)"
+},
+{
+"id": "train-0969",
+"labels": [
+"percent",
+"value used twice",
+"unused text number"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "((Q0 / C100) * Q1) (Q1 - R0) (R1 + Q1)"
+},
+{
+"id": "train-2480",
+"labels": [
+"rate/each",
+"remainder"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 - Q1) (R0 * Q2)"
+},
+{
+"id": "train-5028",
+"labels": [
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 1,
+"prog": "(Q1 / Q2)"
+},
+{
+"id": "train-1965",
+"labels": [
+"fraction",
+"comparison",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 4,
+"prog": "(Q0 * Q1) (C28 - Q3) (Q4 * Q3) (R1 + R2)"
+},
+{
+"id": "train-3649",
+"labels": [
+"rate/each",
+"remainder"
+],
+"primary": "rate/each",
+"nsteps": 3,
+"prog": "(Q0 - Q1) (R0 - Q2) (Q3 * R1)"
+},
+{
+"id": "train-1611",
+"labels": [
+"fraction",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "fraction",
+"nsteps": 4,
+"prog": "((Q0 * Q1) / Q2) (Q0 + R0) ((R1 * Q3) / Q4) ((Q0 + R0) + R2)"
+},
+{
+"id": "train-1827",
+"labels": [
+"unit conversion constant",
+"rate/each",
+"unused text number",
+"other constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 3,
+"prog": "((Q2 + Q0) + C8) (C5 * C52) (R0 * R1)"
+},
+{
+"id": "train-0613",
+"labels": [
+"percent",
+"rate/each"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "(Q0 * C2) (R0 * Q1) (R0 - R1)"
+},
+{
+"id": "train-4242",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q1 / Q0) (R0 + Q2)"
+},
+{
+"id": "train-0474",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"remainder",
+"value used twice",
+"4+ steps",
+"other constant"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "((Q0 * C2) / C5) (Q0 - R0) ((R1 * C2) / C3) (R1 - R2)"
+},
+{
+"id": "train-3444",
+"labels": [
+"fraction",
+"rate/each",
+"remainder",
+"unused text number",
+"4+ steps"
+],
+"primary": "fraction",
+"nsteps": 5,
+"prog": "(Q1 * C1/2) (R0 * Q5) (Q3 - Q6) (((R0 + R1) + Q2) + R2) (Q0 - R3)"
+},
+{
+"id": "train-3910",
+"labels": [
+"comparison"
+],
+"primary": "comparison",
+"nsteps": 2,
+"prog": "(Q2 * Q0) (R0 + Q1)"
+},
+{
+"id": "train-1147",
+"labels": [
+"rate/each",
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 1,
+"prog": "(Q1 - Q2)"
+},
+{
+"id": "train-0484",
+"labels": [],
+"primary": "plain 1-3 step arithmetic",
+"nsteps": 2,
+"prog": "(Q0 - Q1) (R0 + Q2)"
+},
+{
+"id": "train-6277",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "(C19 - Q3)"
+},
+{
+"id": "train-1123",
+"labels": [
+"remainder"
+],
+"primary": "remainder",
+"nsteps": 2,
+"prog": "(Q1 + Q0) (Q2 - R0)"
+},
+{
+"id": "train-2430",
+"labels": [
+"rate/each",
+"4+ steps"
+],
+"primary": "rate/each",
+"nsteps": 4,
+"prog": "(Q0 + Q1) (Q3 * R0) (Q4 * Q2) (R2 + R1)"
+},
+{
+"id": "train-5736",
+"labels": [
+"rate/each",
+"remainder"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (R0 - Q2)"
+},
+{
+"id": "train-3399",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"rate/each",
+"remainder",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q1 - C1) (R0 / C2) (R1 + C1) (R2 * Q2)"
+},
+{
+"id": "train-6572",
+"labels": [
+"rate/each",
+"remainder",
+"4+ steps"
+],
+"primary": "rate/each",
+"nsteps": 4,
+"prog": "(Q0 - Q1) (R0 - Q2) (Q3 * Q4) (R1 - R2)"
+},
+{
+"id": "train-4359",
+"labels": [
+"unit conversion constant",
+"fraction",
+"rate/each",
+"remainder",
+"unused text number",
+"4+ steps"
+],
+"primary": "unit conversion constant",
+"nsteps": 5,
+"prog": "(C24 / Q1) (C24 / Q3) (C24 / Q5) ((R0 + R1) + R2) (C24 - R3)"
+},
+{
+"id": "train-0553",
+"labels": [
+"rate/each",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "(Q1 * C10)"
+},
+{
+"id": "train-1338",
+"labels": [
+"comparison",
+"value used twice",
+"4+ steps"
+],
+"primary": "comparison",
+"nsteps": 6,
+"prog": "(Q2 * Q0) (Q5 + Q0) (Q1 * R1) (Q4 * Q0) (Q3 * R3) ((R2 + R3) + R4)"
+},
+{
+"id": "train-4476",
+"labels": [
+"comparison",
+"value used twice"
+],
+"primary": "comparison",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (R0 + Q1)"
+},
+{
+"id": "train-1728",
+"labels": [
+"comparison"
+],
+"primary": "comparison",
+"nsteps": 2,
+"prog": "(Q2 - Q1) (R0 + Q0)"
+},
+{
+"id": "train-0609",
+"labels": [
+"rate/each",
+"remainder",
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 1,
+"prog": "(Q1 - Q0)"
+},
+{
+"id": "train-1313",
+"labels": [
+"rate/each",
+"4+ steps",
+"other constant",
+"average"
+],
+"primary": "other constant",
+"nsteps": 4,
+"prog": "(C5 * Q3) (Q1 * Q2) (R1 + Q0) (R0 - R2)"
+},
+{
+"id": "train-2279",
+"labels": [
+"implicit count (world knowledge)",
+"percent"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "(Q0 * C2) ((Q1 * C1/100) * R0) (R0 - R1)"
+},
+{
+"id": "train-3967",
+"labels": [
+"implicit count (world knowledge)",
+"unit conversion constant",
+"fraction",
+"remainder",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(C2 * C12) (C12 + R0) (R1 / C2) (R2 / C2)"
+},
+{
+"id": "train-0230",
+"labels": [
+"rate/each",
+"value used twice",
+"average"
+],
+"primary": "value used twice",
+"nsteps": 3,
+"prog": "(Q1 * Q0) (R0 + Q1) (R1 / Q2)"
+},
+{
+"id": "train-1545",
+"labels": [
+"rate/each",
+"4+ steps"
+],
+"primary": "rate/each",
+"nsteps": 4,
+"prog": "(Q0 * Q1) (Q2 * Q3) (Q4 * Q5) ((R2 + R1) + R2)"
+},
+{
+"id": "train-3195",
+"labels": [
+"unit conversion constant",
+"rate/each",
+"unused text number"
+],
+"primary": "unit conversion constant",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (R0 + Q2) (R1 / C7)"
+},
+{
+"id": "train-5949",
+"labels": [
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 5,
+"prog": "(Q0 - Q1) (R0 * Q2) (Q3 * Q4) (Q1 + R2) (R1 - R3)"
+},
+{
+"id": "train-5492",
+"labels": [
+"implicit count (world knowledge)",
+"unit conversion constant",
+"remainder",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 2,
+"prog": "(C2 * C12) (R0 - Q1)"
+},
+{
+"id": "train-3793",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q1 + Q2) (R0 / Q0)"
+},
+{
+"id": "train-6030",
+"labels": [],
+"primary": "plain 1-3 step arithmetic",
+"nsteps": 2,
+"prog": "(Q0 / Q1) (R0 * Q2)"
+},
+{
+"id": "train-2900",
+"labels": [
+"fraction",
+"remainder",
+"value used twice",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 2,
+"prog": "(Q2 + Q1) (R0 * Q1)"
+},
+{
+"id": "train-0765",
+"labels": [
+"percent",
+"remainder"
+],
+"primary": "percent",
+"nsteps": 2,
+"prog": "((Q0 * Q1) * C1/100) (R0 - Q2)"
+},
+{
+"id": "train-3706",
+"labels": [
+"percent",
+"fraction",
+"rate/each",
+"remainder",
+"value used twice"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "((Q1 / Q2) * Q0) (Q3 * Q0) (((((Q0 - R0) - R1) - Q4) - Q5) - Q6)"
+},
+{
+"id": "train-7251",
+"labels": [
+"percent",
+"comparison",
+"value used twice"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (R0 + Q0) ((R1 * Q2) * C1/100)"
+},
+{
+"id": "train-6667",
+"labels": [
+"unit conversion constant",
+"rate/each",
+"unused text number",
+"4+ steps"
+],
+"primary": "unit conversion constant",
+"nsteps": 5,
+"prog": "(Q2 + Q4) (R0 / C60) (Q3 * Q1) (R2 / C60) (R1 + R3)"
+},
+{
+"id": "train-2831",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 2,
+"prog": "(Q0 / Q2) (R0 / C2)"
+},
+{
+"id": "train-5708",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "(C45 / C15) Q2"
+},
+{
+"id": "train-5247",
+"labels": [
+"unit conversion constant",
+"rate/each",
+"4+ steps",
+"other constant"
+],
+"primary": "unit conversion constant",
+"nsteps": 4,
+"prog": "(C6 * Q1) (Q2 + R0) (C52 * R1) (R2 - Q0)"
+},
+{
+"id": "train-6647",
+"labels": [
+"value used twice",
+"4+ steps"
+],
+"primary": "value used twice",
+"nsteps": 4,
+"prog": "(Q0 + Q1) (Q0 + R0) (Q2 + Q3) (R1 - R2)"
+},
+{
+"id": "train-6745",
+"labels": [
+"rate/each",
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 2,
+"prog": "(Q0 / Q2) (R0 - Q3)"
+},
+{
+"id": "train-2319",
+"labels": [
+"percent",
+"rate/each",
+"value used twice"
+],
+"primary": "percent",
+"nsteps": 3,
+"prog": "((Q0 * Q1) / C100) (Q0 + R0) (R1 * Q2)"
+},
+{
+"id": "train-0238",
+"labels": [
+"rate/each",
+"4+ steps"
+],
+"primary": "rate/each",
+"nsteps": 4,
+"prog": "(Q1 * Q0) (Q3 * Q2) ((Q4 - R0) - R1) (R2 / Q5)"
+},
+{
+"id": "train-2968",
+"labels": [
+"fraction",
+"rate/each",
+"value used twice"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "(Q2 / (Q0 / Q1)) (R0 * Q3) (R1 / Q2)"
+},
+{
+"id": "train-4648",
+"labels": [
+"unit conversion constant",
+"percent",
+"rate/each",
+"remainder",
+"4+ steps"
+],
+"primary": "unit conversion constant",
+"nsteps": 4,
+"prog": "(Q3 * Q0) ((Q2 / C100) * R0) (Q1 + R1) (R0 - R2)"
+},
+{
+"id": "train-6577",
+"labels": [
+"rate/each",
+"remainder"
+],
+"primary": "rate/each",
+"nsteps": 3,
+"prog": "(Q1 * Q2) (R0 - Q3) (R1 - Q0)"
+},
+{
+"id": "train-2163",
+"labels": [
+"value used twice",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 5,
+"prog": "(C10 - Q0) (Q1 + Q2) (Q1 + Q3) (R1 - Q3) (((R0 + R1) + R3) + R3)"
+},
+{
+"id": "train-1710",
+"labels": [
+"unused text number",
+"average"
+],
+"primary": "unused text number",
+"nsteps": 2,
+"prog": "((((Q2 + Q4) + Q6) + Q8) + Q10) (R0 / Q0)"
+},
+{
+"id": "train-7428",
+"labels": [
+"fraction",
+"remainder",
+"value used twice"
+],
+"primary": "fraction",
+"nsteps": 2,
+"prog": "((Q0 * Q1) / Q2) (Q0 - R0)"
+},
+{
+"id": "train-6037",
+"labels": [],
+"primary": "plain 1-3 step arithmetic",
+"nsteps": 2,
+"prog": "(Q0 * Q1) (R0 + Q2)"
+},
+{
+"id": "train-5808",
+"labels": [
+"implicit count (world knowledge)",
+"unit conversion constant",
+"fraction",
+"remainder",
+"value used twice",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "(Q0 / C4) (Q0 - R0) (R1 * C60)"
+},
+{
+"id": "train-2703",
+"labels": [
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (Q2 * Q3) ((R0 + R1) + Q5)"
+},
+{
+"id": "train-1654",
+"labels": [
+"value used twice",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "((Q4 * Q0) + (Q4 * Q1)) C687"
+},
+{
+"id": "train-0049",
+"labels": [
+"fraction",
+"comparison",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 2,
+"prog": "(Q2 / C3) (R0 * Q0)"
+},
+{
+"id": "train-6700",
+"labels": [
+"rate/each",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 5,
+"prog": "(Q3 / Q0) (Q7 / C20) (Q8 / Q9) (Q1 / Q11) (Q2 / Q10)"
+},
+{
+"id": "train-3060",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 5,
+"prog": "(Q2 / Q0) (R0 / Q1) (Q4 / C2) (R2 * R1) (Q5 / R3)"
+},
+{
+"id": "train-2927",
+"labels": [
+"unit conversion constant",
+"rate/each"
+],
+"primary": "unit conversion constant",
+"nsteps": 3,
+"prog": "(C12 * Q0) (Q1 - R0) (R1 / C12)"
+},
+{
+"id": "train-3356",
+"labels": [
+"rate/each",
+"remainder"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q2 - Q0) (R0 / Q1)"
+},
+{
+"id": "train-1671",
+"labels": [
+"rate/each",
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 3,
+"prog": "(Q5 - Q0) ((R0 / Q2) * Q3) (R1 / Q4)"
+},
+{
+"id": "train-0776",
+"labels": [
+"fraction",
+"comparison",
+"value used twice",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "((C1 / Q3) * Q0) (Q2 * Q0) ((Q0 + R0) + R1)"
+},
+{
+"id": "train-0387",
+"labels": [
+"fraction",
+"comparison",
+"rate/each",
+"remainder",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "fraction",
+"nsteps": 5,
+"prog": "(Q0 / C2) (R0 - Q2) ((Q0 + R0) + R1) (Q3 - R2) (R3 / R1)"
+},
+{
+"id": "train-3357",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"rate/each",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 2,
+"prog": "(Q0 / C2) (R0 / Q3)"
+},
+{
+"id": "train-1616",
+"labels": [
+"rate/each",
+"remainder",
+"value used twice",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 3,
+"prog": "(Q0 * Q1) (Q3 - C21) (R1 / Q1)"
+},
+{
+"id": "train-5682",
+"labels": [
+"percent",
+"rate/each",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 5,
+"prog": "(Q1 * Q2) (Q3 * Q4) (Q5 * Q6) ((R0 + R2) + R2) (Q0 * R3)"
+},
+{
+"id": "train-4577",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 + Q1) (R0 * Q2)"
+},
+{
+"id": "train-2260",
+"labels": [
+"implicit count (world knowledge)",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 1,
+"prog": "(Q1 / C4)"
+},
+{
+"id": "train-6396",
+"labels": [
+"unit conversion constant",
+"rate/each"
+],
+"primary": "unit conversion constant",
+"nsteps": 2,
+"prog": "(Q1 * Q0) (C12 * R0)"
+},
+{
+"id": "train-2893",
+"labels": [
+"implicit count (world knowledge)"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 2,
+"prog": "(Q0 * C2) (R0 * Q1)"
+},
+{
+"id": "train-5036",
+"labels": [
+"backward/unknown-start",
+"fraction",
+"remainder",
+"value used twice"
+],
+"primary": "backward/unknown-start",
+"nsteps": 3,
+"prog": "((Q0 * Q1) / Q2) (Q0 - R0) (R1 - Q3)"
+},
+{
+"id": "train-5511",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"comparison",
+"unused text number"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 2,
+"prog": "(Q1 / C2) (Q2 + R0)"
+},
+{
+"id": "train-0577",
+"labels": [
+"rate/each",
+"unused text number",
+"4+ steps"
+],
+"primary": "unused text number",
+"nsteps": 4,
+"prog": "(Q0 * Q1) (C1 + C1) (R0 * R1) (R2 * Q3)"
+},
+{
+"id": "train-3800",
+"labels": [
+"value used twice"
+],
+"primary": "value used twice",
+"nsteps": 2,
+"prog": "(Q1 - Q2) ((R0 + Q0) + Q1)"
+},
+{
+"id": "train-5669",
+"labels": [
+"rate/each",
+"4+ steps"
+],
+"primary": "rate/each",
+"nsteps": 4,
+"prog": "(Q4 * Q1) (Q2 + R0) (R1 + Q0) (Q3 - R2)"
+},
+{
+"id": "train-6149",
+"labels": [
+"comparison",
+"value used twice",
+"4+ steps",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 5,
+"prog": "(Q0 * Q2) (Q2 * Q3) (Q1 * R1) (R0 + R2) (R3 / C16)"
+},
+{
+"id": "train-4829",
+"labels": [
+"implicit count (world knowledge)",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps",
+"other constant"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q1 * C3) (Q2 * Q3) (Q3 * C5) ((R0 + R1) + R2)"
+},
+{
+"id": "train-0904",
+"labels": [
+"fraction",
+"rate/each",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 2,
+"prog": "(Q4 * C1/2) (Q0 * R0)"
+},
+{
+"id": "train-5721",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "(Q0 + Q1) (R0 / Q2)"
+},
+{
+"id": "train-4975",
+"labels": [
+"implicit count (world knowledge)",
+"fraction",
+"remainder",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 4,
+"prog": "(Q0 * (C1 / C4)) (Q0 - R0) (R1 * (C1 / C3)) (R1 - R2)"
+},
+{
+"id": "train-0503",
+"labels": [
+"rate/each",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "(Q1 + Q2) (R0 / C14)"
+},
+{
+"id": "train-4058",
+"labels": [
+"unused text number"
+],
+"primary": "unused text number",
+"nsteps": 3,
+"prog": "(Q2 - Q1) (R0 / Q0) (R1 + R1)"
+},
+{
+"id": "train-0201",
+"labels": [
+"rate/each",
+"unused text number",
+"other constant",
+"average"
+],
+"primary": "other constant",
+"nsteps": 3,
+"prog": "C14 (R0 * Q2) (C70 / Q6)"
+},
+{
+"id": "train-2725",
+"labels": [
+"percent",
+"fraction",
+"rate/each",
+"unused text number"
+],
+"primary": "percent",
+"nsteps": 2,
+"prog": "((Q2 / Q3) * C24) (R0 * Q4)"
+},
+{
+"id": "train-6287",
+"labels": [
+"unit conversion constant",
+"comparison",
+"rate/each",
+"value used twice",
+"4+ steps"
+],
+"primary": "unit conversion constant",
+"nsteps": 5,
+"prog": "(Q1 * Q2) (R0 - Q1) (Q3 - Q0) (R1 * R2) (R3 * C7)"
+},
+{
+"id": "train-3150",
+"labels": [
+"rate/each",
+"remainder"
+],
+"primary": "rate/each",
+"nsteps": 2,
+"prog": "((Q0 - Q1) - Q2) (R0 / Q3)"
+},
+{
+"id": "train-3590",
+"labels": [
+"fraction",
+"value used twice",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "(Q1 * Q2) (R0 + Q4) (((Q6 - Q1) - R0) - R1)"
+},
+{
+"id": "train-6130",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "(C10 * Q2) C10"
+},
+{
+"id": "train-1506",
+"labels": [
+"implicit count (world knowledge)",
+"rate/each",
+"remainder"
+],
+"primary": "implicit count (world knowledge)",
+"nsteps": 3,
+"prog": "((Q1 * C2) * Q2) (Q3 * Q4) (((Q0 - R0) - R1) - Q5)"
+},
+{
+"id": "train-0184",
+"labels": [
+"fraction",
+"unused text number"
+],
+"primary": "fraction",
+"nsteps": 3,
+"prog": "(Q0 + Q1) (R0 - Q2) (R1 + Q3)"
+},
+{
+"id": "train-4119",
+"labels": [
+"fraction",
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 1,
+"prog": "((Q1 + C750) + C4400)"
+},
+{
+"id": "train-6950",
+"labels": [
+"comparison",
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 3,
+"prog": "Q0 (R0 * C17) R1"
+},
+{
+"id": "train-6100",
+"labels": [
+"rate/each"
+],
+"primary": "rate/each",
+"nsteps": 3,
+"prog": "(Q0 * Q2) (Q1 * Q3) (R0 + R1)"
+},
+{
+"id": "train-7096",
+"labels": [
+"percent",
+"rate/each",
+"value used twice",
+"unused text number",
+"4+ steps"
+],
+"primary": "percent",
+"nsteps": 4,
+"prog": "(Q0 * Q1) (Q0 - R0) (R0 * Q3) (R0 * R1)"
+},
+{
+"id": "train-5683",
+"labels": [
+"unused text number",
+"other constant"
+],
+"primary": "other constant",
+"nsteps": 2,
+"prog": "(C144 / C3) R0"
+}
+]

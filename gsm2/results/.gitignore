@@ -1,0 +1,9 @@
+# large or intermediate files; final weights are in gsm2/weights/
+*.json
+!taxonomy200.json
+!conf_C2_p60.json
+*.items.jsonl
+eval_*.jsonl
+tune_C2_main.jsonl
+*.done
+pred_model_freeze2_check_*.jsonl
