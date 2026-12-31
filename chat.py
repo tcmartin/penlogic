@@ -346,10 +346,18 @@ def cross(messages, state, text):
         ctx["list_demos"] = [(conv(a), conv(b)) for a, b in pairs]
     # ask only the last sentence that is a question or instruction
     sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
-    q = sents[-1] if sents else text
+    keep = [s for s in sents if not EVENT.match(s) and not re.search(r"\]\s*(?:->|→|=>)", s) and not re.match(r"[A-Z][a-z]+ (?:tells the truth|lies|is a liar|says )", s)]
+    q = " ".join(keep) if keep else (sents[-1] if sents else text)
     remember(state, text)
-    out = compose(q, state, ctx)
-    return out[0] if out else None
+    last_q = sents[-1] if sents else text
+    out = compose(last_q, state, ctx)
+    if out:
+        return out[0]
+    from pipeline import run as pipeline_run
+    try:
+        return pipeline_run(q, state, ctx["story"], ctx.get("tool"), ctx.get("list_demos"), text)
+    except Exception:
+        return None
 
 
 def replay(history):

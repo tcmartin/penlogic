@@ -2,7 +2,8 @@
 import json, re, sys
 from collections import Counter
 from pathlib import Path
-from mixed_cases import CASES
+import importlib, os
+CASES = importlib.import_module(os.environ.get("MIXED", "mixed_cases")).CASES
 
 def turns_to_messages(turns):
     msgs = []
