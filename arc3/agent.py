@@ -99,6 +99,8 @@ def find_motion(f0, f1, diff):
     b = diff & (f1 != floor)
     if not a.any() or not b.any() or a.sum() > 600:
         return None
+    if (a == b).all():
+        return None  # same footprint, only colours changed: a turn or recolour, not a move
     ay, ax = np.nonzero(a)
     by, bx = np.nonzero(b)
     # Candidate shifts: offsets between same-coloured left and entered pixels.
@@ -115,22 +117,33 @@ def find_motion(f0, f1, diff):
         dx = bx[ib][None, :] - ax[ia][:, None]
         keep = (np.abs(dy) <= 12) & (np.abs(dx) <= 12) & ((dy != 0) | (dx != 0))
         votes.update(zip(dy[keep].tolist(), dx[keep].tolist()))
+    if not votes:
+        # Objects that rotate their markings while moving: match shapes, not colours.
+        ia = np.arange(len(ay))[:40]
+        ib = np.arange(len(by))[:40]
+        dy = by[ib][None, :] - ay[ia][:, None]
+        dx = bx[ib][None, :] - ax[ia][:, None]
+        keep = (np.abs(dy) <= 12) & (np.abs(dx) <= 12) & ((dy != 0) | (dx != 0))
+        votes.update(zip(dy[keep].tolist(), dx[keep].tolist()))
     best = None
     for (dy, dx), _ in votes.most_common(12):
         ny, nx = ay + dy, ax + dx
         ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
         if ok.mean() < 0.9:
             continue
-        s1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
+        c1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
+        h1 = (f1[ny[ok], nx[ok]] != floor).mean()
         py, px = by - dy, bx - dx
         ok2 = (py >= 0) & (py < 64) & (px >= 0) & (px < 64)
         if ok2.mean() < 0.9:
             continue
-        s2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
-        sc = min(s1, s2) - 0.001 * (abs(dy) + abs(dx))
+        c2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
+        h2 = (f0[py[ok2], px[ok2]] != floor).mean()
+        # Shape must match; matching colours as well is preferred.
+        sc = min(0.6 * min(h1, h2) + 0.4 * min(c1, c2), min(h1, h2)) - 0.001 * (abs(dy) + abs(dx))
         if best is None or sc > best[0]:
             best = (sc, dy, dx)
-    if best is None or best[0] < 0.8:
+    if best is None or best[0] < 0.7:
         return None
     _, dy, dx = best
     # The object in f1: changed-in pixels plus unchanged pixels that were object pixels in f0
@@ -172,7 +185,8 @@ class Agent:
         self.click_kind = Stats()
         self.click_color = Stats()
         self.simple = Stats()
-        self.disp = defaultdict(Counter)  # action -> Counter of (dy, dx)
+        self.disp = defaultdict(lambda: deque(maxlen=4))  # action -> recent (dy, dx); sizes can change
+        self.lost = False
         self.passable = Counter()
         self.blocking = Counter()
         self.level = -1
@@ -267,6 +281,10 @@ class Agent:
             out.append(((a,), ("simple", a), (("s", a),)))
         if 6 in legal:
             comps = components(f, self.vol)
+            dims = lambda c: (c["y1"] - c["y0"], c["x1"] - c["x0"])
+            groups = defaultdict(Counter)
+            for c in comps:
+                groups[dims(c)][c["color"]] += 1
             scored = []
             for c in comps:
                 if c["area"] > 64 * 64 * 0.4:
@@ -275,8 +293,12 @@ class Agent:
                 lc = self.last_click
                 if lc and c["x0"] - 2 <= lc[0] <= c["x1"] + 2 and c["y0"] - 2 <= lc[1] <= c["y1"] + 2:
                     fresh = False  # the object just clicked is not news
-                feats = self.click_feats(c, f) + (("cnew", fresh),)
-                kind = ("click", c["color"], size_bucket(c["area"]), fresh)
+                g = groups[dims(c)]
+                n = sum(g.values())
+                # Among many same-shaped cells, the few with a different colour stand out.
+                odd = bool(n >= 3 and len(g) >= 2 and g[c["color"]] < 0.5 * n and c["area"] >= 4)
+                feats = self.click_feats(c, f) + (("cnew", fresh), ("codd", odd))
+                kind = ("click", c["color"], size_bucket(c["area"]), fresh, odd)
                 scored.append((self.click_value(kind, feats), (6, c["x"], c["y"]), kind, feats))
             scored.sort(key=lambda t: -t[0])
             out += [(a, k, ft) for _, a, k, ft in scored[: self.params["max_clicks"]]]
@@ -287,6 +309,8 @@ class Agent:
         p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(kind)
         if kind[3] and self.click_kind.n.get(kind) is None:
             p += 0.25  # things that just appeared are often the next thing to press
+        if kind[4] and self.click_kind.n.get(kind) is None:
+            p += 0.15
         return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
 
     def action_value(self, kind, feats):
@@ -381,9 +405,11 @@ class Agent:
     def moves(self):
         out = {}
         for a, c in self.disp.items():
-            (d, n), = c.most_common(1)
-            if n >= 0.6 * sum(c.values()):
-                out[a] = d
+            if not c:
+                continue
+            (d, n), = Counter(c).most_common(1)
+            if n >= 0.6 * len(c) or d == c[-1]:
+                out[a] = c[-1] if n < 0.6 * len(c) else d
         # Convention prior (ACTION1-4 = up, down, left, right): guess the opposite of a learned
         # direction until the key is observed itself.
         pairs = {1: 2, 2: 1, 3: 4, 4: 3}
@@ -409,12 +435,14 @@ class Agent:
         if self.av_pos is not None:
             py, px = self.av_pos
             if py + h <= 64 and px + w <= 64 and py >= 0 and px >= 0 and \
-                    (f[py + ry, px + rx] == vals).mean() >= 0.99:
+                    np.isin(f[py + ry, px + rx], vals).mean() >= 0.99:
                 return self.av_pos
         H, W = 64 - h + 1, 64 - w + 1
         S = np.zeros((H, W))
+        cols = list(set(vals.tolist()))
         for y, x, v in zip(ry, rx, vals):
-            S += f[y:y + H, x:x + W] == v
+            win = f[y:y + H, x:x + W]
+            S += 0.5 * (win == v) + 0.5 * np.isin(win, cols)
         S /= len(vals)
         if self.av_pos is not None:
             yy, xx = np.mgrid[0:H, 0:W]
@@ -580,6 +608,7 @@ class Agent:
             return None
         pos = self.locate(f)
         if pos is None:
+            self.lost = True  # the avatar changed shape or vanished: re-learn it by moving
             return None
         self.av_pos = pos
         self.seen_pos.add(pos)
@@ -639,6 +668,14 @@ class Agent:
                 if k[0] == "simple" and a[0] not in mv and a not in self.tried[s]:
                     self.why = "interact"
                     return a
+        if self.lost and self.moves():
+            self.lost_steps = getattr(self, "lost_steps", 0) + 1
+            if self.lost_steps <= 6:
+                mv = sorted(self.moves())
+                self.why = "relocate"
+                return (mv[self.lost_steps % len(mv)],)
+        else:
+            self.lost_steps = 0
         a = None
         if self.cooldown > 0:
             self.cooldown -= 1
@@ -755,7 +792,8 @@ class Agent:
                     hit = True
                     m = np.zeros_like(m)
                     m[:, xs.min():xs.max() + 1] = True
-            if not hit and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
+            near_edge = min(ys.min(), xs.min(), 63 - ys.max(), 63 - xs.max()) <= 12
+            if not hit and near_edge and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
                 k = ("r", int(ys.min())) if ys.max() == ys.min() else ("c", int(xs.min()))
                 self.thin[k] += 1
                 if self.thin[k] >= 2:
@@ -808,7 +846,8 @@ class Agent:
                         self.blocking[c] += 1
             return
         dy, dx, m1 = mot
-        self.disp[act][(dy, dx)] += 1
+        self.disp[act].append((dy, dx))
+        self.lost = False
         ys, xs = np.nonzero(m1)
         tm = m1[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
         ty, tx = np.nonzero(tm)
