@@ -1,0 +1,23 @@
+Running as unit: run-u1566.service; invocation ID: 677c03ce395047b797c7ff24d1f99eee
+refuse h4     "I can't answer that: I couldn't work out every part of the request."  expect ['yes']
+wrong  h12    '3; three.'  expect ['eerht']
+refuse h24    "I can't answer that: I couldn't work out every part of the request."  expect ['40']
+refuse h31    "I can't answer that: I couldn't work out every part of the request."  expect ['fifty-four']
+refuse h36    "I can't answer that: I couldn't work out every part of the request."  expect ['14']
+refuse h41    "I can't answer that: I couldn't work out every part of the request."  expect ['5']
+wrong  h42    'def f(arg0):\n    return (arg0 + (arg0 + 2)); 18.'  expect ['40']
+heldout2-plain: 53/60 pass, 2 wrong, 5 refused
+refuse h4     "I can't answer that: I couldn't work out every part of the request."  expect ['yes']
+refuse h24    "I can't answer that: I couldn't work out every part of the request."  expect ['40']
+refuse h31    "I can't answer that: I couldn't work out every part of the request."  expect ['fifty-four']
+refuse h36    "I can't answer that: I couldn't work out every part of the request."  expect ['14']
+refuse h41    "I can't answer that: I couldn't work out every part of the request."  expect ['5']
+heldout2-learned: 55/60 pass, 0 wrong, 5 refused
+heldout2-before (main chat at e75633f): 3/60 pass, 35 wrong, 22 refused
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 5min 21.934s
+CPU time consumed: 56.901s
+Memory peak: 512.0K
+Memory swap peak: 0B
+exit 0
