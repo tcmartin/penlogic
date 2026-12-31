@@ -296,6 +296,8 @@ def new_state():
 
 def respond(messages, tools_spec=None, state=None):
     """Return (text, tool_calls). tool_calls is a list of {"name", "arguments"}."""
+    import spot
+    messages = [dict(m, content=spot.norm(m["content"])) if m.get("role") == "user" and isinstance(m.get("content"), str) else m for m in messages]
     state = state if state is not None else replay(messages[:-1])
     last = messages[-1]
     if last.get("role") == "tool":
@@ -334,7 +336,7 @@ def respond(messages, tools_spec=None, state=None):
                  lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk)):
         if guard:     # (the list-rule module used to be exempt; on varied phrasing it answered one step of many)
             continue
-        if k == 7 and asks.TOPIC.search(text) or k == 0 and sum(not asks.filler(x) for x in __import__("flow").split_clauses(text)) > 1:
+        if k == 7 and (asks.TOPIC.search(text) or len(text.split()) > 8) or k == 0 and sum(not asks.filler(x) for x in __import__("flow").split_clauses(text)) > 1:
             continue          # small talk and memory recall answer one thing: not when the message asks for more
         out = step(state, text)
         if out:

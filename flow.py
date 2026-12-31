@@ -954,7 +954,7 @@ RUN = [(r"(?:then |take |what is |count |how many )?(?:the |its )?(?:letter coun
 	   (r"\+\s*((?:(?! to ).)+)", lambda v, a: N_(v) + a), (r"[-−]\s*((?:(?! from ).)+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
 	   (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
 	   (r"(?:in )?(?:all )?(?:caps|capitals|capital letters|upper ?case)", lambda v: str(v).upper()), (r"reversed|(?:spelled |spelt |written |read )?(?:backwards?|in reverse)", lambda v: str(v)[::-1].lower())]
-LAST_FAIL = [None]
+LAST_FAIL = [None, False]
 LAST_VALUES, LAST_PARTS = [], [0]
 
 
@@ -964,6 +964,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	fl.hist = list(prev)
 	outs = []
 	used = 0
+	marks = any(__import__("spot").marked(c) for c in split_clauses(question))
 	for cl in split_clauses(question):
 		if any(re.search(p, cl, 0 if i in (3, 4) else re.I) for i, p in enumerate(CONTEXT)):
 			continue
@@ -974,6 +975,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 		if re.fullmatch(r"\W*(?:thanks|thank you|ok(?:ay)?|cool|great|hi|hello|hey)\W*", cl, re.I):
 			continue
 		cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
+		cl = __import__("spot").clean_clause(cl)
 		try:
 			v, is_out, verdict = fl.clause(cl)
 		except ERRS as e:
@@ -1000,9 +1002,20 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 							got = fl.clause(cl[a:b])
 					except ERRS:
 						pass
+			if not got:             # value spotting and typed search (spot.py)
+				import spot
+				try:
+					res = spot.parse(fl, cl, text, spot.context_values(text, question))
+					for x in res[:-1]:
+						fl.hist.append(x[0]) if x[0] is not None else None
+						outs.append((show(x[0]) if x[0] is not None else None, x[1], x[2], len(fl.hist) - 1))
+					got = res[-1]
+					LAST_FAIL[1] = True
+				except ERRS as e:
+					err += f" / spot: {e}"
 			if got:
 				v, is_out, verdict = got
-			elif asks.filler(cl):
+			elif asks.filler(cl) and not re.search(r"(?i)\b(?:what|how|which|who|whose|where|when)\b", cl) or marks and not __import__("spot").marked(cl):
 				continue
 			else:
 				LAST_FAIL[0] = err

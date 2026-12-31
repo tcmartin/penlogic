@@ -287,3 +287,50 @@ multi-turn text (texting abbreviations, politeness wrappers, run-on story lines)
 regex grammar is the limit: each case has two to four independent failure points, so fixing one cause
 rarely turns a case into a pass. A parser that finds skill values anywhere and composes them by search,
 refusing when two readings disagree, is the likely next step.
+
+## 7. Value spotting and typed search (design, Dec 31 afternoon, before code)
+
+**Why.** At freeze-6 each varied-style case fails at two to four separate points, because the grammar
+needs every word of a clause to fit one of its own forms. The new path drops that demand: it finds the
+typed values and operation words in a request, ignores every other word, and searches for a composition
+that uses them all and gives the type the question asks for. It refuses when the best compositions disagree.
+
+**Where.** New file spot.py (in the byte budget). flow.run calls it for any clause the old grammar cannot
+parse, so the old grammar stays the first proposer (it is right on 442 of 488 train cases) and spot.py
+replaces the old fallbacks (the request-core retry, the "X and Y" split). Old forms that spot.py covers are
+then deleted to pay for its bytes.
+
+```
+clause ─► old grammar (flow.clause) ── ok ──► value
+             │ fails
+             ▼
+          spot.parse(clause)
+             1. normalise: spoken numbers and dates to digits, symbols (x, +, ->, #, &, =, y/n) to words
+             2. reduce: flow.reduce turns skill phrases into literals (list rule, days between, weekday, story, synonym choice)
+             3. tokens: operation cues (table OPS), values (literals, option lists, quoted words; any span flow.np
+                evaluates: memory, tool fields, story and puzzle phrases), references (it, that, the result,
+                the second one), and noise (everything else, dropped)
+             4. typed search: a chart over the token sequence; each operation takes typed arguments from the
+                spans beside it (prefix, postfix or infix), or implicitly from the running value or from values
+                spotted elsewhere in the conversation (nearest first), at a cost
+             5. pieces: a clause can hold several requests ("how many things is Fred carrying and if you times
+                that by fourteen"): split the tokens into consecutive complete expressions, each extra piece
+                costing more than joining
+             6. agreement: the cheapest plan wins only if no other plan of equal cost gives a different value;
+                otherwise refuse
+          ─► values (or skip: a clause with no request marker and no complete plan is chatter)
+```
+
+**Values (typed):** num, word, list, date, month-day, option list, person, room, yes/no verdict. Detectors are
+the existing recognisers: flow.np (memory, tool fields, story and puzzle phrases, references), flow.reduce
+(skill phrases anywhere in a clause), asks.wnum and pipeline.parse_date (numbers and dates), flow.options.
+**Requests:** a clause is a request if it ends with "?", starts with a question word or an operation verb after
+framing words, follows "So:" / "I want to know", or the message has no marked request at all (terse style).
+**Operations:** one table, each entry a cue pattern, argument types, fixity and a function: letters, vowels,
+capitals, backwards, in words, digit sum, squares and other arithmetic, prime, parity, divisibility, weekday,
+days between, synonym choice, opposite, list rule, list sum/length/max/min/first/last, story place/holder/count,
+puzzle counts and names.
+**Costs (learned):** implicit argument, value from outside the clause, extra piece, skipped weak token, wrong
+answer type for the question word. The weights are set by coordinate search on dev-train outcomes
+(learn_spot.py, stored in learned_spot.json), with the golden gate and train as guards.
+**Every request must be answered** or the whole reply refuses; spot.py never answers part of a message.

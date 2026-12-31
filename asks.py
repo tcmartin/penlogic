@@ -16,19 +16,22 @@ STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", 
 
 def tf(s):
 	"""Rewrite truth/lie wording into T and F tokens; sets of people become TS and FS."""
+	s = re.sub(r"(?<=[a-z]) ?(?:&|\+|/) ?(?=[a-z])", " and ", s.lower())
+	s = re.sub(r",? \(?(?:for the record|by the way|btw|we know that much|incidentally|mind you|given)\)?,?(?=[ .,]|$)|,? both (?:honest|truthful|truth[- ]?tellers) or both (?:liars|lying|dishonest)", "", s)
+	s = re.sub(r"\b(?:i (?:happen to |also )?know(?: that)?|we know(?: that)?|note that|remember that|you know) ", "", s)
 	s = " " + re.sub(r"\bis it (?:true|the case) that |'s (?=(?:an? |always )?(?:liar|honest|truth|lying|knight|knave|dishonest|telling))", " is ", s.lower()).replace(" r ", " are ") + " "
-	R = [(r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth-?tellers?|knights?)\b", r" \1 t "),
+	R = [(r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth[- ]?tellers?|knights?)\b", r" \1 t "),
 		 (r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest)\b", r" \1 f "),
-		 (r"\b(?:(?:honest|truthful) (?:people|ones|persons)|truth-?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
+		 (r"\b(?:(?:honest|truthful) (?:people|ones|persons)|truth[- ]?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
 		 (r"\b(?:liars|knaves|people who (?:always )?lie|dishonest (?:people|ones)|ones who lie)\b", " fs "),
-		 (r"\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) the truth\b", " t "),
+		 (r"\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) (?:the )?truth\b", " t "),
 		 (r"\b(?:always )?(?:lies|lie|lying)\b", " f "),
-		 (r"\b(?:the |only )+(?:honest (?:one|person)|truth-?teller|knight|truthful one)\b", " the t one "),
+		 (r"\b(?:the |only )+(?:honest (?:one|person)|truth[- ]?teller|knight|truthful one)\b", " the t one "),
 		 (r"\b(?:the |only )+(?:liar|knave|dishonest one)\b", " the f one "),
-		 (r"\b(?:honest|truthful|an? truth-?teller|an? knight)\b", " t "), (r"\b(?:an? liar|an? knave|dishonest)\b", " f ")]
+		 (r"\b(?:honest|truthful|an? truth[- ]?teller|an? knight)\b", " t "), (r"\b(?:an? liar|an? knave|dishonest)\b", " f ")]
 	for p, r in R:
 		s = re.sub(p, r, s)
-	return re.sub(r"\s+", " ", s).replace(" 's", "'s").strip()
+	return re.sub(r"\b(?:always|consistently) (?=[tf]\b)", "", re.sub(r"\s+", " ", s)).replace(" 's", "'s").strip()
 
 
 N = r"([a-z]+)"
@@ -37,7 +40,7 @@ PROPS = [
 	(r"(?:both )?N and N (?:are )?(?:both )?(T|F)", lambda v, a, b, t: v[a] == t and v[b] == t),
 	(r"neither N nor N (?:is )?(T|F)", lambda v, a, b, t: v[a] != t and v[b] != t),
 	(r"at least one of N and N (T|F)", lambda v, a, b, t: v[a] == t or v[b] == t),
-	(r"N and N are (?:the same|of the same) (?:kind|type)", lambda v, a, b: v[a] == v[b]),
+	(r"N(?:,| and) N (?:are )?(?:the same|of the same|same) (?:kind|type)", lambda v, a, b: v[a] == v[b]),
 	(r"N and N are (?:different|not the same|of different) (?:kinds?|types?)", lambda v, a, b: v[a] != v[b]),
 	(r"N (T|F)", lambda v, a, t: v[a] == t),
 ]
@@ -97,13 +100,13 @@ def puzzle(text, me="Me", tool=None):
 			said.update(c[1] if c[2] else ())
 		return c
 
-	for sent in re.split(r"(?<=[.?!;\n])\s*|:\s+", text):
+	for sent in re.split(r"(?<=[.?!;\n])\s*|:\s+|\s+(?=(?:(?:okay|ok|so|and|um|like)\s+)*(?:who'?s|what'?s|which|how many|where)\b)", text):
 		if sent.rstrip().endswith("?"):
 			continue
 		sent = tf(sent)
-		if not take(sent):
-			for piece in re.split(r",\s*|\s+(?:and|but|while|whereas)\s+", sent) + [sent[m.start():] for m in re.finditer(r"(?<= )[a-z]+ (?=\w+s |said |swore |goes )", sent)]:
-				take(piece)
+		whole = take(sent)
+		for piece in ([] if whole else re.split(r",\s*|\s+(?:and|but|while|whereas)\s+", sent)) + [sent[m.start():] for m in re.finditer(r"(?<= )(?!(?:tells?|says?|claims?|insists?|states?|told|reckons?|thinks?|swore|goes)\b)[a-z]{3,} (?=(?!(?:us|is|was|has|this|his|its|as|yes)\b)\w+s |said |swore |goes )", sent)]:
+			take(piece)
 	for k, v in (tool or {}).items():
 		if k.lower() in ("honest", "truthful", "truth_teller", "truthteller", "liar", "dishonest") and isinstance(v, str):
 			cons.append(lambda d, a=v.lower(), t=k.lower() not in ("liar", "dishonest"): d[a] == t)
@@ -342,7 +345,7 @@ A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
 MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in) " + W, "home"),
 	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
 	   (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
-	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) " + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|and\b))", "age"),
+	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|and\b))", "age"),
 	   (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$", "name"),
 	   (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
 	   (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
