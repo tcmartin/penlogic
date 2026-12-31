@@ -113,6 +113,9 @@ Notes:
   ("no" inside "knowledge"). learn_eval.py now never passes a refusal; numbers above use that.
 - The multimodal policy's operation table moved from pipeline.py to td_ops.py, its only user (its
   regex triggers were never read). That is a move, not a cut: about 3.5 KB that the grammar never used.
+- Likewise Ctx.memory and Ctx.story_query moved from pipeline.py into combine.py, the old composer
+  that is their only user (the value grammar reads memory and stories through its own recognisers).
+  Another move, about 3.3 KB, not a cut.
 - Golden regressions were fixed without reading mixed_sealed: by switching mechanisms off one at a
   time and keeping only versions that pass.
 

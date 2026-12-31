@@ -98,64 +98,6 @@ class Ctx:
         self.demos = demos
         self.text = text
 
-    # memory: "my name", "the place I'm from", "my favourite word"
-    def memory(self, s):
-        f, low = self.facts, s.lower()
-        m = re.search(r"\bmy (?:favou?rite|fave) (\w+)", low)
-        if m and m.group(1) in f.get("favorite", {}):
-            v = f["favorite"][m.group(1)]
-            return as_num(v) if as_num(v) is not None else v
-        if re.search(r"\b(?:i'?m|i am) from\b|\bplace i'?m from\b|\bwhere i(?:'m| am| come) from\b|\bmy (?:hometown|origin)\b", low) and "origin" in f:
-            return f["origin"]
-        if re.search(r"\bmy (?:city|town|home)\b|\bwhere i live\b|\b(?:city|town|place) i live\b", low) and "home" in f:
-            return f["home"]
-        if re.search(r"\bmy (?:job|work|occupation|profession|career)\b", low) and "work" in f:
-            return re.sub(r"^(?:as|at) (?:an? )?", "", f["work"])
-        if re.search(r"\bmy birthday\b|\bmy birth ?date\b|\bi was born\b", low) and "birthday" in f:
-            return f["birthday"]
-        if re.search(r"\bmy age\b|\bhow old i am\b|\bi am\b.*\bold\b", low) and "age" in f:
-            return as_num(f["age"])
-        if re.search(r"\bmy name\b|\bwhat i'?m called\b", low) and "name" in f:
-            return f["name"]
-        return None
-
-    def story_query(self, s):
-        if not self.story:
-            return None
-        from events import reason
-        low = s.lower()
-        if self.facts.get("name"):
-            low = re.sub(r"\b(?:am i|i am|i'm)\b", "is " + self.facts["name"].lower(), low)
-            low = re.sub(r"\b(?:i|me)\b", self.facts["name"].lower(), low)
-        people = sorted({w for line in self.story for w in re.findall(r"\b([A-Z][a-z]+)\b", line)} - {"The", "Then", "After", "Afterwards", "Mary's"})
-        ask = lambda q: reason(" ".join(self.story + [q]))[0]
-        m = re.search(r"\bwho (?:has|is holding|holds|is carrying|ended up with|ends up with|got|is left with) (?:the )?(\w+)", low)
-        if m:
-            obj = m.group(1)
-            for p in people:
-                a = ask(f"What is {p} carrying?")
-                if a and obj in a.split(","):
-                    return p
-            return None
-        m = re.search(r"\bhow many (?:objects|things|items) (?:is|does) (\w+) (?:carrying|holding|have|carry|hold)", low)
-        if m:
-            a = ask(f"How many objects is {m.group(1).capitalize()} carrying?")
-            return as_num(a)
-        m = re.search(r"\bwhat (?:is|does) (\w+) (?:carrying|holding|have|carry|hold)", low)
-        if m:
-            return ask(f"What is {m.group(1).capitalize()} carrying?")
-        m = re.search(r"\bhow many (?:people|persons) (?:are )?(?:in|at) (?:the )?(\w+)", low)
-        if m:
-            return sum(ask(f"Where is {p}?") == m.group(1) for p in people)
-        m = re.search(r"\b(?:the )?(?:room|place|location) (?:with|holding|containing) (?:the )?(\w+)|\bwhere(?: is| are)? (?:the )?(\w+)(?: is)?\b|\b(?:room|place|location) (?:where )?(?:the )?(\w+) is\b", low)
-        if m:
-            who = next(g for g in m.groups() if g)
-            if who in ("i", "my", "you"):
-                return None
-            a = ask(f"Where is the {who}?" if who.islower() and who.capitalize() not in people else f"Where is {who.capitalize()}?")
-            return a if a and a != "Unknown" else None
-        return None
-
     def list_rule(self, s):
         if not self.demos:
             return None
