@@ -196,13 +196,15 @@ class Flow:
         if m:
             d = parse_date(need("birthday"), int(m.group(1)) if m.group(1) else None)
             return d if d is not None else need("birthday")
-        m = re.fullmatch(r"my (?:favou?rite|fave) (\w+(?: \w+)?)", low)
-        if m:
+        m = re.fullmatch(r"my (?:favou?rite|fave) (\w+(?: \w+)?)|(?:the )?(word|food|animal|colou?r|number) (?:that )?i (?:like|love|prefer|adore)", low)
+        if m and (m.group(1) or asks.kind(m.group(2)) in f.get("favorite", {})):
             fav = f.get("favorite", {})
-            if m.group(1) not in fav:
+            k = asks.kind(m.group(1) or m.group(2))
+            if k not in fav:
                 raise Fail("no such favourite")
-            v = fav[m.group(1)]
-            return as_num(v) if is_num(v) else v
+            v = fav[k]
+            n = asks.wnum(v)
+            return n if n is not None else as_num(v) if is_num(v) else v
         m = re.fullmatch(r"(?:the )?(?:word|thing|food|one|drink|sport|animal|colou?r) (?:that )?i (like|love|enjoy|hate|dislike|prefer|adore|detest|loathe|can't stand|cannot stand|don't like)", low)
         if m:
             tastes = f.get("taste", [])

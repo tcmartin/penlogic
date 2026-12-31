@@ -64,7 +64,7 @@ def puzzle(text, me="Me", tool=None):
 
     def take(sent):
         sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while)\b,?\s*)+", "", sent.strip(" ,.!?;"))
-        m = re.fullmatch(r"([a-z]+) (?:also )?(?:\w+s|said|told us|say|tell you|claim|insist)(?: us| me| you)?(?: that)? (.+)", sent)
+        m = re.fullmatch(r"([a-z]+) (?:also )?(?:(?:tells?|told) (?:us|me|you)|\w+s|said|say|claim|insist)(?: that)? (.+)", sent)
         if m and m.group(1) not in STOPN:
             p = prop(m.group(2))
             if p:
@@ -112,7 +112,7 @@ def pq(phrase, sol, me="Me"):
     m = re.fullmatch(r"(?:how many|count|the number of|number of)(?: the)?(?: of (them|.+?))?(?: people| persons)?(?: are| is)?(?: (?:all|both))? (t|f|ts|fs)(?: are| is)?", s)
     if m:
         want = m.group(2).startswith("t")
-        grp = sol if m.group(1) in (None, "them") or m.group(1).startswith("the ") else [n.strip().capitalize() for n in re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(1))]
+        grp = sol if m.group(1) in (None, "them", "us") or m.group(1).startswith("the ") else [n.strip().capitalize() for n in re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(1))]
         if any(g not in sol for g in grp):
             return None
         return sum(sol[g] == want for g in grp)
@@ -211,6 +211,98 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
     try:
         flow.LAST_VALUES[:] = []
-        return flow.run(" ".join(keep), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+        return flow.run(canon_memory(" ".join(keep)), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
     except Exception:
         return None
+
+
+# ------------------------------------------------------------------ memory: statements about the user
+NUM = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def wnum(s):
+    """'42', 'forty-two', 'eighty two' -> int, else None."""
+    s = s.strip().lower().replace("-", " ")
+    if s.isdigit():
+        return int(s)
+    n = 0
+    for w in s.split():
+        if w in NUM:
+            n += NUM.index(w)
+        elif w in TENS:
+            n += 20 + 10 * TENS.index(w)
+        else:
+            return None
+    return n if s else None
+
+
+def kind(k):
+    return {"colour": "color", "favroite": "favorite"}.get(k, k)
+
+
+W = r"([A-Za-z][\w'-]*(?: [A-Z][\w'-]*)*)"
+D = r"((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)"
+A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
+MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in) " + W, "home"),
+       (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
+       (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
+       (r"\b(?:my age is|i just turned|i'?m|i am|i turned) " + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today))", "age"),
+       (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$", "name"),
+       (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi work as (?:an? )?([a-z]+)", "work"),
+       (r"\bmy (?:favou?rite|fave|favroite) (\w+) is (?:the |a |an )?['\"]?([\w-]+)|\bfave (\w+): ([\w-]+)", "fav"),
+       (r"\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)", "fav2"),
+       (r"\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)", "fav"),
+       (r"\bi (?:really |just |absolutely )?(like|love|enjoy|hate|dislike|adore|detest|loathe|can'?t stand|cannot stand|don'?t like)(?: the (?:word|colou?r))? ['\"]?([\w'-]+(?: [\w'-]+)?)['\"]?(?=\s*[.,!]|$)|\bi'?m (?:really )?(into) ([\w-]+)", "taste")]
+
+
+def remember(state, text):
+    f = state.setdefault("facts", {})
+    for s in sentences(text):
+        for pat, key in MEM:
+            for m in re.finditer(pat, s, re.I):
+                g = [x for x in m.groups() if x]
+                if key in ("name", "home", "origin") and not (g[0][0].isupper() or text.islower()):
+                    continue
+                if key == "age":
+                    n = wnum(g[0])
+                    if n is not None and 0 < n < 130:
+                        f["age"] = f"{n} years old"
+                elif key == "fav":
+                    f.setdefault("favorite", {})[kind(g[0].lower())] = g[1]
+                elif key == "fav2":
+                    f.setdefault("favorite", {})[kind(g[1].lower())] = g[0]
+                elif key == "taste":
+                    v = {"into": "like", "can't stand": "hate", "cant stand": "hate"}.get(g[0].lower(), g[0].lower())
+                    f.setdefault("taste", []).append((v, g[1]))
+                elif key == "name" and g[0].lower() in ("not", "sorry", "back"):
+                    continue
+                else:
+                    f[key] = g[0].strip()
+        m = re.fullmatch(r"\W*(?:hi|hello|hey)?[,\s]*i'?m ([a-z]+)\W*", s, re.I)
+        if m and m.group(1).lower() not in words_known():
+            f["name"] = m.group(1).capitalize()
+    return []
+
+
+def words_known():
+    from pipeline import neighbors
+    return neighbors()
+
+
+MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:said i )?(?:like|love|prefer|enjoy)(?: (?:the )?(?:best|most))\b|\b(?:the )?(\w+) i said i like best\b", r"my favorite \1\2"),
+        (r"\bwhich (\w+) do i like (?:the )?(?:best|most)\b", r"what is my favorite \1"),
+        (r"\b(?:my )?(?:favou?rite|fave|favroite) (colou?r|word|animal|food|number)\b", r"favorite \1"),
+        (r"\bfavorite colour\b", "favorite color"),
+        (r"\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b", r"what is the thing i \1"),
+        (r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
+        (r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
+        (r"\bwhat did i say my name (?:was|is)\b", "what is my name"),
+        (r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
+        (r"\bmy age in years\b", "my age")]
+
+
+def canon_memory(s):
+    for p, r in MEMQ:
+        s = re.sub(p, r, s, flags=re.I)
+    return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")

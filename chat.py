@@ -60,6 +60,7 @@ ASK = [
 
 
 def remember(state, text):
+    import asks
     said = []
     for pat, key in FACTS:
         for m in re.finditer(pat, text, 0 if key in ("name", "home", "origin") else re.I):
@@ -78,6 +79,7 @@ def remember(state, text):
                 state["facts"][key] = v
                 said.append({"name": f"your name is {v}", "home": f"you live in {v}", "origin": f"you're from {v}",
                              "work": f"you work {v}", "age": f"you're {v}", "birthday": f"your birthday is {v}"}[key])
+    asks.remember(state, text)
     return said
 
 
