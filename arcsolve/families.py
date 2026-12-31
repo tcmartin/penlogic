@@ -1568,6 +1568,8 @@ def cell_tables(tin, tout, qs, deadline):
     subsets += [(0, i, j) for i in range(1, nf) for j in range(i + 1, nf)]
     found = 0
     seen_preds = []
+    consistent = {}
+    backoff_done = 0
     FULL = (1 << len(COLOR_FEATS)) - 1
     for si, sub in enumerate(subsets):
         if si % 40 == 0 and time.process_time() > deadline:
@@ -1588,8 +1590,9 @@ def cell_tables(tin, tout, qs, deadline):
                     break
         if bad:
             continue
+        consistent[sub] = agg
         for pref in ("copy", "const"):
-            def act(k, f):
+            def act(k, f, agg=agg):
                 a = agg[k]
                 if pref == "const" and a[1] is not None:
                     return a[1]
@@ -1598,13 +1601,27 @@ def cell_tables(tin, tout, qs, deadline):
                     return f[COLOR_FEATS[low]]
                 return a[1]
             preds = []
+            used_backoff = False
+            parents = [p for p in consistent if p != sub and set(p) <= set(sub) and len(p) == len(sub) - 1] if len(sub) >= 2 else []
             for q, qf in zip(qs, QF):
                 vals = []
                 for f in qf:
                     k = tuple(f[i] for i in sub)
                     if k not in agg:
-                        bad = True
-                        break
+                        # back off to a consistent smaller subset that has seen this case
+                        v = None
+                        if backoff_done < 2:
+                            for p in parents:
+                                kp = tuple(f[i] for i in p)
+                                if kp in consistent[p]:
+                                    v = act(kp, f, consistent[p])
+                                    break
+                        if v is None:
+                            bad = True
+                            break
+                        used_backoff = True
+                        vals.append(v)
+                        continue
                     v = act(k, f)
                     if v is None or not (0 <= v <= 9):
                         bad = True
@@ -1619,6 +1636,10 @@ def cell_tables(tin, tout, qs, deadline):
             if preds in seen_preds:
                 continue
             seen_preds.append(preds)
+            if used_backoff:
+                backoff_done += 1
+                yield 58 + len(sub), "table-backoff:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
+                continue
             yield 17 + len(sub), "table:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
             found += 1
         if found >= 2:
