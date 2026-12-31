@@ -111,6 +111,7 @@ E. **Learned pieces, guarded by the gate.** (1) word-to-operation mapping from n
 | memory, completeness check, occupations, spelling | | 425, 15 wrong | 86, 10 wrong (freeze-3) | 156/1/11 |
 | TD(lambda) rule choice, claim-based setup detection, event-verb mapping, robustness fixes from perturbation and probe sets | | 440, 6 wrong | 89, 5 wrong (freeze-4) | 156/1/11 |
 | relation tables from model weights (antonyms in synonym choice; opposite, plural and past-tense readers) | | 440, 6 wrong | 89, 5 wrong (freeze-5) | 156/1/11 |
+| varied phrasing: request core, claim and event readers, learned rewrites, fallbacks refuse more (section 6) | | 442, 5 wrong | 92, 5 wrong (freeze-6) | 156/1/11 |
 
 Notes:
 - The scorer counted refusals as passes when the refusal text happened to contain an expected string
@@ -215,3 +216,74 @@ exactly, and the training generator only ever used those forms. The plan, larges
 2. a general framing strip: retry the clause from any later word when the dropped prefix asks for nothing;
 3. puzzle and story readers that accept more claim and event shapes (verb-agnostic, pronouns, run-ons);
 4. a prime check, more list-rule application shapes, and indirect requests ("I want to know X" is X).
+
+### After the varied-phrasing work (learn-freeze-6)
+
+| Set | freeze-5 (pass / wrong / refused) | freeze-6 |
+|---|---|---|
+| train (488) | 440 / 6 / 42 | 442 / 5 / 41 |
+| check (112) | 89 / 5 / 18 | 92 / 5 / 15 |
+| dev-train (451) | 20 / 46 / 385 | 55 / 27 / 369 |
+| dev-check (135, totals only) | 4 / 11 / 120 | 9 / 12 / 114 |
+| style-held-out, non-native (84, totals only) | 2 / 2 / 80 | 2 / 1 / 81 |
+| golden (168) | 156 / 1 / 11 | 156 / 1 / 11, gate passes |
+
+Bytes: 89,945 of 90,000 (relations table zlib-packed: 6,350 -> 2,659 bytes; four never-firing flow.py
+forms deleted; golden.py now checks the total over every run-time file, including learned_words.json).
+
+**Taxonomy now, refused / wrong by first cause on dev-train** (same heuristic tagger as above; the
+"framing" tag fires whenever the failing clause contains a politeness or filler word, so it overcounts):
+
+| Cause | Start refused | Now refused | Now wrong |
+|---|---|---|---|
+| Framing and politeness (tag) | 95 | 85 | 2 |
+| Puzzle claims not read | 58 | 29 | 0 |
+| Story events not read | 38 | 26 | 5 |
+| Terse ellipsis | 27 | 25 | 3 |
+| Back-references | 15 | 18 | 0 |
+| Flow parsed, reply partial or wrong | 30 (both) | 18 | 13 |
+| List examples not read | 14 | 13 | 1 |
+| Texting abbreviations | 16 | 13 | 0 |
+| List-rule application phrases | 9 | 11 | 0 |
+| Run-on speech | 9 | 9 | 3 |
+| Request verbs | 7 | 7 | 0 |
+| Prime test | 6 | 5 | 0 |
+| Other noun phrases | 104 | 107 | 0 |
+
+**Wrong answers on dev-train by kind** (46 at the start, 27 now): a one-skill fallback module answered one
+part (20 -> 3); a question silently dropped (14 -> 8); a value misread: reference, memory, arithmetic,
+format (7 -> 10); story misread (4 -> 5); a correction not applied (1 -> 1). Most wrong answers came from
+the fallbacks in chat.respond, not from the grammar, so the fix was to let them answer less.
+
+**Mechanisms added (general, not phrase lists):**
+- flow.run: the request core. A failing clause is retried from any later word when the dropped prefix asks
+  for nothing (no topic word, no question word), and a trailing aside (", it's for a card", "Best
+  regards") may be dropped. Request verbs before an embedded question are dropped ("advise whether ...").
+  Embedded word order is turned into a question ("where Sandra is", "how many liars there are").
+- flow.split_clauses: also splits before any verb followed by an embedded question (", and confirm
+  whether ..."), and at "(1)", "(i)", and "(b)" after a comma or "and".
+- asks.claim: the speech verb can be any of the first six words ("has stated that", "leaned over and
+  whispered that"), "according to X," and pronouns referring to the speaker; the longest proposition is
+  taken when the rest is the next claim or chatter. Unsolved logic cases on dev-train: 58 -> 29 of 103.
+- asks.events: story events inside run-on sentences: cut at commas and connectives, subject carried over
+  ("went to the den and grabbed the key"), particles ("went out to", "put the key down"), double objects
+  ("gave Bill the key"), "left the key on the porch". Lowercase story names are recognised as people.
+- Prime check; parity questions answer yes/no; "total the resulting figures"; rule-application phrases
+  ("obtained when the rule is applied to", "if you do it to").
+- learned_words.json (learn_words.py): word rewrites learned from dev-train by counterfactual replay.
+  Kept: n -> and, wandered -> walked, syn -> synonyms, identify -> find, advise -> (drop), oh -> (drop).
+  The learner also proposed he -> (drop), whos -> (drop), snatched -> (drop) and x -> idx. Each added a
+  pass on dev-train but destroys meaning, so they were removed by hand; a shaped reward (clauses parsed)
+  made this worse. A rewrite table needs a meaning check that this learner does not have.
+- Refusing instead of guessing: the list-rule module no longer answers multi-skill messages; small talk
+  only answers when the message has no topic word; memory recall only answers a single request;
+  self-repairs ("wait no", "no sorry", "I mean") make the grammar refuse.
+
+**What generalised and what did not.** The original check split rose 89 -> 92 and dev-check 4 -> 9, but
+the held-out non-native style did not move (2 -> 2). Most dev-train gains are in casual, formal and
+multi-turn text (texting abbreviations, politeness wrappers, run-on story lines). Rambling (0/68), spoken
+(3/60) and terse (2/65) barely moved: they need noun phrases the grammar has no form for (ellipsis like
+"kite where?", "# liars"; numbers read aloud; restated questions after "So:"). The clause-by-clause
+regex grammar is the limit: each case has two to four independent failure points, so fixing one cause
+rarely turns a case into a pass. A parser that finds skill values anywhere and composes them by search,
+refusing when two readings disagree, is the likely next step.
