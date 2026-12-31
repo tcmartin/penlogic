@@ -580,6 +580,29 @@ def stripe_majority(g):
     return a if da <= db else b
 
 
+def bounce_ray(g, dx0):
+    """Every single non-bg cell travels diagonally upward (dx0 = +1 right / -1 left), reflecting off the
+    side walls, painting its colour on background cells until the top edge."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = [o for o in objects(g, bg, True, True) if o.size == 1]
+    if not obs or len(obs) > 4 or w < 2:
+        return None
+    m = [list(r) for r in g]
+    for o in obs:
+        (y, x), = o.pts
+        c = g[y][x]
+        dx = dx0
+        while y > 0:
+            y -= 1
+            if not 0 <= x + dx < w:
+                dx = -dx
+            x += dx
+            if m[y][x] == bg:
+                m[y][x] = c
+    return G(m)
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -946,7 +969,7 @@ def build():
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
         ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
-        ("hist", histogram), ("row_maj", row_majority), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
+        ("hist", histogram), ("row_maj", row_majority), ("bounce_r", lambda g: bounce_ray(g, 1)), ("bounce_l", lambda g: bounce_ray(g, -1)), ("stripe_maj", stripe_majority), ("col_maj", lambda g: T(row_majority(T(g)))), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),

@@ -1110,37 +1110,45 @@ def rays(tin, tout, qs):
         rules = []
         for c in sorted(cols):
             for d in DIRS8:
+                best = None
                 for stop in stops:
-                    seen = set()
+                    seen = Counter()
                     for a, b, bg, obs in data:
                         for o in obs:
                             if o.color != c:
                                 continue
                             for y, x in _ray_cells(a, o, d, bg, stop):
-                                seen.add(b[y][x])
-                            if len(seen) > 1:
-                                break
-                        if len(seen) > 1:
-                            break
-                    if len(seen) == 1:
-                        k = seen.pop()
-                        if k != bg_of(tin[0]):
-                            rules.append((c, d, stop, k))
-                            break
+                                seen[b[y][x]] += 1
+                    if seen:
+                        k, n = seen.most_common(1)[0]
+                        tot = sum(seen.values())
+                        score = n - 2 * (tot - n)
+                        if n >= 0.6 * tot and k != bg_of(tin[0]) and (best is None or score > best[0]):
+                            best = (score, (c, d, stop, k))
+                if best:
+                    rules.append(best[1])
         if not rules:
             continue
-        def f(g, rules=rules):
-            bg = bg_of(g)
-            m = [list(r) for r in g]
-            for o in objects(g, bg, diag, multi):
+        for order in ("asis", "vlast", "hlast"):
+            if order == "asis":
+                rr = rules
+            elif order == "vlast":
+                rr = sorted(rules, key=lambda r: r[1][1] == 0)
+            else:
+                rr = sorted(rules, key=lambda r: r[1][0] == 0)
+            def f(g, rules=rr):
+                bg = bg_of(g)
+                m = [list(r) for r in g]
+                obs = objects(g, bg, diag, multi)
                 for c, d, stop, k in rules:
-                    if o.color == c:
-                        for y, x in _ray_cells(g, o, d, bg, stop):
-                            m[y][x] = k
-            return G(m)
-        if all(f(a) == b for a, b in zip(tin, tout)):
-            yield 12, f"rays:{diag}{multi}", [f(q) for q in qs]
-            return
+                    for o in obs:
+                        if o.color == c:
+                            for y, x in _ray_cells(g, o, d, bg, stop):
+                                m[y][x] = k
+                return G(m)
+            if all(f(a) == b for a, b in zip(tin, tout)):
+                yield 12, f"rays:{diag}{multi}:{order}", [f(q) for q in qs]
+                return
 
 
 # ---------------------------------------------------------------- move one colour toward another until contact
