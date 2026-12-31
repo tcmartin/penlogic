@@ -1,0 +1,10 @@
+[   123s] contexts 4000 occurrences 6534547
+[   261s] rows fetched (4000, 2048)
+[   268s] Wv (2048, 2048) Wk (8192, 2048)
+[   285s] value real {'median_rank_of_top_next': 2288.0, 'hit@10': 0.022127231581594166, 'hit@100': 0.08498868493839577}
+[   290s] value shuffled {'median_rank_of_top_next': 2810.0, 'hit@10': 0.02036711088760372, 'hit@100': 0.07467940658788032}
+[   296s] value_bigram_heads_only real {'median_rank_of_top_next': 2094.0, 'hit@10': 0.023133014835302994, 'hit@100': 0.09077193864722152}
+[   302s] value_bigram_heads_only shuffled {'median_rank_of_top_next': 2693.0, 'hit@10': 0.02036711088760372, 'hit@100': 0.07467940658788032}
+[   309s] key_branch0 real {'median_rank_of_top_next': 2513.0, 'hit@10': 0.017098315313050037, 'hit@100': 0.18028664822730703}
+[   314s] key_branch0 shuffled {'median_rank_of_top_next': 2340.0, 'hit@10': 0.03143072667840081, 'hit@100': 0.19009303495096808}
+[   322s] done

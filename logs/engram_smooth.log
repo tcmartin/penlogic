@@ -1,0 +1,12 @@
+[    34s] anchors 50000 min count 115
+[   100s] anchor next-token lists built; mean top-32 mass 0.767435610294342
+[   100s] test contexts 97287
+[   144s] engram anchor vectors (50000, 1024)
+[   771s] engram test-context vectors (97287, 1024)
+[  1171s] engram neighbours found
+[  1179s] engram mean p of true token 0.02809838618150049 share > 0 0.5024204810901872
+[  1184s] embed anchor vectors (50000, 4096)
+[  1198s] embed test-context vectors (97287, 4096)
+[  1927s] embed neighbours found
+[  1931s] embed mean p of true token 0.04545342134811939 share > 0 0.5893918423837825
+[  1936s] done

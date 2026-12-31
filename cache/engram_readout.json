@@ -1,0 +1,957 @@
+{
+ "results": {
+  "value/real": {
+   "median_rank_of_top_next": 2288.0,
+   "hit@10": 0.022127231581594166,
+   "hit@100": 0.08498868493839577
+  },
+  "value/shuffled": {
+   "median_rank_of_top_next": 2810.0,
+   "hit@10": 0.02036711088760372,
+   "hit@100": 0.07467940658788032
+  },
+  "value_bigram_heads_only/real": {
+   "median_rank_of_top_next": 2094.0,
+   "hit@10": 0.023133014835302994,
+   "hit@100": 0.09077193864722152
+  },
+  "value_bigram_heads_only/shuffled": {
+   "median_rank_of_top_next": 2693.0,
+   "hit@10": 0.02036711088760372,
+   "hit@100": 0.07467940658788032
+  },
+  "key_branch0/real": {
+   "median_rank_of_top_next": 2513.0,
+   "hit@10": 0.017098315313050037,
+   "hit@100": 0.18028664822730703
+  },
+  "key_branch0/shuffled": {
+   "median_rank_of_top_next": 2340.0,
+   "hit@10": 0.03143072667840081,
+   "hit@100": 0.19009303495096808
+  },
+  "examples": [
+   {
+    "context": " in| |1",
+    "engram_top": [
+     " fly",
+     "ain",
+     "ime",
+     "ama",
+     " commit",
+     "ent",
+     " color",
+     "flow"
+    ],
+    "corpus_top": [
+     "9",
+     "8",
+     "0",
+     "7",
+     "5",
+     "6",
+     "2",
+     "1"
+    ]
+   },
+   {
+    "context": ")| =| \n\n",
+    "engram_top": [
+     "ex",
+     "ct",
+     "ck",
+     " mut",
+     "cu",
+     " Bal",
+     " Bus",
+     "is"
+    ],
+    "corpus_top": [
+     "A",
+     "B",
+     "C",
+     "K",
+     "S",
+     "H",
+     "D",
+     "L"
+    ]
+   },
+   {
+    "context": " States|,| where",
+    "engram_top": [
+     "opp",
+     " imm",
+     "ent",
+     " Im",
+     "br",
+     " punt",
+     "ant",
+     " Ge"
+    ],
+    "corpus_top": [
+     " he",
+     " the",
+     " it",
+     " they",
+     " she",
+     " a",
+     " his",
+     " "
+    ]
+   },
+   {
+    "context": " in| March| ",
+    "engram_top": [
+     "ves",
+     "ent",
+     "ds",
+     "lee",
+     "ark",
+     "ley",
+     "om",
+     " Cant"
+    ],
+    "corpus_top": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "7",
+     "5",
+     "6",
+     "8"
+    ]
+   },
+   {
+    "context": " |5|\u2013",
+    "engram_top": [
+     " fly",
+     "igo",
+     " mac",
+     " Fly",
+     " Im",
+     "ant",
+     "ain",
+     " flow"
+    ],
+    "corpus_top": [
+     "1",
+     "2",
+     "0",
+     "3",
+     "6",
+     "4",
+     "7",
+     "8"
+    ]
+   },
+   {
+    "context": " in| a| single",
+    "engram_top": [
+     " confidence",
+     " catch",
+     "ol",
+     "ent",
+     " counter",
+     "sw",
+     "ant",
+     "era"
+    ],
+    "corpus_top": [
+     " point",
+     " season",
+     " in",
+     " ",
+     " day",
+     " game",
+     " individual",
+     " unit"
+    ]
+   },
+   {
+    "context": "1|7|th",
+    "engram_top": [
+     " commit",
+     " phenomenon",
+     " R",
+     "stan",
+     "igned",
+     "od",
+     "RS",
+     " Las"
+    ],
+    "corpus_top": [
+     " century",
+     " and",
+     " centuries",
+     " in",
+     " to",
+     " Prime",
+     " Street",
+     "."
+    ]
+   },
+   {
+    "context": " was| published| in",
+    "engram_top": [
+     "ain",
+     "gh",
+     "UP",
+     "hal",
+     "uri",
+     "ge",
+     " dull",
+     "isk"
+    ],
+    "corpus_top": [
+     " ",
+     " the",
+     " The",
+     " a",
+     " October",
+     " English",
+     " his",
+     " November"
+    ]
+   },
+   {
+    "context": "9|3|),",
+    "engram_top": [
+     " Im",
+     " fly",
+     "ant",
+     " Fly",
+     " imm",
+     "alk",
+     "app",
+     "ain"
+    ],
+    "corpus_top": [
+     " and",
+     " the",
+     " American",
+     " a",
+     " which",
+     " ",
+     " British",
+     " English"
+    ]
+   },
+   {
+    "context": "1|:|1",
+    "engram_top": [
+     " fly",
+     " pull",
+     " plan",
+     "ant",
+     " commit",
+     "app",
+     " mis",
+     " Mun"
+    ],
+    "corpus_top": [
+     "0",
+     "5",
+     "9",
+     "3",
+     "7",
+     "2",
+     "1",
+     "6"
+    ]
+   },
+   {
+    "context": "rael|i|,",
+    "engram_top": [
+     "ge",
+     "1",
+     ".",
+     "0",
+     " ",
+     "2",
+     "app",
+     "ant"
+    ],
+    "corpus_top": [
+     " and",
+     " the",
+     " a",
+     " who",
+     " ",
+     " Italian",
+     " which",
+     " is"
+    ]
+   },
+   {
+    "context": "0|.| Their",
+    "engram_top": [
+     "ugu",
+     " fly",
+     "2",
+     " feedback",
+     "elt",
+     "ent",
+     " mad",
+     "ol"
+    ],
+    "corpus_top": [
+     " first",
+     " daughter",
+     " main",
+     " son",
+     " use",
+     " work",
+     " most",
+     " debut"
+    ]
+   },
+   {
+    "context": " the| study| of",
+    "engram_top": [
+     "alt",
+     "ult",
+     "ful",
+     " Mul",
+     " circulation",
+     "irt",
+     "ant",
+     "igo"
+    ],
+    "corpus_top": [
+     " the",
+     " ",
+     " how",
+     " philosophy",
+     " a",
+     " this",
+     " animal",
+     " human"
+    ]
+   },
+   {
+    "context": ".|\n|N",
+    "engram_top": [
+     "ant",
+     "olic",
+     "anto",
+     "ol",
+     "cc",
+     " Im",
+     "aster",
+     "uk"
+    ],
+    "corpus_top": [
+     "ep",
+     "ob",
+     "ik",
+     "oun",
+     "ar",
+     "ag",
+     "ancy",
+     "ath"
+    ]
+   },
+   {
+    "context": ",| was| established",
+    "engram_top": [
+     " sub",
+     " independently",
+     " Eight",
+     " post",
+     " particular",
+     " opposing",
+     " effect",
+     " output"
+    ],
+    "corpus_top": [
+     " in",
+     " by",
+     " as",
+     ".",
+     " on",
+     " at",
+     " to",
+     " from"
+    ]
+   },
+   {
+    "context": " of| those| who",
+    "engram_top": [
+     "ful",
+     " hom",
+     "ved",
+     " prepare",
+     " Titan",
+     "elt",
+     "irt",
+     " dealing"
+    ],
+    "corpus_top": [
+     " are",
+     " had",
+     " have",
+     " were",
+     " do",
+     " did",
+     " would",
+     " died"
+    ]
+   },
+   {
+    "context": " the| day|,",
+    "engram_top": [
+     "ant",
+     " imm",
+     " Im",
+     " fly",
+     " Mun",
+     " Bradley",
+     " J",
+     " plane"
+    ],
+    "corpus_top": [
+     " the",
+     " and",
+     " he",
+     " ",
+     " a",
+     " but",
+     " they",
+     " with"
+    ]
+   },
+   {
+    "context": "\n\n| =| ",
+    "engram_top": [
+     "br",
+     "asi",
+     " lat",
+     "ant",
+     "ge",
+     " catch",
+     "ants",
+     " J"
+    ],
+    "corpus_top": [
+     "1",
+     "2",
+     "0",
+     "3",
+     "4",
+     "6",
+     "8",
+     "5"
+    ]
+   },
+   {
+    "context": "0| species| of",
+    "engram_top": [
+     "ram",
+     " imported",
+     " surface",
+     " exceptional",
+     " Review",
+     "atted",
+     " fantastic",
+     "ulk"
+    ],
+    "corpus_top": [
+     " the",
+     " birds",
+     " plants",
+     " fish",
+     " mammals",
+     " which",
+     " animals",
+     " amphib"
+    ]
+   },
+   {
+    "context": " to| the| general",
+    "engram_top": [
+     "ants",
+     "ir",
+     "elt",
+     " municipal",
+     "dr",
+     " Law",
+     "ix",
+     "ant"
+    ],
+    "corpus_top": [
+     " public",
+     " election",
+     " population",
+     " case",
+     " manager",
+     " formula",
+     " theory",
+     " elections"
+    ]
+   },
+   {
+    "context": "0|7|).",
+    "engram_top": [
+     "ant",
+     " imm",
+     "ent",
+     " commit",
+     " Im",
+     "aces",
+     " fly",
+     "ain"
+    ],
+    "corpus_top": [
+     " The",
+     " In",
+     " \"",
+     " ",
+     " He",
+     " She",
+     " A",
+     " An"
+    ]
+   },
+   {
+    "context": "4|,| following",
+    "engram_top": [
+     "ant",
+     "ising",
+     "IS",
+     "ary",
+     " Wing",
+     "err",
+     "od",
+     " ant"
+    ],
+    "corpus_top": [
+     " the",
+     " a",
+     " which",
+     " an",
+     " his",
+     " their",
+     " its",
+     " on"
+    ]
+   },
+   {
+    "context": " cr|ick|eter",
+    "engram_top": [
+     "6",
+     "I",
+     " ",
+     "2",
+     "ke",
+     "Y",
+     " I",
+     "V"
+    ],
+    "corpus_top": [
+     " and",
+     " (",
+     " who",
+     ".",
+     " of",
+     " \n",
+     " to",
+     " for"
+    ]
+   },
+   {
+    "context": ",| but| they",
+    "engram_top": [
+     "ant",
+     " fly",
+     "ain",
+     "ogen",
+     "-",
+     "1",
+     " ",
+     " photo"
+    ],
+    "corpus_top": [
+     " were",
+     " are",
+     " have",
+     " can",
+     " did",
+     " do",
+     " also",
+     " could"
+    ]
+   },
+   {
+    "context": "ole|um|,",
+    "engram_top": [
+     " home",
+     " solution",
+     "inn",
+     " Home",
+     "ant",
+     " commit",
+     "aces",
+     "ain"
+    ],
+    "corpus_top": [
+     " and",
+     " the",
+     " which",
+     " a",
+     " Sultan",
+     " or",
+     " who",
+     " "
+    ]
+   },
+   {
+    "context": " is| present| in",
+    "engram_top": [
+     " R",
+     "R",
+     " Y",
+     "en",
+     " rec",
+     "ap",
+     " Rec",
+     " hip"
+    ],
+    "corpus_top": [
+     " the",
+     " all",
+     " a",
+     " ",
+     " some",
+     " other",
+     " most",
+     " their"
+    ]
+   },
+   {
+    "context": " North| and| South",
+    "engram_top": [
+     "1",
+     " ",
+     "L",
+     " J",
+     " Les",
+     "j",
+     "J",
+     "B"
+    ],
+    "corpus_top": [
+     " America",
+     " Africa",
+     " Korea",
+     " Asia",
+     " American",
+     " African",
+     " Australia",
+     "end"
+    ]
+   },
+   {
+    "context": " the| most| popular",
+    "engram_top": [
+     "oria",
+     " tend",
+     " reign",
+     "odes",
+     "ew",
+     "iveness",
+     "iza",
+     "ody"
+    ],
+    "corpus_top": [
+     " sport",
+     " and",
+     " of",
+     " in",
+     " sports",
+     " songs",
+     " tourist",
+     " party"
+    ]
+   },
+   {
+    "context": ",| with| one",
+    "engram_top": [
+     "ant",
+     " J",
+     "uri",
+     " L",
+     " ",
+     "ram",
+     " R",
+     "cc"
+    ],
+    "corpus_top": [
+     " of",
+     " another",
+     " or",
+     " hand",
+     " exception",
+     " electron",
+     " reviewer",
+     " notable"
+    ]
+   },
+   {
+    "context": " that|,| without",
+    "engram_top": [
+     "ain",
+     "anton",
+     "ies",
+     " phase",
+     " dev",
+     " commit",
+     " block",
+     "abs"
+    ],
+    "corpus_top": [
+     " the",
+     " any",
+     " a",
+     " an",
+     " having",
+     " being",
+     " requiring",
+     " which"
+    ]
+   },
+   {
+    "context": ".| Since| the",
+    "engram_top": [
+     "ant",
+     "ain",
+     "br",
+     "abs",
+     "asi",
+     " fly",
+     "led",
+     "ft"
+    ],
+    "corpus_top": [
+     " ",
+     " early",
+     " late",
+     " mid",
+     " end",
+     " beginning",
+     " turn",
+     " Renaissance"
+    ]
+   },
+   {
+    "context": " the| Super| Bowl",
+    "engram_top": [
+     "osa",
+     "ache",
+     " deb",
+     "ought",
+     "acher",
+     " Survey",
+     " survey",
+     "ke"
+    ],
+    "corpus_top": [
+     ".",
+     " XX",
+     " history",
+     " appearances",
+     " appearance",
+     " champion",
+     " L",
+     " in"
+    ]
+   },
+   {
+    "context": " order| to| maintain",
+    "engram_top": [
+     "uk",
+     "ant",
+     "ft",
+     " (",
+     " ",
+     "up",
+     " v",
+     "8"
+    ],
+    "corpus_top": [
+     " the",
+     " a",
+     " their",
+     " its",
+     " his",
+     " and",
+     " an",
+     " control"
+    ]
+   },
+   {
+    "context": " the| prime| minister",
+    "engram_top": [
+     " spirit",
+     "ley",
+     " form",
+     " full",
+     " translation",
+     "cc",
+     " Form",
+     " grand"
+    ],
+    "corpus_top": [
+     " of",
+     ".",
+     " is",
+     " and",
+     " in",
+     " to",
+     " from",
+     " was"
+    ]
+   },
+   {
+    "context": " it| has| no",
+    "engram_top": [
+     " Trust",
+     " trust",
+     "ain",
+     "ol",
+     " software",
+     "c",
+     " confidence",
+     " "
+    ],
+    "corpus_top": [
+     " official",
+     " known",
+     " proper",
+     " fixed",
+     " direct",
+     " significant",
+     " scientific",
+     " other"
+    ]
+   },
+   {
+    "context": "1|4| in",
+    "engram_top": [
+     "aces",
+     "aced",
+     "ied",
+     "ace",
+     "app",
+     "ner",
+     "ies",
+     "urs"
+    ],
+    "corpus_top": [
+     " the",
+     " ",
+     " football",
+     " a",
+     " which",
+     " his",
+     " their",
+     " Moscow"
+    ]
+   },
+   {
+    "context": " it| was| taken",
+    "engram_top": [
+     "1",
+     "ew",
+     " say",
+     "L",
+     "net",
+     "2",
+     "fe",
+     "red"
+    ],
+    "corpus_top": [
+     " to",
+     " by",
+     " over",
+     " from",
+     " up",
+     ".",
+     " prisoner",
+     " on"
+    ]
+   },
+   {
+    "context": " which| takes| place",
+    "engram_top": [
+     "ely",
+     "br",
+     "ent",
+     "5",
+     "able",
+     "6",
+     "8",
+     " break"
+    ],
+    "corpus_top": [
+     " in",
+     " on",
+     " at",
+     ".",
+     " every",
+     " during",
+     " between",
+     " as"
+    ]
+   },
+   {
+    "context": "4|th| in",
+    "engram_top": [
+     "ux",
+     "uz",
+     "yc",
+     " origin",
+     " home",
+     " incomplete",
+     " everything",
+     "udes"
+    ],
+    "corpus_top": [
+     " the",
+     " ",
+     " their",
+     " Mid",
+     " West",
+     " Global",
+     " Human",
+     " Hen"
+    ]
+   },
+   {
+    "context": " railway| station|,",
+    "engram_top": [
+     "ap",
+     " J",
+     "od",
+     "ge",
+     "ft",
+     "ol",
+     "j",
+     " j"
+    ],
+    "corpus_top": [
+     " the",
+     " and",
+     " which",
+     " W",
+     " a",
+     " an",
+     " in",
+     " with"
+    ]
+   }
+  ]
+ },
+ "n_contexts": 3977
+}

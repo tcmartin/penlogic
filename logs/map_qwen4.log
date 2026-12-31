@@ -1,0 +1,2 @@
+[    98s] global {'d': 2048, 'unembed_erank': 1527.4889287792903, 'embed_erank': 1298.4148237345203, 'embed_unembed_subspace_overlap': 0.03118075244128704, 'embed_unembed_cos_median': 0.010565390810370445}
+[   269s] L0 deltanet {'attn_qkv_gate.weight': 40.611141204833984, 'ffn_down_shexp.weight': 0.029847005382180214, 'ffn_gate_shexp.weight': 43.413578033447266, 'ffn_up_shexp.weight': 41.052093505859375, 'ssm_beta_alpha.weight': 8.783195495605469, 'ssm_out.weight': 0.029199771583080292}
