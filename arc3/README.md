@@ -1,7 +1,8 @@
 # Code-only ARC-AGI-3 agent
 
-No neural network runs at play time. The agent (`agent.py`) sees only frames, legal actions,
-level counts and game state. `ARC3-MAP.md` describes its parts and the failure taxonomy.
+No neural network runs at play time. The agent (`agent.py`, with reference-pattern solvers in
+`patterns.py`) sees only frames, legal actions, level counts and game state. `ARC3-MAP.md`
+describes its parts and the failure taxonomy.
 
 ## Split
 
@@ -27,26 +28,25 @@ levels completed. These are local numbers, not official scores.
 
 ```sh
 cd arc3
-../../blind/env/bin/python run.py OUT --seed 0          # development games only
-../../blind/env/bin/python gate.py OUT_s0 OUT_s1 OUT_s2  # no game may drop below golden.json
+for s in 0 1 2 3 4; do ../../blind/env/bin/python run.py OUT_s$s --seed $s; done   # development games only
+../../blind/env/bin/python gate.py OUT_s0 OUT_s1 OUT_s2 OUT_s3 OUT_s4  # no game may drop below golden.json
 ```
 
 ## Held-out run (reviewer only, on the frozen tag)
 
 ```sh
 cd /home/trevor/Projects/Research/penlogic/public
-git checkout arc3-freeze-1
+git checkout arc3-freeze-2
 cd arc3
 for s in 0 1 2; do
-  systemd-run --user --unit=arc3-heldout-s$s --collect --wait -p MemoryMax=4G -p MemorySwapMax=1G \
+  systemd-run --user --unit=arc3-heldout2-s$s --collect --wait -p MemoryMax=4G -p MemorySwapMax=1G \
     -p OOMScoreAdjust=800 -p Nice=10 --working-directory=$PWD \
     -E ARC3_HELDOUT_RUN=frozen -E OPENBLAS_NUM_THREADS=1 -E OMP_NUM_THREADS=1 \
-    ../../blind/env/bin/python run.py ../../blind/arc3-heldout-freeze1-s$s --games held --seed $s
+    ../../blind/env/bin/python run.py ../../blind/arc3-heldout-freeze2-s$s --games held --seed $s
 done
-journalctl --user -u 'arc3-heldout-*' --no-pager | grep -E "levels|SUMMARY|\.py|split"
+journalctl --user -u 'arc3-heldout2-*' --no-pager | grep -E "levels|SUMMARY|\.py|split"
 ```
 
-Each run prints the file hashes first, so the reviewer can check they match the tag.
-
-`arc3-candidate-2` is a later version that clears more development levels but failed the
-gate (see `ARC3-MAP.md`). It was not frozen and has not touched the held-out games.
+Each run prints the file hashes first (now including `patterns.py`), so the reviewer can check
+they match the tag. `arc3-freeze-1` was run on the held-out games once (3, 5 and 4 levels over
+seeds 0-2); its command is the same with `arc3-freeze-1` and `freeze1` in the names.

@@ -27,6 +27,7 @@ from scipy.ndimage import label, binary_dilation
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from horizon import Planner  # experience graph with discounted value propagation
+from patterns import MiniMap, SlotFill, indicator_pairs
 
 RESET = (0,)
 BAND = 4
@@ -99,6 +100,8 @@ def find_motion(f0, f1, diff):
     b = diff & (f1 != floor)
     if not a.any() or not b.any() or a.sum() > 600:
         return None
+    if (a == b).all():
+        return None  # same footprint, only colours changed: a turn or recolour, not a move
     ay, ax = np.nonzero(a)
     by, bx = np.nonzero(b)
     # Candidate shifts: offsets between same-coloured left and entered pixels.
@@ -115,22 +118,33 @@ def find_motion(f0, f1, diff):
         dx = bx[ib][None, :] - ax[ia][:, None]
         keep = (np.abs(dy) <= 12) & (np.abs(dx) <= 12) & ((dy != 0) | (dx != 0))
         votes.update(zip(dy[keep].tolist(), dx[keep].tolist()))
+    if not votes:
+        # Objects that rotate their markings while moving: match shapes, not colours.
+        ia = np.arange(len(ay))[:40]
+        ib = np.arange(len(by))[:40]
+        dy = by[ib][None, :] - ay[ia][:, None]
+        dx = bx[ib][None, :] - ax[ia][:, None]
+        keep = (np.abs(dy) <= 12) & (np.abs(dx) <= 12) & ((dy != 0) | (dx != 0))
+        votes.update(zip(dy[keep].tolist(), dx[keep].tolist()))
     best = None
     for (dy, dx), _ in votes.most_common(12):
         ny, nx = ay + dy, ax + dx
         ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
         if ok.mean() < 0.9:
             continue
-        s1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
+        c1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
+        h1 = (f1[ny[ok], nx[ok]] != floor).mean()
         py, px = by - dy, bx - dx
         ok2 = (py >= 0) & (py < 64) & (px >= 0) & (px < 64)
         if ok2.mean() < 0.9:
             continue
-        s2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
-        sc = min(s1, s2) - 0.001 * (abs(dy) + abs(dx))
+        c2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
+        h2 = (f0[py[ok2], px[ok2]] != floor).mean()
+        # Shape must match; matching colours as well is preferred.
+        sc = min(0.6 * min(h1, h2) + 0.4 * min(c1, c2), min(h1, h2)) - 0.001 * (abs(dy) + abs(dx))
         if best is None or sc > best[0]:
             best = (sc, dy, dx)
-    if best is None or best[0] < 0.8:
+    if best is None or best[0] < 0.7:
         return None
     _, dy, dx = best
     # The object in f1: changed-in pixels plus unchanged pixels that were object pixels in f0
@@ -163,22 +177,41 @@ class Agent:
         self.rng = random.Random(seed)
         self.baselines = baselines
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
-                           unknown_cost=3.0, target_patience=40)
+                           unknown_cost=3.0, target_patience=40, odd_bonus=0.0, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=False, dock=True, pattern=True, deadly=True, select=True, indicator=True)
         if params:
             self.params.update(params)
         self.mem = memory if memory is not None else {}
         self.mem.setdefault("w", {})  # feature -> weight in [0, 1], default 0.5
         # Game-level memory (kept across levels).
-        self.click_kind = Stats()
-        self.click_color = Stats()
-        self.simple = Stats()
-        self.disp = defaultdict(Counter)  # action -> Counter of (dy, dx)
+        self.click_kind = Stats(self.params["click_prior"])
+        self.click_color = Stats(self.params["click_prior"])
+        self.simple = Stats((0.5, 0.5))
+        self.disp = defaultdict(lambda: deque(maxlen=4))  # action -> recent (dy, dx); sizes can change
+        self.lost = False
         self.passable = Counter()
         self.blocking = Counter()
         self.level = -1
+        self.undo_keys = set()
+        self.deadly = Counter()  # colour -> deaths next to it
+        self.turn_keys = set()  # keys that change the avatar's shape in place (rotate, flip)
+        self.prev_state = None
+        self.prev_action = (0,)
         self.legal_simple = set()
         self.guess_ok = {}
         self.trace = []  # features of options used in this level, newest last
+        self.mini = MiniMap()
+        self.slots = SlotFill()
+
+    def safe(self, name, fn, *args):
+        """Run a newer mechanism; if it fails on an unexpected layout, switch it off for the rest
+        of the game instead of stopping the run."""
+        if not self.params.get(name, True):
+            return None
+        try:
+            return fn(*args)
+        except Exception:
+            self.params[name] = False
+            return None
 
     # ---------------- memory ----------------
     def w(self, feat):
@@ -222,6 +255,8 @@ class Agent:
         self.adj = defaultdict(list)
         self.tried = defaultdict(set)
         self.cands = {}
+        self.patch = {}
+        self.memo = {}
         self.vol = np.zeros((64, 64), bool)
         self.thin = Counter()
         self.start = None
@@ -246,6 +281,11 @@ class Agent:
         self.interact = 0
         self.stale = 0  # steps since the last never-seen state
         self.cooldown = 0  # explore-only steps after navigation stalls
+        self.turns_left = 8
+        self.selects = 0
+        self.select_tried = set()
+        self.mini.new_level()
+        self.slots.new_level()
 
     def key(self, f):
         g = f.copy()
@@ -267,6 +307,10 @@ class Agent:
             out.append(((a,), ("simple", a), (("s", a),)))
         if 6 in legal:
             comps = components(f, self.vol)
+            dims = lambda c: (c["y1"] - c["y0"], c["x1"] - c["x0"])
+            groups = defaultdict(Counter)
+            for c in comps:
+                groups[dims(c)][c["color"]] += 1
             scored = []
             for c in comps:
                 if c["area"] > 64 * 64 * 0.4:
@@ -275,24 +319,50 @@ class Agent:
                 lc = self.last_click
                 if lc and c["x0"] - 2 <= lc[0] <= c["x1"] + 2 and c["y0"] - 2 <= lc[1] <= c["y1"] + 2:
                     fresh = False  # the object just clicked is not news
-                feats = self.click_feats(c, f) + (("cnew", fresh),)
-                kind = ("click", c["color"], size_bucket(c["area"]), fresh)
-                scored.append((self.click_value(kind, feats), (6, c["x"], c["y"]), kind, feats))
+                g = groups[dims(c)]
+                n = sum(g.values())
+                # Among many same-shaped cells, the few with a different colour stand out.
+                odd = bool(n >= 3 and len(g) >= 2 and g[c["color"]] < 0.5 * n and c["area"] >= 4)
+                feats = self.click_feats(c, f) + (("cnew", fresh), ("codd", odd))
+                kind = ("click", c["color"], size_bucket(c["area"]), fresh, odd)
+                act = (6, c["x"], c["y"])
+                self.patch[(s, act)] = self.patch_key(f, c["x"], c["y"])
+                scored.append((self.click_value(kind, feats), act, kind, feats))
             scored.sort(key=lambda t: -t[0])
             out += [(a, k, ft) for _, a, k, ft in scored[: self.params["max_clicks"]]]
         self.cands[s] = out
         return out
 
+    def patch_key(self, f, x, y):
+        """Local appearance around a click point. The same click on the same-looking spot
+        usually has the same effect, whatever else differs in the frame."""
+        g = np.full((9, 9), 17, np.uint8)
+        y0, y1, x0, x1 = max(y - 4, 0), min(y + 5, 64), max(x - 4, 0), min(x + 5, 64)
+        g[y0 - y + 4:y1 - y + 4, x0 - x + 4:x1 - x + 4] = np.where(self.vol[y0:y1, x0:x1], 16, f[y0:y1, x0:x1])
+        return (x, y, hashlib.blake2b(g.tobytes(), digest_size=8).digest())
+
+    def memo_value(self, s, a):
+        k = self.patch.get((s, a))
+        if not self.params["memo"] or k is None or k not in self.memo:
+            return 0.0
+        tries, hits = self.memo[k]
+        return 0.1 if hits else -0.6
+
     def click_value(self, kind, feats):
         p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(kind)
-        if kind[3] and self.click_kind.n.get(kind) is None:
-            p += 0.25  # things that just appeared are often the next thing to press
+        if kind[3]:
+            # Things that just appeared are often the next thing to press.
+            p += 0.25 if self.click_kind.n.get(kind) is None else self.params["fresh_tie"]
+        if kind[4] and self.click_kind.n.get(kind) is None:
+            p += self.params["odd_bonus"]
         return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
 
     def action_value(self, kind, feats):
         if kind[0] == "simple":
-            a, b = self.simple.n.get(kind[1], (1, 1))
-            return a / (a + b) + (0.1 if a + b < 4 else 0.0)
+            if kind[1] in self.undo_keys:
+                return 0.02  # an undo key only returns to where we were
+            a, b = self.simple.n.get(kind[1], (0.5, 0.5))
+            return a / (a + b) + (0.1 if a + b < 2 else 0.0)
         return self.click_value(kind, feats)
 
     def recent_penalty(self, a):
@@ -305,10 +375,16 @@ class Agent:
         return 0.0
 
     def explore(self, s, cands, f=None):
-        mv = self.moves() if self.avatar is not None else {}
+        # While the avatar is lost, movement keys are ordinary actions to explore.
+        mv = self.moves() if self.avatar is not None and not self.lost else {}
+        if self.stale >= self.params["stuck_reset"] and self.since_reset > 0 and len(mv) < 2:
+            # Many actions without reaching any new state: probably a dead end. Start the
+            # level again; the graph keeps everything learned so far.
+            self.stale = 0
+            return RESET, None
         if len(mv) >= 2:
             # The planner covers movement; explore the other actions, then walk somewhere new.
-            other = [(self.action_value(k, ft) - self.recent_penalty(a), a, ft) for a, k, ft in cands
+            other = [(self.action_value(k, ft) - self.recent_penalty(a) + self.memo_value(s, a), a, ft) for a, k, ft in cands
                      if a not in self.tried[s] and not (k[0] == "simple" and a[0] in mv)]
             if other:
                 other.sort(key=lambda t: -t[0])
@@ -320,8 +396,8 @@ class Agent:
                 if path:
                     self.why = "curious"
                     return (path[0],), None
-        untried = [(self.action_value(k, ft) - self.recent_penalty(a), a, ft) for a, k, ft in cands
-                   if a not in self.tried[s]]
+        untried = [(self.action_value(k, ft) - self.recent_penalty(a) + self.memo_value(s, a), a, ft)
+                   for a, k, ft in cands if a not in self.tried[s]]
         if untried:
             untried.sort(key=lambda t: -t[0])
             best = untried[0][0]
@@ -341,7 +417,8 @@ class Agent:
     def frontier_value(self, t):
         if t not in self.cands:
             return 0.0
-        vals = [self.action_value(k, ft) for a, k, ft in self.cands[t] if a not in self.tried[t]]
+        vals = [self.action_value(k, ft) + self.memo_value(t, a) for a, k, ft in self.cands[t]
+                if a not in self.tried[t]]
         return max(vals) if vals else 0.0
 
     def path_to_frontier(self, s, floor):
@@ -381,9 +458,11 @@ class Agent:
     def moves(self):
         out = {}
         for a, c in self.disp.items():
-            (d, n), = c.most_common(1)
-            if n >= 0.6 * sum(c.values()):
-                out[a] = d
+            if not c:
+                continue
+            (d, n), = Counter(c).most_common(1)
+            if n >= 0.6 * len(c) or d == c[-1]:
+                out[a] = c[-1] if n < 0.6 * len(c) else d
         # Convention prior (ACTION1-4 = up, down, left, right): guess the opposite of a learned
         # direction until the key is observed itself.
         pairs = {1: 2, 2: 1, 3: 4, 4: 3}
@@ -409,12 +488,14 @@ class Agent:
         if self.av_pos is not None:
             py, px = self.av_pos
             if py + h <= 64 and px + w <= 64 and py >= 0 and px >= 0 and \
-                    (f[py + ry, px + rx] == vals).mean() >= 0.99:
+                    np.isin(f[py + ry, px + rx], vals).mean() >= 0.99:
                 return self.av_pos
         H, W = 64 - h + 1, 64 - w + 1
         S = np.zeros((H, W))
+        cols = list(set(vals.tolist()))
         for y, x, v in zip(ry, rx, vals):
-            S += f[y:y + H, x:x + W] == v
+            win = f[y:y + H, x:x + W]
+            S += 0.5 * (win == v) + 0.5 * np.isin(win, cols)
         S /= len(vals)
         if self.av_pos is not None:
             yy, xx = np.mgrid[0:H, 0:W]
@@ -432,6 +513,16 @@ class Agent:
             return None
         under = f[ny, nx][~avnow[ny, nx]]
         cost = 1.0
+        if self.deadly:
+            ucols = set(under.tolist())
+            if any(self.deadly[c] > 0 and self.passable[c] == 0 for c in ucols):
+                return None
+            # Keep a step away from things that killed us (they may move next turn).
+            st = getattr(self, "step", 1)
+            y0, y1, x0, x1 = max(ny.min() - st, 0), ny.max() + st + 1, max(nx.min() - st, 0), nx.max() + st + 1
+            near = f[y0:y1, x0:x1][~avnow[y0:y1, x0:x1]]
+            if any(self.deadly[c] > 0 and self.passable[c] == 0 for c in set(near.tolist())):
+                cost += 12.0
         for c in set(under.tolist()):
             p, b = self.passable[c], self.blocking[c]
             if b > p:
@@ -447,6 +538,7 @@ class Agent:
             return None
         ry, rx = self.av_offsets()
         h, w = ry.max() + 1, rx.max() + 1
+        self.step = max(max(abs(dy), abs(dx)) for dy, dx in mv.values())
         avnow = np.zeros((64, 64), bool)
         py, px = self.av_pos
         avnow[py + ry, px + rx] = True
@@ -519,11 +611,76 @@ class Agent:
             m[np.clip(ry + pos[0], 0, 63), np.clip(rx + pos[1], 0, 63)] = True
         return m
 
+    def dock_positions(self, f, tm, vals):
+        """Positions where every pixel of one marker colour on the avatar lands on a pixel of the
+        same colour elsewhere (pins meeting pins, a key meeting its lock). Marker colours are
+        minority colours of the avatar."""
+        ry, rx = np.nonzero(tm)
+        h, w = tm.shape
+        avm = self.avatar_mask(self.av_pos)
+        n = len(vals)
+        out = []
+        for c, k in Counter(vals.tolist()).items():
+            if k < 2 or k > 0.4 * n:
+                continue
+            oy, ox = np.nonzero((f == c) & ~avm & ~self.vol)
+            if len(oy) < k or len(oy) > 300:
+                continue
+            sel = vals == c
+            ay, ax = ry[sel], rx[sel]
+            dy = (oy[:, None] - ay[None, :]).ravel()
+            dx = (ox[:, None] - ax[None, :]).ravel()
+            for (y, x), v in Counter(zip(dy.tolist(), dx.tolist())).most_common(6):
+                if v < k:
+                    break
+                if y < 0 or x < 0 or y + h > 64 or x + w > 64 or (y, x) == tuple(self.av_pos):
+                    continue
+                out.append((int(c), int(y), int(x)))
+        return out
+
+    def turned(self, k):
+        """The avatar template rotated by k quarter turns: (mask, colours)."""
+        tm, vals = self.avatar
+        g = np.full(tm.shape, -1, int)
+        g[np.nonzero(tm)] = vals
+        g = np.rot90(g, k)
+        m = g >= 0
+        return m, g[np.nonzero(m)].astype(np.uint8)
+
+    def turn_for_dock(self, f):
+        """If no docking position exists as the avatar is now but one exists after turning it,
+        press a key known to turn it (or an untried key that might)."""
+        if not self.params["dock"] or self.avatar is None or self.av_pos is None:
+            return None
+        if self.turns_left <= 0:
+            return None
+        tm, vals = self.avatar
+        if any(("dock",) + d not in self.visited for d in self.dock_positions(f, tm, vals)):
+            return None
+        for k in (1, 2, 3):
+            m, v = self.turned(k)
+            if self.dock_positions(f, m, v):
+                break
+        else:
+            return None
+        if self.turn_keys:
+            self.turns_left -= 1
+            return min(self.turn_keys)
+        return None
+
     def targets(self, f):
         comps = components(f, self.vol | self.avatar_mask(self.av_pos))
         total = Counter(f.ravel().tolist())
         avcols = set(self.avatar[1].tolist()) if self.avatar is not None else set()
         out = []
+        if self.params["dock"] and self.avatar is not None and self.av_pos is not None:
+            tm, vals = self.avatar
+            for c, y, x in (self.safe("dock", self.dock_positions, f, tm, vals) or []):
+                key = ("dock", c, y, x)
+                if key in self.visited:
+                    continue
+                feats = (("dock",), ("dc", c))
+                out.append((1.5, key, (y, y + tm.shape[0] - 1, x, x + tm.shape[1] - 1, True), feats))
         if self.avatar is not None and self.av_pos is not None:
             ry, rx = self.av_offsets()
             h, w = int(ry.max()) + 1, int(rx.max()) + 1
@@ -572,14 +729,30 @@ class Agent:
             if self.av_pos is not None:
                 score -= 0.002 * (abs(c["y"] - self.av_pos[0]) + abs(c["x"] - self.av_pos[1]))
             out.append((score, key, (c["y0"], c["y1"], c["x0"], c["x1"]), feats))
+        if self.params["indicator"]:
+            pairs = self.safe("indicator", indicator_pairs, f, self.vol, self.floor_colours(f)) or []
+            if pairs:
+                adj = []
+                for score, key, box, feats in out:
+                    hit = [m for a, b, m in pairs for (y0, y1, x0, x1) in (a, b)
+                           if not (box[1] < y0 - 1 or box[0] > y1 + 1 or box[3] < x0 - 1 or box[2] > x1 + 1)]
+                    if hit and not any(hit):
+                        continue  # the lock does not match the key yet: change the key first
+                    adj.append((score + (1.0 if hit else 0.0), key, box, feats))
+                out = adj
         out.sort(key=lambda t: -t[0])
         return out
+
+    def floor_colours(self, f):
+        total = Counter(f.ravel().tolist())
+        return {c for c, n in total.items() if n > 0.15 * f.size}
 
     def navigate(self, f):
         if not self.params["nav"] or len(self.moves()) < 2 or self.avatar is None:
             return None
         pos = self.locate(f)
         if pos is None:
+            self.lost = True  # the avatar changed shape or vanished: re-learn it by moving
             return None
         self.av_pos = pos
         self.seen_pos.add(pos)
@@ -588,6 +761,11 @@ class Agent:
             self.goal = None
             self.interact = 2
             return None
+        if self.goal is None:
+            t = self.safe("dock", self.turn_for_dock, f)
+            if t is not None:
+                self.why = "turn"
+                return (t,)
         for _ in range(4):
             if self.goal is None:
                 for score, key, box, feats in self.targets(f)[:8]:
@@ -599,7 +777,7 @@ class Agent:
                         break
                     self.visited.add(key)
                 if self.goal is None:
-                    return None
+                    return self.safe("select", self.select_other, f)
             key, box, feats = self.goal
             self.goal_pos.add(self.av_pos)
             ok = self.goal_steps <= min(self.params["target_patience"], 3 + 2 * len(self.goal_pos))
@@ -611,6 +789,42 @@ class Agent:
             self.goal_steps += 1
             return (path[0],)
         return None
+
+    def select_other(self, f):
+        """Control identification. When the controlled object has nothing left to reach, click
+        another object that shares its colours (another piece, a copy of the avatar): in many
+        games a click chooses which object the keys move. The avatar is then re-learned by
+        moving, and targets are recomputed for the new object."""
+        if not self.params["select"] or 6 not in self.legal or self.avatar is None or self.selects >= 6:
+            return None
+        floor = Counter(f.ravel().tolist()).most_common(1)[0][0]
+        own = self.avatar_mask(self.av_pos)
+        avcols = set(self.avatar[1].tolist()) - {floor}
+        n = int(own.sum())
+        lab, k = label((f != floor) & ~self.vol, structure=EIGHT)
+        best = None
+        for i in range(1, k + 1):
+            m = lab == i
+            if (m & own).any():
+                continue
+            a = int(m.sum())
+            if not 0.3 * n <= a <= 3 * n or not (set(f[m].tolist()) & avcols):
+                continue
+            ys, xs = np.nonzero(m)
+            key = (int(ys.mean()) // 4, int(xs.mean()) // 4)
+            if key in self.select_tried:
+                continue
+            j = ((ys - ys.mean()) ** 2 + (xs - xs.mean()) ** 2).argmin()
+            d = abs(ys.mean() - self.av_pos[0]) + abs(xs.mean() - self.av_pos[1])
+            if best is None or d < best[0]:
+                best = (d, key, int(xs[j]), int(ys[j]))
+        if best is None:
+            return None
+        self.select_tried.add(best[1])
+        self.selects += 1
+        self.why = "select"
+        self.visited = set()
+        return (6, best[2], best[3])
 
     # ---------------- decision ----------------
     def act(self, obs):
@@ -624,14 +838,25 @@ class Agent:
             self.start = s
         legal = list(obs.available_actions)
         self.legal_simple = set(a for a in legal if a in (1, 2, 3, 4))
+        self.legal = set(legal)
         cands = self.candidates(s, f, legal)
         # Probe each simple action once so movement can be learned.
         for a, k, ft in cands:
             if k[0] == "simple" and a[0] not in self.disp and a not in self.tried[s] \
-                    and self.probes[a[0]] < 2:
+                    and self.probes[a[0]] < (2 if self.disp else 1) \
+                    and a[0] not in self.undo_keys:
                 self.probes[a[0]] += 1
                 self.why = "probe"
                 return a
+        if 6 in legal and self.params["pattern"]:
+            c = self.safe("pattern", self.mini.plan, f, self.vol)
+            if c is not None:
+                self.why = "pattern"
+                return (6, int(c[0]), int(c[1]))
+            a = self.safe("pattern", self.slots.plan, f, self.vol, legal) if self.params["pattern"] else None
+            if a is not None:
+                self.why = "slots"
+                return tuple(int(v) for v in a)
         if self.interact > 0:
             self.interact -= 1
             mv = self.moves()
@@ -639,6 +864,15 @@ class Agent:
                 if k[0] == "simple" and a[0] not in mv and a not in self.tried[s]:
                     self.why = "interact"
                     return a
+        if self.lost and self.moves():
+            self.lost_steps = getattr(self, "lost_steps", 0) + 1
+            # Give up quickly if moving does nothing (e.g. nothing is selected any more).
+            if self.lost_steps <= 4 and not (self.lost_steps > 2 and self.stale >= 2):
+                mv = sorted(self.moves())
+                self.why = "relocate"
+                return (mv[self.lost_steps % len(mv)],)
+        else:
+            self.lost_steps = 0
         a = None
         if self.cooldown > 0:
             self.cooldown -= 1
@@ -684,9 +918,13 @@ class Agent:
                 if d is not None:
                     # Entering that cell killed us; avoid it from every direction.
                     self.dead_cells.add((self.av_pos[0] + d[0], self.av_pos[1] + d[1]))
+                    self.safe("deadly", self.learn_deadly, nxt.frame)
             self.goal = None
             return
         f1 = np.array(nxt.frame[-1], dtype=np.uint8)
+        if a[0] == 6:
+            self.safe("pattern", self.mini.observe, f0, f1)
+        self.safe("pattern", self.slots.observe, f0, f1, a)
         diff = f0 != f1
         self.update_volatile(diff)
         s = self.key(f0)
@@ -696,19 +934,36 @@ class Agent:
         self.last_was_move = a[0] in self.moves()
         anim = False
         if len(nxt.frame) > 1:
-            anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
+            # A sizeable animation that ends where it started (e.g. a Run button) still counts
+            # as a response; a small shake (a refused click) does not.
+            anim = max(int(((np.asarray(fr, np.uint8) != f0) & ~self.vol).sum()) for fr in nxt.frame[:-1]) >= 20
         t = self.key(f1)
         changed = t != s
         if a[0] == 6 and changed:
             self.recent_clicks.append((a[1], a[2]))
-        self.stale = 0 if t not in self.frames else self.stale + 1
+        novel = t not in self.frames
+        pk = self.patch.get((s, a))
+        if pk is not None:
+            tr, hi = self.memo.get(pk, (0, 0))
+            self.memo[pk] = (tr + 1, hi + int(changed))
+        # A key that returns to the previous state right after a click is an undo key. (Arrow
+        # keys also return after their opposite, so only clicks count as evidence.)
+        if a[0] != 6 and changed and t == self.prev_state and self.prev_action[0] == 6:
+            self.undo_keys.add(a[0])
+        self.prev_state = s
+        self.prev_action = a
+        self.stale = 0 if novel else self.stale + 1
         kind = self.kind_of(s, a)
         if kind and a not in self.tried[s]:
             if kind[0] == "simple":
-                self.simple.add(kind[1], changed)
+                self.simple.add(kind[1], (changed and novel) if self.params["credit_novel"] else changed)
             else:
-                self.click_color.add(kind[1], changed or anim)
-                self.click_kind.add(kind, changed or anim)
+                # Credit clicks that reach new states; re-selecting things that only cycle
+                # between known states loses value.
+                resp = (changed and novel) if self.params["credit_novel"] else changed
+                hit = resp or (anim and not changed and self.params["anim_credit"])
+                self.click_color.add(kind[1], hit)
+                self.click_kind.add(kind, hit)
         before = self.av_pos
         if a[0] != 6:
             self.learn_motion(a[0], f0, f1, diff)
@@ -733,6 +988,31 @@ class Agent:
         # TD backup on the experience graph: unusual world changes count as small rewards.
         self.td.observe(s, a, 0.3 if self.world_changed else 0.0, t)
 
+    def learn_deadly(self, frames):
+        """The rarest non-avatar colour that moved during the death animation is the killer.
+        Its colour is avoided from then on (and kept a step away from), so hazards that move
+        or strike are avoided wherever they are."""
+        f0 = getattr(self, "last_f", None)
+        if f0 is None or self.avatar is None or not self.params["deadly"] or not frames:
+            return
+        own = self.avatar_mask(self.av_pos)
+        avcols = set(self.avatar[1].tolist())
+        total = Counter(f0.ravel().tolist())
+        seen = Counter()
+        for fr in frames:
+            g = np.asarray(fr, np.uint8)
+            ch = (g != f0) & ~self.vol & ~binary_dilation(own, iterations=1)
+            for c in set(g[ch].tolist()) | set(f0[ch].tolist()):
+                seen[c] += 1
+        cands = [c for c in seen if c not in avcols and 0 < total[c] < 0.05 * f0.size and self.passable[c] == 0]
+        if cands:
+            k = min(cands, key=lambda c: total[c])
+            # The killer's whole body: colours touching the killer colour.
+            body = set(f0[binary_dilation(f0 == k, iterations=1)].tolist())
+            for c in body:
+                if c not in avcols and 0 < total[c] < 0.05 * f0.size and self.passable[c] == 0:
+                    self.deadly[c] += 1
+
     def update_volatile(self, diff):
         if not diff.any():
             return
@@ -755,7 +1035,8 @@ class Agent:
                     hit = True
                     m = np.zeros_like(m)
                     m[:, xs.min():xs.max() + 1] = True
-            if not hit and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
+            near_edge = min(ys.min(), xs.min(), 63 - ys.max(), 63 - xs.max()) <= 12
+            if not hit and near_edge and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
                 k = ("r", int(ys.min())) if ys.max() == ys.min() else ("c", int(xs.min()))
                 self.thin[k] += 1
                 if self.thin[k] >= 2:
@@ -789,6 +1070,10 @@ class Agent:
                 if best is None or score > best[0]:
                     best = (score, m)
             mot = best[1] if best else None
+        if mot is None and self.avatar is not None and self.av_pos is not None and act not in self.moves():
+            old = self.avatar[0]
+            if self.retemplate(f1, diff) and (old.shape != self.avatar[0].shape or (old != self.avatar[0]).any()):
+                self.turn_keys.add(act)
         if mot is None:
             mv = self.moves()
             if act in mv and self.av_pos is not None:
@@ -808,7 +1093,22 @@ class Agent:
                         self.blocking[c] += 1
             return
         dy, dx, m1 = mot
-        self.disp[act][(dy, dx)] += 1
+        self.disp[act].append((dy, dx))
+        self.lost = False
+        if self.avatar is not None and self.av_pos is not None:
+            # The known avatar, shifted by the same offset, is still all there: keep its
+            # template (motion masks only see the edges that changed).
+            ry, rx = self.av_offsets()
+            ny, nx = ry + self.av_pos[0] + dy, rx + self.av_pos[1] + dx
+            if ny.min() >= 0 and nx.min() >= 0 and ny.max() < 64 and nx.max() < 64:
+                moved = np.zeros((64, 64), bool)
+                moved[ny, nx] = True
+                if (f1[ny, nx] == self.avatar[1]).mean() >= 0.9 and (m1 & moved).sum() >= 0.5 * m1.sum():
+                    own0 = self.avatar_mask(self.av_pos)
+                    for c in set(f0[moved & ~own0].tolist()):
+                        self.passable[c] += 1
+                    self.av_pos = (self.av_pos[0] + dy, self.av_pos[1] + dx)
+                    return
         ys, xs = np.nonzero(m1)
         tm = m1[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
         ty, tx = np.nonzero(tm)
@@ -820,6 +1120,31 @@ class Agent:
         for c in set(f0[m1 & ~oldmask].tolist()):
             self.passable[c] += 1
         self.av_pos = (int(ys.min()), int(xs.min()))
+
+    def retemplate(self, f1, diff):
+        """The avatar changed appearance in place (rotated, resized, recoloured): take the new
+        object at its old location as the template, so navigation can continue."""
+        own = self.avatar_mask(self.av_pos)
+        if not (diff & binary_dilation(own, iterations=2)).any():
+            return
+        cols = set(self.avatar[1].tolist()) | set(f1[diff & binary_dilation(own, iterations=6)].tolist())
+        floorish = Counter(f1[binary_dilation(own, iterations=4) & ~own].tolist()).most_common(1)
+        if floorish:
+            cols.discard(floorish[0][0])
+        lab, n = label(np.isin(f1, list(cols)), structure=EIGHT)
+        ids = set(np.unique(lab[binary_dilation(own, iterations=1)]).tolist()) - {0}
+        if not ids:
+            return
+        m = np.isin(lab, list(ids))
+        if m.sum() > 3 * own.sum() + 20:
+            return
+        ys, xs = np.nonzero(m)
+        tm = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+        ty, tx = np.nonzero(tm)
+        self.avatar = (tm, f1[ty + ys.min(), tx + xs.min()])
+        self.av_pos = (int(ys.min()), int(xs.min()))
+        self.lost = False
+        return True
 
     def kind_of(self, s, a):
         for b, k, _ in self.cands.get(s, []):
