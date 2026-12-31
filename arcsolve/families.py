@@ -104,6 +104,8 @@ def objsel(tin, tout, qs):
                 feats = [[obj_features(o, per[i], g) for o in per[i]] for i, g in enumerate(list(tin) + list(qs))]
                 for rule, sel in _sel_rules(feats):
                     if all(sel(feats[i]) in matches[i] for i in range(n)):
+                        if all(per[i][sel(feats[i])].h * per[i][sel(feats[i])].w == len(tin[i]) * len(tin[i][0]) for i in range(n)):
+                            continue
                         preds = []
                         for i in range(n, len(per)):
                             j = sel(feats[i])
@@ -196,9 +198,37 @@ def key_fns():
             return (g[y][x], None)
         return (g[y][x], tuple(sorted(o.colors)))
 
+    def objholes(g, y, x, bg, ctx):
+        o = ctx["obj"].get((y, x))
+        if o is None:
+            return (g[y][x], None)
+        return (g[y][x], ctx["holes"](o))
+
+    def objhw(g, y, x, bg, ctx):
+        o = ctx["obj"].get((y, x))
+        if o is None:
+            return (g[y][x], None)
+        return (g[y][x], o.h, o.w)
+
+    def objsize8(g, y, x, bg, ctx):
+        o = ctx["objd"].get((y, x))
+        if o is None:
+            return (g[y][x], None)
+        return (g[y][x], o.size)
+
+    def regrank(g, y, x, bg, ctx):
+        return (g[y][x], ctx["regrank"][y][x])
+
+    def objpos(g, y, x, bg, ctx):
+        o = ctx["obj"].get((y, x))
+        if o is None:
+            return (g[y][x], None)
+        dy, dx = y - o.y0, x - o.x0
+        return (g[y][x], dy == 0, dy == o.h - 1, dx == 0, dx == o.w - 1, dy % 2, dx % 2)
+
     return [("nb4", nb4), ("nb3", nb3), ("cnt8", cnt8), ("rays4", rays4), ("rays4set", rays4set), ("rowcol", rowcol),
             ("objsize", objk), ("objrank", objrank), ("objborder", objborder), ("enclosed", enclosed),
-            ("objncol", objncol), ("rays8", rays8), ("parity", parity), ("objshape", objshape), ("nb5", nb5)]
+            ("objncol", objncol), ("objholes", objholes), ("objhw", objhw), ("objsize8", objsize8), ("regrank", regrank), ("objpos", objpos), ("rays8", rays8), ("parity", parity), ("objshape", objshape), ("nb5", nb5)]
 
 
 def make_ctx(g, bg):
@@ -208,6 +238,19 @@ def make_ctx(g, bg):
     ctx["obj"] = {p: o for o in obs for p in o.pts}
     sizes = sorted({o.size for o in obs})
     ctx["rank"] = {id(o): (sizes.index(o.size), len(sizes) - 1 - sizes.index(o.size)) for o in obs}
+    ctx["objd"] = {p: o for o in objects(g, bg, True, False) for p in o.pts}
+
+    hcache = {}
+
+    def holes(o, cache=hcache):
+        k = id(o)
+        if k not in cache:
+            m = o.mask()
+            regs = color_regions(m)
+            hh, ww = shape(m)
+            cache[k] = sum(1 for c, pts in regs if c == o.bg and not any(y in (0, hh - 1) or x in (0, ww - 1) for y, x in pts))
+        return cache[k]
+    ctx["holes"] = holes
     obm = objects(g, bg, True, True)
     ctx["objm"] = {p: o for o in obm for p in o.pts}
     enc = [[0] * w for _ in range(h)]
@@ -216,6 +259,19 @@ def make_ctx(g, bg):
             for y, x in pts:
                 enc[y][x] = 1
     ctx["enc"] = enc
+    regs = color_regions(g)
+    bys = {}
+    for c, pts in regs:
+        bys.setdefault(c, []).append(len(pts))
+    rr = [[None] * w for _ in range(h)]
+    for c, pts in regs:
+        l = sorted(set(bys[c]))
+        n = len(pts)
+        cnt = bys[c].count(n)
+        key = (n == l[0], n == l[-1], cnt == 1)
+        for y, x in pts:
+            rr[y][x] = key
+    ctx["regrank"] = rr
     return ctx
 
 
@@ -269,34 +325,35 @@ def local_rules(tin, tout, qs, deadline):
 # ---------------------------------------------------------------- pattern completion
 
 def _period_fill(g, unknown):
-    """Fill cells where unknown(y,x) using the smallest 2D translation period consistent with known cells."""
+    """Fill unknown cells using the smallest translation lattice consistent with known cells.
+    Cell class = (y mod py, (x + s*(y div py)) mod px) for a skew s."""
     h, w = shape(g)
     best = None
+    known = [(y, x, g[y][x]) for y in range(h) for x in range(w) if not unknown(y, x)]
+    unk = [(y, x) for y in range(h) for x in range(w) if unknown(y, x)]
+    if not unk or not known:
+        return None
     for py in range(1, h + 1):
         for px in range(1, w + 1):
             if best and py * px >= best[0]:
                 continue
             if py == h and px == w:
                 continue
-            cls = {}
-            good = True
-            for y in range(h):
-                for x in range(w):
-                    if unknown(y, x):
-                        continue
-                    k = (y % py, x % px)
-                    if cls.setdefault(k, g[y][x]) != g[y][x]:
+            for sk in range(0, px if py < h else 1):
+                cls = {}
+                good = True
+                for y, x, v in known:
+                    k = (y % py, (x + sk * (y // py)) % px)
+                    if cls.setdefault(k, v) != v:
                         good = False
                         break
-                if not good:
+                if good and all((y % py, (x + sk * (y // py)) % px) in cls for y, x in unk):
+                    best = (py * px, py, px, sk, cls)
                     break
-            if good:
-                if all(((y % py, x % px) in cls) for y in range(h) for x in range(w) if unknown(y, x)):
-                    best = (py * px, py, px, cls)
     if not best:
         return None
-    _, py, px, cls = best
-    return tuple(tuple(cls[(y % py, x % px)] if unknown(y, x) else g[y][x] for x in range(w)) for y in range(h))
+    _, py, px, sk, cls = best
+    return tuple(tuple(cls[(y % py, (x + sk * (y // py)) % px)] if unknown(y, x) else g[y][x] for x in range(w)) for y in range(h))
 
 
 def _sym_fill(g, unknown):
@@ -426,6 +483,7 @@ def run_all(tin, tout, qs, t0, budget):
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
+                lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -513,7 +571,7 @@ def per_object(tin, tout, qs):
             def f(g):
                 bg = bg_of(g)
                 obs = objects(g, bg, diag, multi)
-                if not obs or len(obs) > 30:
+                if not obs or len(obs) > 30 or any(o.h == len(g) and o.w == len(g[0]) for o in obs):
                     return None
                 new = []
                 for o in obs:
@@ -822,4 +880,191 @@ def counting(tin, tout, qs):
                     preds.append(z)
                 else:
                     yield 14, f"count:{k}:{layout}:{cname}", preds
+                    return
+
+
+# ---------------------------------------------------------------- stamps around single pixels
+
+def stamps(tin, tout, qs):
+    """Each input cell of colour c paints a fixed pattern of offsets (learned) onto background cells."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    bgs = [bg_of(a) for a in tin]
+    colors = set()
+    for a, bg in zip(tin, bgs):
+        colors |= {v for v in cells(a) if v != bg}
+    for R in (1, 2, 3):
+        pat = {}
+        for c in sorted(colors):
+            offs = None
+            for a, b, bg in zip(tin, tout, bgs):
+                h, w = shape(a)
+                for y in range(h):
+                    for x in range(w):
+                        if a[y][x] != c:
+                            continue
+                        here = {}
+                        for dy in range(-R, R + 1):
+                            for dx in range(-R, R + 1):
+                                if (dy or dx) and 0 <= y + dy < h and 0 <= x + dx < w:
+                                    here[(dy, dx)] = b[y + dy][x + dx]
+                        if offs is None:
+                            offs = here
+                        else:
+                            offs = {k: v for k, v in offs.items() if here.get(k, v) == v}
+            if offs:
+                p = {k: v for k, v in offs.items() if v != bgs[0] and v not in (None,)}
+                if p:
+                    pat[c] = p
+        if not pat:
+            continue
+        def f(g):
+            bg = bg_of(g)
+            h, w = shape(g)
+            m = [list(r) for r in g]
+            for y in range(h):
+                for x in range(w):
+                    p = pat.get(g[y][x])
+                    if not p:
+                        continue
+                    for (dy, dx), v in p.items():
+                        a, b = y + dy, x + dx
+                        if 0 <= a < h and 0 <= b < w and g[a][b] == bg:
+                            m[a][b] = v
+            return G(m)
+        if all(f(a) == b for a, b in zip(tin, tout)):
+            yield 13, f"stamp:{R}", [f(q) for q in qs]
+            return
+
+
+# ---------------------------------------------------------------- rays shot from objects
+
+DIRS8 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+
+
+def _ray_cells(g, o, d, bg, stop):
+    """Cells reached by rays from the object's leading cells in direction d. stop: 'any' stops at non-bg, 'border' passes over."""
+    h, w = shape(g)
+    dy, dx = d
+    proj = [y * dy + x * dx for y, x in o.pts]
+    m = max(proj)
+    out = []
+    for (y, x), p in zip(o.pts, proj):
+        if p != m:
+            continue
+        a, b = y + dy, x + dx
+        while 0 <= a < h and 0 <= b < w:
+            if g[a][b] != bg:
+                if stop == "any":
+                    break
+            else:
+                out.append((a, b))
+            a += dy
+            b += dx
+    return out
+
+
+def rays(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    for diag, multi in ((True, False), (False, False), (True, True)):
+        for stop in ("any", "border"):
+            # candidate rules: (colour, direction) -> paint with object colour
+            data = []
+            for a, b in zip(tin, tout):
+                bg = bg_of(a)
+                data.append((a, b, bg, objects(a, bg, diag, multi)))
+            cols = set()
+            for a, b, bg, obs in data:
+                cols |= {o.color for o in obs}
+            rules = []
+            for c in sorted(cols):
+                for d in DIRS8:
+                    good, used = True, False
+                    for a, b, bg, obs in data:
+                        for o in obs:
+                            if o.color != c:
+                                continue
+                            for y, x in _ray_cells(a, o, d, bg, stop):
+                                if b[y][x] != c:
+                                    good = False
+                                    break
+                                used = True
+                            if not good:
+                                break
+                        if not good:
+                            break
+                    if good and used:
+                        rules.append((c, d))
+            if not rules:
+                continue
+            def f(g):
+                bg = bg_of(g)
+                m = [list(r) for r in g]
+                for o in objects(g, bg, diag, multi):
+                    for c, d in rules:
+                        if o.color == c:
+                            for y, x in _ray_cells(g, o, d, bg, stop):
+                                m[y][x] = c
+                return G(m)
+            if all(f(a) == b for a, b in zip(tin, tout)):
+                yield 12, f"rays:{diag}{multi}{stop}", [f(q) for q in qs]
+                return
+
+
+# ---------------------------------------------------------------- move one colour toward another until contact
+
+def _move_toward(g, mc, tc, bg):
+    h, w = shape(g)
+    mov = [(y, x) for y in range(h) for x in range(w) if g[y][x] == mc]
+    tgt = [(y, x) for y in range(h) for x in range(w) if g[y][x] == tc]
+    if not mov or not tgt:
+        return None
+    from .g import bbox
+    a0, b0, a1, b1 = bbox(mov)
+    c0, d0, c1, d1 = bbox(tgt)
+    if a1 <= c0:
+        d = (1, 0)
+    elif c1 <= a0:
+        d = (-1, 0)
+    elif b1 <= d0:
+        d = (0, 1)
+    elif d1 <= b0:
+        d = (0, -1)
+    else:
+        return None
+    m = [list(r) for r in g]
+    for y, x in mov:
+        m[y][x] = bg
+    k = 0
+    while True:
+        nk = k + 1
+        okk = True
+        for y, x in mov:
+            p, q = y + d[0] * nk, x + d[1] * nk
+            if not (0 <= p < h and 0 <= q < w) or m[p][q] != bg:
+                okk = False
+                break
+        if not okk:
+            break
+        k = nk
+    for y, x in mov:
+        m[y + d[0] * k][x + d[1] * k] = mc
+    return G(m)
+
+
+def move_toward(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    cols = set(cells(tin[0]))
+    for a in tin[1:]:
+        cols &= set(cells(a))
+    for mc in sorted(cols):
+        for tc in sorted(cols):
+            if mc == tc:
+                continue
+            if all(_move_toward(a, mc, tc, bg_of(a)) == b for a, b in zip(tin, tout)):
+                preds = [_move_toward(q, mc, tc, bg_of(q)) for q in qs]
+                if all(p is not None for p in preds):
+                    yield 9, f"toward:{mc}->{tc}", preds
                     return

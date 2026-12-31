@@ -468,8 +468,22 @@ def sort_cols_by_count(g):
     return T(sort_rows_by_count(T(g)))
 
 
-def max_square_ph(g):
-    return None
+def crop_color_bbox(g, rank):
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if not cs or rank >= len(cs) or -rank > len(cs):
+        return None
+    c = cs[rank]
+    pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c]
+    from .g import bbox
+    return crop(g, *bbox(pts))
+
+
+def crop_inside_color(g, rank):
+    z = crop_color_bbox(g, rank)
+    if z is None or len(z) < 3 or len(z[0]) < 3:
+        return None
+    return tuple(r[1:-1] for r in z[1:-1])
 
 
 def build():
@@ -506,6 +520,9 @@ def build():
         ("border", border1), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
+        ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
+        ("crop_clast", lambda g: crop_color_bbox(g, -1)), ("in_c0", lambda g: crop_inside_color(g, 0)),
+        ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
     return L
