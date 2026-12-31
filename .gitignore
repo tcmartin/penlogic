@@ -5,3 +5,6 @@ arc2/
 babi.tar.gz
 tasks_1-20_v1-2/
 bbh-source/
+
+*.sqlite
+*.sqlite-*

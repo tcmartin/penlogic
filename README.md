@@ -1,6 +1,8 @@
 # PenLogic
 
-[New experiment: learning reusable Python operations from examples](DISCOVERY.md)
+[New experiment: learning from its own mistakes](FEEDBACK.md)
+
+[Learning reusable Python operations from examples](DISCOVERY.md)
 
 [Follow-up experiments on bAbI and ARC](GENERALIZATION.md)
 [Read the experiment](BLOG.md) · [Results by task](final.log) · [Try the puzzle](puzzle.txt)

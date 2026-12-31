@@ -1,0 +1,19 @@
+2 observations 2 unique interpretations
+4 observations 3 unique interpretations
+8 observations 3 unique interpretations
+16 observations 5 unique interpretations
+32 observations 5 unique interpretations
+64 observations 5 unique interpretations
+5 {'normal': 998, 'reversed_grammar': 998, 'total': 1000}
+1 {'normal': 1000, 'total': 1000}
+2 {'normal': 1000, 'total': 1000}
+3 {'normal': 1000, 'total': 1000}
+6 {'normal': 1000, 'total': 1000}
+7 {'normal': 1000, 'total': 1000}
+8 {'normal': 1000, 'total': 1000}
+9 {'normal': 1000, 'total': 1000}
+10 {'normal': 1000, 'total': 1000}
+11 {'normal': 1000, 'total': 1000}
+12 {'normal': 1000, 'total': 1000}
+13 {'normal': 1000, 'total': 1000}
+14 {'normal': 1000, 'total': 1000}

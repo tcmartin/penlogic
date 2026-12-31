@@ -1,0 +1,16 @@
+library 12
+grammar 12 errors []
+seeds 12 errors []
+Qwen4 11 errors ['dashed']
+Muse 11 errors ['dashed']
+both 11 errors ['dashed']
+both+feedback 11 errors ['dashed']
+lab 11
+grammar 0 errors ['responded', 'replied', 'appealed', 'reported', 'called', 'signaled', 'yelled', 'whispered', 'talked', 'gestured', 'emailed']
+seeds 0 errors ['responded', 'replied', 'appealed', 'reported', 'called', 'signaled', 'yelled', 'whispered', 'talked', 'gestured', 'emailed']
+Qwen4 9 errors ['gestured', 'emailed']
+Muse 5 errors ['reported', 'called', 'signaled', 'yelled', 'gestured', 'emailed']
+both 8 errors ['reported', 'gestured', 'emailed']
+both+feedback 9 errors ['gestured', 'emailed']
+to 24 24 24
+from 20 0 20

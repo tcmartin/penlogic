@@ -1,0 +1,25 @@
+{
+ "what did _ give to _": [
+  0,
+  2,
+  1
+ ],
+ "who received the _": [
+  1,
+  2
+ ],
+ "who did _ give the _ to": [
+  0,
+  1,
+  2
+ ],
+ "who gave the _ to _": [
+  1,
+  2,
+  0
+ ],
+ "who gave the _": [
+  1,
+  0
+ ]
+}
