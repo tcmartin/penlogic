@@ -344,7 +344,7 @@ def kind(k):
 W = r"([A-Za-z][\w'-]*(?-i: [A-Z][\w'-]*)*)"
 D = r"((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)"
 A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
-MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in) " + W, "home"),
+MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in|i (?:just |recently )?moved to) " + W, "home"),
 	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
 	   (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
 	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|btw|lol|and\b))", "age"),

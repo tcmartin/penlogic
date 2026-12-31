@@ -383,7 +383,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 		try:
 			res = spot.parse(fl, cl, text, ctx)
 		except ERRS as e:
-			if asks.filler(cl) and not re.search(r"(?i)\b(?:what|how|which|who|whose|where|when)\b", cl) or marks and not spot.asks_for(cl, fl):
+			if not spot.asks_for(cl, fl) and (asks.filler(cl) or marks):
 				continue
 			LAST_FAIL[0] = f"{cl!r}: {type(e).__name__} {e}"
 			return None

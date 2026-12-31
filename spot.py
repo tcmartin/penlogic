@@ -194,7 +194,7 @@ OPS = [
 	(r"minus|less|subtract(?:ed)?|take away|taken away|take off|−|-(?= ?\d)", "nn:n", lambda f, a, b: num(a) - num(b)),
 	(r"(?:the )?(?:difference|gap) (?:between|of)", "nn:n", lambda f, a, b: abs(num(a) - num(b))),
 	(r"times|multiplied by|multiply|x|×|\*|product of", "nn:n", lambda f, a, b: num(a) * num(b)),
-	(r"divided by|divide|over|/|÷", "nn:n", lambda f, a, b: num(a) / num(b)),
+	(r"divided by|divide|over|/(?= ?\d)|÷", "nn:n", lambda f, a, b: num(a) / num(b)),
 ]
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
@@ -245,7 +245,7 @@ def marked(cl):
 
 
 # ------------------------------------------------------------------ tokens
-REWRITE = [(r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
+REWRITE = [(r"^\W*\+\s*", ""), (r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
 		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
 		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (?:its|their) digits", "its digit sum"),
@@ -278,8 +278,8 @@ def tokens(f, s, text):
 	spans = []
 	for m in re.finditer(r"\[[-\d,\s]*\]", s):
 		spans.append((m.start(), m.end(), "v", [as_num(x) for x in re.findall(r"-?\d+", m.group(0))], "lit"))
-	for m in re.finditer(r"(?:(?<=\s)|^)(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?(?:(?:\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+(?=\([a-e]\)))(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?){2,6}"
-						 r"|(?<=is it )[a-z-]+(?: [a-z-]+)* or [a-z-]+|(?:(?<=of )|(?<=among ))[a-z]+ (?:and|or) [a-z]+(?= (?:are|is|tell|lie))", low):
+	for m in re.finditer(r"(?:(?<=[\s(])|^)(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?(?:(?:\s*[,/]\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+|\s+(?=\([a-e]\)))(?:\(?[a-e]\)\s*)?['\"]?[a-z-]+['\"]?){2,6}"
+						 r"|(?:(?<=is it )|(?<=out of )|(?<=among ))[a-z-]+(?: [a-z-]+)* (?:or|and) [a-z-]+|(?:(?<=of )|(?<=among ))[a-z]+ (?:and|or) [a-z]+(?= (?:are|is|tell|lie))", low):
 		o = [x for x in re.finditer(r"['\"]?([a-z-]+)['\"]?", m.group(0)) if not re.fullmatch(r"or|and|[a-e]", x.group(1))]
 		while o and o[0].group(1) in OSTOP:
 			o.pop(0)
@@ -295,7 +295,7 @@ def tokens(f, s, text):
 		spans.append((m.start(), m.end(), "r", m.group(0).split()[-1], ""))
 	f.logicref("x", "x")
 	people = {w.lower() for w in f.people()} | {w.lower() for w in f._puzzle or {}}
-	things = {w.lower() for l in f.c.story for w in re.findall(r"\bthe ([a-z]+)", l)}
+	things = {w for l in f.c.story for w in re.findall(r"\b[a-z]{3,}\b", l) if not re.search(r"ed$|^(?:went|took|got|put|left|gave|ran|came|to|the|and|then|after|that|down|back|over|into|later|next)$", w)}
 	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
 	tw = {w for k in f.tool for w in re.split(r"[_\s]+", k.lower())} - CONN - ENDBAN
 	ops = []
@@ -405,7 +405,7 @@ def parse_tokens(f, toks, hist, ctx):
 			add(i, i + 1, p, 0 if k == "v" else COST["weak"])
 		elif k == "r":
 			want = {"number": "n", "total": "n", "sum": "n", "figure": "n", "count": "n", "word": "w", "room": "w", "place": "w", "name": "w", "list": "l"}.get(p)
-			for r, v in enumerate([sum(v) if kind(v) == "l" and p in ("sum", "total") else v for v in reversed(hist)][:4]):
+			for r, v in enumerate([sum(v) if kind(v) == "l" and p in ("sum", "total") else v for v in reversed(hist)][:4] or ctx[:1]):
 				if want is None or fits(v, want):
 					add(i, i + 1, unv(v), COST["ref"] * r)
 		elif k == "op":
@@ -550,9 +550,9 @@ def context_values(text):
 	for m in re.finditer(r"\[[-\d,\s]+\]", text):
 		if not any(a <= m.start() < b for a, b in pairs):
 			out.append([as_num(x) for x in re.findall(r"-?\d+", m.group(0))])
-	for m in re.finditer(r"\b\d{4}-\d\d-\d\d\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*\d{4}|" + MON + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4})", text, re.I):
+	for m in re.finditer(r"\b\d{4}-\d\d-\d\d\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r"(?:,?\s*\d{4})?|" + MON + r"\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b", text, re.I):
 		d = parse_date(m.group(0)) if "-" not in m.group(0) else date(*map(int, m.group(0).split("-")))
-		if isinstance(d, date):
+		if d:
 			out.append(d)
 	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these|of|among)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,:]|$)))", text, re.I):
 		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
