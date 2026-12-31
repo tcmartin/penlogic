@@ -56,6 +56,7 @@ def fit(Z, R, taps, ts, still=False, lam=1e-3, mask_fn=None, shrink=None):
             x = X_of(Z[i:i + 8], t, taps); y = Y_of(R[i:i + 8], t, still).astype(np.float64)
             if mask_fn is not None:
                 m = mask_fn(Z[i:i + 8], t); x, y = x[m], y[m]
+                if len(x) == 0: continue
             x = x.reshape(-1, x.shape[-1]); y = y.reshape(len(x), -1)
             A = A + x.T @ x; B = B + x.T @ y
     if shrink is not None:

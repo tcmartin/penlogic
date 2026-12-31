@@ -6,8 +6,10 @@ import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 D = "/srv/ai/projects/nonneural-visual/ltx25"; FLOOR = float(np.log(1e-5)); KIND = os.environ.get("CODEC_KIND", "sq")
 
+GROUPS = ["sq", "prod", "hinge", "abs", "cube", "tap3", "xfreq", "sq3"]
 def features(lat, kind=KIND):
-    """lat (8, T, 16) or (n, 8, T, 16) -> (..., T, nfeat)."""
+    """lat (8, T, 16) or (n, 8, T, 16) -> (..., T, nfeat). kind: '+'-joined groups added to the three newest frames.
+    The newest frame z0 always sits at columns 256:384 (used by the gating rule)."""
     one = lat.ndim == 3
     if one: lat = lat[None]
     n, C, T, F = lat.shape
@@ -15,10 +17,16 @@ def features(lat, kind=KIND):
     def back(d):
         y = np.roll(x, d, axis=1); y[:, :d] = x[:, :1]; return y
     z2, z1, z0 = back(2), back(1), x
-    parts = [z2, z1, z0]
-    if "sq" in kind: parts += [z2 ** 2, z1 ** 2, z0 ** 2]
-    if "prod" in kind: parts += [z0 * z1, z1 * z2]
-    if "hinge" in kind: parts += [np.maximum(z0 - 1, 0), np.maximum(-z0 - 1, 0)]
+    parts = [z2, z1, z0]; g = set(kind.split("+")) if kind else set()
+    if "sq" in g: parts += [z2 ** 2, z1 ** 2, z0 ** 2]
+    if "prod" in g: parts += [z0 * z1, z1 * z2]
+    if "hinge" in g: parts += [np.maximum(z0 - 1, 0), np.maximum(-z0 - 1, 0)]
+    if "abs" in g: parts += [np.abs(z0), np.abs(z1)]
+    if "cube" in g: parts += [z0 ** 3]
+    if "tap3" in g: parts += [back(3)]
+    if "sq3" in g: parts += [back(3) ** 2]
+    if "xfreq" in g:                                   # same channel, neighbouring frequency rows
+        z = z0.reshape(n, T, C, F); parts += [(z * np.roll(z, 1, -1)).reshape(n, T, -1), (z * np.roll(z, -1, -1)).reshape(n, T, -1)]
     X = np.concatenate(parts + [np.ones((n, T, 1))], -1)
     return X[0] if one else X
 

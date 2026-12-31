@@ -213,8 +213,24 @@ The real encoder-decoder round trip is very accurate: held-out log-mel error 0.8
 
 ## Stage roles (hypotheses, with status)
 
-(Filled in as the readings finish. See the sections below.)
+| stage | hypothesis | status |
+|---|---|---|
+| Gemma -> projections | a near-random mixing of all 49 Gemma layers into 4096 + 2048 numbers per token | **supported** by weights: equal energy per layer, near-random spectra (top-32 share 1.4x random for video, 2x for audio) |
+| connectors | fill 1024 slots, most of them random padding registers, from the prompt tokens | registers are uniform random numbers (kurtosis 1.80); connector function not read |
+| timestep networks | a fixed schedule, not a learned function at sampling time | **exact**: 8-row tables per block (37.7 M numbers replace 0.43 B parameters) |
+| early blocks (0-15) | build features; little writing (gates 0.06-0.12 on video self-attention and FF) | gates; direct-write shares below random |
+| middle blocks (16-36) | where audio and video exchange | **supported**: AV gates peak at blocks 24-32; AV output projections largest there |
+| late blocks (37-45) | heavy feature writing by FF (gates up to 2.7) | gates |
+| last blocks (46-47) | write the prediction; for audio, the text cross-attention writes it directly | **supported**: 13% and 33% of audio text cross-attention output lands in the output subspace (random 6%) |
+| AV cross-attention heads | a fixed ladder of time scales, from "whole clip" to "same 20 ms" | **read** from RoPE frequencies and norm gains; two thirds of q/k energy in the loose-alignment heads |
+| text cross-attention | the same strength at every depth and step | gate 0.87-0.89 everywhere |
+| video VAE decoder | first stage = gain control; middle = time synthesis; last = spatial detail per frame | weights (time taps, rank-one test, upsampler time halves) |
+| audio VAE decoder | shift-invariant painting of 8 patterns + a smooth nonlinearity | **supported**: weight patterns match data tables (cosine 0.83); squared features cut the error by 22% |
 
 ## Open questions
 
-- See the end of each section.
+- What do the connectors compute? They turn ~900 random registers plus the prompt into the 1024-token context. Reading them needs real prompt activations; the saved conditionings give the inputs, but running the connector is running part of the transformer.
+- Which content do the "scrambled-position" AV heads (24-31) match on? Only a logged probe could tell.
+- Is the near-random text projection really barely trained, or is its learned part a small low-rank piece on top of random-looking weights? Subtract the best rank-k fit per layer and compare the remainder with Gaussian statistics.
+- The video decoder's time synthesis: are the two time halves of the upsamplers driven by a small set of motion directions in the 512-channel stage? Read their difference kernels against the first stage's gain-control direction.
+- Audio vocoder: not read. Its first conv (1536 channels from 64 mel bands) is the place to start.
