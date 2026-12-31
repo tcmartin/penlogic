@@ -38,7 +38,7 @@ out = {"baseline_bucketed": b0}
 for f in files:
     c = np.load(f); p, has = c["p"], c["has"]
     P = np.concatenate([base, p[:, None]], 1)
-    bk = bk0 * 2 + (p > 0).astype(int)
+    bk = bk0 * 2 + has.astype(int)   # context-only flag; an earlier version used p > 0, which leaks the target
     W = em(P[tune], bk[tune]); hb, _ = score(P, bk, W, held)
     # where does it help? per-bucket held-out bits change
     mix0 = (base * W0[bk0]).sum(1); mix1 = (P * W[bk]).sum(1)

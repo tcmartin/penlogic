@@ -77,7 +77,7 @@ print("| component | size (bytes) | held-out bpb | change vs same-bucket baselin
 print("|---|---:|---:|---:|---:|")
 for name, f, mode in cands:
     if mode == "pre":
-        c = np.load(f); p, has = c["p"], c["p"] > 0
+        c = np.load(f); p, has = c["p"], c["has"].astype(bool)   # context-only flag (all true); never p > 0, which would leak the target
     else:
         p, has = table_component(f, mode)
     bk = ctxb * 2 + has.astype(int)

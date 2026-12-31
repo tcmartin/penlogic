@@ -1,0 +1,24 @@
+qwen4 relations: {'country_capital': 24, 'capital_country': 24, 'country_adj': 51, 'adj_country': 51, 'month_next': 11, 'numword_next': 11, 'ordinal_next': 9, 'digit_next': 9, 'antonym': 64, 'plural': 300, 'singular': 300, 'past_ed': 260, 'ing': 217, 'capitalize': 300, 'lowercase': 300, 'nospace': 162}
+[     0s] out_scale None
+[     1s] E (12000, 2048) U (12000, 2048)
+[     1s] L3 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[    37s] L3 best copy head H12 z=0.20
+[    37s] L7 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[    71s] L7 best copy head H14 z=0.38
+[    71s] L11 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   106s] L11 best copy head H8 z=0.09
+[   107s] L15 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   141s] L15 best copy head H9 z=0.14
+[   141s] L19 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   177s] L19 best copy head H6 z=0.38
+[   177s] L23 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   212s] L23 best copy head H7 z=0.27
+[   212s] L27 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   246s] L27 best copy head H8 z=6.34
+[   246s] L31 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   281s] L31 best copy head H13 z=1.54
+[   281s] L35 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   318s] L35 best copy head H12 z=4.41
+[   318s] L39 attn_norm mean 1.000 Wv (512, 2048) Wo (2048, 4096) post None
+[   352s] L39 best copy head H4 z=7.11
+[   354s] done

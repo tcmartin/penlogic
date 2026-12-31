@@ -1,0 +1,8 @@
+[     0s] layer 0 sharp neurons so far 17
+[     0s] layer 1 sharp neurons so far 126
+[     0s] layer 2 sharp neurons so far 126
+[     0s] layer 3 sharp neurons so far 400
+/srv/ai/projects/nonneural-visual/.venv312/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:2019: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+[     2s] glimmer_neuron_facts saved 69111 bytes
+[     2s] done

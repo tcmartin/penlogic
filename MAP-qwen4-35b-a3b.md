@@ -52,6 +52,43 @@ middle layers, so read those columns as "how the router treats token identity", 
 7. **The four residual branches split roles with depth.** Layer 0 treats all four branches the same (every energy split is 0.25/0.25/0.25/0.25). From layer 1 on they differ. The four extra outputs of each attention-side `down_inject` (one per branch, by the shapes) read mostly branches 0 and 3 in layers 7-15, and mostly branch 1 in layers 26-36 (0.6-0.84 of their energy at layers 31-36). The output head's branch merger reads branches 1 and 3 four times more than branches 0 and 2 (down-projection energy 1537 and 2091 against 396 and 402). Hypothesis: branch 1 (and 3) carry the prediction being built in the last third, and branches 0 and 2 carry context features that the output reads less. **Statistic solid; roles speculative**, because the branch formulas are not in the GGUF.
 8. **DeltaNet memories span every time scale in every layer.** Each layer has heads that forget at once (decay about 0 with zero input) and heads that keep thousands of tokens (decay 0.9999 or more); medians run from 0.69 (layer 0) to 0.998 (layer 36). The 0.8B has the same design.
 
+## Wiring
+
+`composition.py qwen4` (mixers, shared experts and routers; routed experts left out to bound run time;
+1 = chance; the branch mixing is ignored, so these are alignments in the 2048-wide sublayer space):
+
+- **Shared experts talk to later routers.** The strongest links in the whole model run from shared-expert
+  outputs into routers. Layer 14's shared expert writes into the routers of layers 16-28 at 12-21×
+  chance (L14 → L25 21.5×, → L26 21.4×, → L21 20.6×). Layer 14's shared expert is also the one reader
+  in the middle of the network that reads token-embedding directions strongly (3.0× chance), it has
+  a low stable rank (38-42), and layer 14's router has lower usage entropy than its neighbours. Late shared
+  experts do the same over short range (L36/L37 → routers of L37-39 at 16-17×). **Solid as wiring;**
+  hypothesis: layer 14's shared expert computes a compact token-type code that steers expert choice
+  across the middle third of the network.
+- **The output side is the late shared experts.** The writers most aligned with the output head are the
+  shared experts of layers 39 (3.8×), 36-38 (2.4-2.5×) and 30-35 (1.7-1.9×), then layer 39's attention
+  (2.1×). This agrees with the per-layer table.
+- **Token readers:** layer 0's DeltaNet (8.0×), layer 14's shared expert (3.0×), layer 39's attention
+  values (2.4×), and the routers of several layers (1.6-1.8×).
+
+## Attention heads, read where the map says they can be read
+
+`ov_heads.py qwen4` read all 160 heads of the 10 sparse-attention layers through raw embedding → value →
+output → output head, ignoring the branch mixing (there is no per-layer norm to fold in). The map says
+only late layers can be read this way: layer 27 is the first whose value matrix reads token directions
+and whose output writes into the output head's directions above chance (1.26× and 1.10×), and layer 39
+is the strongest (1.81× and 1.36×).
+
+- **Layers 3-23: nothing.** Best copy z-score per layer 0.09-0.38, and no relation above 0.1 hit@10. This
+  is what the code agent saw. **Solid** (as a direct-path reading).
+- **Layers 27, 35, 39: copy and suppression heads.** L39H4 copy z 7.1, L39H5 6.9, L27H8 6.3, L35H12 4.4,
+  L27H13 4.4; suppression L39H1 −6.6, L27H9 −6.5, L27H11 −6.4, L27H14 −6.2. **Solid.**
+- **They copy word families, not named relations.** The copy heads hit morphology (plural 0.98,
+  capitalise 1.0, past tense 0.88 hit@10) and country ↔ adjective (0.67-0.84), but not country → capital
+  (0.04), antonyms (0.19) or "next month" (0.27). Glimmer has dedicated heads for each of those
+  (0.83-1.0). Either Qwen4 does such mappings elsewhere (experts, the branches), or the direct reading
+  misses them because it skips the branch mixing. **Supported.**
+
 ## Hypothesis for the whole
 
 Qwen4 enters with a tiny token vector, copies it into four branches, and at once adds two kinds of

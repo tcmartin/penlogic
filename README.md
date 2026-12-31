@@ -19,8 +19,11 @@ Start with the maps, then the findings:
 | `engram_smooth.py`, `smooth_compare.py` | Nearest-context smoothing with memory vectors or token tables from each model. |
 | `ov_heads.py MODEL`, `ov_select.py` | Attention OV circuits, copy and relation scores, summed band tables, late token-reading layers. |
 | `mlp_neurons.py MODEL LAYERS` | MLP neurons as key → value memories. |
-| `make_tables.py KIND` | Writes the discrete tables in `tables/`. |
-| `ngram_tok.py`, `lm_tables.py`, `lm_buckets.py` | The language-model test: Kneser-Ney trigram baseline plus online components, with and without each table, on the last 20% of `data/fresh/wiki-2026-12.txt`. |
+| `relation_tables.py` | Glimmer relation heads: pick on half the pairs, score on the other half, write the mapping tables. |
+| `penlogic_relations.py`, `penlogic_combo.py` | Relation-head tables on PenLogic's relation questions, alone and fused with the embedding-offset method. |
+| `make_tables.py KIND` | Writes the other discrete tables in `tables/`. |
+| `tok_enwiki.py`, `ngram_tok.py` | Tokenize 400 MB of older enwiki; Kneser-Ney trigram baseline. |
+| `lm_final.py` | The language-model test quoted in the findings: every table as an extra mixture component, scored once on the last 20% of `data/fresh/wiki-2026-12.txt`. `lm_tables.py`, `lm_buckets.py` and `lm_combo.py` are earlier passes (see the correction note in the findings). |
 | `queue*.sh` | The job queues that ran everything one heavy process at a time. |
 
 ## Table format
