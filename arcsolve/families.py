@@ -498,7 +498,8 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
-                lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
+                lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
+                lambda: pre_transformed(tin, tout, qs, deadline)):
         if time.process_time() > deadline:
             break
         try:
@@ -506,6 +507,42 @@ def run_all(tin, tout, qs, t0, budget):
                 yield r
         except RecursionError:
             pass
+
+
+def pre_transformed(tin, tout, qs, deadline):
+    """Composition: a whole-grid transform first, then a same-size family (cell tables, stamps, rays,
+    object tables, pattern fill) fitted on (transform(input), output)."""
+    from .transforms import TRANSFORMS
+    if all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        pool = TRANSFORMS[:30]
+    else:
+        pool = TRANSFORMS
+    seen = set()
+    for name, f in pool:
+        if time.process_time() > deadline:
+            return
+        try:
+            ta = [f(a) for a in tin]
+            if any(z is None or shape(z) != shape(b) for z, b in zip(ta, tout)):
+                continue
+            tq = [f(q) for q in qs]
+        except Exception:
+            continue
+        if any(z is None or not ok(z) for z in tq):
+            continue
+        key = tuple(ta)
+        if key in seen or ta == list(tin):
+            continue
+        seen.add(key)
+        if any(v > 9 for z in ta + tq for r in z for v in r):
+            continue
+        for fam in (lambda: cell_tables(ta, tout, tq, deadline), lambda: stamps(ta, tout, tq), lambda: rays(ta, tout, tq),
+                    lambda: object_tables(ta, tout, tq), lambda: pattern_fill(ta, tout, tq)):
+            if time.process_time() > deadline:
+                return
+            for pri, m, preds in fam():
+                yield pri + 6, f"{name}>{m}", preds
+                return
 
 
 # ---------------------------------------------------------------- block composition of views
