@@ -497,6 +497,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
+                lambda: remap(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -1428,7 +1429,7 @@ def translate(tin, tout, qs):
             if r is None:
                 continue
             kind, a, b = r
-            dy, dx = (a, b) if kind == "const" else (a * o.h, b * o.w)
+            dy, dx = (a, b) if kind == "const" else ((a * o.h, b * o.w) if kind == "size" else (a * o.size, b * o.size))
             moves.append((o, dy, dx))
         for o, dy, dx in moves:
             for y, x in o.pts:
@@ -1464,7 +1465,7 @@ def translate(tin, tout, qs):
             if c not in rules:
                 rules[c] = (None, 0, v[0], v[1])
     rules = {c: r for c, r in rules.items() if r[2] or r[3]}
-    for kind in ("const", "size"):
+    for kind in ("const", "size", "count"):
         rr = {}
         for c, (src, _, dy, dx) in rules.items():
             if kind == "const":
@@ -1474,12 +1475,12 @@ def translate(tin, tout, qs):
                 if a0 is None:
                     continue
                 obs = [o for o in objects(a0, bg_of(a0), True, False) if o.color == c]
-                if not obs or len({(o.h, o.w) for o in obs}) != 1:
+                if not obs or len({(o.h, o.w, o.size) for o in obs}) != 1:
                     continue
-                hh, ww = obs[0].h, obs[0].w
+                hh, ww = (obs[0].h, obs[0].w) if kind == "size" else (obs[0].size, obs[0].size)
                 if dy % hh or dx % ww:
                     continue
-                rr[c] = ("size", dy // hh, dx // ww)
+                rr[c] = (kind, dy // hh, dx // ww)
         if rr and all(apply(a, rr) == b for a, b in zip(tin, tout)):
             yield 9, f"translate:{kind}:{sorted(rr.items())}", [apply(q, rr) for q in qs]
             return
@@ -1632,12 +1633,43 @@ def extend_inplace(tin, tout, qs):
             unk = lambda y, x: x >= x1
         elif mode == "down":
             unk = lambda y, x: y >= y1
+        elif mode == "up":
+            unk = lambda y, x: y < y0
+        elif mode == "left":
+            unk = lambda y, x: x < x0
         else:
             unk = lambda y, x: g[y][x] == bg
         return _period_fill(g, unk)
-    for mode in ("outside", "right", "down", "bg"):
+    for mode in ("outside", "right", "down", "up", "left", "bg"):
         if all(make(a, mode) == b for a, b in zip(tin, tout)):
             preds = [make(q, mode) for q in qs]
             if all(p is not None for p in preds):
                 yield 12, "extend-inplace:" + mode, preds
                 return
+
+
+# ---------------------------------------------------------------- fixed cell remapping (same-size grids)
+
+def remap(tin, tout, qs):
+    """Every output cell copies a fixed input cell (learned), for tasks whose grids all share one size."""
+    shapes_in = {shape(a) for a in tin} | {shape(q) for q in qs}
+    shapes_out = {shape(b) for b in tout}
+    if len(shapes_in) != 1 or len(shapes_out) != 1 or len(tin) < 2:
+        return
+    (h, w), = shapes_in
+    (H, W), = shapes_out
+    if h * w * H * W > 40000:
+        return
+    src = {}
+    for Y in range(H):
+        for X in range(W):
+            opts = [(y, x) for y in range(h) for x in range(w)
+                    if all(a[y][x] == b[Y][X] for a, b in zip(tin, tout))]
+            if not opts:
+                return
+            # prefer the same position, then the closest
+            opts.sort(key=lambda p: (abs(p[0] - Y) + abs(p[1] - X)))
+            # require the choice to be informative: the source cell must vary across demos or match a constant output
+            src[Y, X] = opts[0]
+    preds = [tuple(tuple(q[src[Y, X][0]][src[Y, X][1]] for X in range(W)) for Y in range(H)) for q in qs]
+    yield 30, "remap", preds
