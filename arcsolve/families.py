@@ -2098,7 +2098,8 @@ def remap(tin, tout, qs):
 
 # ---------------------------------------------------------------- per-object action tables
 
-OBJ_FEATS = ["color", "size", "h", "w", "ncol", "border", "holes", "symlr", "symud", "big", "small", "shape", "colcount", "uniqshape", "uniqcolor"]
+OBJ_FEATS = ["color", "size", "h", "w", "ncol", "border", "holes", "symlr", "symud", "big", "small", "shape", "colcount", "uniqshape", "uniqcolor",
+             "rank", "rrank"]
 
 
 def _obj_rows(g, diag, multi):
@@ -2109,12 +2110,13 @@ def _obj_rows(g, diag, multi):
     sizes = [o.size for o in obs]
     shapes = Counter(o.shape_key() for o in obs)
     colc = Counter(o.color for o in obs)
+    us = sorted(set(sizes), reverse=True)
     rows = []
     for o in obs:
         f = obj_features(o, obs, g)
         rows.append((o, (o.color, o.size, o.h, o.w, len(o.colors), f["border"], f["holes"], f["symlr"], f["symud"],
                          o.size == max(sizes), o.size == min(sizes), o.shape_key(), colc[o.color],
-                         shapes[o.shape_key()] == 1, colc[o.color] == 1)))
+                         shapes[o.shape_key()] == 1, colc[o.color] == 1, us.index(o.size), len(us) - 1 - us.index(o.size))))
     return bg, rows
 
 
