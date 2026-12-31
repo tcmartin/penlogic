@@ -107,6 +107,8 @@ The local Ringbreaker project supplied the b18 opponent file and the smaller tes
 
 ### Results against KataGo on 19×19
 
+Open [go-review.html](go-review.html) locally to step through all 14 games. The viewer starts at the biggest capture in each game. Use the slider or arrow keys to review earlier moves. It runs offline.
+
 PenLogic lost every game. The b6 pairs show why we left the learned filter off by default. It improved four of six margins, but the other two losses grew by 90 and 86 points. The average margin fell by 4.5 points. The openings are fixed and related, so these six comparisons are descriptive.
 
 | Starting moves | PenLogic color | Original margin | Filtered margin | Change |
