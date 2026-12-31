@@ -779,6 +779,38 @@ def per_object(tin, tout, qs):
                 if all(p is not None for p in preds):
                     yield 7, f"perobj:view{vi}:{diag}{multi}", preds
                     return
+    # the same with any whole-grid transform applied to each object's own crop (shape kept, placed back)
+    from .transforms import TRANSFORMS
+    for diag, multi in ((True, True), (False, False), (True, False)):
+        obs_all = [objects(a, bg_of(a), diag, multi) for a in tin]
+        if any(not obs or len(obs) > 30 or any(o.h == len(a) and o.w == len(a[0]) for o in obs) for obs, a in zip(obs_all, tin)):
+            continue
+        if all(o.h * o.w <= 1 for obs in obs_all for o in obs):
+            continue
+        for name, T_ in TRANSFORMS:
+            def f(g, obs=None):
+                bg = bg_of(g)
+                obs = obs if obs is not None else objects(g, bg, diag, multi)
+                if not obs or len(obs) > 30:
+                    return None
+                new = []
+                changed = False
+                for o in obs:
+                    m = o.mask()
+                    try:
+                        z = T_(m)
+                    except Exception:
+                        return None
+                    if z is None or shape(z) != (o.h, o.w) or any(v > 9 for r in z for v in r):
+                        return None
+                    changed = changed or z != m
+                    new.append((o, z))
+                return _obj_place(g, new, bg) if changed else None
+            if all(f(a, obs) == b for a, b, obs in zip(tin, tout, obs_all)):
+                preds = [f(q) for q in qs]
+                if all(p is not None for p in preds):
+                    yield 11, f"perobj:{name}:{diag}{multi}", preds
+                    return
 
 
 # ---------------------------------------------------------------- sliding objects

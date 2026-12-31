@@ -9,18 +9,51 @@ No neural network runs at any point. The solver sees only the demonstration pair
 ## Pipeline
 
 ```
-task ──► families.run_all ──► candidate programs, each verified on every demonstration pair
-     ──► search.search    ──► compositions of whole-grid transforms (depth ≤ 3) + final colour map
+task ──► families.run_all ──► candidate programs, each verified on every demonstration pair;
+                              each family is cut off by a CPU timer after 30% of the family budget
+     ──► search.search    ──► compositions of whole-grid transforms (depth ≤ 3) + final colour map;
+                              depth-2 states with the target shape are kept as "pieces"
+     ──► pieces.compose   ──► (no exact search result yet) greedy layering of up to 3 pieces over a base
      ──► legacy            ──► older exact programs from grids.py / compose_grid.py
      ──► (no good candidate) palette-normalised second pass: per-pair colours renamed by frequency,
                              the same families and search run again, predictions renamed back
-     ──► rank candidates by priority, keep the first two distinct predictions per test input
+     ──► (still none)      transposed third pass: the whole task flipped about the main diagonal
+     ──► fallback          the simplest search program that fits all demonstrations but one
+     ──► rank: priority + leave-one-demo-out penalties + plausibility penalty − agreement bonus;
+         keep the first two distinct predictions per test input
 ```
 
 Every candidate must reproduce all demonstration outputs exactly. The only candidates that go beyond
 what the demonstrations verify are "lenient" cell rules (unseen cases keep the input colour), cell
 tables that back off to a smaller key for unseen cases, and count lookups; they rank last.
 When several different families produce the same prediction, it moves up (agreement bonus).
+
+## A more honest proxy (added for freeze-2)
+
+The freeze-1 holdout said 46.7% (ARC-AGI-1) and 6.4% (ARC-AGI-2-only); the public evaluation sets gave
+25.6% and 0.83%. To find out what makes evaluation tasks harder, every training task got simple features
+(`proxy/features.py`: grid areas, number of demonstrations, colours, objects, share of changed cells,
+number of distinct colour changes) and the freeze-1 results were split by them.
+
+- Grid size predicts failure clearly. ARC-AGI-1 tasks with test grids under 50 cells: 88% solved;
+  200–400 cells: 47%; 400+: 52%. ARC-AGI-2-only tasks are larger (mean test area 280 vs 173 cells).
+- Number of objects, number of colours, number of demonstrations and number of distinct colour changes
+  ("rules per task") do not predict failure within ARC-AGI-1 training.
+- Size alone explains little of the gap: reweighting the ARC-AGI-1 holdout to the ARC-AGI-2-only size mix
+  moves 46.7% only to 42.4%. Most of the gap is new concepts, which a training split cannot show.
+- A second signal is whether the rule is pinned down by the demonstrations. A run with `--loo` also
+  solves each task once per demonstration, with that demonstration held out, and keeps the task's score
+  only if every held-out demonstration output is predicted (pass@2). Tasks solved by a lucky fit fail this.
+
+The proxy (`proxy/score.py RUN`) is the holdout score with both corrections: ARC-AGI-1 tasks reweighted to
+the ARC-AGI-2-only size mix, and only leave-one-demo-out-consistent tasks counted. ARC-AGI-2-only tasks
+use the leave-one-demo-out part only. For freeze-1 at 6 CPU-s (run `hloo0`): ARC-AGI-1 proxy 32.9%
+(raw holdout 44.4%), ARC-AGI-2-only proxy 2.1% (raw 4.3%). The public evaluation scores at 20 CPU-s were
+25.6% and 0.83%, so the proxy closes about two thirds of the gap. It is calibrated on one data point
+per benchmark and should be read as a ranking tool, not a forecast.
+
+The holdout itself is unchanged (sha256(id) % 5 == 0). It was scored with `--loo` only at milestones,
+totals only.
 
 ## Building blocks
 
