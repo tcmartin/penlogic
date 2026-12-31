@@ -1,0 +1,21 @@
+# glimmer_ov_middle: summed OV circuit of all attention heads in the middle third of layers, row z-scored, diagonal removed
+' France' -> ' list':0.07, ' Branch':0.05, 'led':0.05, ' ste':0.04, ' deals':0.04, ' Gall':0.03, ' integral':0.03, ' figures':0.03, 'illed':0.03, 'alt':0.03, '.e':0.03, ' bodies':0.03
+' Paris' -> ' Heart':0.07, ' Returning':0.06, ' entry':0.04, ' Ind':0.04, ' Ni':0.04, ' Bh':0.04, 'AP':0.04, ' Pan':0.04, ' Immediately':0.03, ' Working':0.03, ' economy':0.03, ' Cav':0.03
+' king' -> ' profits':0.06, ' Angeles':0.05, ' royal':0.05, ' Angle':0.04, ' CIA':0.04, ' naval':0.04, ' Joint':0.03, ' Festival':0.03, ' Heath':0.03, ' Maj':0.03, ' pressed':0.03, ' stunt':0.03
+' river' -> ' constant':0.06, ' Record':0.05, ' Falls':0.04, ' Best':0.04, 'iving':0.04, ' Red':0.04, ' function':0.03, ' electricity':0.03, ' record':0.03, ' object':0.03, ' genetic':0.03, ' value':0.03
+' January' -> ' balls':0.07, ' choices':0.06, ' Places':0.06, ' fe':0.06, ' empire':0.06, ' Peru':0.05, ' Choice':0.05, ' choice':0.04, ' TV':0.04, ' sophisticated':0.04, ' @':0.03, ' Acc':0.03
+' (' -> ' helium':0.09, 'hood':0.09, 'wy':0.06, ' speeds':0.05, 'anning':0.05, ' accidentally':0.04, 'ship':0.04, ' experiences':0.03, ' spans':0.03, ' intermediate':0.03, ' Vancouver':0.03, ' centered':0.03
+' def' -> ' Draft':0.06, ' charity':0.04, ' filling':0.04, ' Emmy':0.04, 'els':0.04, ' now':0.04, ' problem':0.04, 'oss':0.04, ' −':0.03, ' hitting':0.03, ' ob':0.03, ' downloadable':0.03
+' the' -> 'hood':0.08, 'ase':0.06, ' voyage':0.05, ' shell':0.04, ' centered':0.04, ' types':0.04, ' accidentally':0.04, 'uff':0.04, 'ending':0.03, 'ago':0.03, 'ha':0.03, ' specialized':0.03
+' computer' -> ' Political':0.05, 'outing':0.05, ' accusations':0.04, ' preserve':0.04, ' identified':0.04, ' Master':0.03, 'master':0.03, 'ook':0.03, 'cc':0.03, ' determine':0.03, ' golden':0.03, ' allegations':0.03
+' war' -> ' ensemble':0.06, ' flower':0.05, ' shooter':0.05, 'eline':0.05, ' chem':0.04, ' climbing':0.04, ' shale':0.04, ' campaign':0.04, ' struggling':0.04, ' Chicago':0.03, ' Europe':0.03, 'aph':0.03
+' music' -> ' Commercial':0.10, ' Part':0.06, ' Centre':0.05, ' funding':0.04, ' calls':0.04, ' joins':0.04, ' finds':0.03, ' Initial':0.03, ' Bronze':0.03, ' Por':0.03, ' seats':0.03, ' engines':0.03
+' German' -> ' continental':0.07, ' realizes':0.05, 'ials':0.05, ' medium':0.04, 'yer':0.04, ' pattern':0.04, ' deficit':0.03, 'ality':0.03, ' matching':0.03, ' mass':0.03, ' achieving':0.03, ' typical':0.03
+' three' -> ' suggesting':0.06, 'ago':0.06, ' Native':0.05, ' properly':0.04, ' chem':0.04, ' Vancouver':0.04, ' freely':0.03, ' sexually':0.03, ' sur':0.03, 'atic':0.03, 'hood':0.03, ' specialized':0.03
+' born' -> ' p':0.06, 'ret':0.04, 'ader':0.04, ' h':0.04, ' laid':0.04, ' explicitly':0.04, 'di':0.04, 'ues':0.03, ' languages':0.03, ' organ':0.03, 'ico':0.03, ' makes':0.03
+' University' -> ' Darwin':0.05, ' half':0.05, ' factor':0.05, ' regular':0.05, ' nice':0.04, ' o':0.04, ' yard':0.04, ' fan':0.04, ' Ferdinand':0.04, ' opportunity':0.03, ' celebration':0.03, ' swing':0.03
+' film' -> 'eme':0.07, 'aries':0.05, ' outstanding':0.04, ' Professional':0.04, ' professional':0.04, 'amy':0.04, ' maximum':0.03, ' climbing':0.03, ' Marcus':0.03, 'anger':0.03, ' Outstanding':0.03, 'gal':0.03
+' he' -> ' convo':0.09, ' accidentally':0.06, ' Sid':0.04, ' Cass':0.04, ' evolution':0.04, ' Dock':0.04, ' charity':0.03, 'iza':0.03, ' Black':0.03, ' teaching':0.03, ' Zag':0.03, ' Morning':0.03
+' ran' -> ' Tir':0.06, ' Bed':0.05, ' Nobel':0.04, ' Ireland':0.04, ' Manning':0.04, ' Burns':0.04, ' Amendment':0.04, ' Paramount':0.04, 'wall':0.03, ' follow':0.03, ' Ad':0.03, ' chapter':0.03
+' water' -> 'ull':0.09, 'NA':0.06, 'atter':0.04, 'umber':0.04, 'other':0.04, 'utt':0.04, 'water':0.04, 'any':0.03, 'aring':0.03, 'bl':0.03, ' mad':0.03, 'ado':0.03
+' church' -> ' compensation':0.10, ' awareness':0.07, ' adoption':0.06, ' criticism':0.05, ' equal':0.05, ' declaring':0.04, ' graduating':0.04, ' freshman':0.03, ' Now':0.03, ' Look':0.03, ' ruled':0.03, ' accent':0.03

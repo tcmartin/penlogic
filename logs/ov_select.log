@@ -1,0 +1,60 @@
+[     0s] L0 {'best_copy_z': 0.08568589389324188, 'most_negative_copy_z': -0.11081857234239578, 'best_relation': ('antonym', 0.015625)}
+[     0s] L1 {'best_copy_z': 0.25932130217552185, 'most_negative_copy_z': -0.3019804358482361, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L2 {'best_copy_z': 0.23661063611507416, 'most_negative_copy_z': -0.34968066215515137, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L3 {'best_copy_z': 0.14608348906040192, 'most_negative_copy_z': -0.2790282368659973, 'best_relation': ('digit_next', 0.1111111111111111)}
+[     0s] L4 {'best_copy_z': 0.5750848650932312, 'most_negative_copy_z': -0.6369273066520691, 'best_relation': ('plural', 0.12333333333333334)}
+[     0s] L5 {'best_copy_z': 0.2945321798324585, 'most_negative_copy_z': -0.1348397433757782, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L6 {'best_copy_z': 1.0951801538467407, 'most_negative_copy_z': -1.212441086769104, 'best_relation': ('plural', 0.23)}
+[     0s] L7 {'best_copy_z': 0.28664273023605347, 'most_negative_copy_z': -0.2301272600889206, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L8 {'best_copy_z': 0.4647328555583954, 'most_negative_copy_z': -0.2722633183002472, 'best_relation': ('antonym', 0.03125)}
+[     0s] L9 {'best_copy_z': 0.12319400161504745, 'most_negative_copy_z': -0.07018376141786575, 'best_relation': ('capital_country', 0.041666666666666664)}
+[     0s] L10 {'best_copy_z': 0.29924246668815613, 'most_negative_copy_z': -0.3837069571018219, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L11 {'best_copy_z': 0.18299153447151184, 'most_negative_copy_z': -0.10667981207370758, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L12 {'best_copy_z': 0.29037782549858093, 'most_negative_copy_z': -0.17660604417324066, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L13 {'best_copy_z': 0.1102701723575592, 'most_negative_copy_z': -0.08715098351240158, 'best_relation': ('month_next', 0.09090909090909091)}
+[     0s] L14 {'best_copy_z': 0.0998372733592987, 'most_negative_copy_z': -0.08352738618850708, 'best_relation': ('country_capital', 0.041666666666666664)}
+[     0s] L15 {'best_copy_z': 0.13188882172107697, 'most_negative_copy_z': -0.11462289094924927, 'best_relation': ('digit_next', 0.1111111111111111)}
+[     0s] L16 {'best_copy_z': 0.07273979485034943, 'most_negative_copy_z': -0.07135172188282013, 'best_relation': ('numword_next', 0.09090909090909091)}
+[     0s] L17 {'best_copy_z': 0.1636267900466919, 'most_negative_copy_z': -0.1348632127046585, 'best_relation': ('adj_country', 0.0196078431372549)}
+[     0s] L18 {'best_copy_z': 0.3745952248573303, 'most_negative_copy_z': -0.36337289214134216, 'best_relation': ('numword_next', 0.09090909090909091)}
+[     0s] L19 {'best_copy_z': 0.34951627254486084, 'most_negative_copy_z': -0.4633030295372009, 'best_relation': ('country_adj', 0.17647058823529413)}
+[     0s] L20 {'best_copy_z': 0.27267470955848694, 'most_negative_copy_z': -0.24286915361881256, 'best_relation': ('country_adj', 0.0196078431372549)}
+[     0s] L21 {'best_copy_z': 0.6079927682876587, 'most_negative_copy_z': -0.8842686414718628, 'best_relation': ('ing', 0.055299539170506916)}
+[     0s] L22 {'best_copy_z': 0.5164142847061157, 'most_negative_copy_z': -0.6556227207183838, 'best_relation': ('country_adj', 0.27450980392156865)}
+[     0s] L23 {'best_copy_z': 0.30892646312713623, 'most_negative_copy_z': -0.2585051953792572, 'best_relation': ('numword_next', 0.09090909090909091)}
+[     0s] L24 {'best_copy_z': 0.1765899658203125, 'most_negative_copy_z': -0.2356042116880417, 'best_relation': ('country_capital', 0.041666666666666664)}
+[     0s] L25 {'best_copy_z': 0.20361222326755524, 'most_negative_copy_z': -0.3069812059402466, 'best_relation': ('country_capital', 0.041666666666666664)}
+[     0s] L26 {'best_copy_z': 0.33129340410232544, 'most_negative_copy_z': -0.33645349740982056, 'best_relation': ('country_capital', 0.041666666666666664)}
+[     0s] L27 {'best_copy_z': 0.228122279047966, 'most_negative_copy_z': -0.28781479597091675, 'best_relation': ('country_capital', 0.041666666666666664)}
+[     0s] L28 {'best_copy_z': 0.16040615737438202, 'most_negative_copy_z': -0.22301115095615387, 'best_relation': ('country_capital', 0.041666666666666664)}
+[     0s] L29 {'best_copy_z': 0.2303638756275177, 'most_negative_copy_z': -0.3527151644229889, 'best_relation': ('digit_next', 0.1111111111111111)}
+[     0s] L30 {'best_copy_z': 0.6520065665245056, 'most_negative_copy_z': -0.6843101382255554, 'best_relation': ('capitalize', 0.06)}
+[     0s] L31 {'best_copy_z': 0.15053710341453552, 'most_negative_copy_z': -0.18580187857151031, 'best_relation': ('ordinal_next', 0.1111111111111111)}
+[     0s] L32 {'best_copy_z': 0.09686744958162308, 'most_negative_copy_z': -0.08362913876771927, 'best_relation': ('adj_country', 0.0196078431372549)}
+[     0s] L33 {'best_copy_z': 0.29621124267578125, 'most_negative_copy_z': -0.2642653286457062, 'best_relation': ('antonym', 0.03125)}
+[     0s] L34 {'best_copy_z': 0.5424041748046875, 'most_negative_copy_z': -0.6699003577232361, 'best_relation': ('ing', 0.03686635944700461)}
+[     0s] L35 {'best_copy_z': 0.7860379815101624, 'most_negative_copy_z': -0.9788230657577515, 'best_relation': ('country_adj', 0.8235294117647058)}
+[     0s] L36 {'best_copy_z': 0.10926181823015213, 'most_negative_copy_z': -0.07461114227771759, 'best_relation': ('capital_country', 0.041666666666666664)}
+[     0s] L37 {'best_copy_z': 1.4766966104507446, 'most_negative_copy_z': -2.070709705352783, 'best_relation': ('ordinal_next', 0.5555555555555556)}
+[     0s] L38 {'best_copy_z': 1.5787274837493896, 'most_negative_copy_z': -2.202484130859375, 'best_relation': ('ordinal_next', 0.6666666666666666)}
+[     0s] L39 {'best_copy_z': 1.1606674194335938, 'most_negative_copy_z': -1.320953130722046, 'best_relation': ('lowercase', 0.14333333333333334)}
+[     0s] L40 {'best_copy_z': 1.3667200803756714, 'most_negative_copy_z': -2.086188554763794, 'best_relation': ('country_adj', 1.0)}
+[     0s] L41 {'best_copy_z': 0.30800074338912964, 'most_negative_copy_z': -0.41181308031082153, 'best_relation': ('digit_next', 0.1111111111111111)}
+[     0s] L42 {'best_copy_z': 0.44416919350624084, 'most_negative_copy_z': -0.40170931816101074, 'best_relation': ('month_next', 0.18181818181818182)}
+[     0s] L43 {'best_copy_z': 4.996155261993408, 'most_negative_copy_z': -5.195809364318848, 'best_relation': ('ordinal_next', 1.0)}
+[     0s] L44 {'best_copy_z': 3.5683951377868652, 'most_negative_copy_z': -4.259233474731445, 'best_relation': ('month_next', 1.0)}
+[     0s] L45 {'best_copy_z': 0.3513125479221344, 'most_negative_copy_z': -0.33319059014320374, 'best_relation': ('numword_next', 0.09090909090909091)}
+[     0s] L46 {'best_copy_z': 0.3409297466278076, 'most_negative_copy_z': -0.34241342544555664, 'best_relation': ('ordinal_next', 0.4444444444444444)}
+[     0s] L47 {'best_copy_z': 2.30539608001709, 'most_negative_copy_z': -4.744328498840332, 'best_relation': ('ordinal_next', 1.0)}
+[     0s] L48 {'best_copy_z': 0.9509617686271667, 'most_negative_copy_z': -0.9315022826194763, 'best_relation': ('digit_next', 0.1111111111111111)}
+[     0s] L49 {'best_copy_z': 1.5964688062667847, 'most_negative_copy_z': -1.4905405044555664, 'best_relation': ('numword_next', 0.6363636363636364)}
+[     0s] L50 {'best_copy_z': 4.779407978057861, 'most_negative_copy_z': -4.117380142211914, 'best_relation': ('adj_country', 1.0)}
+[     0s] L51 {'best_copy_z': 2.288416624069214, 'most_negative_copy_z': -7.279735565185547, 'best_relation': ('month_next', 1.0)}
+[     0s] most relation-specific heads (semantic hit@10 minus morphology hit@10): [(np.float64(0.9808230452674898), 44, 16, 1.0, np.float64(0.019176954732510288)), (np.float64(0.9777777777777777), 50, 14, 1.0, np.float64(0.022222222222222223)), (np.float64(0.9576543209876544), 40, 27, 1.0, np.float64(0.04234567901234568)), (np.float64(0.9329218106995885), 47, 20, 1.0, np.float64(0.06707818930041153)), (np.float64(0.8870370370370371), 43, 13, 1.0, np.float64(0.11296296296296297)), (np.float64(0.8822222222222221), 43, 15, 0.8888888888888888, np.float64(0.006666666666666667)), (np.float64(0.881275720164609), 51, 9, 0.8888888888888888, np.float64(0.007613168724279835)), (np.float64(0.8642798353909465), 51, 17, 1.0, np.float64(0.13572016460905348)), (np.float64(0.8170273541515372), 35, 22, 0.8235294117647058, np.float64(0.006502057613168725)), (np.float64(0.7635947712418301), 40, 22, 0.7647058823529411, np.float64(0.0011111111111111111)), (np.float64(0.7414742193173566), 40, 21, 0.7843137254901961, np.float64(0.04283950617283951)), (np.float64(0.7260227547809247), 40, 31, 0.7647058823529411, np.float64(0.03868312757201646))]
+[    12s] layer 43 added
+[    23s] layer 44 added
+[    34s] layer 47 added
+[    45s] layer 49 added
+[    54s] layer 50 added
+[    63s] layer 51 added
+[    64s] done

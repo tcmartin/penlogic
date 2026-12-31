@@ -48,7 +48,11 @@ Qwen4 has a 20-billion-value table, `per_layer_token_embd` (160,003,584 rows × 
   using the multipliers and prime head sizes stored in the GGUF. Rows hit by the 3,000 most frequent real
   trigrams have median norm 3.17-3.34 in **all 8** bigram heads, against 2.76-2.78 for the same tokens
   in random order and for random rows. All 8 trigram heads show a smaller lift of the same sign
-  (2.84-2.85 against 2.77-2.78). With a wrong hash, there would be no lift.
+  (2.84-2.85 against 2.77-2.78). With a wrong hash, there would be no lift. A second check
+  (`engram_idcheck.py`) rules out hashing of normalised ("compressed") token ids, which would line up
+  with raw ids only for low ids: among the 2,000 most frequent bigrams the lift is present whatever the
+  token ids (median 2.86 when both ids are below 1,000; 2.87 for 1,000-9,999; 2.88 for 10,000-49,999;
+  2.96 above 50,000).
 - **The memory does not vote for the next token directly. Solid (direct path).** Sent through
   `ple_value` and read through the output head, the memory of 4,000 frequent contexts ranks the
   corpus's most common next token at median 2,288 of 12,000 (2,810 with the vectors shuffled). It is
@@ -57,12 +61,69 @@ Qwen4 has a 20-billion-value table, `per_layer_token_embd` (160,003,584 rows × 
   contexts, a context's nearest neighbour by memory vector has a next-token distribution with cosine
   0.51 to its own, against 0.10 for a random pair (", where" ~ ", which" ~ ", when"; " as a" ~ " as an").
   For contexts from the test text, which are mostly rarer, the neighbours are noise ("his| challenger" →
-  "August|", "Builders"). Rare n-grams share hashed rows with many others and are barely trained.
+  "August|", "Builders"). Row norms say the same (`engram_rare.py`, 4,000 random test bigrams): median
+  2.76-2.78 for bigrams seen 0-99 times in 60M enwiki tokens, which equals random rows; 2.80 for 100-999;
+  2.82 for 1,000 or more; 3.2 only for the very top contexts. Only the most frequent n-grams have
+  rows that stand out, and with about 10M rows per head, rarer ones share rows with many others.
 - **As a smoothing table it helps a little, less than plain embeddings.** See section 5.
 
 ## 3. Glimmer
 
-(PLACEHOLDER)
+- **The map predicted where token-level heads would be, and the heads are there. Solid.** The map
+  marks the late global layers as the only place where value matrices read token directions (3-7×
+  chance) and attention outputs write into the output head's directions (2.8-5.4×). Reading every head's
+  OV circuit (`ov_heads.py glimmer`, 1,664 heads, 12,000 tokens) finds copy heads only in layers 38-51
+  (best z 5.0 at L43H14, 4.8 at L50H11), suppression heads in the same layers (L51H22 z −7.3), and all
+  23 heads with hit@10 ≥ 0.8 on any of 16 relations in layers 35-51. Layers 0-34 have none.
+- **Some late heads apply one named relation. Solid on held-out pairs (see the table below).** L40H27
+  maps countries to capitals and adjectives; L44H16 maps a month, number word, ordinal or digit to the
+  next one and a word to its antonym, with almost no morphology (relation hit@10 1.0, morphology 0.02);
+  L51H27 makes plurals; L47H9 past tenses; L51H18 capitalises. The 0.8B has no such specialists: its
+  relation hits all come from general copy heads that copy a word's family.
+- **Concept-copy heads.** L43 and L50 copy a word's family rather than the exact token: " king" →
+  royal, King, kingdom, queen, crown; " three" → triple, third, 3, Three, trio.
+- **Early layers are tight low-rank pipelines.** Attention outputs in layers 0-7 write into their own
+  MLP's gate at up to 265× chance. Write strength (post-norm gain) is lowest there and rises 3-5×
+  towards the top.
+- **The drafter's token-pair selector is not a bigram table. Solid.** `selector_predecessor[a] ·
+  selector_successor[b]` ranks the true next token at median 7,800 of 12,000 on real enwiki bigrams,
+  worse than chance. It is a re-ranker of the drafter's candidates. Its predecessor vectors alone form a
+  clean rank-256 word-class space (" of" ~ via, for, from, among, in; " born" ~ built, signed,
+  commissioned; " (" ~ [, —, ‘).
+- **Weights held at a fixed size. Solid.** Every matrix of a kind has the same Frobenius norm across all
+  52 layers (RMS entry 1/(2√d)); the norm vectors alone set each layer's strength.
+
+**Relation heads on held-out pairs** (`relation_tables.py`). For each relation the head is chosen on the
+even-numbered pairs among all 544 heads of layers 35-51 and scored on the odd-numbered pairs only.
+Ranks are over all 12,000 subset tokens, including the source token itself, so hit@1 is strict (a head
+that also copies its input loses hit@1 to the input, as L40H27 does: " France" → " France" 13.7,
+" French" 13.5, " Paris" 9.2). The relation lists are small for some relations (4-12 held-out pairs).
+
+| Relation | Head picked on even pairs | Odd (held-out) pairs | hit@1 | hit@10 | Table (head picked on all pairs) | Table bytes |
+|---|---|---:|---:|---:|---|---:|
+| country → capital | L40H27 | 12 | 0.00 | 0.83 | `glimmer_head_L40H27.npz` | 286,658 |
+| capital → country | L40H27 | 12 | 0.00 | 0.92 | `glimmer_head_L40H27.npz` | 286,658 |
+| country → adjective | L40H27 | 25 | 0.64 | 1.00 | `glimmer_head_L40H27.npz` | 286,658 |
+| adjective → country | L50H12 | 25 | 0.20 | 1.00 | `glimmer_head_L50H12.npz` | 352,375 |
+| month → next month | L44H16 | 5 | 0.20 | 1.00 | `glimmer_head_L44H16.npz` | 205,210 |
+| number word → next | L44H16 | 5 | 0.20 | 1.00 | `glimmer_head_L44H16.npz` | 205,210 |
+| ordinal → next | L44H16 | 4 | 1.00 | 1.00 | `glimmer_head_L43H13.npz` | 313,686 |
+| digit → next digit | L44H16 | 4 | 0.00 | 1.00 | `glimmer_head_L44H16.npz` | 205,210 |
+| word → antonym | L44H16 | 32 | 0.66 | 0.91 | `glimmer_head_L44H16.npz` | 205,210 |
+| singular → plural | L51H27 | 150 | 0.94 | 0.99 | `glimmer_head_L51H27.npz` | 344,976 |
+| plural → singular | L43H14 | 150 | 0.60 | 0.91 | `glimmer_head_L50H11.npz` | 254,138 |
+| verb → past tense (-ed) | L47H9 | 130 | 0.94 | 1.00 | `glimmer_head_L47H9.npz` | 334,756 |
+| verb → -ing form | L51H19 | 108 | 0.85 | 0.98 | `glimmer_head_L51H19.npz` | 330,712 |
+| word → Capitalised | L51H18 | 150 | 0.91 | 0.99 | `glimmer_head_L51H18.npz` | 348,473 |
+| Capitalised → lowercase | L50H11 | 150 | 0.33 | 0.77 | `glimmer_head_L50H11.npz` | 254,138 |
+| " word" → "word" | L51H21 | 81 | 0.83 | 1.00 | `glimmer_head_L51H21.npz` | 344,554 |
+
+Each `glimmer_head_*.npz` maps every one of the 12,000 subset tokens whose best target has row z ≥ 5
+to its top 5 targets (src, dst, w, z). The heads are specialists, so a row for an out-of-domain source
+is junk (the plural head maps " France" to " Frances"); a user of the table must apply it only to
+sources of the right kind, or demand a high z. Examples from `L44H16`: " three" → " fourth" 19.2,
+"4" 11.1, " four" 10.4; " first" → " second" 25.1; " good" → " bad" 16.8; " January" → " February" 9.6;
+" king" → " queen" 7.4. From `L47H9`: " walk" → " walked" 15.3; " run" → " ran" 11.2.
 
 ## 4. What the bigger models have that the 0.8B lacks
 
@@ -97,8 +158,39 @@ What the larger designs add, in order of how directly a non-neural system could 
 
 ## 6. Limits
 
-(PLACEHOLDER)
+- **No forward pass of Qwen4 or Glimmer.** Every statement about what a deep component receives is
+  inferred from weight statistics and from the 0.8B probe. The Glimmer token-survival argument rests on
+  an input scaling the GGUF does not record.
+- **Qwen4's branch formulas are unknown.** The GGUF fixes the sizes of the hyper-connection matrices,
+  not how they combine branches. The branch-role statements in its map are energy statistics only.
+- **Quantised weights.** Qwen4 is IQ4_XS/Q4_K/Q5_K/Q8_0, Glimmer Q4_K, the n-gram table IQ4_NL
+  (relative row error about 7.6% according to the model card). Norm and rank statistics are robust to
+  this; fine distinctions between individual rows are not.
+- **Token subsets.** Head and table analyses use the 12,000 most frequent tokens shared by both
+  vocabularies (92.7% of WikiText-103 training tokens). Rare tokens and code-specific tokens are mostly
+  outside it.
+- **"Out×" and "tok×" use the top 64 principal directions** of the output head and embedding. A writer can
+  matter for prediction through other directions; these numbers show alignment, not importance.
+- **Expert statistics sample every 8th expert** (32 of 256 per layer); router statistics apply routers to
+  raw tokens, which the probe shows is not what middle layers see.
+- **The language-model test is one 274 KB held-out slice** of December 2026 Wikipedia, with a trigram
+  baseline trained on 97M tokens of older Wikipedia plus online components. A stronger baseline (longer
+  n-grams, the existing byte-level mixer) would likely shrink the gains further.
 
 ## 7. What to try next
 
-(PLACEHOLDER)
+1. **Get the two missing formulas.** Glimmer's input scaling and Qwen4's branch mixing are in
+   the llama.cpp source (for Glimmer, the checkout pinned in `~/Projects/muse-glimmer-15-rtx3090/Dockerfile`; for Qwen4, ggml-org/llama.cpp PR #33626). Reading that source, not running
+   anything, would turn several "supported" items into "solid" and let the branch map be exact.
+2. **Read Qwen4's late shared experts through the right input.** With the branch formulas, the shared
+   experts of layers 30-39, which write 1.5-2.7× chance into the output head's directions, are the best
+   remaining candidate for code-usable "facts".
+3. **If token-level tables keep giving ~0.5%, stop expecting static tables to transfer prediction
+   skill.** The maps show why: what the big models know about the next token is assembled in context, in
+   high-rank middle layers whose inputs are not tokens. What can be read statically is mainly
+   similarity structure (which tokens and contexts behave alike), and an n-gram model trained on 97M
+   tokens already has most of that for frequent words. Distilling the models' outputs on text (allowed
+   only with Trevor's sign-off, since it means running them) is the direct way to transfer more.
+4. **Use the similarity tables where the corpus is thin.** The gains concentrate on contexts the n-gram
+   model has not seen. Code tasks and rare names are where PenLogic's own data is thinnest, so the
+   embedding- and memory-based neighbour tables are worth testing there.

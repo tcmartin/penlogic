@@ -1,0 +1,20 @@
+# Glimmer head L47H9, best head for ['past_ed']; rows kept: 11866 of 12000
+' France' -> ' French':6.6, ' translated':6.0, ' coloured':5.4, ' flew':5.4, ' died':5.2
+' Japan' -> ' Japanese':7.3, ' adapted':6.3, ' reported':5.7, ' shown':5.3, ' seen':5.2
+' Paris' -> ' finished':6.0, ' dated':5.4, ' edited':5.2, ' translated':4.9, ' resolved':4.9
+' January' -> ' requested':6.2, ' adopted':5.7, ' invented':5.4, ' entered':5.2, ' proposed':5.1
+' Monday' -> ' started':7.7, ' visited':7.1, ' heard':6.8, ' watched':6.6, ' examined':6.6
+' three' -> ' chosen':8.0, ' constructed':7.9, ' picked':7.6, ' composed':7.5, ' collected':7.4
+' first' -> ' chosen':8.8, ' selected':7.2, ' written':6.2, ' hired':6.0, ' Written':5.9
+' good' -> ' produced':9.4, ' generated':7.8, ' saved':7.7, ' built':7.7, ' loved':7.6
+' king' -> ' controlled':8.2, ' known':7.7, ' owned':7.5, ' governed':7.4, ' ordered':6.6
+' river' -> ' served':8.0, ' transmitted':7.0, ' transferred':7.0, ' lived':6.5, ' delivered':6.5
+' walk' -> ' walked':15.3, ' worked':9.3, ' climbed':8.4, ' flew':8.3, ' moved':8.1
+' run' -> ' ran':11.2, ' executed':10.9, ' flown':10.8, ' performed':9.4, ' played':8.5
+' city' -> ' cited':8.5, ' sold':7.7, ' reported':6.7, ' shipped':6.7, ' listed':6.6
+' dog' -> ' signed':7.3, ' registered':6.7, ' documented':6.1, ' trapped':6.0, ' suggested':6.0
+' big' -> ' built':12.4, ' packed':7.6, ' made':6.7, ' targeted':5.9, ' predicted':5.7
+'5' -> ' tested':8.0, ' reviewed':6.2, 'aved':6.1, ' supplied':5.7, ' made':5.5
+' north' -> ' supported':9.5, ' aided':7.3, ' founded':7.3, ' assisted':7.2, ' guided':7.1
+' he' -> ' heated':8.9, ' rescued':8.4, ' recovered':8.2, ' repaired':7.6, ' saved':7.3
+' war' -> ' lost':7.4, ' feared':7.4, ' fought':7.2, ' worn':6.8, ' written':6.4

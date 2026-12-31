@@ -1,0 +1,21 @@
+# glimmer_ov_all: summed OV circuit of all heads, row z-scored, diagonal removed
+' France' -> '.J':0.09, ' Cur':0.07, '.H':0.05, ' Pel':0.04, ' Dj':0.04, ' chances':0.04, ' Fal':0.04, ' Hal':0.04, ' County':0.03, ' Fork':0.03, ' plates':0.03, ' Upon':0.03
+' Paris' -> ' Tokyo':0.09, ' metropolitan':0.05, ' Ter':0.04, 'eur':0.04, ' matches':0.04, ' Glasgow':0.04, 'ée':0.04, 'oted':0.03, ' Arctic':0.03, ' urban':0.03, ' Netherlands':0.03, 'uated':0.03
+' king' -> ' royal':0.10, ' King':0.09, ' prince':0.06, ' Eventually':0.05, ' queen':0.04, 'roy':0.03, ' princess':0.03, ' Secretary':0.03, ' kings':0.03, ' Father':0.03, ' eggs':0.03, ' principal':0.03
+' river' -> ' rivers':0.07, ' Rio':0.07, ' Or':0.06, ' Pand':0.06, ' str':0.05, ' dive':0.04, ' River':0.04, ' cur':0.03, ' Sara':0.03, ' Record':0.03, ' rulers':0.03, ' upper':0.03
+' January' -> ' winds':0.06, 'ison':0.05, ' employment':0.05, ' choice':0.05, ' Madagascar':0.04, 'icles':0.04, ' assessment':0.04, 'oin':0.04, 'icy':0.03, ' Caesar':0.03, ' decreased':0.03, 'ican':0.03
+' (' -> ' )':0.09, 'ase':0.05, ' Hamilton':0.05, 'kan':0.04, 'zi':0.04, ' ×':0.04, 'HS':0.04, ' Hop':0.03, 'ess':0.03, 'ont':0.03, ' Brazilian':0.03, ' usually':0.03
+' def' -> ' protect':0.06, ' deb':0.06, ' duty':0.06, ' draw':0.05, ' function':0.04, ' called':0.04, ' developing':0.03, 'idd':0.03, ' immediately':0.03, ' proposed':0.03, 'bury':0.03, ' self':0.03
+' the' -> 'iko':0.05, 'ills':0.05, ' sol':0.04, 'ont':0.04, 'kan':0.04, 'str':0.04, 'hn':0.03, 'amo':0.03, 'ual':0.03, ' gl':0.03, ' The':0.03, 'ase':0.03
+' computer' -> ' Win':0.06, ' archae':0.05, ' software':0.05, ' southeastern':0.04, ' Behind':0.04, ' reconnaissance':0.03, ' someone':0.03, 'outing':0.03, ' afraid':0.03, ' win':0.03, ' Task':0.03, ' hoped':0.03
+' war' -> 'war':0.08, ' wars':0.08, ' War':0.06, ' Edwin':0.04, ' WW':0.04, ' wid':0.03, 'sh':0.03, ' navy':0.03, ' west':0.03, 'S':0.03, ' Warren':0.03, 'agan':0.03
+' music' -> ' musical':0.05, ' percussion':0.04, ' Music':0.04, ' graphics':0.04, ' Mull':0.04, 'rett':0.03, ' Behind':0.03, ' brings':0.03, ' Marc':0.03, ' audio':0.03, ' machine':0.03, 'music':0.03
+' German' -> ' garden':0.05, ' educated':0.05, 'gar':0.05, ' political':0.05, ' death':0.05, 'elfth':0.04, ' Germans':0.04, ' von':0.04, ' hell':0.03, 'gr':0.03, 'iac':0.03, ' steam':0.03
+' three' -> '3':0.07, ' Tribune':0.05, ' Clarke':0.05, ' thirteen':0.04, ' Three':0.04, ' Thunder':0.04, 'ess':0.04, ' Spanish':0.04, ' thirds':0.04, ' zero':0.04, ' seven':0.03, ' Barcelona':0.03
+' born' -> ' birth':0.08, ' influential':0.07, 'ins':0.05, 'hr':0.04, ' Dean':0.04, 'ury':0.04, 'orn':0.04, ' courses':0.03, ' x':0.03, 'iner':0.03, ' ”':0.03, ' Saint':0.03
+' University' -> ' understood':0.13, 'ii':0.05, 'du':0.05, ' Peru':0.04, ' diamond':0.04, ' Zoo':0.03, ' Burg':0.03, ' Pu':0.03, 'lu':0.03, ' Gib':0.03, ' understanding':0.03, ' Herbert':0.03
+' film' -> ' films':0.13, ' filmed':0.11, ' Film':0.11, ' cinemat':0.09, ' filming':0.06, ' Fil':0.04, ' filmmakers':0.04, ' Films':0.04, ' cinema':0.04, ' FM':0.03, ' Cinema':0.03, ' Until':0.02
+' he' -> ' him':0.11, 'he':0.09, ' his':0.08, ' He':0.06, 'ign':0.04, ' *':0.04, 'ani':0.03, 'ester':0.03, 'han':0.03, ' she':0.03, 'iger':0.03, 'heim':0.03
+' ran' -> ' running':0.06, ' run':0.06, ' ranch':0.06, ' mine':0.05, ' UB':0.05, ' rer':0.04, ' couldn':0.04, ' Underground':0.04, 'ung':0.04, ' runs':0.03, 'feld':0.03, ' humour':0.03
+' water' -> 'water':0.43, ' Water':0.12, ' waters':0.05, 'wood':0.03, ' Waters':0.02, ' Aqu':0.02, ' WW':0.02, ' Wat':0.02, ' underwater':0.02, ' hal':0.02, 'ław':0.02, 'ice':0.02
+' church' -> ' Priest':0.07, ' sheep':0.06, ' eighth':0.04, ' priests':0.04, ' Week':0.04, ' secondary':0.04, ' Church':0.04, ' Covenant':0.04, ' Township':0.04, ' clergy':0.04, ' DS':0.03, ' Chase':0.03

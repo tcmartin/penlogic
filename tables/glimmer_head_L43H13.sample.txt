@@ -1,0 +1,20 @@
+# Glimmer head L43H13, best head for ['ordinal_next']; rows kept: 11843 of 12000
+' France' -> ' few':8.7, ' weeks':6.1, ' millions':5.9, ' months':5.7, '3':5.1
+' Japan' -> ' weeks':7.2, ' days':7.0, ' months':6.7, ' Days':6.4, ' few':5.9
+' Paris' -> ' July':6.8, ' three':5.9, ' few':5.7, ' four':5.5, ' seven':5.3
+' January' -> ' January':15.3, ' month':9.9, ' February':9.5, ' April':9.0, ' December':8.0
+' Monday' -> ' Monday':14.3, ' Thursday':9.1, ' week':9.0, ' Saturday':8.9, ' Sunday':8.7
+' three' -> ' three':30.9, ' Three':23.4, '3':16.0, ' nine':14.4, ' seven':13.1
+' first' -> ' first':20.2, ' First':18.2, ' ninth':14.7, ' second':13.4, ' seventh':12.0
+' good' -> ' sixth':11.7, ' six':11.2, ' Six':10.7, '6':8.6, ' Sixth':8.3
+' king' -> ' twenty':8.9, ' forty':8.3, ' thirty':8.0, ' Twenty':7.7, ' fourth':6.6
+' river' -> ' four':7.1, '4':7.1, ' Four':5.6, ' different':4.8, ' quarter':4.6
+' walk' -> ' Many':6.0, ' Various':6.0, ' Seven':5.9, ' week':5.7, ' thousand':5.6
+' run' -> ' six':9.2, '6':9.1, ' year':8.0, ' June':7.7, ' years':7.0
+' city' -> ' hundred':8.7, ' month':8.3, ' fifth':8.3, ' fourth':7.6, ' few':7.1
+' dog' -> ' nine':9.3, ' two':8.9, ' double':8.8, ' Day':8.3, ' day':8.1
+' big' -> ' large':14.1, ' huge':13.8, ' Large':11.5, ' big':10.5, ' enormous':9.4
+'5' -> ' five':26.2, ' Five':22.8, '5':21.4, ' fifth':19.3, ' Fifth':18.4
+' north' -> ' Thursday':8.7, ' September':8.6, ' Monday':8.1, ' January':7.4, ' April':7.3
+' he' -> ' eighteen':8.7, ' five':7.8, ' thirty':7.6, ' fourteen':6.8, ' Five':6.7
+' war' -> ' fifty':7.4, ' twenty':7.1, ' weeks':6.7, ' years':6.6, ' Twenty':6.5

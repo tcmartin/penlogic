@@ -50,6 +50,46 @@ This decides whether any part of Glimmer can be read through raw embeddings. The
 
 The GGUF does not record which applies. The reader statistics point to the second case: value matrices in layers 1-4 read the embedding's main directions at 2-5× chance, which would be pointless if the token had been wiped out at layer 0. In the 0.8B, where the probe showed the token is wiped out, no reader after layer 0 shows this. **Hypothesis, moderately supported.** If it holds, early and middle Glimmer heads can be read through raw embeddings far more safely than any Qwen4 component.
 
+## Wiring
+
+`composition.py glimmer` (top-32 directions of each writer and reader, 1 = chance; table in `maps/stats_glimmer.md`):
+
+- **Early layers are tightly coupled pipelines.** Each attention output in layers 0-7 writes almost
+  straight into its own MLP's gate (L3: 265× chance; L2: 117×; L1: 88×; L7: 93×) and into the next
+  layer's MLP (L3 → L4: 198×). This matches the low stable ranks of the early writers: few directions,
+  each read on purpose. **Solid.**
+- **Glimmer keeps longer-range wiring than the 0.8B.** Mean composition is 26× within a layer, 10.7×
+  one layer apart, 1.6× ten layers apart, and still 1.1-1.2× at 16-32 layers apart. In the 0.8B it is
+  at chance after about 10 layers. **Solid.**
+- **The token-space ends match the head findings.** The writers most aligned with the output head are
+  the attention outputs of L51 (5.4×), L47 (4.0×), L43 (2.8×) and L50 (2.8×); the readers most aligned
+  with the token embedding are L0's q, k, v (11-16×) and the value matrices of L51 (6.8×), L47 (5.7×)
+  and L50 (4.7×). Those are the layers that hold the copy, suppression and relation heads.
+
+## Attention heads, read where the map says they can be read
+
+`ov_heads.py glimmer` computed every head's OV circuit (raw embedding → value → output → post-norm →
+output head) on the 12,000-token subset, with copy scores and hit@10 on 16 token relations.
+The map predicted that only heads in the late global layers take a token in and vote for tokens out.
+The heads agree:
+
+- **Copy heads exist only at the top.** The best copy z-score per layer is below 1.1 in layers 0-36.
+  It is 1.6 in layer 38, then 5.0 (L43), 3.6 (L44), 2.3 (L47), 1.6 (L49), 4.8 (L50), 2.3 (L51).
+  **Suppression heads** (negative copy, pushing down the token they read) sit in the same layers:
+  L51H22 −7.3, L43H11 −5.2, L47H11 −4.7, L44H26 −4.3, L50H1 −4.1. In the 0.8B both kinds sit in the
+  middle (L7, L11: copy +9.3, suppression −10.9). **Solid.**
+- **Relation heads exist only at the top.** 23 heads reach hit@10 ≥ 0.8 on some relation, all in
+  layers 35-51; none in layers 0-34. Examples (hit@10 on all pairs; held-out checks are in
+  `FINDINGS-DEEP.md`): L40H27 country → capital 0.83, capital → country 0.96, country → adjective 1.0;
+  L44H16 next month 1.0, next number word 0.91, next ordinal 1.0, next digit 1.0, antonym 0.92;
+  L51H27 plural 1.0; L47H9 past tense 1.0; L51H19 "-ing" 0.98; L51H18 capitalise 1.0; L51H21 drop
+  the leading space 1.0. In the 0.8B the same relations are hit only by its general copy heads, which
+  copy a word's family (France → French) rather than apply one relation. **Solid as weight readings.**
+
+So the overall picture holds: early layers read the token, the middle 30 layers read and write token directions only at chance level, and
+the last ~15 layers hold the token-level machinery (copy, suppress, and apply a named relation), writing
+into the output head's directions with the largest post-norm gains in the network.
+
 ## Hypothesis for the whole
 
 Glimmer keeps the token in the residual stream for many layers and adds to it gently in the early layers: small post-norm weights and low-rank writes. The first ~5 layers read the token directly. The middle 30 layers build context in a high-rank space that is unrelated to both the input and the output token spaces. The last ~10 layers write hard, with attention reading source tokens and writing into the output head's directions. Training at fixed weight size means the norm vectors are the whole "volume control" of the network.

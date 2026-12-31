@@ -1,0 +1,20 @@
+# Glimmer head L51H19, best head for ['ing']; rows kept: 11999 of 12000
+' France' -> 'FR':13.9, ' AU':7.9, ' FC':7.1, ' flying':6.8, ' racing':6.7
+' Japan' -> ' AP':9.7, ' SP':8.2, ' EP':7.8, ' LP':7.2, 'AP':7.1
+' Paris' -> ' AR':16.3, 'AR':13.7, 'FR':10.5, ' UN':7.9, ' parking':7.3
+' January' -> ' AN':14.0, 'AN':11.3, ' IV':7.4, ' UN':6.5, ' joining':6.4
+' Monday' -> 'MA':10.4, ' BA':9.1, 'BA':7.9, 'FA':7.1, ' monitoring':7.0
+' three' -> ' III':10.8, ' thinking':9.7, ' conducting':7.5, ' throwing':7.4, ' collecting':6.8
+' first' -> 'FR':8.6, 'IF':8.2, 'FA':7.5, ' FA':7.2, 'IA':6.8
+' good' -> ' AD':12.8, 'AD':10.8, ' AM':9.4, ' UB':7.8, ' getting':5.7
+' king' -> ' king':12.5, ' King':10.6, 'king':10.1, ' keeping':8.4, ' controlling':8.3
+' river' -> ' AM':8.4, 'IS':8.3, ' AN':7.6, ' rising':7.1, ' IV':6.8
+' walk' -> ' walking':22.8, ' talking':9.1, ' climbing':7.7, ' running':7.4, 'WA':7.0
+' run' -> ' running':23.9, ' UN':10.8, ' SN':10.7, ' burning':6.8, ' AU':6.6
+' city' -> ' SH':9.8, ' CE':9.1, ' NY':5.9, ' listing':5.5, ' DJ':5.4
+' dog' -> ' AD':8.8, 'AD':8.7, ' running':8.5, ' singing':7.3, ' PC':6.6
+' big' -> ' AT':9.2, ' making':7.1, 'AT':6.8, ' building':6.5, ' beating':6.3
+'5' -> ' PS':9.5, ' MS':9.2, ' AP':8.0, 'AP':7.5, ' testing':7.4
+' north' -> ' supporting':7.6, 'NA':7.4, ' leading':6.9, ' commanding':6.1, ' founding':6.1
+' he' -> ' SH':11.0, ' DE':10.9, 'ME':9.3, ' AN':8.8, ' heating':8.7
+' war' -> ' AR':10.1, 'AR':9.2, ' fighting':8.5, ' wanting':8.2, ' Warren':7.9
