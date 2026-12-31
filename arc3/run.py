@@ -15,6 +15,9 @@ sys.path.insert(0, str(HERE))
 import guard
 
 
+COLOUR_FEATURES = ("('tc'", "('cc'", "('fc'")
+
+
 def level_score(baseline, used):
     return min(1.15, (baseline / used) ** 2) if used else 0.0
 
@@ -87,8 +90,8 @@ def main():
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for f in ["agent.py", "run.py", "guard.py", "split.json"]:
-        print(f, hashlib.sha256((HERE / f).read_bytes()).hexdigest()[:16])
+    for f in ["arc3/agent.py", "arc3/run.py", "arc3/guard.py", "arc3/split.json", "horizon.py"]:
+        print(f, hashlib.sha256((HERE.parent / f).read_bytes()).hexdigest()[:16])
     a = guard.arcade()
     games = guard.game_ids(a, args.games)
     if args.only:
@@ -104,7 +107,14 @@ def main():
             r = json.loads(dest.read_text())
         else:
             t = time.time()
-            r = play(a, g, args.seed, args.mult, params=json.loads(args.params), memory=memory if args.learn else json.loads(json.dumps(memory)))
+            game_mem = json.loads(json.dumps(memory))
+            r = play(a, g, args.seed, args.mult, params=json.loads(args.params), memory=game_mem)
+            if args.learn:
+                # Carry only colour-free features across games; colours mean different things
+                # in different games, so those weights stay inside the game that learned them.
+                for k, v in game_mem.get("w", {}).items():
+                    if not k.startswith(COLOUR_FEATURES):
+                        memory.setdefault("w", {})[k] = v
             r["seconds"] = round(time.time() - t, 1)
             r.pop("memory", None)
             dest.write_text(json.dumps(r))

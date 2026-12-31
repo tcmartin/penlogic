@@ -185,20 +185,24 @@ class Agent:
         return self.mem["w"].get(repr(feat), 0.5)
 
     def credit(self, reward):
+        """TD(lambda)-style update of option-feature weights, one update per feature.
+
+        On a level clear each feature moves towards 1 by alpha times its largest eligibility
+        (lambda ** options-ago). On a budget failure each feature used in the last 30 options
+        moves slightly towards 0, once. Features that were not used are left alone.
+        """
         a, lam = self.params["td_alpha"], self.params["td_lambda"]
         W = self.mem["w"]
-        if reward > 0:
-            e = 1.0
-            for feats in reversed(self.trace):
-                for ft in feats:
-                    W[repr(ft)] = self.w(ft) + a * e * (1.0 - self.w(ft))
-                e *= lam
-                if e < 0.05:
-                    break
-        else:
-            for feats in self.trace[-30:]:
-                for ft in feats:
-                    W[repr(ft)] = self.w(ft) + 0.05 * a * (0.0 - self.w(ft))
+        elig = {}
+        e = 1.0
+        for feats in reversed(self.trace[-30:]):
+            for ft in feats:
+                elig[ft] = max(elig.get(ft, 0.0), e)
+            e *= lam
+        for ft, el in elig.items():
+            target = 1.0 if reward > 0 else 0.0
+            step = a * el if reward > 0 else 0.05 * a
+            W[repr(ft)] = self.w(ft) + step * (target - self.w(ft))
         self.trace = []
 
     def export_memory(self):
@@ -229,6 +233,7 @@ class Agent:
         self.goal = None
         self.goal_steps = 0
         self.dead_moves = set()  # (pos, action)
+        self.dead_cells = set()  # avatar positions that ended a life
         self.blocked_moves = Counter()  # (pos, action) -> times it did nothing
         self.goal_pos = set()
         self.last_diff = np.zeros((64, 64), bool)
@@ -475,6 +480,8 @@ class Agent:
                 if (u, a) in self.dead_moves or self.blocked_moves[(u, a)] >= 1:
                     continue
                 v = (u[0] + dy, u[1] + dx)
+                if v in self.dead_cells:
+                    continue
                 c = self.cell_cost(f, avnow, ry, rx, *v)
                 if c is None and unseen:
                     continue
@@ -673,6 +680,10 @@ class Agent:
             self.td.observe(s, a, -1.0, None)
             if self.av_pos is not None and a[0] != 6:
                 self.dead_moves.add((self.av_pos, a[0]))
+                d = self.moves().get(a[0])
+                if d is not None:
+                    # Entering that cell killed us; avoid it from every direction.
+                    self.dead_cells.add((self.av_pos[0] + d[0], self.av_pos[1] + d[1]))
             self.goal = None
             return
         f1 = np.array(nxt.frame[-1], dtype=np.uint8)
