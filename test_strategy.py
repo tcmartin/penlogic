@@ -58,6 +58,8 @@ class Strategy(unittest.TestCase):
     def test_boards(self):
         self.assertIn("#", ask("/chess 7k/5Q2/6K1/8/8/8/8/8 w - - 0 1"))
         self.assertEqual(ask("/go19"), "Q4")
+        self.assertIn("Q4", ask("/risk19"))
+        self.assertIn("Invalid", ask("/risk19 A0"))
         self.assertIn("Invalid", ask("/go19 Q4 Q4"))
         self.assertEqual(ask("/go19 pass pass"), "Game over")
         self.assertRegex(ask("/go C3 D3"), r"^[A-E][1-5]$")

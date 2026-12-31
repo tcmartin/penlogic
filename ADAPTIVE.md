@@ -86,3 +86,21 @@ python fit_photo.py features_imagenette.npz
 The photo ridge classifier uses hand-coded color, texture and gradient features. It recognized 2,758 of 3,925 validation images across ten classes. The digit classifier uses spectral features and a linear classifier. It got 290/300 on the standard split, but only 2,059/2,700 in leave-one-speaker-out tests within training. Confidence flags use score margins and do not detect arbitrary unfamiliar inputs.
 
 For the combined check, 30 validation photos per class were randomly paired with all 300 audio test files and three instruction patterns. Both labels and the calculation were right on 207/300. The numerical answer alone matched 218 times. Every pair with both labels correct produced the right number. Only 43 pairs cleared both confidence cutoffs, 41 of them fully correct. Inline inputs accept JPEG or PNG and one 16-bit mono PCM WAV of 0.06–3 seconds at 8–48 kHz. No remote downloads.
+
+### Can a loss teach a useful move preference?
+
+The first b18 game supplies the labels. For each PenLogic stone with 20 more moves on record, we ask whether it disappears during those moves. This gives 215 examples, of which 40% were captured. The training script fits three shallow decision trees. One uses only the move number. Another sees the new group's size and liberties, nearby friendly and enemy stones, and distance from the edge. The third uses all six features. The trees in risk.json were frozen before evaluating the game with colors reversed.
+
+Try `/risk19 Q4 D16 D4` to ask for a move. It looks at the original policy's first choice and considers up to two alternatives if the estimated risk is at least 50%. It returns the lowest risk seen so far, stopping at the first estimate below 50%. Only the local tree participates. A useful sacrifice can still look bad to this filter. The estimates come from a single game and are uncalibrated.
+
+```sh
+python capture_risk.py match-b18 --fit
+python capture_risk.py match-b18
+python risk_play.py /path/to/katago /path/to/g170-b6c96-s175395328-d26788732.bin.gz new-b6
+python verify_play.py
+python review_go.py
+```
+
+The b6 comparison runs one fresh engine per game. Both policies face the same network as each color from three starting positions. The two additional openings are in openings.sh. Run that script from a fresh experiment directory with the Python modules and config, as it refuses to overwrite existing move histories. The comparison uses raw area after two passes throughout. It does not score dead stones by adjudication. The full-board policy uses PettingZoo's Go rules for board updates and also checks previous positions. KataGo validates every PenLogic move over GTP.
+
+The local Ringbreaker project supplied the b18 opponent file and the smaller test network from its KataGo source tree. Its own player uses neural models, and none of its wins count here. PenLogic never queries an opponent for analysis of candidate moves.

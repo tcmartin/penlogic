@@ -43,14 +43,18 @@ def command(text):
             if b.is_game_over(claim_draw=True):
                 return b.result(claim_draw=True)
             return b.san(chess_move(b, 2))
-        if name in ("/go", "/go19"):
+        if name in ("/go", "/go19", "/risk19"):
             with _go_lock:
-                if name == "/go19":
+                if name in ("/go19", "/risk19"):
                     from go19 import suggest
 
                     moves = arg.split()
                     if len(moves) > 600:
                         raise ValueError
+                    if name == "/risk19":
+                        from risk_advice import advise
+
+                        return advise(moves)
                     return suggest(moves)
                 return small_go(arg)
     except ImportError:

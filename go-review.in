@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PenLogic vs KataGo · Game review</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ee;color:#202822;font:16px/1.5 system-ui;margin:3vh auto;padding:0 18px;max-width:990px}
+main{display:grid;grid-template-columns:1fr 290px;gap:30px}canvas{width:100%;border-radius:5px}h1{font:normal clamp(28px,5vw,48px) Georgia;margin:8px 0 20px}
+small{letter-spacing:.1em;color:#395944;font-weight:bold}select,button{padding:9px;background:white;border:1px solid #c3c9bf;border-radius:5px;font-size:14px;color:inherit}
+select,input{width:100%}input{accent-color:#145a44;margin:20px 0 10px}button{cursor:pointer}button:hover{background:#e6eadd}
+strong{font-size:21px}p{border-top:1px solid #ccd0c8;padding-top:12px}aside{font-size:14px}#stat{min-height:6em} @media(max-width:740px){main{grid-template-columns:1fr;gap:10px}}
+</style>
+<small>PENLOGIC &nbsp; / &nbsp; 19 × 19 GO</small><h1>Playing against KataGo</h1>
+<main><canvas id="board" width="1050" height="1050" aria-label="Go position"></canvas><aside>
+<select aria-label="Game" id="game"></select>
+<input type="range" aria-label="Move" min="0" id="move">
+<div><button id="back">← Back</button> <button id="next">Next →</button> <button id="jump">Biggest capture</button></div>
+<p id="stat"></p><p id="score"></p><p id="risk"></p>
+<p>Red marks the last stone. Use the arrow keys to step through play. All games used 7.5 komi and one visit per KataGo move.</p>
+</aside></main>
+<script>
+const games=GAMES_HERE;
+const el=id=>document.getElementById(id), game=el('game'), slider=el('move'), ctx=el('board').getContext('2d');
+games.forEach((g,i)=>game.add(new Option(g.name,i)));
+const xy=i=>[75+i%19*50,75+Math.floor(i/19)*50];
+function disk(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function draw(){
+ const g=games[game.value],n=+slider.value,a=new Map(),caps=[0,0];
+ for(let i=0;i<n;i++){let [,k,removed]=g.moves[i];if(k>=0)a.set(k,i%2);for(let r of removed)a.delete(r);caps[i%2]+=removed.length}
+ ctx.fillStyle='#e9bd7b';ctx.fillRect(0,0,1050,1050);ctx.fillStyle='#513715';ctx.font='22px system-ui';ctx.textAlign='center';
+ for(let i=0;i<19;i++){let x=75+50*i;ctx.fillRect(75,x,901,1.6);ctx.fillRect(x,75,1.6,901);ctx.fillText('ABCDEFGHJKLMNOPQRST'[i],x,40);ctx.fillText(19-i,32,x+7)}
+ for(let x of [225,525,825])for(let y of [225,525,825])disk(x,y,6,'#38230f');
+ for(let [k,c] of a){let [x,y]=xy(k);disk(x+1,y+3,23,'#845c37');disk(x,y,23,c?'#fffdf5':'#171c1e')}
+ let [point,k,,risk]=g.moves[n-1]||['',-1,[],null];if(k>=0)disk(...xy(k),7,'#e43722');
+ el('stat').innerHTML='<strong>Move '+n+' / '+g.moves.length+'</strong><br>'+(n?(n%2?'Black':'White')+' played '+point:'Opening position')+'<br>Captures · Black '+caps[0]+' · White '+caps[1];
+ el('score').textContent='Final raw area margin for PenLogic including komi: '+g.margin+'. No dead stones removed.';
+ el('risk').textContent=risk===null?'Step to a PenLogic placement to see its estimated risk.':'Estimated chance of capture within 20 moves: '+risk+'%. The local tree learned from b18 Black. This estimate is uncalibrated.';
+}
+function biggest(){let m=games[game.value].moves;slider.max=m.length;slider.value=1+m.reduce((j,v,i)=>v[2].length>m[j][2].length?i:j,0);draw()}
+function step(d){slider.value=+slider.value+d;draw()}
+slider.oninput=draw;game.onchange=biggest;el('jump').onclick=biggest;el('next').onclick=()=>step(1);el('back').onclick=()=>step(-1);
+document.onkeydown=e=>{if(e.target===game)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};biggest();
+</script></html>

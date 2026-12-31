@@ -302,7 +302,7 @@ def respond(messages, tools_spec=None, state=None):
     text = last.get("content") or ""
     if isinstance(text, list):
         text = " ".join(x.get("text", "") for x in text if isinstance(x, dict))
-    if re.match(r"^/(?:python|shelves|go19|go|chess)(?: |$)",text):
+    if re.match(r"^/(?:python|shelves|risk19|go19|go|chess)(?: |$)",text):
         from commands import command
         return command(text),[]
     if isinstance(last.get("content"),list) or re.search(r"\b(?:photo|picture|label|image|spoken digit|recording|audio)\b",text,re.I):
