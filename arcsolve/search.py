@@ -39,10 +39,15 @@ def map_cost(mp):
     return sum(1 for a, b in mp.items() if a != b)
 
 
+STATS = {"nodes": 0}
+CHILD_ORDER = None  # optional: function(last_transform_name, transforms) -> reordered transforms
+
+
 def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=None, max_solutions=6):
     """Returns list of (cost, path, test_predictions)."""
     t0 = time.process_time()
     TF = transforms or TRANSFORMS
+    STATS["nodes"] = 0
     n = len(train_in)
     inputs = tuple(train_in) + tuple(test_in)
     sols = []
@@ -71,7 +76,9 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
         nxt = []
         last = depth == max_depth
         for path, state in frontier:
-            for name, f in TF:
+            order = CHILD_ORDER(path[-1], TF) if (CHILD_ORDER and path) else TF
+            for name, f in order:
+                STATS["nodes"] += 1
                 if time.process_time() - t0 > budget:
                     return sorted(sols, key=lambda s: s[0])
                 try:
@@ -101,8 +108,11 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                     continue
                 seen.add(new)
                 p = path + (name,)
-                if cand and check(p, new) and len(sols) >= max_solutions:
-                    return sorted(sols, key=lambda s: s[0])
+                if cand and check(p, new):
+                    if "first" not in STATS:
+                        STATS["first"] = STATS["nodes"]
+                    if len(sols) >= max_solutions:
+                        return sorted(sols, key=lambda s: s[0])
                 if not last:
                     nxt.append((p, new))
         frontier = nxt

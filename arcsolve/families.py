@@ -497,7 +497,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
-                lambda: remap(tin, tout, qs),
+                lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -1673,3 +1673,115 @@ def remap(tin, tout, qs):
             src[Y, X] = opts[0]
     preds = [tuple(tuple(q[src[Y, X][0]][src[Y, X][1]] for X in range(W)) for Y in range(H)) for q in qs]
     yield 30, "remap", preds
+
+
+# ---------------------------------------------------------------- per-object action tables
+
+OBJ_FEATS = ["color", "size", "h", "w", "ncol", "border", "holes", "symlr", "symud", "big", "small", "shape", "colcount", "uniqshape", "uniqcolor"]
+
+
+def _obj_rows(g, diag, multi):
+    bg = bg_of(g)
+    obs = objects(g, bg, diag, multi)
+    if not obs or len(obs) > 40:
+        return None
+    sizes = [o.size for o in obs]
+    shapes = Counter(o.shape_key() for o in obs)
+    colc = Counter(o.color for o in obs)
+    rows = []
+    for o in obs:
+        f = obj_features(o, obs, g)
+        rows.append((o, (o.color, o.size, o.h, o.w, len(o.colors), f["border"], f["holes"], f["symlr"], f["symud"],
+                         o.size == max(sizes), o.size == min(sizes), o.shape_key(), colc[o.color],
+                         shapes[o.shape_key()] == 1, colc[o.color] == 1)))
+    return bg, rows
+
+
+def _obj_actions(o, b, bg):
+    acts = set()
+    vals = [b[y][x] for y, x in o.pts]
+    if all(v == o.g[y][x] for v, (y, x) in zip(vals, o.pts)):
+        acts.add(("keep",))
+    if all(v == bg for v in vals):
+        acts.add(("delete",))
+    if len(set(vals)) == 1 and vals[0] != bg:
+        acts.add(("recolor", vals[0]))
+    region = crop(b, o.y0, o.x0, o.y1, o.x1)
+    m = o.mask()
+    for vi in range(1, 8):
+        z = VIEWS[vi](m)
+        if shape(z) == shape(region) and all(z[y][x] == region[y][x] for y in range(len(z)) for x in range(len(z[0])) if z[y][x] != bg):
+            if z != m:
+                acts.add(("view", vi))
+    return acts
+
+
+def _obj_render(g, bg, plan):
+    out = [list(r) for r in g]
+    for o, act in plan:
+        if act[0] == "delete":
+            for y, x in o.pts:
+                out[y][x] = bg
+        elif act[0] == "recolor":
+            for y, x in o.pts:
+                out[y][x] = act[1]
+        elif act[0] == "view":
+            for y, x in o.pts:
+                out[y][x] = bg
+            z = VIEWS[act[1]](o.mask())
+            for dy, r in enumerate(z):
+                for dx, v in enumerate(r):
+                    if v != bg:
+                        out[o.y0 + dy][o.x0 + dx] = v
+    return G(out)
+
+
+def object_tables(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    nf = len(OBJ_FEATS)
+    subsets = [()] + [(i,) for i in range(nf)] + [(i, j) for i in range(nf) for j in range(i + 1, nf)]
+    for diag, multi in ((False, False), (True, False), (True, True)):
+        data = []
+        okk = True
+        for a, b in zip(tin, tout):
+            r = _obj_rows(a, diag, multi)
+            if r is None:
+                okk = False
+                break
+            bg, rows = r
+            acts = [_obj_actions(o, b, bg) for o, f in rows]
+            if any(not x for x in acts):
+                okk = False
+                break
+            data.append((a, b, bg, rows, acts))
+        if not okk:
+            continue
+        qrows = [_obj_rows(q, diag, multi) for q in qs]
+        if any(r is None for r in qrows):
+            continue
+        for sub in subsets:
+            agg = {}
+            for a, b, bg, rows, acts in data:
+                for (o, f), ac in zip(rows, acts):
+                    k = tuple(f[i] for i in sub)
+                    agg[k] = agg[k] & ac if k in agg else set(ac)
+            if any(not v for v in agg.values()):
+                continue
+            if all(v == {("keep",)} or ("keep",) in v for v in agg.values()):
+                continue
+            pick = {k: sorted(v)[0] for k, v in agg.items()}
+            # every non-object cell must already be right
+            if not all(_obj_render(a, bg, [(o, pick[tuple(f[i] for i in sub)]) for o, f in rows]) == b
+                       for a, b, bg, rows, acts in data):
+                continue
+            preds = []
+            for q, (bg, rows) in zip(qs, qrows):
+                ks = [tuple(f[i] for i in sub) for o, f in rows]
+                if any(k not in pick for k in ks):
+                    preds = None
+                    break
+                preds.append(_obj_render(q, bg, [(o, pick[k]) for (o, f), k in zip(rows, ks)]))
+            if preds:
+                yield 16, f"objtable:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
+                return
