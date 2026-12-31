@@ -476,6 +476,60 @@ def kron_halves(g):
                  for Y in range(len(C)) for y in range(k))
 
 
+def center_in_frame(g, mover_rank, frame_rank):
+    """Move all cells of one colour so their bbox is centred in the bbox of another colour."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if len(cs) < 2:
+        return None
+    mc, fc = cs[mover_rank], cs[frame_rank]
+    if mc == fc:
+        return None
+    from .g import bbox
+    mp = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == mc]
+    fp = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == fc]
+    a0, b0, a1, b1 = bbox(mp)
+    c0, d0, c1, d1 = bbox(fp)
+    dy2 = (c0 + c1) - (a0 + a1)
+    dx2 = (d0 + d1) - (b0 + b1)
+    if dy2 % 2 or dx2 % 2:
+        return None
+    dy, dx = dy2 // 2, dx2 // 2
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    for y, x in mp:
+        m[y][x] = bg
+    for y, x in mp:
+        if not (0 <= y + dy < h and 0 <= x + dx < w):
+            return None
+        m[y + dy][x + dx] = mc
+    return G(m)
+
+
+def midpoint_mark(g, plus):
+    bg = bg_of(g)
+    h, w = shape(g)
+    by = {}
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] != bg:
+                by.setdefault(g[y][x], []).append((y, x))
+    m = [list(r) for r in g]
+    ch = False
+    for c, l in by.items():
+        if len(l) != 2:
+            continue
+        (y0, x0), (y1, x1) = l
+        if (y0 + y1) % 2 or (x0 + x1) % 2:
+            continue
+        cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
+        for a, b in [(0, 0)] + ([(1, 0), (-1, 0), (0, 1), (0, -1)] if plus else []):
+            if 0 <= cy + a < h and 0 <= cx + b < w and m[cy + a][cx + b] == bg:
+                m[cy + a][cx + b] = PH
+                ch = True
+    return G(m) if ch else None
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1231,7 +1285,9 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("keymask", panel_keymask), ("kron_halves", kron_halves), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
+        ("border", border1), ("keymask", panel_keymask), ("center_in", lambda g: center_in_frame(g, 0, -1)),
+        ("center_in2", lambda g: center_in_frame(g, -1, 0)), ("midplus", lambda g: midpoint_mark(g, True)),
+        ("midpoint", lambda g: midpoint_mark(g, False)), ("kron_halves", kron_halves), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("conn_d", lambda g: connect_general(g, True, False)), ("conn_ph", lambda g: connect_general(g, False, True)),
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
         ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
