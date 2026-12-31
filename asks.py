@@ -407,19 +407,6 @@ def canon_memory(s):
 	return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")
 
 
-SKILLS = [r"synonym|\bmeans?\b|same as|closest in meaning|opposite|antonym|plural|past tense", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
-		  r"\bdays\b|weekday|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b \d|\d{4}-\d\d", r"truth|liars?\b|honest|knights?|knaves?",
-		  r"\b(?:add|subtract|multiply|divide|plus|minus|times|sum|product|difference|even|odd|divisible|multiple|digit)", r"letters?\b|vowels?|backwards|capitals|in words|spell|caps\b"]
-
-
-def many(text, skills=1):
-	"""Does the message ask more than one thing, or one thing that needs several skills? Then a
-    one-skill module must not answer it alone."""
-	req = " ".join(x for x in sentences(text) if not context(x))
-	n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
-	return n > 1 or skills and sum(bool(re.search(p, req, re.I)) for p in SKILLS) > 1
-
-
 # ------------------------------------------------------------------ spelling: map typos onto the grammar's own words
 def vocab():
 	if not hasattr(vocab, "v"):

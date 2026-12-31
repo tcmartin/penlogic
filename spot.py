@@ -45,7 +45,7 @@ def norm(s):
 		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)       # terse story lines
 	s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:to|into) (?!the )(?=\w+[.;])", r"\1 went to the ", s)
 	s = re.sub(r"\b([A-Za-z][a-z]+):\s*['\"‘“]([^'\"’”]+)['\"’”]", lambda m: m.group(0) if m.group(1).lower() in asks.STOPN else f"{m.group(1)} says {m.group(2)}", s)
-	s = re.sub(r"\s+&\s+", " and ", s)
+	s = re.sub(r"\s+&\s+", " and ", re.sub(r"\$\s?(?=\d)", "", s))
 	s = re.sub(r"(?<=\w)\s*=\s*(?=[a-z])", " is ", s)
 	s = re.sub(r"\b(" + "|".join(T[:2]) + r")[\s-](" + "|".join(O[:9]) + r")\b", lambda m: str(20 + 10 * T.index(m.group(1)) + O.index(m.group(2)) + 1), s, flags=re.I)
 	od = lambda w: {"thirtieth": 30, "thirty-first": 31}.get(w.lower()) or O.index(w.lower()) + 1
@@ -138,6 +138,8 @@ CNT = r"(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| peop
 SYN = r"(?:(?:is|are) )?(?:a |the )?syn(?:onyms?)?(?: (?:of|for))?|means? the same(?: thing)?(?: as)?|(?:has |have |shares |carries |with )?(?:the )?same meaning(?: as)?|shares the meaning of|(?:is )?synonymous (?:with|to)|(?:is )?(?:closest|nearest|similar) (?:in meaning )?to|another word for|means?|meaning"
 CAPS = r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)"
 REV = r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip"
+WDAY = r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)"
+DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
 TW = r"(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)"
 FW = r"(?:liars?|lying|knaves?|dishonest|lie|lies)"
 # (cue, "args:out", function)
@@ -170,7 +172,8 @@ OPS = [
 	(r"(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?", "l:n", lambda f, l: min(lst(l))),
 	(r"first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
 	(r"(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
-	(r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)", "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None),
+	(WDAY, "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None), (WDAY, "w:w", lambda f, w: w if w.lower() in DAYS else None),
+	(r"(?:in|after) (\d+) days?(?: time)?|(\d+) days? (?:later|after(?: that)?|from (?:now|then|today))", "w:w", lambda f, a, b, w: DAYS[(DAYS.index(wd(w).lower()) + int(a or b)) % 7].capitalize()),
 	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: abs((b - a).days) if a != b and isinstance(a, date) and isinstance(b, date) else None),
 	(r"where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?room(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located", "w:w", lambda f, w: f.where(wd(w))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
@@ -179,7 +182,7 @@ OPS = [
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (        # the truth-teller puzzle, for each kind
 	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
-	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that )?(?:always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
+	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that |whoever )?(?:is |always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
 	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
 	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
 	(r"plus|\+|added to|add|(?:more|greater) than|(?:sum|total) of", "nn:n", lambda f, a, b: num(a) + num(b)),
@@ -536,4 +539,5 @@ def context_values(text):
 			out.append(d)
 	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these|of|among)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,:]|$)))", text, re.I):
 		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
+	out += [m.group(1).capitalize() for m in re.finditer(r"\btoday is (\w+day)\b", text, re.I)]
 	return out[::-1]
