@@ -675,6 +675,12 @@ class Flow:
         if tell:
             q, low = q[tell.end():], low[tell.end():]
         sl = lambda m, i: q[m.start(i):m.end(i)]
+        try:
+            v = self.runop(self.last, low)
+        except Fail:
+            v = None
+        if v is not None:
+            return v, False, None
 
         # yes/no checks and parity
         m = (re.fullmatch(r"(?:whether|if|is) (.+?) (?:is )?(?:an? )?(even or odd|odd or even|even|odd)(?: or (?:even|odd))?(?: number)?", low)
@@ -806,12 +812,6 @@ class Flow:
         if m:
             return self.apply_rule(self.last(list)), False, None
         # arithmetic instructions on the running value or on named values
-        try:
-            v = self.runop(self.last, low)
-        except Fail:
-            v = None
-        if v is not None:
-            return v, False, None
         V = r"(.+?)"
         arith = [
             (r"(?:multiply|times) " + V + r" (?:by|and|with) " + V, lambda a, b: a * b),

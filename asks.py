@@ -175,7 +175,7 @@ def filler(cl):
     or a statement about the user (already remembered)."""
     if any(re.search(p, cl, re.I) for p, k in MEM if k in ("age", "fav", "work", "home", "origin")):
         return True
-    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(?\b\d\)|\bq\d\b", "", cl.strip(), flags=re.I)
+    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(?\b\d\)|\bq\d\b|\bsame rule\b", "", cl.strip(), flags=re.I)
     s = re.sub(FRAME, "", s, flags=re.I)
     if not s.strip(" .!?"):
         return True
