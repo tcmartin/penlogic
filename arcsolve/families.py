@@ -1536,6 +1536,23 @@ def cell_tables(tin, tout, qs, deadline):
 # ---------------------------------------------------------------- templates: copy a key shape onto markers
 
 def _pick_template(g, tsel, bg):
+    if tsel == "panel":
+        lay = _panel_layout(g)
+        if not lay:
+            return None
+        sep, rs, cs = lay
+        cand = []
+        for a, b in rs:
+            for x0, x1 in cs:
+                pts = [(y, x) for y in range(a, b) for x in range(x0, x1) if g[y][x] not in (bg, sep)]
+                if pts:
+                    cand.append(pts)
+        if len(cand) < 2:
+            return None
+        cand.sort(key=lambda pts: -len({g[y][x] for y, x in pts}))
+        if len({g[y][x] for y, x in cand[0]}) == len({g[y][x] for y, x in cand[1]}):
+            return None
+        return Obj(g, cand[0], bg)
     obs = objects(g, bg, not tsel.endswith("4"), True)
     tsel = tsel.rstrip("4")
     if tsel == "multi":
@@ -1632,7 +1649,7 @@ def templates(tin, tout, qs):
     cols = set(range(10))
     for a in tin:
         cols &= set(cells(a))
-    for tsel in ("multi", "multi4", "rarecolor", "framed", "largest"):
+    for tsel in ("multi", "multi4", "rarecolor", "framed", "largest", "panel"):
         for mode in ("replace", "center", "anchor", "recolor", "recolor8"):
             for keep in (True, False):
                 for m in (sorted(cols) if not mode.startswith("recolor") else [None]):
