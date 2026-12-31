@@ -407,7 +407,7 @@ class Flow:
                 score[k] = score.get(k, 0) + r
         top = sorted(score.items(), key=lambda x: -x[1])
         hit = [w for w in ws if any(w[:4] == t[:4] or t[:4] in S2(w) or w[:4] in S2(t) for k in flat for t in k.split())]
-        if top and top[0][1] >= 1 and (len(top) == 1 or top[1][1] < top[0][1]) and len(ws) - len(hit) <= 2:
+        if top and top[0][1] >= 1 and (len(top) == 1 or top[1][1] < top[0][1]) and len(ws) - len(hit) <= min(1, len(hit)):
             v = flat[top[0][0]]
         elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isdate(flat[k])]) == 1 and len(ws) <= 4:
             v = next(flat[k] for k in flat if isdate(flat[k]))
@@ -578,6 +578,8 @@ class Flow:
             r"|(?:(?:is|are) )?(?:the )?(?:same|similar)(?: in meaning)? (?:as|to)|(?:(?:is|are) )?(?:closest|nearest) (?:in meaning )?to")
 
     def synspan(self, s):
+        if re.search(r"\bmeans? the same(?: thing)?\s*[.?!]?\s*$", s, re.I):      # no target: the word in hand
+            s = re.sub(r"\b(means?) the same(?: thing)?(\s*[.?!]?\s*)$", lambda m: m.group(1) + " " + self.lit(self.last(str)) + m.group(2), s, flags=re.I)
         mk = re.search(r"\b(?:" + self.MARK + r")\s+", s, re.I)
         if not mk:
             return s
@@ -666,7 +668,7 @@ class Flow:
         s = re.sub(r"^if you\s+", "", s, flags=re.I)
         s = re.sub(r"\b(it|that|what|who|where|there|here)'s\b", r"\1 is", s, flags=re.I)
         s = re.sub(r",?\s*ignoring (?:spaces|hyphens|punctuation)(?:,? (?:and|or) (?:spaces|hyphens|punctuation))*", "", s, flags=re.I)
-        s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+", "", s, flags=re.I)
+        s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+|^how (?:do|would|can) (?:you|i|we) (?=spell|write|say)", "", s, flags=re.I)
         s = re.sub(r"^(?:using|with) (?:the same|that|this|the) rule on (.+?),\s*", r"apply the rule to \1, ", s, flags=re.I)
         s = re.sub(r"^(?:(?:finally|after that|lastly|plus)\b[,\s]*)+", "", re.sub(asks.FRAME, "", s, flags=re.I), flags=re.I)
         if not s.strip(" ,.?!"):
@@ -705,6 +707,14 @@ class Flow:
             a, b = as_num(self.ref_or_np(sl(m, 1))), as_num(self.np(sl(m, 3)))
             yes = a > b if m.group(2) in ("greater", "more", "bigger", "larger") else a < b
             return a, False, f"{show(a)}, so {'yes' if yes else 'no'}"
+        m = re.fullmatch(r"(?:does|is) (.+?) (?:mean the same(?: thing)? as|(?:a )?synonym (?:of|for)|similar to|another word for) (.+)", low)
+        if m:
+            a, b = str(self.ref_or_word(sl(m, 1))), str(self.word_np(sl(m, 2)))
+            try:
+                yes = self.pick_synonym(a, [b, "zzzz"]) == b
+            except Fail:
+                yes = False
+            return "yes" if yes else "no", True, None
         # logic puzzle questions
         pq = self.logicref(q, low)
         if pq is not None:

@@ -178,7 +178,7 @@ def context(s):
         return "story"
     if PAIR.search(s) and not re.search(r"\?|\b(?:what|how|which)\b", PAIR.sub("", s), re.I):
         return "demo"
-    if s.rstrip().endswith("?") or re.match(ASK, s, re.I):
+    if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK, s, re.I):
         return None
     if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)):
         return "puzzle"
