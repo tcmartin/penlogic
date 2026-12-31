@@ -110,7 +110,7 @@ def pq(phrase, sol, me="Me"):
     if not sol:
         return None
     s = tf(phrase).replace(" in the puzzle", "").replace(" here", "").replace(" there", "")
-    m = re.fullmatch(r"(?:how many|count|the number of|number of)(?: the)?(?: of (them|.+?))?(?: people| persons)?(?: are| is)?(?: (?:all|both))? (t|f|ts|fs)(?: are| is)?", s)
+    m = re.fullmatch(r"(?:how many|how much|count|the number of|number of)(?: the)?(?: of (them|.+?))?(?: people| persons)?(?: are| is)?(?: (?:all|both))? (t|f|ts|fs)(?: are| is)?", s)
     if m:
         want = m.group(2).startswith("t")
         grp = sol if m.group(1) in (None, "them", "us") or m.group(1).startswith("the ") else [n.strip().capitalize() for n in re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(1))]
@@ -319,6 +319,7 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
         (r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
         (r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
         (r"\bwhat did i say my name (?:was|is)\b", "what is my name"),
+        (r"\bhow old am i\b", "my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
         (r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
         (r"\bmy age in years\b", "my age")]
 

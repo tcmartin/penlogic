@@ -234,7 +234,7 @@ class Flow:
     def unary(self, s, low):
         X = r"(.+)"
         tries = [
-            (r"(?:the )?(?:number|count) of (?:letters|characters) (?:in|of) " + X + "|(?:the )?letters in " + X + "|(?:the )?length of " + X, lambda v: len(v) if isinstance(v, list) else letters(v)),
+            (r"(?:the )?(?:number|count) of (?:letters|characters) (?:in|of) " + X + "|(?:the )?letters in " + X + "|(?:the )?(?:length|letter count) of " + X, lambda v: len(v) if isinstance(v, list) else letters(v)),
             (POSS.replace("(?:", "(", 1) + r" (?:number of )?(?:letters|length|letter count)", None),
             (r"(?:the )?(?:number|count) of (?:times )?(?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)? (?:that )?(?:appears? )?in " + X + r"|how many times (?:does )?(?:the letter )?['\"]?([a-z])['\"]? (?:appears? )?in " + X, "char"),
             (r"what do (?:the |its |all )?digits (?:of|in) " + X + r" add up to", lambda v: sum(int(ch) for ch in show(as_num(v)) if ch.isdigit())),
@@ -249,7 +249,7 @@ class Flow:
             (r"(?:the )?(?:first|initial|opening) (?:number|element|item|value|entry|one|term) (?:in|of) " + X, lambda v: v[0] if isinstance(v, list) and v else None),
             (r"(?:the )?(?:last|final|ending) (?:number|element|item|value|entry|one|term) (?:in|of) " + X, lambda v: v[-1] if isinstance(v, list) and v else None),
             (X + r",? (?:spelled|spelt|written|read) (?:backwards?|in reverse)|" + X + r" reversed", lambda v: str(v)[::-1].lower() if not isinstance(v, list) else v[::-1]),
-            (X + r" in (?:capitals|capital letters|upper ?case|caps)", lambda v: str(v).upper()),
+            (X + r" in (?:all )?(?:capitals|capital letters|upper ?case|caps)", lambda v: str(v).upper()),
             (X + r",? (?:as a word|in words|written out(?: in words)?|spelled out)", lambda v: words(as_num(v)) if is_num(v) else None),
             (r"(?:the )?(?:weekday|day of the week) (?:of|for|on) " + X, lambda v: v.strftime("%A") if isinstance(v, date) else None),
         ]
@@ -409,7 +409,7 @@ class Flow:
         hit = [w for w in ws if any(w[:4] == t[:4] or t[:4] in S2(w) or w[:4] in S2(t) for k in flat for t in k.split())]
         if top and top[0][1] >= 1 and (len(top) == 1 or top[1][1] < top[0][1]) and len(ws) - len(hit) <= min(1, len(hit)):
             v = flat[top[0][0]]
-        elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isdate(flat[k])]) == 1 and len(ws) <= 4:
+        elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isdate(flat[k])]) == 1 and len([w for w in ws if w not in hit and not re.match(r"date|day|when|then|event|calendar|leave|depart|join|start|happen", w)]) <= 1:
             v = next(flat[k] for k in flat if isdate(flat[k]))
         elif re.search(r"\bhow much\b|\bcost\b", low) and any("price" in k for k in flat):
             v = next(flat[k] for k in flat if "price" in k)
@@ -562,7 +562,7 @@ class Flow:
                 return s[:m.start()] + self.lit(a[0].strftime("%A")) + s[a[1]:]
         st = [(r"(?:the )?(?:number|count) of (?:things|objects|items) (\w+) (?:is|was) (?:carrying|holding)|how many (?:things|objects|items) (?:is|does) (\w+) (?:carrying|holding|carry|hold|have)", lambda w: as_num(self.ask(f"How many objects is {w.capitalize()} carrying?").replace("none", "0"))),
               (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying)) (?:the )?(\w+)(?: now)?", lambda w: self.np("the person who has " + w)),
-              (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?", lambda w: self.where(self.np_or_text(w)))]
+              (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?|(\w+)'s (?:current )?(?:location|room|whereabouts)", lambda w: self.where(self.np_or_text(w)))]
         for pat, f in st:
             m = re.search(pat, s, re.I)
             if m and self.c.story:
@@ -667,7 +667,7 @@ class Flow:
         s = raw.strip().strip(",;").strip()
         s = re.sub(r"^if you\s+", "", s, flags=re.I)
         s = re.sub(r"\b(it|that|what|who|where|there|here)'s\b", r"\1 is", s, flags=re.I)
-        s = re.sub(r",?\s*ignoring (?:spaces|hyphens|punctuation)(?:,? (?:and|or) (?:spaces|hyphens|punctuation))*", "", s, flags=re.I)
+        s = re.sub(r",?\s*\(?(?:ignor\w*|not counting|excluding|without counting) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?", "", s, flags=re.I)
         s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+|^how (?:do|would|can) (?:you|i|we) (?=spell|write|say)", "", s, flags=re.I)
         s = re.sub(r"^(?:using|with) (?:the same|that|this|the) rule on (.+?),\s*", r"apply the rule to \1, ", s, flags=re.I)
         s = re.sub(r"^(?:(?:finally|after that|lastly|plus)\b[,\s]*)+", "", re.sub(asks.FRAME, "", s, flags=re.I), flags=re.I)
@@ -884,13 +884,20 @@ class Flow:
         m = re.fullmatch(r"(?:write|spell|say|put) (.+?) in (?:capitals|capital letters|upper ?case|caps)", low)
         if m:
             return str(self.ref_or_np(sl(m, 1))).upper(), True, None
-        if re.fullmatch(r"what (?:do|did|would) you get|what is (?:the result|that|it|the answer)|and\?|what does that (?:give|make)", low):
+        for p, f in RUN:
+            m = re.fullmatch(p, low.strip(" =?"))
+            if m:
+                v = f(self.last(), *[as_num(self.np(g)) for g in m.groups()])
+                if v is None:
+                    raise Fail("bad running op")
+                return clean(v), False, None
+        if re.fullmatch(r"what (?:do|did|would) you get|what is (?:the result|that|it|the answer)|and\?|what does that (?:give|make)|what do you (?:conclude|think|say)|what is left", low):
             return self.last(), True, None
         # plain value questions
         m = re.fullmatch(r"(?:what|which|who)(?:'s| is| are| was| would be| will be| do you get(?: for| from)?) (.+)", low)
         if m:
             return self.np(sl(m, 1)), True, None
-        m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|evaluate|give|take|(pick|choose|select|name|write|say)) (.+)", low)
+        m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|evaluate|give|take|think of|consider|remember|(pick|choose|select|name|write|say)) (.+)", low)
         if m:
             return self.np(sl(m, 2)), bool(tell or m.group(1)), None
         return self.np(q), True, None
@@ -935,6 +942,7 @@ def split_clauses(q):
     prot = re.sub(r":\s*([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)", lambda m: ": " + m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
     prot = re.sub(r"\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))", lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
     verbs = r"(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)"
+    prot = re.sub(r"\s*(?:->|→|=>|>)\s*", ". ", prot)
     parts = re.split(r"(?<=[.?!;])\s+|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)", prot, flags=re.I)
     out = []
     for p in parts:
@@ -945,6 +953,14 @@ def split_clauses(q):
 
 import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
+N_ = lambda v: as_num(v) if is_num(v) else None
+RUN = [(r"(?:then |take )?(?:the )?(?:letter count|number of letters|length|letters)", lambda v: letters(v)),
+       (r"(?:then |take )?(?:the )?(?:vowel count|number of vowels|vowels)", lambda v: sum(c in "aeiou" for c in str(v).lower())),
+       (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
+       (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
+       (r"\+\s*(.+)", lambda v, a: N_(v) + a), (r"[-−]\s*(.+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
+       (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
+       (r"(?:in )?(?:all )?(?:caps|capitals|upper ?case)", lambda v: str(v).upper()), (r"reversed|backwards", lambda v: str(v)[::-1].lower())]
 LAST_FAIL = [None]
 LAST_VALUES = []
 
