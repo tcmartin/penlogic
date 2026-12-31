@@ -10,6 +10,11 @@ outputs, Qwen gets **61.1%** and the solver gets 2.8%. The solver is right 95% o
 the time on the MATH questions it answers, but it answers few of them. On
 grade-school word problems it is not useful.
 
+**Update, math-freeze-2 (Dec 31):** a new GSM8K solver in `gsm2/` answers fewer test
+questions but is right twice as often when it answers: 20 of 40 answered (50%
+precision, 1.5% accuracy) on all of GSM8K test, against 35 of 138 (25%, 2.7%) before.
+Its search would get 9.3% if it never refused. See the gsm2 section below.
+
 The Qwen MATH-500 run has not happened yet (see "Qwen status" below), so there
 is no MATH comparison yet.
 
@@ -53,6 +58,135 @@ The gap between dev and held-out on MATH (36.8% vs 16.5%) shows how much of the
 solver is tuned to the problem shapes we saw. Every rule was written to be
 general, but problem wording varies a lot, and many rules only fire on a
 narrow phrasing.
+
+## GSM8K, second version (`gsm2/`, tag `math-freeze-2`)
+
+The first GSM8K solver (`gsm_solver.py`) searched expression trees over at most four
+numbers. It got 2.1% of the held-out half of GSM8K test at 19% precision. `gsm2/`
+replaces it. It still has no neural network.
+
+### Protocol for this round
+
+- Development used GSM8K **train** only, split by hash into dev-train (5,983 items) and
+  dev-check (1,490 items): an item is in dev-check when the first byte of
+  `sha256("gsm8k-train:" + question)` is divisible by 5 (`gsm2/data.py`).
+- Dev-train[0:5000] trained the ranking model. Dev-train[5000:5983] ("tune") was never
+  trained on; the answer rule was chosen there.
+- GSM8K test is the held-out set. The previous round had already looked at test: it
+  developed on one half and scored the other half once. In this round nothing read test
+  until the freeze commit (`math-freeze-2`). Test was then scored once, all 1,319 items.
+- Dev-check was run once with the frozen search model. Four rule-module errors seen in
+  that run (a comparison read from the wrong side, coin values, a store shelf losing
+  what customers buy, a "triple-flip" read as a multiplier) were fixed before the
+  freeze. Dev-check numbers below are therefore slightly optimistic; test is not.
+
+### What the word problems need (map before changes)
+
+We labelled 200 random dev-train problems by what their worked solution uses
+(`gsm2/taxonomy.py`: labels come from the solution's steps and from cue phrases; one
+problem can have several). We read 45 of them by hand to check the labels.
+
+| Capability the solution needs | Problems of 200 |
+|---|---|
+| a rate or an "each"/"per" quantity | 92 |
+| a number used twice (usually a comparison such as "half as many as") | 75 |
+| four or more steps | 70 |
+| a fraction ("half", "2/5 of") | 46 |
+| a comparison ("3 more than", "twice as many as") | 41 |
+| a constant that is not in the text and not a unit conversion | 38 |
+| a percentage | 36 |
+| "left", "remaining", "the rest" | 36 |
+| a count from world knowledge (4 wheels, "both" = 2, weekdays = 5) | 27 |
+| a unit conversion (60 minutes, 7 days, 12 months) | 23 |
+| working backwards from a total | at least 3 (the cue regex is narrow) |
+
+By hand, the hardest missing piece was most often a hidden constant (about 10 of 45),
+a comparison chain that reuses a number (9), a percentage or fraction of something
+(9), a rate with a multi-step total (7), working backwards (4), or a long plan (4).
+Only 2 of 45 were plain two- or three-step arithmetic.
+
+### How it works
+
+1. `quant.py` reads the quantities: digits, number words, fractions, percentages,
+   money, dozens, clock times, "twice", "N times", "twice a week", "two-hour". Each one
+   gets a unit. Money, time, length, weight and volume are strict units; counted nouns
+   are kept for features but not checked. "Per", "each", "an hour" and "/hour" make a
+   rate ($12 an hour is $/hour). A number with no noun takes the last noun before it.
+2. `solver.py` turns modifiers into derived values bound to a referent quantity: "half
+   as many" = 0.5 × r, "20% off" = 0.8 × r, "5 more than" = r + 5. The referent stays
+   usable, which is how a number gets used twice. Derived values can chain ("5 less
+   than half as many"). 1 ± p is only offered when a word such as "off", "more",
+   "tax" or "rest" is near.
+3. A bottom-up search over subsets of quantities combines values with + − × ÷.
+   Addition needs equal units; products and quotients combine them. Unit conversions
+   (60 min/h, 7 days/week, 100 cents/$, ...) and a few world constants (quarters,
+   dimes, pairs, wheels, weekdays) are offered only when their words appear. Every
+   number in the text must be used. The result must be a non-negative integer with the
+   unit the question asks for, and every intermediate value a whole number of cents.
+4. A linear model scores each step and the whole plan. Features are the words around
+   each quantity, verb direction (gain or loss), unit shapes and question type. It was
+   trained on dev-train with an averaged perceptron and two kinds of updates: inside
+   the search, a value that appears in the worked solution should outrank one that
+   does not; at the end, a plan with the right answer should outrank the top plan. Two
+   shards were trained in parallel and averaged.
+5. Rule modules answer first when every number in the problem fits their pattern:
+   `chain.py` (named people with values and comparisons), `nchain.py` (the same for
+   groups named by nouns), `shop.py` (counts times unit prices, maybe a budget),
+   `story.py` (one stock with gains and losses), `products.py` (pure rate products
+   with units that cancel), `parts.py` (fractions used up from a whole), `bill.py`
+   (unit-rate charges plus fees) and `frames.py` (a total with one comparison or a
+   ratio, solved backwards). If two modules disagree, the solver refuses.
+6. Otherwise the search answers only when a small logistic model (`confidence.py`)
+   is confident enough. Its inputs are the score margin, whether three models (the
+   averaged one and its two shards) agree, problem size and plan shape. The cut was
+   chosen on the tune items for 60% precision under 5-fold cross-validation.
+
+### Results of math-freeze-2
+
+Accuracy counts a refusal as wrong. Precision is accuracy on the answered questions.
+"Top plan always" is what the search would score if it never refused.
+
+| Set | Solver | n | Answered | Correct | Precision | Accuracy | Top plan always |
+|---|---|---|---|---|---|---|---|
+| GSM8K test, all | math-freeze-1 | 1,319 | 138 | 35 | 25.4% | 2.7% | - |
+| GSM8K test, all | **math-freeze-2** | 1,319 | 40 | 20 | **50.0%** | 1.5% | 123 (9.3%) |
+| GSM8K test, old held-out half | math-freeze-1 | 673 | 74 | 14 | 18.9% | 2.1% | - |
+| GSM8K test, old held-out half | **math-freeze-2** | 673 | 16 | 9 | **56.2%** | 1.3% | 66 (9.8%) |
+| dev-check | math-freeze-1 (its weights saw these items) | 1,490 | 158 | 53 | 33.5% | 3.6% | - |
+| dev-check | math-freeze-2 | 1,490 | 43 | 32 | 74.4% | 2.1% | 139 (9.3%) |
+| tune (dev-train[5000:]) | math-freeze-2 search only | 983 | - | - | - | - | 95 (9.7%) |
+
+On test, by source of the answer: rule modules answered 12 and got 8 right (shop 3/3,
+story 4/6, parts 1/1, products 0/1, nchain 0/1); the search answered 28 and got 12
+right (43%). On dev-check the rules were 18/20 and the search 14/23.
+
+What this means:
+
+- Precision doubled (25% to 50% on all of test, 19% to 56% on the old held-out half),
+  but the solver now answers far fewer questions, so accuracy fell from 2.7% to 1.5%.
+- If it answered everything, the new search would get 9.3% of test, three to four times
+  the old solver. The ranking is better; telling right from wrong plans is the problem.
+  No confidence signal we tried (margins, agreement of three models, plan shape, a
+  check of verb directions, problem words) separates them well.
+- The rule modules are accurate on the problems they were built from (78/78 on
+  dev-train) but drop to 67% on test: they were written from too few examples.
+- MATH-500 dev did not change: 95 of 258, the same predictions as before (the MATH
+  solver was not touched).
+
+What generalised: unit typing and conversions, derived values for "half as many" and
+"20% off", and training on the intermediate values of worked solutions (the search's
+top plan went from about 3% to 9% of unseen problems). What did not: the hand-written
+rule patterns, and any way to predict when the top plan is right.
+
+### Reproduce math-freeze-2
+
+```sh
+gsm2/run.sh gsm2/run.py gsm2/model_freeze2.json check          # dev-check
+gsm2/run.sh gsm2/run.py gsm2/model_freeze2.json test           # once per frozen tag
+GSM2_OPTS=nice,cues,kconsts,kunits gsm2/train_rounds.sh C2 INIT.json 1   # retrain (2 shards)
+gsm2/run.sh gsm2/test_module.py shop train 1                   # one rule module on dev-train
+```
+
 
 ## How it works
 
