@@ -1,5 +1,7 @@
 # PenLogic
 
+[Delayed rewards, sacrifice tests, MMLU and ARC-AGI results](HORIZON.md)
+
 [Adaptive chat, strategy, Python and games](ADAPTIVE.md)
 
 [Head to head with Qwen3.5-0.8B: unseen BBH, tool calls and conversation](HEAD-TO-HEAD.md)

@@ -1,0 +1,14 @@
+memory        8/8
+story         5/6
+reasoning     6/6
+lists         3/3
+smalltalk     3/3
+tools         4/6
+no_tool       2/2
+knowledge     0/6
+writing       1/4
+total        32/44
+golden: 155/168 pass, 2 wrong, 11 refused  (6s)
+sizes: flow.py 49998 B (budget 50000), pipeline.py 23875 B (budget 24000)
+baseline: 155 pass, 2 wrong. now +0 new passes, 0 regressions
+GATE: PASS
