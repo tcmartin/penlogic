@@ -12,7 +12,7 @@ Development numbers are what the work was tuned on; the holdout was never used t
 | Split | Budget per task | ARC-AGI-1 pass@2 | first attempt | ARC-AGI-2-only pass@2 | first attempt |
 |---|---|---:|---:|---:|---:|
 | Development (309 / 186 tasks) | 6 CPU-s | 214.5 (69.4%) | 201.7 (65.3%) | 13 (7.0%) | 12 (6.5%) |
-| Development | 20 CPU-s | DEV20_A1 | DEV20_A1P1 | DEV20_A2 | DEV20_A2P1 |
+| Development | 20 CPU-s | 216.5 (70.1%) | 202.7 (65.6%) | 14 (7.5%) | 13 (7.0%) |
 | Holdout (90 / 47 tasks) | 6 CPU-s | 40 (44.4%) | 39 (43.3%) | 2 (4.3%) | 2 (4.3%) |
 | Holdout | 20 CPU-s | 42 (46.7%) | 40 (44.4%) | 3 (6.4%) | 3 (6.4%) |
 | Holdout, starting solver (base1) | 6 CPU-s | 29.5 (32.8%) | — | 0 (0%) | — |
