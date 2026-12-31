@@ -44,8 +44,27 @@ def _alarm(*a):
     raise Timeout()
 
 
+def _loo(d, budget):
+    """Leave-one-demo-out: for each demonstration j, solve from the others and predict demo j's output."""
+    from arcsolve.main import solve
+    out = []
+    tr = d["train"]
+    for j in range(len(tr)):
+        demos = [(e["input"], e["output"]) for i, e in enumerate(tr) if i != j]
+        signal.setitimer(signal.ITIMER_PROF, budget * 1.5 + 5)
+        try:
+            att = solve(demos, [tr[j]["input"]], budget=budget, info={})[0]
+        except BaseException:
+            att = []
+        finally:
+            signal.setitimer(signal.ITIMER_PROF, 0)
+        out.append(any([list(r) for r in g] == tr[j]["output"] for g in att[:2]))
+    return out
+
+
 def solve_file(args):
-    s, path, budget = args
+    s, path, budget = args[:3]
+    loo = len(args) > 3 and args[3]
     sys.setrecursionlimit(10000)
     from arcsolve.main import solve
     d = json.loads(Path(path).read_text())
@@ -54,7 +73,7 @@ def solve_file(args):
     t0 = time.process_time()
     signal.signal(signal.SIGPROF, _alarm)
     signal.setitimer(signal.ITIMER_PROF, budget * 1.5 + 5)
-    info = {}
+    info = {"diag": []} if os.environ.get("ARC_DIAG") else {}
     try:
         attempts = solve(demos, queries, budget=budget, info=info)
     except Timeout:
@@ -70,8 +89,15 @@ def solve_file(args):
         att = [[list(r) for r in g] for g in att[:2]]
         res.append([tgt is not None and len(att) > 0 and att[0] == tgt,
                     tgt is not None and any(a == tgt for a in att)])
-    return {"set": s, "id": Path(path).stem, "res": res, "cpu": round(cpu, 2),
-            "method": str(info.get("method", "")), "attempts": att if False else None}
+    row = {"set": s, "id": Path(path).stem, "res": res, "cpu": round(cpu, 2),
+           "method": str(info.get("method", "")), "attempts": att if False else None, "t_fam": info.get("t_fam")}
+    if info.get("diag"):
+        tg = [e.get("output") for e in d["test"]]
+        row["diag"] = [(round(pri, 2), m, all([list(r) for r in p] == t for p, t in zip(preds, tg)))
+                       for pri, m, preds in info["diag"][:30]]
+    if loo and any(b for a, b in res):
+        row["loo"] = _loo(d, budget)
+    return row
 
 
 def summarize(rows):
@@ -84,6 +110,10 @@ def summarize(rows):
                   "pct2": round(100 * p2 / len(rs), 2), "cpu": round(sum(r["cpu"] for r in rs), 1),
                   "timeouts": sum(r["method"] == "timeout" for r in rs),
                   "errors": sum(r["method"].startswith("error") for r in rs)}
+        if any("loo" in r for r in rs):  # task score kept only if every held-out demonstration is also predicted
+            sc = lambda r: sum(b for a, b in r["res"]) / len(r["res"])
+            out[s]["loo_strict"] = round(sum(sc(r) for r in rs if r.get("loo") and all(r["loo"])), 2)
+            out[s]["loo_frac"] = round(sum(sc(r) * sum(r["loo"]) / len(r["loo"]) for r in rs if r.get("loo")), 2)
         if s.startswith("arc2"):  # ARC-AGI-2-only tasks (not in ARC-AGI-1 training)
             a1 = {p.stem for p in DATA["arc1"].glob("*.json")}
             new = [r for r in rs if r["id"] not in a1]
@@ -91,9 +121,9 @@ def summarize(rows):
     return out
 
 
-def run(name, sets, split, workers, budget, ids=None):
+def run(name, sets, split, workers, budget, ids=None, loo=False):
     from multiprocessing import Pool
-    todo = [(s, str(p), budget) for s, p in tasks(sets, split)]
+    todo = [(s, str(p), budget, loo) for s, p in tasks(sets, split)]
     if ids:
         keep = set(Path(ids).read_text().split())
         todo = [t for t in todo if f"{t[0]}:{Path(t[1]).stem}" in keep]
@@ -203,7 +233,7 @@ if __name__ == "__main__":
         return sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
     if cmd == "run":
         run(sys.argv[2], opt("--sets", "arc1,arc2").split(","), opt("--split", "dev"), int(opt("--workers", "3")), float(opt("--budget", "20")),
-            opt("--ids", None))
+            opt("--ids", None), "--loo" in sys.argv)
     elif cmd in ("gate", "accept"):
         gate(sys.argv[2], cmd == "accept")
     elif cmd == "score":

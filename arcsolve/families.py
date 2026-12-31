@@ -533,8 +533,22 @@ def constant(tin, tout, qs):
         yield 90, "constant", [tout[0] for _ in qs]
 
 
+FAM_TIME = {}
+FAM_SHARE = 0.3  # one family may use at most this share of the family budget (CPU time)
+
+
+class FamTimeout(Exception):
+    pass
+
+
+def _fam_alarm(*a):
+    raise FamTimeout()
+
+
 def run_all(tin, tout, qs, t0, budget):
+    import signal
     deadline = t0 + budget * 0.3
+    cap = max(0.3, budget * 0.3 * FAM_SHARE)
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
@@ -544,13 +558,25 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
                 lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline)):
-        if time.process_time() > deadline:
+        now = time.process_time()
+        if now > deadline:
             break
+        # a family that runs too long is cut (CPU timer), so one slow family on a large grid cannot starve
+        # the rest of the families and the search
+        out = []
+        old = signal.signal(signal.SIGVTALRM, _fam_alarm)
+        signal.setitimer(signal.ITIMER_VIRTUAL, max(0.05, min(cap, deadline - now + 0.05)))
         try:
             for r in fam():
-                yield r
-        except RecursionError:
+                out.append(r)
+        except (RecursionError, FamTimeout):
             pass
+        finally:
+            signal.setitimer(signal.ITIMER_VIRTUAL, 0)
+            signal.signal(signal.SIGVTALRM, old)
+        FAM_TIME[fam.__code__.co_names[0]] = time.process_time() - now
+        for r in out:
+            yield r
 
 
 def pre_transformed(tin, tout, qs, deadline):
@@ -1602,10 +1628,37 @@ def cell_tables(tin, tout, qs, deadline):
     subsets += [(i, j) for i in range(nf) for j in range(i + 1, nf)]
     subsets += [(0, i, j) for i in range(1, nf) for j in range(i + 1, nf)]
     found = 0
+    found_loo = 0
     seen_preds = []
     consistent = {}
     backoff_done = 0
     FULL = (1 << len(COLOR_FEATS)) - 1
+    demo_of = [i for i, a in enumerate(tin) for _ in range(len(a) * len(a[0]))]
+
+    def loo_table(sub):
+        """Every demonstration must be predicted by the table learned from the other demonstrations."""
+        if len(tin) < 2:
+            return True
+        for j in range(len(tin)):
+            agg = {}
+            for f, yv, m, d in zip(F, Y, M, demo_of):
+                if d == j:
+                    continue
+                k = tuple(f[i] for i in sub)
+                a = agg.get(k)
+                if a is None:
+                    agg[k] = [m, yv]
+                else:
+                    a[0] &= m
+                    if a[1] != yv:
+                        a[1] = None
+            for f, yv, m, d in zip(F, Y, M, demo_of):
+                if d != j:
+                    continue
+                a = agg.get(tuple(f[i] for i in sub))
+                if a is None or not ((a[0] & m) or a[1] == yv):
+                    return False
+        return True
     for si, sub in enumerate(subsets):
         if si % 40 == 0 and time.process_time() > deadline:
             return
@@ -1675,9 +1728,11 @@ def cell_tables(tin, tout, qs, deadline):
                 backoff_done += 1
                 yield 58 + len(sub), "table-backoff:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
                 continue
-            yield 17 + len(sub), "table:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
+            lo = loo_table(sub)
+            yield 17 + len(sub) + (0 if lo else 3), "table:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
             found += 1
-        if found >= 2:
+            found_loo += lo
+        if (found >= 2 and found_loo) or found >= 4:
             return
 
 
@@ -2218,6 +2273,7 @@ def object_tables(tin, tout, qs):
         return
     nf = len(OBJ_FEATS)
     subsets = [()] + [(i,) for i in range(nf)] + [(i, j) for i in range(nf) for j in range(i + 1, nf)]
+    weak = []
     for diag, multi in ((False, False), (True, False), (True, True)):
         data = []
         okk = True
@@ -2260,8 +2316,29 @@ def object_tables(tin, tout, qs):
                     break
                 preds.append(_obj_render(q, bg, [(o, pick[k]) for (o, f), k in zip(rows, ks)]))
             if preds:
-                yield 16, f"objtable:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
-                return
+                # leave-one-demo-out: each demonstration's objects must be decided by the other demonstrations
+                lo = len(data) >= 2
+                for j in range(len(data)) if lo else ():
+                    aggj = {}
+                    for i, (a, b, bg, rows, acts) in enumerate(data):
+                        if i == j:
+                            continue
+                        for (o, f), ac in zip(rows, acts):
+                            k = tuple(f[i2] for i2 in sub)
+                            aggj[k] = aggj[k] & ac if k in aggj else set(ac)
+                    for (o, f), ac in zip(data[j][3], data[j][4]):
+                        k = tuple(f[i2] for i2 in sub)
+                        if k not in aggj or not (aggj[k] & ac):
+                            lo = False
+                            break
+                    if not lo:
+                        break
+                if lo:
+                    yield 16, f"objtable:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
+                    return
+                if not weak:
+                    weak.append(1)
+                    yield 19, f"objtable-weak:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
 
 
 # ---------------------------------------------------------------- panel lift: solve on the grid of panels

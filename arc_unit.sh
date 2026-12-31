@@ -9,5 +9,5 @@ rm -rf "$snap"; mkdir -p "$snap"
 cp -r arcsolve weights arc_eval.py grids.py compose_grid.py "$snap"/
 git rev-parse HEAD > "$snap"/COMMIT; git diff --stat >> "$snap"/COMMIT
 exec systemd-run --user --unit=arc12-$name --collect -p MemoryMax=4G -p MemorySwapMax=1G -p OOMScoreAdjust=800 \
-  -p Nice=10 --working-directory="$PWD/$snap" -E PYTHONUNBUFFERED=1 -E PYTHONHASHSEED=0 -E ARC_RUNS="$PWD/arc-runs" \
+  -p Nice=15 --working-directory="$PWD/$snap" -E PYTHONUNBUFFERED=1 -E PYTHONHASHSEED=0 -E ARC_DIAG=${ARC_DIAG:-} -E ARC_RUNS="$PWD/arc-runs" \
   /bin/sh -c "$* > $PWD/arc-runs/$name.log 2>&1"

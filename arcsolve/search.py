@@ -39,6 +39,22 @@ def map_cost(mp):
     return sum(1 for a, b in mp.items() if a != b)
 
 
+LOO_PENALTY = 1.5
+
+
+def loo_ok(states, targets):
+    """Leave-one-demo-out check of the colour map: fitted without demonstration j, it must still
+    reproduce demonstration j (colours outside the map stay as they are)."""
+    for j in range(len(states)):
+        mp = fits([s for i, s in enumerate(states) if i != j], [t for i, t in enumerate(targets) if i != j])
+        if mp is None:
+            return False
+        z = apply_map(states[j], mp)
+        if z != targets[j]:
+            return False
+    return True
+
+
 STATS = {"nodes": 0}
 MEMO = {}
 
@@ -62,7 +78,7 @@ def _apply(name, f, g):
 CHILD_ORDER = None  # optional: function(last_transform_name, transforms) -> reordered transforms
 
 
-def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=None, max_solutions=6):
+def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=None, max_solutions=6, collect=None):
     """Returns list of (cost, path, test_predictions)."""
     t0 = time.process_time()
     TF = transforms or TRANSFORMS
@@ -74,6 +90,9 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
     frontier = [((), inputs)]
     tgt0 = train_out[0]
     shp0 = shape(tgt0)
+    tshapes = [shape(t) for t in train_out]
+    if collect is not None and len(collect) < 5000 and all(shape(a) == s for a, s in zip(inputs, tshapes)):
+        collect.append(((), inputs))
 
     def check(path, state):
         mp = fits(state[:n], train_out)
@@ -86,7 +105,10 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                 return False
             preds.append(z)
         # colour maps that send many colours somewhere else are suspicious; prefer identity
-        sols.append((len(path) + 0.5 * map_cost(mp), path, preds))
+        cost = len(path) + 0.5 * map_cost(mp)
+        if n >= 2 and not loo_ok(state[:n], train_out):
+            cost += LOO_PENALTY
+        sols.append((cost, path, preds))
         return True
 
     # depth 0: identity with colour map
@@ -120,6 +142,8 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                 if new in seen:
                     continue
                 seen.add(new)
+                if collect is not None and len(collect) < 5000 and shape(z0) == shp0 and all(shape(z) == s for z, s in zip(new[1:n], tshapes[1:])):
+                    collect.append((path + (name,), new))
                 p = path + (name,)
                 if cand and check(p, new):
                     if "first" not in STATS:

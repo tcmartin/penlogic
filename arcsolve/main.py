@@ -40,24 +40,40 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
     from . import families
     for pri, method, preds in families.run_all(tin, tout, qs, t0, budget):
         add(pri, tag + method, preds)
+    TIMES.append(round(time.process_time() - t0, 2))
     # staged search: frequent transforms deeper first, then everything at depth 2
     from .transforms import TRANSFORMS
     stages = [(TRANSFORMS[:45], 2, 0.25), (TRANSFORMS[:20], 3, 0.25), (TRANSFORMS, 2, 0.7), (TRANSFORMS[:70], 3, 1.0)]
     found = False
-    for tf, depth, share in stages:
+    collected = []
+    for si, (tf, depth, share) in enumerate(stages):
         left = budget - (time.process_time() - t0)
         if left <= 0.2:
             break
-        for cost, path, preds in search.search(tin, tout, qs, budget=max(0.3, left * share), max_depth=depth, transforms=tf):
+        if si == 3 and PIECES and not found and len(tin) >= 2:
+            # greedy layering of partial programs from the depth-2 stages (icecuber-style)
+            from . import pieces
+            dl = time.process_time() + left * 0.3
+            for cost, method, preds in pieces.compose(collected, tin, tout, len(qs), dl):
+                add(24 + cost, tag + method, preds)
+            collected = None
+            left = budget - (time.process_time() - t0)
+        for cost, path, preds in search.search(tin, tout, qs, budget=max(0.3, left * share), max_depth=depth, transforms=tf,
+                                               collect=collected if depth == 2 else None):
             add(10 + cost, tag + "search:" + ">".join(path), preds)
             found = True
         if found:
             break
 
 
+PIECES = True
+TIMES = []  # time spent in the families before the search starts (diagnostics)
+
+
 def solve(demos, queries, budget=20.0, info=None):
     info = {} if info is None else info
     search.reset_memo()
+    TIMES.clear()
     t0 = time.process_time()
     tin = [G(a) for a, b in demos]
     tout = [G(b) for a, b in demos]
@@ -102,6 +118,13 @@ def solve(demos, queries, budget=20.0, info=None):
         fams.setdefault(tuple(preds), set()).add(method.replace("norm:", "").split(":")[0].split(">")[0])
     cands = [(pri - 3 * (len(fams[tuple(preds)]) - 1), o, method, preds) for pri, o, method, preds in cands]
     cands.sort()
+    if info.get("diag") is not None:  # every distinct candidate, in rank order (diagnostics only)
+        seen = set()
+        for pri, _, method, preds in cands:
+            k = tuple(preds)
+            if k not in seen:
+                seen.add(k)
+                info["diag"].append((pri, method, preds))
     attempts = [[] for _ in qs]
     methods = []
     for pri, _, method, preds in cands:
@@ -114,4 +137,5 @@ def solve(demos, queries, budget=20.0, info=None):
             break
     info["method"] = methods[0] if methods else "none"
     info["methods"] = methods[:2]
+    info["t_fam"] = list(TIMES)
     return attempts
