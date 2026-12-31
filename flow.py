@@ -206,16 +206,13 @@ class Flow:
             if k not in f:
                 raise Fail(f"no memory of {k}")
             return f[k]
-        if re.fullmatch(r"my name|what i'?m called", low):
-            return need("name")
-        if re.fullmatch(r"my age|how old i am|my current age", low):
-            return as_num(need("age"))
-        if re.fullmatch(r"(?:the )?(?:place|city|town|country) i'?m (?:originally )?from|where i'?m (?:originally )?from|where i come from|my (?:hometown|home town|birthplace)", low):
-            return need("origin")
-        if re.fullmatch(r"(?:the )?(?:place|city|town) (?:where )?i (?:live|reside)(?: in)?(?: now)?|where i live|my (?:city|town|home)", low):
-            return need("home")
-        if re.fullmatch(r"my (?:job|work|occupation|profession|career)", low):
-            return re.sub(r"^(?:as|at) (?:an? )?", "", need("work"))
+        for p, k in ((r"my name|what i'?m called", "name"), (r"my (?:current )?age|how old i am", "age"),
+                     (r"(?:the )?(?:place|city|town|country) i'?m (?:originally )?from|where i'?m (?:originally )?from|where i come from|my (?:hometown|home town|birthplace)", "origin"),
+                     (r"(?:the )?(?:place|city|town) (?:where )?i (?:live|reside)(?: in)?(?: now)?|where i live|my (?:city|town|home)", "home"),
+                     (r"my (?:job|work|occupation|profession|career)", "work")):
+            if re.fullmatch(p, low):
+                v = need(k)
+                return as_num(v) if k == "age" else re.sub(r"^(?:as|at) (?:an? )?", "", v)
         m = re.fullmatch(r"my birthday(?: in (\d{4}))?", low)
         if m:
             d = parse_date(need("birthday"), int(m.group(1)) if m.group(1) else None)
