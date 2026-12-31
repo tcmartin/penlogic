@@ -235,7 +235,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
     try:
         flow.LAST_VALUES[:] = []
-        out = flow.run(canon_memory(spell(" ".join(keep), " ".join(users[:-1]) + " ".join(x for x in sentences(text) if context(x)))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+        out = flow.run(canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
     except Exception:
         return None
     req = " ".join(keep)
@@ -377,7 +377,7 @@ def spell(text, full=""):
     def fix(m):
         w = m.group(0)
         lw = w.lower()
-        if lw in v or lw in known or len(w) < 3 or len(re.findall(r"\b" + lw + r"\b", (text + full).lower())) > 1:
+        if lw in v or lw in known or len(w) < 3 or len(re.findall(r"\b" + lw + r"\b", (full or text).lower())) > 1:
             return w
         c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
         if not c and w.islower():           # otherwise a swapped pair of letters in any known word or a word used elsewhere
