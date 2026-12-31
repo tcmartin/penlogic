@@ -67,7 +67,32 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
 
 
 PIECES = True
+TRANSPOSE = True
+NORM_SHARE = 0.5
 TIMES = []  # time spent in the families before the search starts (diagnostics)
+
+
+PLAUSIBLE = True
+
+
+def plausible(tin, tout, qs, preds):
+    same_shape = all(shape(a) == shape(b) for a, b in zip(tin, tout))
+    out_shapes = {shape(b) for b in tout}
+    ident = any(a == b for a, b in zip(tin, tout))
+    mono = any(len({v for r in b for v in r}) == 1 for b in tout)
+    out_cols = {v for b in tout for r in b for v in r}
+    for q, p in zip(qs, preds):
+        if same_shape and shape(p) != shape(q):
+            return False
+        if len(out_shapes) == 1 and not same_shape and shape(p) not in out_shapes and len(tout) >= 2:
+            return False
+        if p == q and not ident:
+            return False
+        if not mono and len({v for r in p for v in r}) == 1:
+            return False
+        if {v for r in p for v in r} - out_cols - {v for r in q for v in r}:
+            return False
+    return True
 
 
 def solve(demos, queries, budget=20.0, info=None):
@@ -86,6 +111,7 @@ def solve(demos, queries, budget=20.0, info=None):
         cands.append((pri, len(cands), method, [G(p) for p in preds]))
 
     core(tin, tout, qs, t0, budget * 0.75, add)
+    partial = list(search.PARTIAL)
     try:
         r = legacy(demos, queries)
         if r:
@@ -110,12 +136,30 @@ def solve(demos, queries, budget=20.0, info=None):
                 return
             add(pri + 3, method, den)
         t1 = time.process_time()
-        core(ntin, ntout, nqs, t1, budget - (t1 - t0), add2, "norm:")
+        core(ntin, ntout, nqs, t1, (budget - (t1 - t0)) * (NORM_SHARE if TRANSPOSE else 1.0), add2, "norm:")
+    if TRANSPOSE and not any(c[0] < 30 for c in cands) and time.process_time() - t0 < budget * 0.9:
+        # third pass on the task flipped about the main diagonal (icecuber's augmentation): programs that
+        # exist only for one direction become available for the other
+        from .g import T as tr
+
+        def add3(pri, method, preds):
+            if preds is None or len(preds) != len(qs):
+                return
+            add(pri + 3, method, [tr(z) for z in preds])
+        t1 = time.process_time()
+        core([tr(a) for a in tin], [tr(b) for b in tout], [tr(q) for q in qs], t1, budget - (t1 - t0), add3, "diag:")
+    for cost, path, preds in sorted(partial, key=lambda s: s[0])[:2]:
+        # nothing ranks above these unless it fits every demonstration: the simplest program that fits all
+        # demonstrations but one
+        add(85 + cost, "partial:" + ">".join(path), preds)
+    if PLAUSIBLE:
+        # test predictions that break a regularity every demonstration shares are pushed down
+        cands = [(pri + (20 if not plausible(tin, tout, qs, preds) else 0), o, method, preds) for pri, o, method, preds in cands]
     # agreement between different families is evidence: lower the priority of predictions that several
     # distinct families produce
     fams = {}
     for pri, _, method, preds in cands:
-        fams.setdefault(tuple(preds), set()).add(method.replace("norm:", "").split(":")[0].split(">")[0])
+        fams.setdefault(tuple(preds), set()).add(method.replace("norm:", "").replace("diag:", "").split(":")[0].split(">")[0])
     cands = [(pri - 3 * (len(fams[tuple(preds)]) - 1), o, method, preds) for pri, o, method, preds in cands]
     cands.sort()
     if info.get("diag") is not None:  # every distinct candidate, in rank order (diagnostics only)

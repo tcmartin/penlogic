@@ -56,11 +56,13 @@ def loo_ok(states, targets):
 
 
 STATS = {"nodes": 0}
+PARTIAL = []  # programs that fit all demonstrations but one (reset per task)
 MEMO = {}
 
 
 def reset_memo():
     MEMO.clear()
+    PARTIAL.clear()
 
 
 def _apply(name, f, g):
@@ -97,6 +99,15 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
     def check(path, state):
         mp = fits(state[:n], train_out)
         if mp is None:
+            # icecuber-style fallback: a program that explains all but one demonstration (n >= 3)
+            if n >= 3 and len(PARTIAL) < 4:
+                for j in range(n):
+                    mj = fits([z for i, z in enumerate(state[:n]) if i != j], [t for i, t in enumerate(train_out) if i != j])
+                    if mj is not None:
+                        preds = [apply_map(g, mj) for g in state[n:]]
+                        if all(z is not None for z in preds):
+                            PARTIAL.append((len(path) + 0.5 * map_cost(mj), path, preds))
+                        break
             return False
         preds = []
         for g in state[n:]:

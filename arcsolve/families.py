@@ -377,38 +377,53 @@ def local_rules(tin, tout, qs, deadline):
 
 def _period_fill(g, unknown):
     """Fill unknown cells using the smallest translation lattice consistent with known cells.
-    Cell class = (y mod py, (x + s*(y div py)) mod px) for a skew s."""
+    Cell class = (y mod py, (x + s*(y div py)) mod px) for a skew s.
+    Candidates are tried in order of lattice area; cheap necessary checks on the two lattice generators
+    (row period px, then the step (py, -s)) reject most candidates before the full class check."""
     h, w = shape(g)
-    best = None
     known = [(y, x, g[y][x]) for y in range(h) for x in range(w) if not unknown(y, x)]
     unk = [(y, x) for y in range(h) for x in range(w) if unknown(y, x)]
     if not unk or not known:
         return None
+    K = [[not unknown(y, x) for x in range(w)] for y in range(h)]
     ky = max(y for y, x, v in known) - min(y for y, x, v in known) + 1
     kx = max(x for y, x, v in known) - min(x for y, x, v in known) + 1
     pys = list(range(1, min(ky, h - 1) + 1)) + [h]
     pxs = list(range(1, min(kx, w - 1) + 1)) + [w]
-    for py in pys:
-        for px in pxs:
-            if best and py * px >= best[0]:
-                continue
-            if py == h and px == w:
-                continue
-            for sk in range(0, px if py < h else 1):
-                cls = {}
-                good = True
+    rowok = {}
+    for px in pxs:
+        good = True
+        for y, x, v in known:
+            if x + px < w and K[y][x + px] and g[y][x + px] != v:
+                good = False
+                break
+        rowok[px] = good
+    combos = sorted(((py * px, py, px) for py in pys for px in pxs if rowok[px] and not (py == h and px == w)))
+    for _, py, px in combos:
+        for sk in range(0, px if py < h else 1):
+            good = True
+            if py < h:
                 for y, x, v in known:
-                    k = (y % py, (x + sk * (y // py)) % px)
-                    if cls.setdefault(k, v) != v:
+                    yy = y + py
+                    if yy >= h:
+                        break
+                    xx = x - sk
+                    if xx < 0:
+                        xx += px
+                    if xx < w and K[yy][xx] and g[yy][xx] != v:
                         good = False
                         break
-                if good and all((y % py, (x + sk * (y // py)) % px) in cls for y, x in unk):
-                    best = (py * px, py, px, sk, cls)
+            if not good:
+                continue
+            cls = {}
+            for y, x, v in known:
+                k = (y % py, (x + sk * (y // py)) % px)
+                if cls.setdefault(k, v) != v:
+                    good = False
                     break
-    if not best:
-        return None
-    _, py, px, sk, cls = best
-    return tuple(tuple(cls[(y % py, (x + sk * (y // py)) % px)] if unknown(y, x) else g[y][x] for x in range(w)) for y in range(h))
+            if good and all((y % py, (x + sk * (y // py)) % px) in cls for y, x in unk):
+                return tuple(tuple(cls[(y % py, (x + sk * (y // py)) % px)] if unknown(y, x) else g[y][x] for x in range(w)) for y in range(h))
+    return None
 
 
 def _sym_fill(g, unknown):
@@ -557,7 +572,8 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
-                lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline)):
+                lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline),
+                lambda: object_then_cells(tin, tout, qs, deadline)):
         now = time.process_time()
         if now > deadline:
             break
@@ -577,6 +593,63 @@ def run_all(tin, tout, qs, t0, budget):
         FAM_TIME[fam.__code__.co_names[0]] = time.process_time() - now
         for r in out:
             yield r
+
+
+def object_then_cells(tin, tout, qs, deadline):
+    """Two interacting rules: an object action table (keyed by object features) fixes the objects, then a
+    cell action table fitted on the result fixes the remaining cells (for example lines drawn from the
+    recoloured objects). Only object tables that change something and leave a residual are tried."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    nf = len(OBJ_FEATS)
+    subsets = [()] + [(i,) for i in range(nf)] + [(i, j) for i in range(nf) for j in range(i + 1, nf)]
+    tried = 0
+    seen = set()
+    for diag, multi in ((False, False), (True, False)):
+        data = []
+        for a, b in zip(tin, tout):
+            r = _obj_rows(a, diag, multi)
+            if r is None:
+                break
+            bg, rows = r
+            acts = [_obj_actions(o, b, bg) for o, f in rows]
+            if any(not x for x in acts):
+                break
+            data.append((a, b, bg, rows, acts))
+        if len(data) != len(tin):
+            continue
+        qrows = [_obj_rows(q, diag, multi) for q in qs]
+        if any(r is None for r in qrows):
+            continue
+        for sub in subsets:
+            if time.process_time() > deadline or tried >= 3:
+                return
+            agg = {}
+            for a, b, bg, rows, acts in data:
+                for (o, f), ac in zip(rows, acts):
+                    k = tuple(f[i] for i in sub)
+                    agg[k] = agg[k] & ac if k in agg else set(ac)
+            if any(not v for v in agg.values()) or all(("keep",) in v for v in agg.values()):
+                continue
+            pick = {k: sorted(v)[0] for k, v in agg.items()}
+            mid = [_obj_render(a, bg, [(o, pick[tuple(f[i] for i in sub)]) for o, f in rows]) for a, b, bg, rows, acts in data]
+            if any(m is None for m in mid) or all(m == b for m, b in zip(mid, tout)) or tuple(mid) in seen:
+                continue
+            seen.add(tuple(mid))
+            qmid = []
+            for q, (bg, rows) in zip(qs, qrows):
+                ks = [tuple(f[i] for i in sub) for o, f in rows]
+                if any(k not in pick for k in ks):
+                    qmid = None
+                    break
+                qmid.append(_obj_render(q, bg, [(o, pick[k]) for (o, f), k in zip(rows, ks)]))
+            if not qmid or any(m is None for m in qmid):
+                continue
+            tried += 1
+            for pri, m, preds in cell_tables(mid, list(tout), qmid, deadline):
+                if m.startswith("table:"):
+                    yield pri + 8, f"objcell:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub) + ">" + m, preds
+                    return
 
 
 def pre_transformed(tin, tout, qs, deadline):
