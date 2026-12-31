@@ -21,3 +21,9 @@ The sealed failures showed that pattern rewriting answers confidently when it un
 | conversation test (44) | 32/44 | unchanged |
 
 These are tuned numbers. A new blind set is the next honest check.
+
+## Second sealed set (100 questions, blind), scored once at c2d52bc
+
+**16/100**: two skills 9/47, three skills 7/36, four skills 0/17. 84 misses: 74 refusals, 10 wrong answers.
+
+The grammar reached 60/60 on the set it was built from and 16/100 on fresh phrasing. Hand-written patterns fit what they were written against. Refusing rather than guessing kept wrong answers down, but coverage did not transfer. The next step has to make the mapping from wording to operations learned or derived rather than typed in.

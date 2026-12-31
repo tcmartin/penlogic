@@ -1,0 +1,85 @@
+mixed questions: 16/100
+ FAIL memory+text | ok random q but how many letters r in my name lol | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+text | Kindly state how many times the letter "a" appears in the name of the  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+text | Please can you write my work in reverse, from the last letter to the f | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+text | Anyway, totally unrelated, but how many vowels are there in my favouri | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+numbers | age odd or even? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+math | If I retire at 71, how many years away is that? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+dates | Would you be so kind as to tell me which day of the week it falls on i | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+text | Exercise 7. Read the story. Ifeoma went to the observatory. Kwabena pi | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+math | Leocadia went to the pergola. Leocadia grabbed the thimble. Leocadia p | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+story | ok so who's in the same place as me rn | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+text | Exercise 2: Multiply the number of letters in "quintessential" by 7, t | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+numbers | Compute 1000 / 8 + 17 and write the answer out in words, the way you w | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+lists | ok so what about [13, 7, 25]? I really just need the total of the outp | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+dates | days from 14 Feb 2029 to 3 Jun 2029, times 2? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL text+words | Which word have the same meaning as 'furious': placid, irate, sleepy?  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+tools | subtotal + tax? | 1240.
+ FAIL text+tools | Could you spell that user's country backwards? It's for a word game my | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL text+logic | On an island, knights always tell the truth and knaves always lie. Wil | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL text+numbers | Write 73 in words. How many letters is that? Don't count the hyphen. | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL dates+tools | what weekday is that | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+words | Of the following words (racket, silence, velvet), which one is a synon | Some words close to "the": and, of, an, to.
+ FAIL memory+words | Which of these words mean the same thing like my favourite animal: bun | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+tools | so what's the temperature in my city atm? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+logic | Four people: Leontyne, Evander, Mireille and Tobiah. Each one is eithe | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+numbers | How many objects are lying on the floor of the cellar now? Write the n | I can't tell from what you've told me.
+ FAIL words+tools | Which one of these is a synonym of today's word: sluggish, swift, heav | A synonym for "today" is "yesterday".
+ FAIL lists+tools | min and max of the values pls | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL tools+logic | Each witness either always lies or always tells the truth. Who's telli | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+dates | All of that happened on 9 June 2030. What weekday was that, and who ha | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL text+lists | Quick favour, my kid's homework (apparently this counts as maths now): | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL numbers+lists | Put 118, 47 and 256 in a list, [118, 47, 256], and give me the total w | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+dates | How many days from my birthday in 2027 to 1 March 2028? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL memory+text | How many letters does the name of my hometown have? I mean the place I | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+text | Where's the telescope? Read this first: Ingeborg went to the attic. In | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL math+numbers | 7 * 11 * 13 = ? odd or even? | 7 * 11 * 13 = 1001
+ FAIL words+logic | Two guards stand at a gate. One always tells the truth and the other a | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL story+logic | Anselm says: "I am in the stable." Bettina says: "Anselm is telling th | I can't tell from what you've told me.
+ FAIL numbers+tools | digit sum of today's steps? and is the step count divisible by 4 | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | whats the number of letters in my name times my age | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Exercise 5. Esperanza journeyed to the conservatory. Florian went to t | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | What day of the week will my birthday be in 2033? And could you write  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | total is items * unit_price + shipping. odd or even? and what's its di | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | ok so I've been staring at this for ages and I give up. [1, 2] -> [6,  | Using the rule `tuple(v+5 for i,v in enumerate(x))`: [3, 16, 8] gives [8, 21, 13].
+ FAIL chain3 | Zuzana says "Ignatius is holding the saddle." Pilar says "Zuzana is a  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | days from 5 Aug 2027 to 19 Nov 2027 → digit sum? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Choose the synonym of 'commence' from this list: begin, halt, wander.  | A synonym for "commence" is "begin".
+ FAIL chain3 | The thing I picked up, where it is now? Please write the place reverse | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Persephone, Leopold and Octavia are each either a truth-teller or a li | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | If you add my age to 3 times 19, is the result even or odd? Give the n | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Anyway, if today were 1 June 2029, how many days would I have to wait  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Read carefully. Ottavio picked up the kettle. Ottavio picked up the la | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Which of these words means the same as my old job: doctor, plumber, sa | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Everyone in that transcript either always lies or always tells the tru | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | what's the highest score minus the lowest, times 3? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | how many days is the trip, from departure to return? is that a multipl | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | which one means the same as the thing i hate: tests, parties, sandwich | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Please compute (2048 - 512) / 32, write the result in words, and state | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Count the letters in each of these: kiwi, persimmon, fig, rambutan. Th | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | How many degrees warmer is it where I live than in the other city? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Here goes: Hamish says "Cordelia is honest." Ulla says "Hamish is a li | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | and how many letters are in that person's name, times 3 | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | which candidate is actually a synonym? count its vowels | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Apply the rule [2, 3] -> [4, 6], [5, 1] -> [10, 2] to my favourite num | The rule I found is `tuple(v*len(x) for i,v in enumerate(x))` (Python, with x as the input list).
+ FAIL chain3 | Where was Ines just before the conservatory? Is the number of letters  | I can't tell from what you've told me.
+ FAIL chain3 | On what day of the week did I start? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Three friends each wrote a list. Ksenia: [4, 9, 2], Lorcan: [7, 7, 1], | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain3 | Pick the word that means 'tiny' (minuscule, boisterous, ancient) and t | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | where's the oar now? count the letters in that place and times it by m | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | cost = nights * rate. what's that in words? | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Take the weekday of my birthday in 2030, count its letters, and add th | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Take the name of the liar, count its letters, multiply by 9. | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Exercise 9. A machine turns [2, 4] into [5, 9] and [10, 1, 3] into [21 | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | So going by the tool, which room is the lantern in? How many vowels do | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Which of these is a synonym of my favourite word: enormous, delicate,  | A synonym for "my" is "our".
+ FAIL chain4 | Here are some dates in 2031: 3 March, 17 April, 9 September. For each  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Pell says "Quinby lies." Quinby says "Rask lies." Rask says "Pell and  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Number of things I'm still carrying, plus my age. What's that in words | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | count the letters in each item on shelf B7, then give me the max minus | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Pick the synonym of my favourite word from: start, stop, stay. Then fi | A synonym for "my" is "our".
+ FAIL chain4 | Make a list of how many letters are in the name of each person in the  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | How many days is my booking, counting from the from date to the to dat | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Two sisters, Theodora and Marguerite. One always lies and one always t | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
+ FAIL chain4 | Pattern: [1, 5] -> [3, 15], [4, 0, 2] -> [12, 0, 6]. Put my age throug | The rule I found is `tuple(v*3 for i,v in enumerate(x))` (Python, with x as the input list).
+ FAIL chain4 | One of these words means the same as one of the things Ffion dropped:  | I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed un
