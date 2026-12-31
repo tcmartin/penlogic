@@ -1,12 +1,6 @@
-"""Multi-skill requests as a tiny grammar over values.
-
-Each clause of a request must match a known form (a question, an instruction or a yes/no check),
-and every noun phrase inside it must resolve to a value: from memory, the story, a tool result, a
-learned list rule, a date, a logic puzzle, a choice between options, or a reference back to an
-earlier answer ("that place", "the count", "it"). Phrases nest: "subtract the number of vowels in
-my name" evaluates its own noun phrase. If any clause or phrase fails to parse, the whole request
-is declined, so the module answers only what it fully understood.
-"""
+"""Multi-skill requests: values and readers. Flow.np reads a noun phrase (memory, tool fields, story,
+puzzle, list rule, dates, references); run() splits a request into clauses and parses each with
+spot.py (typed search). If any clause asks for something and cannot be parsed, the request is declined."""
 
 import re
 from datetime import date
@@ -75,7 +69,6 @@ class Flow:
 		self.tool_name = (state.get("last_tool") or "")
 		self.hist = []          # values produced so far, newest last
 		self.used = set()       # indices of values a later clause consumed
-		self.depth = 0
 		self.text = text
 
 	# ---------------------------------------------------------------- references
@@ -385,8 +378,6 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.search(r"(?i)^(?:is|does|do|are)\b|\b(?:what|where|who|which|how|whether)\b", cl):
 			continue
 		if any(re.search(p, cl, 0 if k in ("name", "home", "origin") else re.I) for p, k in fact_res) and not re.search(r"\b(?:what|how|which|who|where|count|multiply|add|subtract)\b", cl, re.I):
-			continue
-		if re.fullmatch(r"\W*(?:thanks|thank you|ok(?:ay)?|cool|great|hi|hello|hey)\W*", cl, re.I):
 			continue
 		cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
 		try:

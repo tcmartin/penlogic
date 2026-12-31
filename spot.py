@@ -9,7 +9,7 @@ from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS
 U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
-re._MAXCACHE = max(re._MAXCACHE, 4096)     # many patterns are built at run time; avoid recompiling them
+re._MAXCACHE = max(re._MAXCACHE, 4096)     # patterns built at run time
 COST = {"imp": 1.0, "ctx": 1.5, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
@@ -17,7 +17,7 @@ COST.update(json.loads(P.read_text()) if P.exists() else {})
 
 # ------------------------------------------------------------------ message normalisation
 def chunks(ws):
-	"""Number words -> numbers; 'three eight one' gives three chunks, 'twenty twenty eight' one year."""
+	"""'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028]."""
 	out, cur, big = [], None, 0
 	for w in ws:
 		if w == "and":
@@ -55,7 +55,8 @@ def norm(s):
 		c = chunks(ws)
 		return str(c[0]) if len(c) == 1 else "[" + ", ".join(map(str, c)) + "]"
 	s = re.sub(NW + r"(?:[\s-]+(?:(?<=hundred )and\s+|(?<=thousand )and\s+)?" + NW + r")+", run, s, flags=re.I)
-	s = re.sub(r"\[[^\]]*\]|(?<![\d,])\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r")){2,}\b(?![\d])", lambda m: m.group(0) if m.group(0)[0] == "[" else "[" + ", ".join(str(chunks([w.lower()])[0]) if not w.isdigit() else w for w in re.split(r",\s*", m.group(0))) + "]", s, flags=re.I)
+	L = lambda m: m.group(0) if m.group(0)[0] == "[" else "[" + ", ".join(w if w.isdigit() else str(chunks([w.lower()])[0]) for w in re.split(r",\s*", m.group(0))) + "]"
+	s = re.sub(r"\[[^\]]*\]|(?<![\d,])\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r")){2,}\b(?![\d])", L, s, flags=re.I)
 	V = r"\s+(?:goes to|turns into|becomes|gives)\b"
 
 	def digits(m):
@@ -65,7 +66,7 @@ def norm(s):
 		return "[" + ", ".join(m.group(0).split()) + "]"
 	s = re.sub(r"\b\d+(?: \d+)+\b", digits, s)
 	s = re.sub(r"\b(?:\d+|the (?:(?:um|uh|er) )?\w+)( years old)?,? (?:(?:um|uh|er|oh)\s+)*(?:actually,? |wait,? )*(?:no|sorry|i mean)[,\s]+(?:(?:it'?s|i'?m|the) )?(\d+|the \w+)(?: sorry)?\b", lambda m: m.group(2) + (m.group(1) or ""), s, flags=re.I)
-	s = re.sub(r"(?:(?<=goes to )|(?<=turns into )|(?<=becomes ))(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+\b|\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+(?= (?:goes to|turns into|becomes)\b)", lambda m: "[" + ", ".join(str(chunks([w.lower()])[0]) if not w.isdigit() else w for w in re.split(r",\s*", m.group(0))) + "]", s, flags=re.I)
+	s = re.sub(r"(?:(?<=goes to )|(?<=turns into )|(?<=becomes ))(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+\b|\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+(?= (?:goes to|turns into|becomes)\b)", L, s, flags=re.I)
 	return s
 
 
@@ -144,15 +145,15 @@ CNT = r"(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| peop
 SYN = r"(?:(?:is|are) )?(?:a |the )?syn(?:onyms?)?(?: (?:of|for))?|means? the same(?: thing)?(?: as)?|(?:has |have |shares |carries |with )?(?:the )?same meaning(?: as)?|shares the meaning of|(?:is )?synonymous (?:with|to)|(?:is )?(?:closest|nearest|similar) (?:in meaning )?to|another word for|means?|meaning"
 TW = r"(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)"
 FW = r"(?:liars?|lying|knaves?|dishonest|lie|lies)"
-# (cue, signature "args:out", function(flow, *args)); several entries may share a cue
+# (cue, "args:out", function)
 OPS = [
 	(r"(?:letter|character|char) ?count|(?:the )?(?:number of |how many |count (?:of )?(?:the )?)?(?:letters|characters|chars)|how long|length", "w:n", lambda f, w: F.letters(wd(w))),
 	(r"(?:how many times (?:does |do )?|(?:the )?number of (?:times )?|count (?:of )?(?:the )?)?(?:(?:the )?letter ['\"]?([a-z])['\"]?|['\"]([a-z])['\"]|([a-z])'s)(?:s)?(?: appears?| occurs?| shows? up)?", "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
-	(r"(?:the )?(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
+	(r"(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
 	(r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)", "w:w", lambda f, w: wd(w).upper()),
 	(r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip", "w:w", lambda f, w: wd(w)[::-1].lower()),
 	(r"in words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n)) if num(n) == int(num(n)) else None),
-	(r"(?:the )?digit ?sum|(?:the )?sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
+	(r"digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
 	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
 	(r"(?:a )?prime(?: numbers?)?", "n:y", lambda f, n: prime(n)),
@@ -165,15 +166,15 @@ OPS = [
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
 	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b))),
 	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
-	(r"(?:the )?(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
+	(r"(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
 	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
 	(r"(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added", "l:n", lambda f, l: sum(lst(l))),
 	(r"how many (?:numbers|values|items|elements|entries)|(?:the )?(?:number|count) of (?:numbers|values|items|elements|entries)|length", "l:n", lambda f, l: len(lst(l))),
-	(r"(?:the )?(?:largest|biggest|max(?:imum)?|highest|greatest|winning|top|best)(?: one| number| value| score)?", "l:n", lambda f, l: max(lst(l))),
-	(r"(?:the )?(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?", "l:n", lambda f, l: min(lst(l))),
-	(r"(?:the )?first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
-	(r"(?:the )?(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
+	(r"(?:largest|biggest|max(?:imum)?|highest|greatest|winning|top|best)(?: one| number| value| score)?", "l:n", lambda f, l: max(lst(l))),
+	(r"(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?", "l:n", lambda f, l: min(lst(l))),
+	(r"first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
+	(r"(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
 	(r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)", "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None),
 	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: days(a, b)),
 	(r"where(?:abouts)?|which room|what room|(?:the )?room|location|located", "w:w", lambda f, w: f.where(wd(w))),
@@ -202,12 +203,12 @@ POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out 
 TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
 ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
 CONN = {"by", "to", "from", "and", "with", "into", "than", "of", "in", "for", "on"}
-NOISE = set("a an the so um uh er like okay ok then if you we i is are was were be been to by from of in on at for with what how which who whose where when do does did can could would will please me us tell give find "
-			"count compute calculate work out figure get let know want need just it's its it that this also now next finally well oh lol tbh rn pls plus and or but there here about "
-			"say write show state provide confirm advise establish determine kindly much many number answer result value question one more "
-			"pick choose select among between great cool nice hmm ngl haha thanks thank cheers quick check sorry yeah yes hey hi hello right "
-			"take takes have has contain contains appear appears get got make makes come comes fall falls land lands leave leaves ended together whichever name "
-			"day room place word list sum total count letters".split())
+NOISE = set("a an the so um uh er like okay ok then if you we i is are was were be been to by from of in on at for with what how which who whose where when do "
+			"does did can could would will please me us tell give find count compute calculate work out figure get let know want need just it's its it that this "
+			"also now next finally well oh lol tbh rn pls plus and or but there here about say write show state provide confirm advise establish determine kindly "
+			"much many number answer result value question one more pick choose select among between great cool nice hmm ngl haha thanks thank cheers quick check "
+			"sorry yeah yes hey hi hello right take takes have has contain contains appear appears got make makes come comes fall falls land lands leave leaves "
+			"ended together whichever name day room place word list sum total letters".split())
 AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
 RN = r"(?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
@@ -216,7 +217,7 @@ REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|di
 QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y")]
 QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
 OSTOP = ENDBAN | QW | {"these", "those", "them", "it", "from", "of", "among", "between", "means", "mean"}
-MARK = r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|add|subtract|multiply|divide|take|start|begin|work out|square|double|halve|reverse|use|apply|convert|put|compute|calculate)\b"
+MARK = r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|take|start|begin|work out|use|convert|put|compute|calculate)\b"
 
 
 def kind(v):

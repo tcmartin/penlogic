@@ -168,10 +168,7 @@ class Ctx:
 		if not m:
 			return None
 		target = m.group(1).strip()
-		w = self.memory(target) if target.lower().startswith("my ") else target.strip("'\" ")
-		if not isinstance(w, str):
-			return None
-		w = w.lower().split()[-1]
+		w = target.strip("'\" ").lower().split()[-1]
 		ns = neighbors().get(w, [])
 		good = [v for v in ns if not v.startswith(w[:4]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
 		return good[0] if good else None
