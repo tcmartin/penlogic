@@ -81,6 +81,19 @@ On dev, we ranked the operations each reference solution uses. The word prior al
 
 The larger models give cleaner links on their own. Qwen4's input embedding is the best single table. Glimmer's output matrix is much cleaner than its input embedding: there "lowercase" goes to `lower`, "reverse" to `[::-1]` and "binary" to `bin`, while its input embedding mostly gives noise. But the gain on top of the word prior stays small, between +0.005 and +0.010 AUC, and the differences between models are within noise on 231 dev tasks. The word prior mined from about 700 solved tasks already captures most of what these tables add. None of these tables is part of the scored system.
 
+### Inside Qwen4-35B-A3B: experts and attention heads (negative result)
+
+`deep_qwen4.py` looks past the embeddings, still reading weights only on the CPU. (a) In each of the 41 layers it picks the 6 of 256 experts whose router most prefers Python tokens over plain English words. It runs each expert's MLP on every description word's embedding, weights the result by the router probability and reads it through `output.weight` onto the operations. (b) For the 11 full-attention layers it builds each head's OV circuit and scores heads, without task labels, on two things: whether `(`, `[` and `{` map to their own closers, and how much of a description word's output lands on Python tokens.
+
+| Table | Alone | Word prior + table |
+|---|---:|---:|
+| Word prior alone | — | 0.875 |
+| Code experts (246 experts) | 0.502 | 0.873 |
+| Top 8 Python-output heads | 0.552 | 0.874 |
+| Both | 0.527 | 0.872 |
+
+These circuits carry no usable word-to-operation signal when read this way. The tables are at chance and slightly hurt the prior. Only 4 of 176 heads map all three openers to their own closer, which is about what chance gives (176/27 ≈ 6.5). The router scores do single out code-preferring experts (z up to 6.4; layer 36 expert 170, layer 1 expert 210). But the words that trigger them and the operations they promote look random ("polygon", "english" → `title`, `floor`). The likely reason is the method, not the model. Experts and heads act on the residual stream after earlier layers have mixed context into it, and this model also mixes four residual streams through hyper-connections. A single word's raw embedding is far from what these components see, so reading them this way misses what they compute. Notes per expert and head are in `results/deep-qwen4-notes.json`.
+
 ## Size
 
 The run-time system needs this much code and data:
@@ -133,4 +146,4 @@ Dev tuning: `run_eval.py BENCH dev OUT --dump` grades every candidate (dev only;
 
 ## Files
 
-`tasks.py` loading, splitting, example parsing · `synth.py` expression search · `solve.py` pipeline and selection · `prior.py` word prior · `retrieve.py`, `build_index.py` retrieval · `recur.py` recurrences · `checks.py` input perturbation · `sandbox.py`, `check_many.py`, `probe_run.py` sandboxed execution · `run_eval.py`, `select_fit.py`, `report.py`, `overlap.py`, `size_report.py` evaluation · `qwen_baseline.py` baseline · `embed_prior.py`, `embed_gguf.py`, `run_gguf.sh` weight-reading experiments · `results/` all outputs.
+`tasks.py` loading, splitting, example parsing · `synth.py` expression search · `solve.py` pipeline and selection · `prior.py` word prior · `retrieve.py`, `build_index.py` retrieval · `recur.py` recurrences · `checks.py` input perturbation · `sandbox.py`, `check_many.py`, `probe_run.py` sandboxed execution · `run_eval.py`, `select_fit.py`, `report.py`, `overlap.py`, `size_report.py` evaluation · `qwen_baseline.py` baseline · `embed_prior.py`, `embed_gguf.py`, `run_gguf.sh`, `deep_qwen4.py`, `run_deep.sh` weight-reading experiments · `results/` all outputs.
