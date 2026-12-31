@@ -150,3 +150,67 @@ def bearing(cl, names=()):
     if VALUE.search(low):
         return True
     return any(re.search(r"\b" + re.escape(n.lower()) + r"\b", low) for n in names)
+
+
+PAIR = re.compile(r"\[([-\d,\s]*)\]\s*(?:->|→|=>|⇒|:|\b(?:becomes|turns into|gives|maps to|goes to|yields|is turned into|is mapped to|produces|outputs|returns|became|turned into|gave)\b)\s*\[([-\d,\s]*)\]")
+ASK = r"\W*(?:what|how|which|who|where|when|is|are|does|do|can|could|would|tell|count|take|start|begin|add|subtract|multiply|divide|write|spell|give|find|pick|choose|work|compute|calculate|use|apply|double|halve|square|reverse|say|let|please|i'?d like|i want|i need)\b"
+
+
+def sentences(text):
+    return [s.strip() for s in re.split(r"(?<=[.?!])\s+|\n+", text) if s.strip()]
+
+
+def context(s):
+    """What kind of setup sentence this is, or None if it may be a request."""
+    if story(s):
+        return "story"
+    if PAIR.search(s):
+        return "demo"
+    if s.rstrip().endswith("?") or re.match(ASK, s, re.I):
+        return None
+    if re.search(r"\b(?:t|f|ts|fs)\b", tf(s)):
+        return "puzzle"
+    if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|favou?rite)\b", s, re.I):
+        return "memory"
+    return None
+
+
+def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
+    """Answer a multi-skill request with the value grammar; None if any part is not understood."""
+    import json
+    users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
+    story_, demos = [], []
+    for u in users:
+        for s in sentences(u):
+            if story(s):
+                story_.append(re.sub(r"^\w", lambda c: c.group(0).upper(), s))
+        demos += [(tuple(int(x) for x in re.findall(r"-?\d+", a)), tuple(int(x) for x in re.findall(r"-?\d+", b))) for a, b in PAIR.findall(u)]
+    tool = None
+    for m in reversed(messages):
+        if m.get("role") == "tool":
+            try:
+                d = json.loads(m.get("content") or "{}")
+                tool = d if isinstance(d, dict) else None
+            except (ValueError, TypeError):
+                pass
+            break
+    for m in reversed(messages):
+        tc = m.get("tool_calls") or []
+        if tc:
+            state["last_tool"] = tc[0].get("function", {}).get("name", "")
+            break
+    # values from the previous user turn, so "it" can refer back across turns
+    prev = []
+    idx = [i for i, m in enumerate(messages) if m.get("role") == "user"]
+    if len(idx) > 1 and depth < 6:
+        cross(messages[:idx[-2] + 1], {"facts": dict(state.get("facts", {}))}, users[-2], flow, EVENT, FACTS, depth + 1)
+        prev = list(flow.LAST_VALUES)
+    keep = [s for s in sentences(text) if not context(s)]
+    if not keep:
+        return None
+    names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
+    try:
+        flow.LAST_VALUES[:] = []
+        return flow.run(" ".join(keep), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+    except Exception:
+        return None

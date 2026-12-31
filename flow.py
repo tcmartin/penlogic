@@ -68,19 +68,20 @@ class Flow:
         self.tool = tool or {}
         self.tool_name = (state.get("last_tool") or "")
         self.hist = []          # values produced so far, newest last
+        self.used = set()       # indices of values a later clause consumed
         self.text = text
 
     # ---------------------------------------------------------------- references
     def last(self, kind=None):
-        for v in reversed(self.hist):
-            if kind is None:
-                return v
+        for i in range(len(self.hist) - 1, -1, -1):
+            v = self.hist[i]
             if kind == "num" and is_num(v):
-                return as_num(v)
-            if kind is str and isinstance(v, str) and not re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip()):
-                return v
-            if kind is list and isinstance(v, list):
-                return v
+                v = as_num(v)
+            elif not (kind is None or kind is str and isinstance(v, str) and not re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip())
+                      or kind is list and isinstance(v, list)):
+                continue
+            self.used.add(i)
+            return v
         raise Fail("no earlier value")
 
     def ref(self, s):
@@ -791,11 +792,13 @@ def split_clauses(q):
 
 
 LAST_FAIL = [None]
+LAST_VALUES = []
 
 
-def run(question, state, story, tool, demos, text, story_re=None, fact_res=()):
+def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), prev=(), names=()):
     LAST_FAIL[0] = None
     fl = Flow(state, story, tool, demos, text)
+    fl.hist = list(prev)
     outs = []
     used = 0
     for cl in split_clauses(question):
@@ -807,12 +810,12 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=()):
             continue
         if re.fullmatch(r"\W*(?:thanks|thank you|ok(?:ay)?|cool|great|hi|hello|hey)\W*", cl, re.I):
             continue
+        cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
         try:
             v, is_out, verdict = fl.clause(cl)
-        except Fail as e:
-            LAST_FAIL[0] = f"{cl!r}: {e}"
-            return None
-        except (TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
+        except (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
+            if not asks.bearing(cl, names) and not re.match(r"\W*(?:what|how|which|who|where|when|why|whose)\b", cl, re.I):
+                continue
             LAST_FAIL[0] = f"{cl!r}: {type(e).__name__} {e}"
             return None
         if verdict == "__skip__":
@@ -822,16 +825,17 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=()):
         used += 1
         if v is not None:
             fl.hist.append(clean(v) if isinstance(v, float) else v)
-        outs.append((show(v) if v is not None else None, is_out, verdict))
+        outs.append((show(v) if v is not None else None, is_out, verdict, len(fl.hist) - 1 if v is not None else None))
     if not outs:
         return None
     # report: every verdict, the answers to questions along the way, and the final value
     parts = []
-    for k, (v, is_out, verdict) in enumerate(outs):
+    LAST_VALUES[:] = fl.hist[len(prev):]
+    for k, (v, is_out, verdict, i) in enumerate(outs):
         last = k == len(outs) - 1
         if verdict:
             parts.append(verdict)
-        elif last or is_out:
+        elif last or is_out or i not in fl.used:
             nxt = outs[k + 1][2] if k + 1 < len(outs) else None
             if v is not None and v not in parts and not (nxt and nxt.startswith(v + " ")):
                 parts.append(v)

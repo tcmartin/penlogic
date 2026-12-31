@@ -338,45 +338,10 @@ def respond(messages, tools_spec=None, state=None):
 
 
 def cross(messages, state, text):
-    """Questions that need several modules: parse them with the value grammar in flow.py."""
-    ctx = {"story": list(state.get("story", []))}
-    # this turn's own story sentences count too
-    for s in re.split(r"(?<=[.?!])\s+", text.strip()):
-        if EVENT.match(s) and not s.endswith("?"):
-            ctx["story"].append(s)
-    for m in reversed(messages):
-        if m.get("role") == "tool":
-            try:
-                d = json.loads(m.get("content") or "{}")
-                if isinstance(d, dict):
-                    ctx["tool"] = d
-            except (json.JSONDecodeError, TypeError):
-                pass
-            break
-    pairs = re.findall(r"\[([\d,\s]*)\]\s*(?:->|→|=>)\s*\[([\d,\s-]*)\]", text)
-    if pairs:
-        conv = lambda s: tuple(int(x) for x in re.findall(r"-?\d+", s))
-        ctx["list_demos"] = [(conv(a), conv(b)) for a, b in pairs]
-    # ask only the last sentence that is a question or instruction
-    sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
-    keep = [s for s in sents if not (EVENT.match(s) and not s.rstrip().endswith("?")) and not re.search(r"\]\s*(?:->|→|=>)", s) and not re.match(r"[A-Z][a-z]+ (?:tells the truth|lies|is a liar|says )", s)]
-    q = " ".join(keep) if keep else (sents[-1] if sents else text)
+    """Questions that need several modules: parse them with the value grammar in flow.py (via asks.py)."""
+    import asks, flow
     remember(state, text)
-    import flow
-    for m in reversed(messages):
-        for tc in (m.get("tool_calls") or []):
-            state["last_tool"] = tc.get("function", {}).get("name", "")
-            break
-        else:
-            continue
-        break
-    try:
-        f = flow.run(q, state, ctx["story"], ctx.get("tool"), ctx.get("list_demos"), text, EVENT, FACTS)
-    except Exception:
-        f = None
-    if f:
-        return f
-    return None
+    return asks.cross(messages, state, text, flow, EVENT, FACTS)
 
 
 def replay(history):
