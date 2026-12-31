@@ -481,6 +481,8 @@ class Flow:
             if target in ns.get(ol, []):
                 s = max(s, 100 - ns[ol].index(target))
             s += 3 * len(set(ns.get(target, [])) & set(ns.get(ol, [])))
+            pair = [sorted((target, ol))]
+            s = 999 if pair[0] in LEX["syn"] else -1 if pair[0] in LEX["ant"] else s
             if s > score:
                 best, score = o, s
         if score <= 0:
@@ -931,6 +933,8 @@ def split_clauses(q):
     return out
 
 
+import json, pathlib
+LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
 LAST_FAIL = [None]
 LAST_VALUES = []
 
