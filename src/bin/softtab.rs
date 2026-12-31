@@ -201,7 +201,7 @@ fn main() {
                                         z += p;
                                     }
                                 }
-                                if z * (UNIT as f32) < 1.0 {
+                                if z < 0.05 {
                                     continue;
                                 }
                                 quant(&acc, z, z, &mut items);

@@ -1,0 +1,3 @@
+baseline warmup 1.4135 bpb (1144248 bytes) | eval 1.4590 bpb (1422847 bytes) | solo [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829] | side=none  | 482s
+null warmup 1.4163 bpb (1144248 bytes) | eval 1.4614 bpb (1422847 bytes) | solo [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829, 2.013, 2.013] | side=none  | 588s
+plain120m_b22 warmup 1.4172 bpb (1144248 bytes) | eval 1.4569 bpb (1422847 bytes) | solo [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829, 2.56, 2.499] | side=/srv/ai/projects/nonneural-lm-data/distill/side/plain120m_b22.bin  | 735s

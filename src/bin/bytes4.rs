@@ -37,7 +37,8 @@ type Dist = [f64; 256];
 struct Ix<'a> {
     c1: &'a [u32],
     c2: &'a [u32],
-    tables: Vec<&'a [u8]>,
+    pre: distill::Pre,
+    base: Vec<u64>,
     bits: u32,
 }
 
@@ -84,7 +85,7 @@ impl<'a> Ix<'a> {
         let ns = 1usize << slots_log2(k, self.bits);
         let ss = slot_size(k);
         let idx = (mx as usize) & (ns - 1);
-        let slot = &self.tables[ti][idx * ss..(idx + 1) * ss];
+        let slot = self.pre.get(self.base[ti] + (idx * ss) as u64, ss);
         if u16::from_le_bytes([slot[0], slot[1]]) != (mx >> 48) as u16 {
             return (Vec::new(), 0);
         }
@@ -361,13 +362,13 @@ impl Apm {
     }
 }
 
-struct Side<'a> {
-    t: &'a [u8],
+struct Side {
+    t: distill::Pre,
     bits: u32,
     beta: f64,
     tmp: Vec<(u8, u32)>,
 }
-impl<'a> Side<'a> {
+impl Side {
     /// (main distribution refined by every side order present, highest side order alone)
     fn dists(&mut self, ctx: &[u8], pn: &Dist) -> (Dist, Dist) {
         let mut p = *pn;
@@ -376,7 +377,7 @@ impl<'a> Side<'a> {
             if k > ctx.len() {
                 break;
             }
-            let total = distill::lookup(self.t, self.bits, ti, ctx, k, &mut self.tmp);
+            let total = distill::lookup_pre(&self.t, self.bits, ti, ctx, k, &mut self.tmp);
             if total == 0 {
                 continue;
             }
@@ -405,7 +406,7 @@ impl<'a> Side<'a> {
 
 struct Model<'a> {
     ix: Ix<'a>,
-    side: Option<Side<'a>>,
+    side: Option<Side>,
     mixer2: Mixer,
     base: Dist,
     disc: [f64; 3],
@@ -629,22 +630,62 @@ fn main() {
     }
     // a[1]: text used only for the order-0 byte frequencies; a[2]: tables file from hashlm
     let tm = map(&a[1]);
-    let tbl = map(&a[2]);
+    let tpath = a[2].clone();
+    let tlen = std::fs::metadata(&tpath).unwrap().len() as usize;
     let o1 = 256 * 256 * 4;
     let o2 = 65536 * 256 * 4;
     // find the bits setting that matches the file size
-    let bits = (16..32u32).find(|&bt| o1 + o2 + ORDERS[2..].iter().map(|&k| (1usize << slots_log2(k, bt)) * slot_size(k)).sum::<usize>() == tbl.len()).expect("table size");
-    let c1 = unsafe { std::slice::from_raw_parts(tbl.as_ptr() as *const u32, 256 * 256) };
-    let c2 = unsafe { std::slice::from_raw_parts(tbl.as_ptr().add(o1) as *const u32, 65536 * 256) };
-    let mut tables: Vec<&[u8]> = Vec::new();
+    let bits = (16..32u32).find(|&bt| o1 + o2 + ORDERS[2..].iter().map(|&k| (1usize << slots_log2(k, bt)) * slot_size(k)).sum::<usize>() == tlen).expect("table size");
+    let low = {
+        use std::os::unix::fs::FileExt;
+        let mut v = vec![0u32; (o1 + o2) / 4];
+        let bytes = unsafe { std::slice::from_raw_parts_mut(v.as_mut_ptr() as *mut u8, o1 + o2) };
+        File::open(&tpath).unwrap().read_exact_at(bytes, 0).unwrap();
+        v
+    };
+    let c1 = &low[..256 * 256];
+    let c2 = &low[256 * 256..];
+    let mut tbase: Vec<u64> = Vec::new();
     let mut off = o1 + o2;
     for &k in &ORDERS[2..] {
-        let sz = (1usize << slots_log2(k, bits)) * slot_size(k);
-        tables.push(&tbl[off..off + sz]);
-        off += sz;
+        tbase.push(off as u64);
+        off += (1usize << slots_log2(k, bits)) * slot_size(k);
     }
     let warm = map(&a[3]);
     let ev = if a[4].ends_with(".jsonl") { map(&a[3]) } else { map(&a[4]) };
+    let maxk_pre = cfg["maxk"] as usize;
+    let mut offs: Vec<u64> = Vec::new();
+    let mut soffs: Vec<u64> = Vec::new();
+    let sbits = std::env::var("SIDE").ok().map(|p| distill::bits_for(std::fs::metadata(&p).unwrap().len() as usize));
+    for text in [&warm[..], &ev[..]] {
+        for (s, e) in docs(text) {
+            let doc = &text[s..e];
+            for i in 0..doc.len() {
+                let ctx = &doc[i.saturating_sub(maxk_pre)..i];
+                for (ti, &k) in ORDERS[2..].iter().enumerate() {
+                    if k > ctx.len() {
+                        break;
+                    }
+                    let w = &ctx[ctx.len() - k..];
+                    let mut h: u64 = 0;
+                    for &b in w {
+                        h = h.wrapping_mul(0x100000001b3).wrapping_add(b as u64 + 1);
+                    }
+                    let idx = (mixh(h, k) as usize) & ((1usize << slots_log2(k, bits)) - 1);
+                    offs.push(tbase[ti] + (idx * slot_size(k)) as u64);
+                }
+                if let Some(sb) = sbits {
+                    distill::side_offsets(ctx, sb, &mut soffs);
+                }
+            }
+        }
+    }
+    let tb2 = tbase.clone();
+    let pre = distill::Pre::build(&tpath, offs, move |o| {
+        let ti = tb2.iter().rposition(|&b| b <= o).unwrap();
+        slot_size(ORDERS[ti + 2])
+    });
+    let side_pre = std::env::var("SIDE").ok().map(|p| distill::Pre::build(&p, soffs, |_| distill::SLOT));
     let mut freq = [1f64; 256];
     for &b in tm.iter().step_by(97) {
         freq[b as usize] += 1.0;
@@ -654,12 +695,11 @@ fn main() {
     for b in 0..256 {
         base[b] = freq[b] / ft;
     }
-    let side_m = std::env::var("SIDE").ok().map(|p| map(&p));
-    let side = side_m.as_ref().map(|m| Side { t: &m[..], bits: distill::bits_for(m.len()), beta: cfg["sb"], tmp: Vec::new() });
+    let side = side_pre.map(|p| Side { t: p, bits: sbits.unwrap(), beta: cfg["sb"], tmp: Vec::new() });
     eprintln!("side table: {:?}", std::env::var("SIDE").ok());
     let mut model = Model {
         side,
-        ix: Ix { c1, c2, tables, bits },
+        ix: Ix { c1, c2, pre, base: tbase, bits },
         base,
         disc: [cfg["d1"], cfg["d2"], cfg["d3"]],
         maxk: cfg["maxk"] as usize,

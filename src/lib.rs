@@ -154,3 +154,78 @@ pub fn f16_to_f32(h: u16) -> f32 {
     };
     f32::from_bits(bits)
 }
+
+/// Slots of a large table file read once, in file order, for a known set of offsets. Scoring a fixed text
+/// touches a known set of slots; reading them in one sorted sweep avoids millions of random page faults
+/// when the table does not fit in the page cache. Results are identical to reading the file directly.
+pub struct Pre {
+    map: rustc_hash::FxHashMap<u64, u32>,
+    store: Vec<u8>,
+}
+impl Pre {
+    pub fn build(path: &str, mut offs: Vec<u64>, len_of: impl Fn(u64) -> usize) -> Pre {
+        use std::os::unix::fs::FileExt;
+        let t0 = std::time::Instant::now();
+        offs.sort_unstable();
+        offs.dedup();
+        let f = std::fs::File::open(path).expect(path);
+        let flen = f.metadata().unwrap().len();
+        let mut map = rustc_hash::FxHashMap::default();
+        map.reserve(offs.len());
+        let mut store: Vec<u8> = Vec::new();
+        const WIN: u64 = 16 << 20;
+        let mut buf = vec![0u8; WIN as usize];
+        let (mut w0, mut w1) = (0u64, 0u64);
+        let mut read = 0u64;
+        for &o in &offs {
+            let l = len_of(o) as u64;
+            if o + l > w1 {
+                w0 = o;
+                w1 = (o + WIN).min(flen);
+                f.read_exact_at(&mut buf[..(w1 - w0) as usize], w0).unwrap();
+                read += w1 - w0;
+            }
+            map.insert(o, store.len() as u32);
+            store.extend_from_slice(&buf[(o - w0) as usize..(o - w0 + l) as usize]);
+        }
+        eprintln!("prefetch {path}: {} slots, {:.0} MB kept, {:.0} MB read, {:.0}s", offs.len(), store.len() as f64 / 1e6, read as f64 / 1e6, t0.elapsed().as_secs_f64());
+        Pre { map, store }
+    }
+    #[inline]
+    pub fn get(&self, off: u64, len: usize) -> &[u8] {
+        let p = self.map[&off] as usize;
+        &self.store[p..p + len]
+    }
+}
+
+/// Offsets of the side-table slots a text needs (all orders up to the context length).
+pub fn side_offsets(ctx: &[u8], bits: u32, out: &mut Vec<u64>) {
+    let ns = 1usize << bits;
+    for (ti, &k) in SIDE_ORDERS.iter().enumerate() {
+        if k > ctx.len() {
+            break;
+        }
+        let idx = (ctx_hash(ctx, k) as usize) & (ns - 1);
+        out.push(((ti * ns + idx) * SLOT) as u64);
+    }
+}
+
+/// Side-table lookup through a prefetched slot set.
+pub fn lookup_pre(pre: &Pre, bits: u32, ti: usize, ctx: &[u8], k: usize, out: &mut Vec<(u8, u32)>) -> u32 {
+    out.clear();
+    let ns = 1usize << bits;
+    let h = ctx_hash(ctx, k);
+    let idx = (h as usize) & (ns - 1);
+    let s = pre.get(((ti * ns + idx) * SLOT) as u64, SLOT);
+    if rd16(s, 0) as u16 != (h >> 48) as u16 {
+        return 0;
+    }
+    for e in 0..NE {
+        let o = 8 + e * 3;
+        let n = rd16(s, o + 1);
+        if n > 0 {
+            out.push((s[o], n));
+        }
+    }
+    rd32(s, 2)
+}

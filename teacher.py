@@ -12,6 +12,7 @@ import os, sys, time, json, glob
 os.environ.setdefault("HF_HUB_OFFLINE", "1"); os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 import numpy as np, torch, subprocess, threading
 PEAK = [0]
+STAGE = ['start']
 def watch():                                    # this process's real GPU footprint (context included)
     while True:
         r = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
@@ -20,11 +21,12 @@ def watch():                                    # this process's real GPU footpr
             if int(pid) == os.getpid():
                 PEAK[0] = max(PEAK[0], int(mb))
                 if PEAK[0] > int(os.environ.get("MAXMB", "100000")):      # self-guard: never exceed the declared GPU need
-                    print(json.dumps(dict(abort="gpu footprint over MAXMB", mb=PEAK[0])), flush=True); os._exit(3)
+                    print(json.dumps(dict(abort="gpu footprint over MAXMB", mb=PEAK[0], alloc=torch.cuda.memory_allocated() >> 20, max_alloc=torch.cuda.max_memory_allocated() >> 20, reserved=torch.cuda.memory_reserved() >> 20, stage=STAGE[0])), flush=True); os._exit(3)
         time.sleep(2)
 threading.Thread(target=watch, daemon=True).start()
 from transformers import AutoModelForCausalLM
 torch.set_num_threads(2)
+torch.backends.cudnn.enabled = False          # cuDNN would add its own library to the GPU context
 P = "/srv/ai/models/Qwen3.5-0.8B"
 W, K = 1024, 16
 toks = np.fromfile(sys.argv[1], dtype=np.uint32)
@@ -46,15 +48,29 @@ import transformers.models.qwen3_5.modeling_qwen3_5 as Q
 _gdr = Q.torch_chunk_gated_delta_rule
 def gdr_grouped(query, key, value, g, beta, **kw):
     outs = []
-    for h in range(0, query.shape[2], 4):
-        o, _ = _gdr(query[:, :, h:h + 4], key[:, :, h:h + 4], value[:, :, h:h + 4], g=g[:, :, h:h + 4], beta=beta[:, :, h:h + 4], **kw)
+    for h in range(0, query.shape[2], 2):
+        o, _ = _gdr(query[:, :, h:h + 2], key[:, :, h:h + 2], value[:, :, h:h + 2], g=g[:, :, h:h + 2], beta=beta[:, :, h:h + 2], **kw)
         outs.append(o)
     return torch.cat(outs, 2), None
 Q.torch_chunk_gated_delta_rule = gdr_grouped
+# (1b) the depthwise causal convolution done in channel pieces, written back over its input (each output
+#      channel depends only on the same input channel), activation in place;
+def conv_chunked(hidden_states, weight, bias=None, activation=None, **kw):
+    seq_len = hidden_states.shape[-1]
+    assert hidden_states.dtype == weight.dtype
+    for c in range(0, weight.shape[0], 512):
+        w = weight[c:c + 512]
+        o = torch.nn.functional.conv1d(hidden_states[:, c:c + 512].contiguous(), weight=w.unsqueeze(1),
+                                       bias=None if bias is None else bias[c:c + 512], padding=w.shape[-1] - 1, groups=w.shape[0])[:, :, :seq_len]
+        if activation is not None:
+            o = torch.nn.functional.silu(o)
+        hidden_states[:, c:c + 512] = o
+    return hidden_states
+Q.causal_conv1d_fn = conv_chunked
 # (2) MLP applied in 256-token pieces (it is position-wise);
 _mlp = Q.Qwen3_5MLP.forward
 def mlp_chunked(self, x):
-    return torch.cat([_mlp(self, x[:, s:s + 256]) for s in range(0, x.shape[1], 256)], 1)
+    return torch.cat([_mlp(self, x[:, s:s + 128]) for s in range(0, x.shape[1], 128)], 1)
 Q.Qwen3_5MLP.forward = mlp_chunked
 # (3) every weight matrix lives in pinned CPU memory and is copied in just before its module runs;
 #     small tensors (norms, decay parameters) stay on the GPU.
@@ -81,9 +97,13 @@ for layer in inner.layers:
             for bname, b in mod.named_buffers(recurse=False):
                 setattr(mod, bname, b.cuda())
 inner.norm.cuda(); inner.rotary_emb.cuda()
+# (5) hand cached blocks back after every layer: the allocator otherwise keeps about twice the live memory
+for layer in inner.layers:
+    layer.register_forward_hook(lambda m_, a_, o_: torch.cuda.empty_cache())
+STAGE[0] = 'model on gpu'
 # (4) the output head restricted to the subset, copied in vocabulary blocks; top-K and the normaliser
 #     are merged across blocks.
-VB = 8192
+VB = 2048
 head = emb[torch.from_numpy(subset)].contiguous()
 head_blocks = [head[v:v + VB].pin_memory() for v in range(0, head.shape[0], VB)]
 def head_topk(h):
@@ -119,8 +139,10 @@ with torch.inference_mode():
         for b0 in range(c0, c1, B):
             b1 = min(c1, b0 + B)
             x = torch.from_numpy(toks[b0 * W:b1 * W].astype(np.int64)).view(b1 - b0, W)
+            STAGE[0] = 'forward'
             h = inner(inputs_embeds=emb[x].cuda(non_blocking=True), use_cache=False).last_hidden_state
             h = h.reshape(-1, h.shape[-1])
+            STAGE[0] = 'head'
             i_, p_ = head_topk(h)
             ti, tp = [i_.to(torch.int32)], [p_.half()]
             r0 = (b0 - c0) * W
