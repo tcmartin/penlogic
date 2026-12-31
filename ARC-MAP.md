@@ -1,0 +1,62 @@
+# ARC solver map
+
+This is the working map of the code-only ARC solver in `arcsolve/`. It describes how the parts fit
+together and which capabilities are missing, grouped by the kind of task they would unlock.
+Update it whenever a mechanism is added or a failure group is understood better.
+
+No neural network runs at any point. The solver sees only the demonstration pairs and the test inputs.
+
+## Pipeline
+
+```
+task ──► families.run_all ──► candidate programs, each verified on every demonstration pair
+     ──► search.search    ──► compositions of whole-grid transforms (depth ≤ 3) + final colour map
+     ──► legacy            ──► older exact programs from grids.py / compose_grid.py
+     ──► (no good candidate) palette-normalised second pass: per-pair colours renamed by frequency,
+                             the same families and search run again, predictions renamed back
+     ──► rank candidates by priority, keep the first two distinct predictions per test input
+```
+
+Every candidate must reproduce all demonstration outputs exactly. The only unverified candidates are
+"lenient" cell rules, which fill unseen cases with the input colour; they rank last.
+
+## Building blocks
+
+| Layer | File | What it provides |
+|---|---|---|
+| Grid primitives | `g.py` | tuples-of-tuples grids, views (8 symmetries), crops, background guess, connected components (4/8, single/multi colour), objects with crop/mask/solid views, separator lines and panels. Results are memoised per grid. |
+| Whole-grid transforms | `transforms.py` | ~150 unary grid functions: geometry, crops (content, colour bbox, objects by size/colour count, monochrome rectangle), scaling/tiling/mirroring, gravity, enclosed/rectangular fill, outlines, symmetrisation (grid axes and about a marker), rays, panel boolean ops and picks, colour keeps/removals, shears, rooms filled by markers. Placeholder colour 10 is resolved by the final colour map. |
+| Search | `search.py` | breadth-first composition over transforms on all grids at once, deduplicated by the tuple of outputs; the last level only expands transforms whose first output already has the target shape and a consistent colour map. Order can be learned (`order.json`, from development solutions only). |
+| Families | `families.py` | parametrised program families with their own fitting: object selection (segmentation × representation × view × selector rule), pattern completion (mirror axes anywhere, skewed translation lattices), view blocks, per-object in-place views, sliding/moving objects toward a colour, periodic/lattice extension, block reduction, counting layouts, stamps around pixels, rays from objects, cell action tables, lenient cell rules. |
+| Cell action tables | `families.cell_tables` | each cell gets ~45 features (colour, neighbours, first colour hit by 8 rays, row/column sets and edge colours, object size/rank/border/holes/shape/position, enclosure, region size rank, parities, absolute and mirrored coordinates). The solver looks for the smallest feature subset (0–2 features, or colour + 2) whose key decides an action: a constant colour, or "copy colour feature j". Every test key must have been seen. |
+| Scoring | `arc_eval.py` | ARC scoring (2 attempts, per-test-output credit), first-attempt score, fixed 20% hash holdout, golden gate against `arc-runs/baseline.json`, blind `score` command for sealed folders. Runs use code snapshots (`arc_unit.sh`). |
+
+## Priorities (lower is tried first)
+
+objsel 5–6, blocks 6, per-object views 7, pattern fill 8, slides/moves 9, search 10 + depth + colour-map cost,
+reduce 11, extend 12, rays 12, stamps 13, counting 14, cell tables 17–20, local strict rules 20–35,
+legacy 60, lenient rules 70+, constant output 90. Palette-normalised candidates get +3.
+
+## Failure taxonomy (ARC-AGI-1 development split, from run base1)
+
+All 202 failing ARC-AGI-1 development tasks were read and tagged by the capability a program would need
+(several tags per task). Counts, largest first:
+
+| Capability group | Tasks | Status / mechanism |
+|---|---:|---|
+| Line drawing: rays with stop rules, connecting same-colour pairs, L-paths, bounces, alternating colours | ~45 | rays family (per-colour direction from leading cells, stop at contact / border / only-if-hit), connect transform (rows/cols). Planned: diagonal connect, constant line colour, L connectors between two colours. |
+| Object motion: fixed vector, by own size, until contact, toward a target | ~24 | slide until blocked, move-toward (whole colour and per object). Planned: learned translation per colour. |
+| Templates: stamp at markers, copy a key shape onto markers, recolour shapes matching a key | ~40 | stamps per colour. Planned: template-to-marker placement and key-shape matching (with rotations). |
+| Pattern extension and completion (periodic, skewed lattices, sequences) | ~33 | pattern fill (mirror axes, skewed lattices), tile and lattice extension. Gaps: sequence rules (max(r,c) mod n), mirror-period growth. |
+| Object or frame selection and crop | ~16 | objsel (segmentations × representations × selectors), mono-rectangle crop. Gaps: frames from corner markers, scale-into-frame. |
+| Region fill: enclosed, rectangular or square holes, rooms by marker, bbox of pairs, largest empty rectangle | ~19 | enclosed / rect / square fill, rooms. Gap: fill between pairs, rooms ranked by size (now in tables via region rank). |
+| Output built from a count | ~16 | counting layouts (row, column, square, diagonal, fill order). Gaps: snake order, per-colour histograms. |
+| Separator-grid panels: select, combine, map, copy, colour by position | ~15 | panel ops and picks, panel reductions, blocks. Planned: panel-level action tables. |
+| Symmetry making about a detected centre | ~14 | grid-axis symmetrisation, symmetrisation about the least common colour. |
+| Recolour by property or by position | ~25 | cell action tables now cover many (row/column parity counted from either side, edge colours, object rank, region rank). |
+| Scale / tile / kron by count | ~18 | many transforms; up-by-colour-count, kron on most common colour, sampling. |
+
+About a third of the failures were judged easy (one generic primitive), half medium (two or three
+primitives composed), the rest hard (task-specific logic). Several easy ones were fixed by the
+transforms added after base1 (flip handled by search once object selection stopped claiming the whole
+grid, scale by colour count, block denoise, stamps). Raw per-task lines are kept outside the repo.

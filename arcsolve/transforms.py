@@ -154,7 +154,26 @@ def fill_enclosed(g):
         for y, x in pts:
             m[y][x] = PH
         changed = True
-    return G(m) if changed else None
+    return G(m)
+
+
+def fill_enclosed_rect(g, square=False, border_ok=False):
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    changed = False
+    for c, pts in color_regions(g):
+        if c != bg or (not border_ok and any(y in (0, h - 1) or x in (0, w - 1) for y, x in pts)):
+            continue
+        ys = [p[0] for p in pts]
+        xs = [p[1] for p in pts]
+        hh, ww = max(ys) - min(ys) + 1, max(xs) - min(xs) + 1
+        if hh * ww != len(pts) or (square and hh != ww):
+            continue
+        for y, x in pts:
+            m[y][x] = PH
+        changed = True
+    return G(m)
 
 
 def outline_objects(g):
@@ -169,7 +188,7 @@ def outline_objects(g):
             if v != bg and all(g[y + a][x + b] == v for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1))):
                 m[y][x] = PH
                 ch = True
-    return G(m) if ch else None
+    return G(m)
 
 
 def bbox_fill(g):
@@ -183,7 +202,7 @@ def bbox_fill(g):
                 if m[y][x] == bg:
                     m[y][x] = PH
                     ch = True
-    return G(m) if ch else None
+    return G(m)
 
 
 def symmetrize(g, kind):
@@ -231,7 +250,7 @@ def denoise_small(g):
             for y, x in o.pts:
                 m[y][x] = bg
             ch = True
-    return G(m) if ch else None
+    return G(m)
 
 
 def keep_largest(g):
@@ -434,7 +453,7 @@ def connect_same(g):
                     if m[y][x] == bg:
                         m[y][x] = c
                         ch = True
-    return G(m) if ch else None
+    return G(m)
 
 
 def transpose_colors_swap(g):
@@ -480,7 +499,7 @@ def fill_empty_squares(g, k):
                     for b in range(k):
                         m[y + a][x + b] = PH
                 ch = True
-    return G(m) if ch else None
+    return G(m)
 
 
 def keep_blocks(g):
@@ -507,7 +526,7 @@ def denoise_diag1(g):
             for y, x in o.pts:
                 m[y][x] = bg
             ch = True
-    return G(m) if ch else None
+    return G(m)
 
 
 _RECT = {}
@@ -595,7 +614,69 @@ def fill_rooms(g):
                 if m[y][x] == bg:
                     m[y][x] = c
                     ch = True
-    return G(m) if ch else None
+    return G(m)
+
+
+def sym_about(g, kind, rank):
+    """Reflect all non-bg cells about the centre of the bbox of a colour (rank among non-bg colours by
+    frequency, -1 = least common). kind: 0 lr, 1 ud, 2 both."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if len(cs) < 2:
+        return None
+    c = cs[rank]
+    pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c]
+    ys = [p[0] for p in pts]
+    xs = [p[1] for p in pts]
+    sy, sx = min(ys) + max(ys), min(xs) + max(xs)  # reflection: y' = sy - y
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    for y in range(h):
+        for x in range(w):
+            v = g[y][x]
+            if v == bg:
+                continue
+            imgs = []
+            if kind in (0, 2):
+                imgs.append((y, sx - x))
+            if kind in (1, 2):
+                imgs.append((sy - y, x))
+            if kind == 2:
+                imgs.append((sy - y, sx - x))
+            for a, b in imgs:
+                if 0 <= a < h and 0 <= b < w and m[a][b] == bg:
+                    m[a][b] = v
+    return G(m)
+
+
+def sample(g, k, ph):
+    z = tuple(r[ph::k] for r in g[ph::k])
+    return z if z and z[0] else None
+
+
+def pad_edge(g):
+    h, w = shape(g)
+    if h + 2 > 30 or w + 2 > 30:
+        return None
+    bg = 0
+    rows = [(bg,) + g[0] + (bg,)] + [(r[0],) + r + (r[-1],) for r in g] + [(bg,) + g[-1] + (bg,)]
+    return tuple(rows)
+
+
+def up_by_ncolors(g):
+    bg = bg_of(g)
+    k = len([c for c in counts(g) if c != bg])
+    return upscale(g, k) if k >= 2 else None
+
+
+def kron_mc(g):
+    c = counts(g).most_common(1)[0][0]
+    h, w = shape(g)
+    if h * h > 30 or w * w > 30:
+        return None
+    bg = 0
+    return tuple(tuple((g[y][x] if g[Y][X] == c else bg) for X in range(w) for x in range(w))
+                 for Y in range(h) for y in range(h))
 
 
 def band_colors(g):
@@ -647,7 +728,8 @@ def build():
         ("mirror_h_rev", mirror_h_rev), ("mirror_v_rev", mirror_v_rev),
         ("top", lambda g: half(g, 0)), ("bottom", lambda g: half(g, 1)), ("left", lambda g: half(g, 2)), ("right", lambda g: half(g, 3)),
         ("grav_d", lambda g: gravity(g, 0)), ("grav_u", lambda g: gravity(g, 1)), ("grav_r", lambda g: gravity(g, 2)), ("grav_l", lambda g: gravity(g, 3)),
-        ("fill_enclosed", fill_enclosed), ("outline", outline_objects), ("bbox_fill", bbox_fill),
+        ("fill_enclosed", fill_enclosed), ("fill_rect", fill_enclosed_rect), ("fill_sq", lambda g: fill_enclosed_rect(g, True)),
+        ("fill_rect_b", lambda g: fill_enclosed_rect(g, False, True)), ("outline", outline_objects), ("bbox_fill", bbox_fill),
         ("sym_lr", lambda g: symmetrize(g, 0)), ("sym_ud", lambda g: symmetrize(g, 1)), ("sym_4", lambda g: symmetrize(g, 2)),
         ("sym_T", lambda g: symmetrize(g, 3)), ("sym_rot", lambda g: symmetrize(g, 4)), ("sym_8", lambda g: symmetrize(g, 5)),
         ("keep_c0", lambda g: keep_color_mask(g, 0)), ("keep_c1", lambda g: keep_color_mask(g, 1)), ("keep_clast", lambda g: keep_color_mask(g, -1)),
@@ -668,7 +750,9 @@ def build():
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
-        ("keep_blocks", keep_blocks), ("bands", band_colors), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
+        ("keep_blocks", keep_blocks), ("bands", band_colors), ("sample2a", lambda g: sample(g, 2, 0)), ("sample2b", lambda g: sample(g, 2, 1)),
+        ("pad_edge", pad_edge), ("up_ncol", up_by_ncolors), ("kron_mc", kron_mc), ("symab_lr", lambda g: sym_about(g, 0, -1)), ("symab_ud", lambda g: sym_about(g, 1, -1)),
+        ("symab_4", lambda g: sym_about(g, 2, -1)), ("symab0_4", lambda g: sym_about(g, 2, 0)), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
         ("shearT0", lambda g: T(shear(T(g), 0))), ("shearT1", lambda g: T(shear(T(g), 1))),
         ("top2", lambda g: keep_top_colors(g, 2)), ("top1", lambda g: keep_top_colors(g, 1)), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
         ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),

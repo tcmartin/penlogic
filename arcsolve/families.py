@@ -495,6 +495,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
+                lambda: templates(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -706,15 +707,27 @@ def periodic_extend(tin, tout, qs):
             p = shape(g)
         py, px = p
         return tuple(tuple(g[y % py][x % px] for x in range(s[1])) for y in range(s[0]))
-    for mode in ("tile", "mirror"):
-        if mode == "mirror":
-            continue
+    def lattice(g, s):
+        H, W = s
+        h, w = shape(g)
+        if H < h or W < w:
+            return None
+        canvas = tuple(tuple(g[y][x] if y < h and x < w else -1 for x in range(W)) for y in range(H))
+        return _period_fill(canvas, lambda y, x: y >= h or x >= w)
+    for mode in ("tile", "lattice"):
+        if mode == "lattice":
+            make = lattice
         preds_tr = [make(a, shape(b)) for a, b in zip(tin, tout)]
+        if any(p is None for p in preds_tr):
+            continue
         mp = fits(preds_tr, tout)
         if mp is None:
             continue
         for ss in predict_shapes(tin, tout, qs):
-            preds = [apply_map(make(q, s), mp) for q, s in zip(qs, ss)]
+            preds = [make(q, s) for q, s in zip(qs, ss)]
+            if any(p is None for p in preds):
+                continue
+            preds = [apply_map(p, mp) for p in preds]
             if all(p is not None for p in preds):
                 yield 12, "extend:" + mode, preds
                 break
@@ -964,14 +977,19 @@ def _ray_cells(g, o, d, bg, stop):
         if p != m:
             continue
         a, b = y + dy, x + dx
+        seg = []
+        hit = False
         while 0 <= a < h and 0 <= b < w:
             if g[a][b] != bg:
-                if stop == "any":
+                hit = True
+                if stop in ("any", "hit"):
                     break
             else:
-                out.append((a, b))
+                seg.append((a, b))
             a += dy
             b += dx
+        if stop != "hit" or hit:
+            out += seg
     return out
 
 
@@ -979,7 +997,7 @@ def rays(tin, tout, qs):
     if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
         return
     for diag, multi in ((True, False), (False, False), (True, True)):
-        for stop in ("any", "border"):
+        for stop in ("any", "border", "hit"):
             # candidate rules: (colour, direction) -> paint with object colour
             data = []
             for a, b in zip(tin, tout):
@@ -1064,6 +1082,41 @@ def _move_toward(g, mc, tc, bg):
     return G(m)
 
 
+def _move_each_toward(g, mc, tc, bg):
+    h, w = shape(g)
+    tgt = {(y, x) for y in range(h) for x in range(w) if g[y][x] == tc}
+    if not tgt:
+        return None
+    obs = [o for o in objects(g, bg, True, False) if o.color == mc]
+    if not obs:
+        return None
+    m = [list(r) for r in g]
+    moves = []
+    for o in obs:
+        best = None
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for k in range(1, 31):
+                if any((y + d[0] * k, x + d[1] * k) in tgt for y, x in o.pts):
+                    if best is None or k < best[0]:
+                        best = (k, d)
+                    break
+        if best is None:
+            continue
+        k, d = best
+        moves.append((o, d, k - 1))
+    if not moves:
+        return None
+    for o, d, k in moves:
+        for y, x in o.pts:
+            m[y][x] = bg
+    for o, d, k in moves:
+        for y, x in o.pts:
+            a, b = y + d[0] * k, x + d[1] * k
+            if 0 <= a < h and 0 <= b < w:
+                m[a][b] = mc
+    return G(m)
+
+
 def move_toward(tin, tout, qs):
     if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
         return
@@ -1074,11 +1127,12 @@ def move_toward(tin, tout, qs):
         for tc in sorted(cols):
             if mc == tc:
                 continue
-            if all(_move_toward(a, mc, tc, bg_of(a)) == b for a, b in zip(tin, tout)):
-                preds = [_move_toward(q, mc, tc, bg_of(q)) for q in qs]
-                if all(p is not None for p in preds):
-                    yield 9, f"toward:{mc}->{tc}", preds
-                    return
+            for fn in (_move_toward, _move_each_toward):
+                if all(fn(a, mc, tc, bg_of(a)) == b for a, b in zip(tin, tout)):
+                    preds = [fn(q, mc, tc, bg_of(q)) for q in qs]
+                    if all(p is not None for p in preds):
+                        yield 9, f"toward:{fn.__name__}:{mc}->{tc}", preds
+                        return
 
 
 # ---------------------------------------------------------------- cell decision tables over feature subsets
@@ -1204,3 +1258,113 @@ def cell_tables(tin, tout, qs, deadline):
             found += 1
         if found >= 2:
             return
+
+
+# ---------------------------------------------------------------- templates: copy a key shape onto markers
+
+def _pick_template(g, tsel, bg):
+    obs = objects(g, bg, not tsel.endswith("4"), True)
+    tsel = tsel.rstrip("4")
+    if tsel == "multi":
+        c = [o for o in obs if len(o.colors) > 1]
+        return c[0] if len(c) == 1 else None
+    if tsel == "largest":
+        s = sorted(obs, key=lambda o: -o.size)
+        return s[0] if len(s) > 1 and s[0].size > s[1].size else None
+    if tsel == "rarecolor":
+        cnt = Counter(o.color for o in obs)
+        c = [o for o in obs if cnt[o.color] == 1]
+        return c[0] if len(c) == 1 else None
+    if tsel == "framed":  # the single object inside a hollow single-colour frame
+        found = []
+        for f in obs:
+            if len(f.colors) != 1 or f.size >= f.h * f.w:
+                continue
+            inside = [o for o in obs if o is not f and f.y0 < o.y0 and f.x0 < o.x0 and f.y1 > o.y1 and f.x1 > o.x1]
+            if len(inside) == 1:
+                found.append(inside[0])
+        return found[0] if len(found) == 1 else None
+    return None
+
+
+def _template_apply(g, tsel, mode, keep, m):
+    bg = bg_of(g)
+    t = _pick_template(g, tsel, bg)
+    if t is None:
+        return None
+    h, w = shape(g)
+    out = [list(r) for r in g]
+    tm = t.mask()
+    if not keep:
+        for y, x in t.pts:
+            out[y][x] = bg
+    did = False
+    if mode == "replace":  # same-size single-colour blocks of colour m become the template
+        for o in objects(g, bg, False, False):
+            if o is t or o.color != m or (o.h, o.w) != (t.h, t.w) or o.size != o.h * o.w:
+                continue
+            for dy in range(t.h):
+                for dx in range(t.w):
+                    out[o.y0 + dy][o.x0 + dx] = tm[dy][dx] if tm[dy][dx] != bg else bg
+            did = True
+    elif mode == "center":  # template centred on every pixel of colour m (pixel removed)
+        if t.h % 2 == 0 or t.w % 2 == 0:
+            return None
+        cy, cx = t.h // 2, t.w // 2
+        for y in range(h):
+            for x in range(w):
+                if g[y][x] == m and (y, x) not in set(t.pts):
+                    out[y][x] = bg
+                    for dy in range(t.h):
+                        for dx in range(t.w):
+                            a, b = y - cy + dy, x - cx + dx
+                            if 0 <= a < h and 0 <= b < w and tm[dy][dx] != bg:
+                                out[a][b] = tm[dy][dx]
+                    did = True
+    elif mode == "anchor":  # template cell of colour m lands on each pixel of colour m
+        anc = [(y - t.y0, x - t.x0) for y, x in t.pts if g[y][x] == m]
+        if len(anc) != 1:
+            return None
+        ay, ax = anc[0]
+        tp = set(t.pts)
+        for y in range(h):
+            for x in range(w):
+                if g[y][x] == m and (y, x) not in tp:
+                    for dy in range(t.h):
+                        for dx in range(t.w):
+                            a, b = y - ay + dy, x - ax + dx
+                            if 0 <= a < h and 0 <= b < w and tm[dy][dx] != bg:
+                                out[a][b] = tm[dy][dx]
+                    did = True
+    elif mode in ("recolor", "recolor8"):  # single-colour objects with the template's shape take its colours
+        tp = set(t.pts)
+        for o in objects(g, bg, True, False):
+            if o.size != t.size or tp & set(o.pts):
+                continue
+            for V in (VIEWS if mode == "recolor8" else VIEWS[:1]):
+                vm = V(tm)
+                if shape(vm) != (o.h, o.w):
+                    continue
+                if {(y, x) for y, r in enumerate(vm) for x, v in enumerate(r) if v != bg} == {(y - o.y0, x - o.x0) for y, x in o.pts}:
+                    for y, x in o.pts:
+                        out[y][x] = vm[y - o.y0][x - o.x0]
+                    did = True
+                    break
+    return G(out) if did else None
+
+
+def templates(tin, tout, qs):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    cols = set(range(10))
+    for a in tin:
+        cols &= set(cells(a))
+    for tsel in ("multi", "multi4", "rarecolor", "framed", "largest"):
+        for mode in ("replace", "center", "anchor", "recolor", "recolor8"):
+            for keep in (True, False):
+                for m in (sorted(cols) if not mode.startswith("recolor") else [None]):
+                    if all(_template_apply(a, tsel, mode, keep, m) == b for a, b in zip(tin, tout)):
+                        preds = [_template_apply(q, tsel, mode, keep, m) for q in qs]
+                        if all(p is not None for p in preds):
+                            yield 9, f"template:{tsel}:{mode}:{keep}:{m}", preds
+                            return
