@@ -147,12 +147,15 @@ TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:syno
                    r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
 
+FRAME = (r"^\W*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
+         r"(?:and )?one more(?: thing)?|two questions|(?:please )?answer both|(?:use |using )?(?:the )?same rule|take your time|"
+         r"(?:compute|answer|solve|do|consider|try) (?:the following|this|these))\b[\s,!.:]*)+")
+
+
 def filler(cl):
     """A clause we could not parse that asks for nothing: greetings, framing, format requests."""
     s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*", "", cl.strip(), flags=re.I)
-    s = re.sub(r"^\W*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|"
-               r"(?:and )?one more(?: thing)?|two questions|(?:please )?answer both|(?:use |using )?(?:the )?same rule|take your time|"
-               r"(?:compute|answer|solve|do|consider|try) (?:the following|this|these))\b[\s,!.:]*)+", "", s, flags=re.I)
+    s = re.sub(FRAME, "", s, flags=re.I)
     if not s.strip(" .!?"):
         return True
     if TOPIC.search(s):

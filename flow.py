@@ -34,6 +34,8 @@ REFTYPE = {
     "product": "num", "difference": "num", "list": list, "nickname": str, "letters": None,
     "cube": "num", "square": "num", "double": "num", "half": "num", "quotient": "num", "remainder": "num",
 }
+TOOLFRAME = set("the a an of in on at for from that this its it their they them value field count number tool result returned reported gave give gives says said "
+                "shows there is are was were does did do have has i me my how many much what which whose with inside into is to by".split())
 FILLER = {"the", "my", "a", "an", "of", "in", "on", "at", "for", "from", "that", "this", "its", "their", "his", "her", "s", "trip", "order", "result", "tool", "now", "current", "currently", "right", "home", "city", "value", "field"}
 REF = (r"(?:it|that|this|them|those|the (?:resulting|new|final) (?:list|number|word|value)|"
        r"(?:the|that|this|the same) (?:" + "|".join(REFTYPE) + r")|the result(?:ing list)?)")
@@ -357,20 +359,37 @@ class Flow:
         fuzzy = [(len(k), v) for k, v in keys.items() if set(k.split()) <= words_ and len(words_ - set(k.split()) - FILLER) <= 3]
         if fuzzy:
             v = max(fuzzy)[1]
-            if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
-                return date(*map(int, v.split("-")))
-            return v
+            return date(*map(int, v.split("-"))) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else v
         d = self.derived(low, keys)
         if d is not None:
             return d
-        # "the event", "the order": the tool's main object; take its date field if there is one
-        noun = low.removeprefix("the ").removeprefix("that ")
-        name = self.tool_name.lower()
-        if re.fullmatch(r"\w+", noun) and (noun in name or noun in keys.get("name", "") if isinstance(keys.get("name"), str) else False or noun in name):
-            for k, v in keys.items():
-                if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
-                    return date(*map(int, v.split("-")))
-        return None
+        # match the phrase's words to field names by stem or by the models' word neighbours (two hops)
+        flat = {}
+        def walk(t, pre):
+            for k, v in t.items():
+                walk(v, pre + k + " ") if isinstance(v, dict) else flat.setdefault((pre + k).lower().replace("_", " "), v)
+        walk(self.tool, "")
+        ns = neighbors()
+        S1 = lambda x: {x[:4]} | {y[:4] for y in ns.get(x, [])}
+        S2 = lambda x: S1(x).union(*[S1(y) for y in ns.get(x, [])[:6]])
+        ws = [w for w in re.findall(r"[a-z]+", low) if w not in TOOLFRAME]
+        isdate = lambda v: isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)
+        score = {}
+        for k in flat:
+            for w in ws:
+                r = max((3 if w[:4] == t[:4] else 2 if t[:4] in S1(w) or w[:4] in S1(t) else 1 if t[:4] in S2(w) or w[:4] in S2(t) else 0) for t in k.split())
+                score[k] = score.get(k, 0) + r
+        top = sorted(score.items(), key=lambda x: -x[1])
+        hit = [w for w in ws if any(w[:4] == t[:4] or t[:4] in S2(w) or w[:4] in S2(t) for k in flat for t in k.split())]
+        if top and top[0][1] >= 1 and (len(top) == 1 or top[1][1] < top[0][1]) and len(ws) - len(hit) <= 2:
+            v = flat[top[0][0]]
+        elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isdate(flat[k])]) == 1 and len(ws) <= 4:
+            v = next(flat[k] for k in flat if isdate(flat[k]))
+        elif re.search(r"\bhow much\b|\bcost\b", low) and any("price" in k for k in flat):
+            v = next(flat[k] for k in flat if "price" in k)
+        else:
+            return None
+        return date(*map(int, v.split("-"))) if isdate(v) else v
 
     def derived(self, low, keys):
         num = {k: as_num(v) for k, v in keys.items() if is_num(v)}
@@ -580,7 +599,7 @@ class Flow:
         s = re.sub(r"^(?:(?:and|then|also)\s+)?(?:tell me|give me|say|let me know)\s+(?=how|what|which|the)", "", s, flags=re.I)
         for pat, f in self.POSTFIX:
             m = re.search(pat, s, re.I)
-            if m and m.start() > 0 and re.match(r"(?:how many|what|which|count|the|where)\b", s, re.I):
+            if m and m.start() > 0 and re.match(r"(?:how many|what|which|count|the|where)\b", s, re.I) and s[:m.start()].count("(") == s[:m.start()].count(")"):
                 head = s[:m.start()]
                 if re.search(r"\b(?:multiply|divide|add|subtract)\b", head, re.I):
                     continue
@@ -611,7 +630,7 @@ class Flow:
         s = re.sub(r",?\s*ignoring (?:spaces|hyphens|punctuation)(?:,? (?:and|or) (?:spaces|hyphens|punctuation))*", "", s, flags=re.I)
         s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+", "", s, flags=re.I)
         s = re.sub(r"^(?:using|with) (?:the same|that|this|the) rule on (.+?),\s*", r"apply the rule to \1, ", s, flags=re.I)
-        s = re.sub(r"^(?:(?:and|then|also|so|now|finally|next|ok(?:ay)?|after that|lastly|please|plus|oh)\b[,\s]*)+", "", s, flags=re.I)
+        s = re.sub(r"^(?:(?:finally|after that|lastly|plus)\b[,\s]*)+", "", re.sub(asks.FRAME, "", s, flags=re.I), flags=re.I)
         if not s.strip(" ,.?!"):
             return None, False, "__skip__"
         s = re.sub(r"^(?:(?:can|could|would) you(?: please)?|please|i'?d like (?:you )?to|i want (?:you )?to|let me know|i need)\s+", "", s, flags=re.I)
