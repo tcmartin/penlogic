@@ -19,6 +19,7 @@ def obj_features(o, obs, g):
         "y0": o.y0, "x0": o.x0, "y1": -o.y1, "x1": -o.x1,
         "holes": sum(1 for r in crop_ for v in r if v == o.bg) if o.size < o.h * o.w else 0,
         "symlr": int(crop_ == fliplr(crop_)), "symud": int(crop_ == flipud(crop_)),
+        "symT": int(crop_ == T(crop_)), "symr": int(crop_ == rot180(crop_)),
         "other": sum(1 for r in crop_ for v in r if v != o.bg) - o.size,
     }
     return f
@@ -48,6 +49,7 @@ def seg_configs():
             yield ("seg", diag, multi)
     yield ("color",)
     yield ("panel",)
+    yield ("blocks",)
 
 
 def get_objects(g, cfg):
@@ -62,6 +64,15 @@ def get_objects(g, cfg):
                 if v != bg:
                     by[v].append((y, x))
         return [Obj(g, pts, bg) for pts in by.values()]
+    if cfg[0] == "blocks":
+        h, w = shape(g)
+        if h % w == 0 and h > w:
+            k = w
+            return [Obj(g, [(y, x) for y in range(i * k, (i + 1) * k) for x in range(w)], -1) for i in range(h // k)]
+        if w % h == 0 and w > h:
+            k = h
+            return [Obj(g, [(y, x) for y in range(h) for x in range(i * k, (i + 1) * k)], -1) for i in range(w // k)]
+        return []
     if cfg[0] == "panel":
         sp = split_lines(g)
         if not sp:
@@ -91,7 +102,7 @@ def objsel(tin, tout, qs):
         if bad:
             continue
         n = len(tin)
-        for rep in ("crop", "mask"):
+        for rep in ("crop", "mask", "solid"):
             for vi, V in enumerate(VIEWS):
                 matches = []
                 for i in range(n):

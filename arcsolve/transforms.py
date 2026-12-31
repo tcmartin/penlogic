@@ -468,6 +468,111 @@ def sort_cols_by_count(g):
     return T(sort_rows_by_count(T(g)))
 
 
+def fill_empty_squares(g, k):
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    ch = False
+    for y in range(h - k + 1):
+        for x in range(w - k + 1):
+            if all(g[y + a][x + b] == bg for a in range(k) for b in range(k)):
+                for a in range(k):
+                    for b in range(k):
+                        m[y + a][x + b] = PH
+                ch = True
+    return G(m) if ch else None
+
+
+def keep_blocks(g):
+    """Keep only cells that belong to a 2x2 block of one non-bg colour."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    keep = set()
+    for y in range(h - 1):
+        for x in range(w - 1):
+            v = g[y][x]
+            if v != bg and g[y + 1][x] == v and g[y][x + 1] == v and g[y + 1][x + 1] == v:
+                keep |= {(y, x), (y + 1, x), (y, x + 1), (y + 1, x + 1)}
+    if not keep:
+        return None
+    return tuple(tuple(g[y][x] if (y, x) in keep else bg for x in range(w)) for y in range(h))
+
+
+def denoise_diag1(g):
+    bg = bg_of(g)
+    m = [list(r) for r in g]
+    ch = False
+    for o in objects(g, bg, True, True):
+        if o.size == 1:
+            for y, x in o.pts:
+                m[y][x] = bg
+            ch = True
+    return G(m) if ch else None
+
+
+_RECT = {}
+
+
+def crop_mono_rect(g):
+    """Crop the largest rectangle (area >= 9) that is at least 85% one colour, other than the grid itself."""
+    if g in _RECT:
+        return _RECT[g]
+    h, w = shape(g)
+    best = None
+    c_all = counts(g)
+    for c, n in c_all.most_common(4):
+        P = [[0] * (w + 1) for _ in range(h + 1)]
+        for y in range(h):
+            row = g[y]
+            acc = 0
+            for x in range(w):
+                acc += row[x] == c
+                P[y + 1][x + 1] = P[y][x + 1] + acc
+        for y0 in range(h):
+            for y1 in range(y0 + 3, h + 1):
+                hh = y1 - y0
+                if best and hh * w <= best[0]:
+                    continue
+                for x0 in range(w):
+                    for x1 in range(w, x0 + 2, -1):
+                        a = hh * (x1 - x0)
+                        if best and a <= best[0]:
+                            break
+                        if (y0, x0, y1, x1) == (0, 0, h, w):
+                            continue
+                        k = P[y1][x1] - P[y0][x1] - P[y1][x0] + P[y0][x0]
+                        if k >= 0.85 * a:
+                            def cnt(a0, b0, a1, b1):
+                                return P[a1][b1] - P[a0][b1] - P[a1][b0] + P[a0][b0]
+                            ww = x1 - x0
+                            if (cnt(y0, x0, y0 + 1, x1) >= 0.7 * ww and cnt(y1 - 1, x0, y1, x1) >= 0.7 * ww
+                                    and cnt(y0, x0, y1, x0 + 1) >= 0.7 * hh and cnt(y0, x1 - 1, y1, x1) >= 0.7 * hh):
+                                best = (a, y0, x0, y1, x1)
+                                break
+    r = crop(g, *best[1:]) if best and best[0] >= 9 else None
+    if len(_RECT) > 500:
+        _RECT.clear()
+    _RECT[g] = r
+    return r
+
+
+def band_colors(g):
+    """Colours ordered along the axis where their mean positions spread most; a row or a column."""
+    pos = {}
+    for y, r in enumerate(g):
+        for x, v in enumerate(r):
+            pos.setdefault(v, []).append((y, x))
+    if len(pos) < 2:
+        return None
+    my = {c: sum(p[0] for p in l) / len(l) for c, l in pos.items()}
+    mx = {c: sum(p[1] for p in l) / len(l) for c, l in pos.items()}
+    sy = max(my.values()) - min(my.values())
+    sx = max(mx.values()) - min(mx.values())
+    if sx >= sy:
+        return (tuple(sorted(pos, key=lambda c: mx[c])),)
+    return tuple((c,) for c in sorted(pos, key=lambda c: my[c]))
+
+
 def crop_color_bbox(g, rank):
     bg = bg_of(g)
     cs = [c for c, n in counts(g).most_common() if c != bg]
@@ -520,6 +625,8 @@ def build():
         ("border", border1), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
+        ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
+        ("keep_blocks", keep_blocks), ("bands", band_colors), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
         ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
         ("crop_clast", lambda g: crop_color_bbox(g, -1)), ("in_c0", lambda g: crop_inside_color(g, 0)),
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),

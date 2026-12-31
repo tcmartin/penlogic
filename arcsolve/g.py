@@ -198,6 +198,11 @@ class Obj:
             self._mask = G(m)
         return self._mask
 
+    def solid(self):
+        """Crop with every non-bg cell painted in the object's main colour."""
+        c = self.color
+        return tuple(tuple(c if v != self.bg else v for v in r) for r in self.crop())
+
     def shape_key(self):
         return frozenset((y - self.y0, x - self.x0) for y, x in self.pts)
 
