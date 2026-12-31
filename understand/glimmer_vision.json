@@ -1,0 +1,67 @@
+{
+ "position_grid": 32,
+ "position_energy_in_lowest_kxk_waves": {
+  "1": 0.37,
+  "2": 0.382,
+  "4": 0.419,
+  "8": 0.512,
+  "16": 0.708
+ },
+ "position_rank_for_90_99pct": [
+  197,
+  498
+ ],
+ "position_mean_vector_share": 0.37,
+ "position_cosine_vs_vertical_distance": {
+  "1": 0.594,
+  "2": 0.428,
+  "4": 0.364,
+  "8": 0.372,
+  "16": 0.36
+ },
+ "mm0_cosine_between_2x2_positions": [
+  [
+   1.0,
+   0.003,
+   0.003,
+   0.002
+  ],
+  [
+   0.003,
+   1.0,
+   0.002,
+   0.003
+  ],
+  [
+   0.003,
+   0.002,
+   1.0,
+   0.005
+  ],
+  [
+   0.002,
+   0.003,
+   0.005,
+   1.0
+  ]
+ ],
+ "mm0_energy_shared_by_all_4_positions": 0.252,
+ "mm.0_shape": [
+  4096,
+  6144
+ ],
+ "mm.0_rank_for_50_90_99pct": [
+  296,
+  1500,
+  3183
+ ],
+ "mm.2_shape": [
+  6656,
+  4096
+ ],
+ "mm.2_rank_for_50_90_99pct": [
+  194,
+  535,
+  1843
+ ]
+}

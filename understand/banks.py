@@ -4,7 +4,7 @@ Each tensor is read on its own (memory-mapped); no model is built.
 For every bank: PCA spectrum, share of energy in brightness vs colour, the dominant spatial
 frequency and orientation of each filter, and a picture of the filters. Saves the banks as
 float32 arrays in a common layout (F, 3, k, k) for the classification tests."""
-import glob, json, os, numpy as np, torch
+import glob, json, os, sys, numpy as np, torch
 from PIL import Image
 
 OUT = "/srv/ai/projects/nonneural-visual/banks"
@@ -26,6 +26,14 @@ def qwen4_mmproj():
     r = gguf.GGUFReader("/srv/ai/models/qwen4-35b-a3b/mmproj/mmproj-F16.gguf")
     t = {x.name: x for x in r.tensors}
     a = np.array(t["v.patch_embd.weight"].data, dtype=np.float32)    # numpy order (1152,3,16,16)
+    b = np.array(t["v.patch_embd.weight.1"].data, dtype=np.float32)
+    return a + b, a, b, [0.5] * 3, [0.5] * 3
+
+def glimmer_mmproj():
+    import gguf
+    r = gguf.GGUFReader("/srv/ai/models/muse-glimmer-1.5-30b/mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf")
+    t = {x.name: x for x in r.tensors}
+    a = np.array(t["v.patch_embd.weight"].data, dtype=np.float32)    # (1536,3,14,14), stored F32
     b = np.array(t["v.patch_embd.weight.1"].data, dtype=np.float32)
     return a + b, a, b, [0.5] * 3, [0.5] * 3
 
@@ -81,7 +89,10 @@ def picture(w, path, n=256):
 
 if __name__ == "__main__":
     rep = {}
-    for name, fn in (("qwen35_08b", qwen35), ("qwen4_35b_mmproj", qwen4_mmproj), ("dinov2_g14", dinov2)):
+    only = sys.argv[1:]
+    for name, fn in (("qwen35_08b", qwen35), ("qwen4_35b_mmproj", qwen4_mmproj), ("dinov2_g14", dinov2), ("glimmer_mmproj", glimmer_mmproj)):
+        if only and name not in only:
+            continue
         w, f0, f1, mean, std = fn()
         np.save(f"{OUT}/{name}.npy", w.astype(np.float32))
         json.dump({"mean": mean, "std": std}, open(f"{OUT}/{name}.json", "w"))
@@ -95,4 +106,6 @@ if __name__ == "__main__":
         rep[name] = d
         picture(w, f"/home/trevor/Projects/Research/nonneural-visual/understand/filters_{name}.png")
         print(name, json.dumps(d), flush=True)
-    json.dump(rep, open("/home/trevor/Projects/Research/nonneural-visual/understand/banks_report.json", "w"), indent=1)
+    old = json.load(open("/home/trevor/Projects/Research/nonneural-visual/understand/banks_report.json")) if only else {}
+    old.update(rep)
+    json.dump(old, open("/home/trevor/Projects/Research/nonneural-visual/understand/banks_report.json", "w"), indent=1)

@@ -70,8 +70,9 @@ def analyse(name, std):
     return out
 
 if __name__ == "__main__":
-    rep = {}
-    for name in ("qwen35_08b", "qwen4_35b_mmproj", "dinov2_g14"):
+    names = sys.argv[1:] or ["qwen35_08b", "qwen4_35b_mmproj", "dinov2_g14", "glimmer_mmproj"]
+    rep = json.load(open(f"{HERE}/gram_report.json")) if sys.argv[1:] else {}
+    for name in names:
         std = json.load(open(f"{B}/{name}.json"))["std"]
         rep[name] = analyse(name, std)
     json.dump(rep, open(f"{HERE}/gram_report.json", "w"), indent=1)

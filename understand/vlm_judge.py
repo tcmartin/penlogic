@@ -8,7 +8,8 @@ from transformers import AutoProcessor, AutoModelForImageTextToText
 
 M = "/srv/ai/models/Qwen3.5-0.8B"
 proc = AutoProcessor.from_pretrained(M)
-model = AutoModelForImageTextToText.from_pretrained(M, torch_dtype=torch.bfloat16, device_map="cuda").eval()
+DEV = os.environ.get("DEV", "cuda")
+model = AutoModelForImageTextToText.from_pretrained(M, torch_dtype=torch.bfloat16 if DEV == "cuda" else torch.float32, device_map=DEV).eval()
 
 def prefix(question):
     msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": question}]}]
@@ -20,7 +21,7 @@ def choose(img, question, options):
     pre = prefix(question)
     texts = [pre + o for o in options]
     ims = [img] * len(options)
-    b = proc(text=texts, images=ims, return_tensors="pt", padding=True).to("cuda")
+    b = proc(text=texts, images=ims, return_tensors="pt", padding=True).to(DEV)
     plen = proc(text=[pre], images=[img], return_tensors="pt")["input_ids"].shape[1]
     logits = model(**b).logits.float()
     lp = torch.log_softmax(logits[:, :-1], -1).gather(-1, b["input_ids"][:, 1:, None])[..., 0]
@@ -67,6 +68,8 @@ if __name__ == "__main__":
             sett = [s for s in SETTINGS]
             rows = []
             for k, m in enumerate(meta):
+                if os.environ.get("ONLY_TEST") and m.get("split") != "test":
+                    continue
                 im = Image.fromarray(np.asarray(imgs[k])).resize((256, 256), Image.BICUBIC)
                 a = choose(im, "What is the main subject? Answer with one of: " + ", ".join(subj) + ".", subj)
                 b = choose(im, "Where is it? Answer with one of: " + ", ".join(sett) + ".", sett)

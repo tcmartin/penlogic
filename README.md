@@ -1,0 +1,185 @@
+# Code-only image and video: what the weights of image and video models compute
+
+Date: 31 December 2026. Part of the "compress the models into code" project (see `../nonneural-lm`, `../nonneural-vision`).
+
+The aim is to understand and generate images, and a little video, without running a neural network.
+I read the weights of strong local models, worked out what parts of them compute, and turned that into small tables and code.
+Every number below is on held-out data. Every size is in bytes.
+
+Models studied (licences): Qwen3.5-0.8B vision tower (Apache-2.0), Qwen4-35B-A3B mmproj (local GGUF), DINOv2 ViT-g/14 (Apache-2.0),
+Z-Image-Turbo 6B and its FLUX.1-type VAE (Apache-2.0), and the LTX-2 video VAE (LTX-2 community licence; the repo is not gated).
+LTX-2.5 is gated on Hugging Face. The token's account has not accepted its terms, and I did not accept them myself.
+To use it, someone signed in to the token's account needs to open https://huggingface.co/Lightricks/LTX-2.5 and accept.
+`/srv/ai/projects/nonneural-visual/watch_ltx25.sh` waits for that and then fetches only the 2.5 video VAE.
+
+## How the work was done
+
+- I read the weights on the CPU, one tensor at a time from memory-mapped files.
+- Early on, before Trevor's "weights only" rule, I ran the real models to collect data.
+  The Z-Image VAE encoded and decoded 2,000 training and 500 validation Imagenette crops (256 px).
+  The LTX-2 VAE encoded and decoded 96 training and 42 validation clips (17 frames, 256 px) cut from three local videos.
+  Z-Image-Turbo made 144 reference images (12 subjects x 6 settings x 2 seeds, 512 px).
+  Those outputs are kept and used only as data to fit against and score against. No more model runs were made after the rule.
+- The code-only decoders and the generator use no neural network at inference: only numpy table lookups, sums and FFTs.
+  Some tables were fitted to the model outputs with closed-form least squares. Others come from the weights alone; each section says which.
+
+## 1. Patch-embedding layers: about 66 numbers describe each one
+
+Files: `understand/banks.py`, `understand/gram.py`, `understand/gram_report.json`, `understand/eigenfilters_*.png`.
+
+The first layer of a vision transformer cuts the image into patches and multiplies each patch by a bank of filters.
+Seen one at a time, the filters look like noise (`understand/filters_*.png`).
+That is expected: the next layer can rotate them freely, so only the space they span and the gain along each direction matter.
+That information is in the bank's Gram matrix, W^T W.
+
+| bank | filters | ranks for 95% energy | Gram energy on the DCT x colour diagonal | diagonal explained by a radial curve | energy on brightness / red-green / blue-yellow |
+|---|---|---|---|---|---|
+| Qwen3.5-0.8B | 768 x 3x16x16 | 255 | 0.82 | 0.93 | 0.80 / 0.08 / 0.11 |
+| Qwen4-35B-A3B mmproj | 1152 x 3x16x16 | 252 | 0.86 | 0.91 | 0.79 / 0.10 / 0.11 |
+| DINOv2 ViT-g/14 | 1536 x 3x14x14 | 214 | 0.86 | 0.94 | 0.75 / 0.12 / 0.13 |
+
+What the weights compute, in plain terms:
+- Take a JPEG-style transform of the patch: a 2-D cosine transform, done separately for brightness, red-green and blue-yellow.
+- Multiply each coefficient by a gain that depends only on its spatial frequency and colour channel. That is 22 numbers per channel for Qwen, about 66 in all.
+- Brightness gets a band-pass gain, which rises to a peak at middle frequencies and then falls. This roughly undoes the 1/f spectrum of natural images.
+- Colour gets a low-pass gain. Colour detail above about 5 cycles per patch is mostly ignored.
+- The colour curves are nearly the same in all four models (pairwise correlation 0.82-0.93).
+  The brightness curves differ in where they peak.
+  The Qwen family and Muse Glimmer peak at about 0.1 cycles per pixel, while DINOv2 peaks at 0.25, so it puts more weight on fine detail.
+- The two video frames of Qwen and Glimmer use nearly the same filter (cosine 0.94-0.97). No filter is motion-like, so these encoders do not detect motion in their first layer.
+
+Muse Glimmer 1.5's vision encoder (`understand/glimmer_vision.py`, read from its GGUF, `glimmer_vision.json`) gives the same picture: 1,536 filters of 3x14x14, 87% of Gram energy on the DCT x colour diagonal, radial R^2 0.94, 80% brightness.
+Its other parts:
+- Position table (32x32 grid): 37% of its energy is one vector shared by every position.
+  The rest is not smooth. The lowest 8x8 waves hold only 51% of the energy, and 197 directions hold 90%.
+  Neighbouring positions have cosine 0.59. Beyond about 4 patches apart, the cosine falls to the shared floor of 0.36.
+  So it encodes "which patch, locally" rather than a smooth coordinate system.
+- Projector into the language model: the first matrix takes each 2x2 group of patches, using a separate block of weights for each of the four positions.
+  Those blocks are almost orthogonal (cosine 0.003), so it keeps where in the group a feature was instead of averaging.
+  The last matrix, into the 6,656-wide language model, uses 194 directions for half its energy and 535 for 90%. Vision reaches the language model through a fairly narrow channel.
+
+Classification test (Imagenette, same pooling and ridge classifier for every bank): see section 4.
+
+## 2. The image VAE decoder (Z-Image, FLUX.1 type): small tables reproduce most of it
+
+Files: `decode/`. Real VAE round trip on the 500 held-out crops: 30.28 dB PSNR against the original.
+Every number in the table below is PSNR against the real VAE decoder's output from the same latent.
+
+| decoder (code only) | where the table comes from | numbers | stored size | PSNR vs real decoder |
+|---|---|---|---|---|
+| own latent pixel -> 8x8 patch | fitted to decoder outputs | 3,264 | **`tiny_decoder_r0.py` = 3,752 bytes** | 20.57 dB |
+| 3x3 latent neighbourhood -> patch | fitted | 27,840 | 21 KB at 6 bits | 22.08 |
+| 3x3 + squares, abs, tanh of the centre | fitted | 37,056 | **`tiny_decoder_r1x.py` = 39,203 bytes** | 22.84 |
+| 5x5 + extras | fitted | 86,208 | 65 KB | 22.72 (6 bit) / 22.93 (float) |
+| 4 linear regimes (k-means on the latent), 3x3 | fitted | 111,424 | 111 KB at 8 bits | 23.18 |
+| 16 linear regimes | fitted | 445,696 | 446 KB | 23.64 |
+| straight-through path of the weights, 17 numbers fitted | **weights** | 17 fitted + weights | see below | 21.08 (300 val crops) |
+
+Bits per number: 6-bit tables lose almost nothing. 4-bit tables lose 0.5-1 dB, and 3-bit tables lose about 2 dB.
+
+Reading the decoder from its weights alone (`decode/weights_vae.py`, no model run, no data except 17 numbers):
+I multiplied the convolutions along the decoder's straight-through path (conv_in, the ResNet shortcuts, the upsampling convolutions and conv_out), leaving out the ResNet side branches.
+This gives one fixed RGB pattern for each of the 16 latent channels.
+Those patterns match the data-fitted table with median cosine 0.90 (lowest 0.85).
+Used as a decoder with one gain per channel plus a bias, they reach 21.08 dB, which beats the data-fitted one-pixel table (20.57 dB).
+So most of what the decoder does linearly is set by its straight-through path. The side branches and attention add the nonlinear detail.
+WEIGHT_VAE_MORE
+
+What fails: everything stops at about 22-24 dB, against 30.3 dB for the real decoder.
+The missing part is sharp detail: edges, text and fine texture.
+A probe that adds small random changes to the latent shows the decoder is only partly linear, even for tiny changes.
+Only 63-74% of the output change flips sign when the change flips sign.
+Piecewise-linear tables gain about 1 dB per 4x more regimes, which is a poor trade for their size.
+`decode/compare_decoders.png` shows original, real VAE, the 39 KB table and the 3.7 KB table side by side.
+
+## 3. The LTX-2 video VAE: latents paint almost still blocks; motion lives in the nonlinear part
+
+Files: `video/`. The latent is 128 channels per 32x32 pixels per 8 frames (1:136 compression).
+The real VAE round trip scores 24.56 dB on held-out clips.
+
+Linear table fitted to the decoder outputs (each latent voxel paints an 8-frame 32x32 block):
+20.58 dB against the real decoder. By video: cat 22.5 dB, home recording 21.8 dB, screen capture 17.5 dB.
+A 3x3 neighbourhood helps only a little (21.05 dB) and costs 32 M numbers.
+
+What the table says about time (`video/compress_ltx.py`):
+- 91% (median) of each channel's painted block is the same picture in all 8 frames.
+- Of the part that changes, 82% follows one curve: a steady ramp from the first frame to the last.
+- If time is dropped entirely, so that each channel paints one still patch, and the patches are stored at half resolution, PSNR falls only from 21.33 to 21.06 dB (mean per clip). The table shrinks 8x, to 0.37 MB at 6 bits.
+
+What the weights say (`video/weights_ltx.py`, no model run):
+- Encoder 3-D convolutions are causal: 64-74% of their weight sits on the newest frame. 36% of their energy is motion-like (past minus future).
+- Decoder convolutions are symmetric in time. 21% of their energy is motion-like overall, and up to 42% in the middle block.
+- The decoder's first layer reads the 128 latent channels unevenly: 29 channels carry half of its input energy, and 99 carry 90%.
+  This weight-only ranking agrees with the data-fitted table's channel energies (correlation 0.93 on a log scale).
+- The first layer alone does not show which channels carry motion. Its per-channel motion share is flat (0.11-0.19) and is uncorrelated with the data (r = 0.0).
+- The encoder's input patch bank puts 44% of its energy on brightness and 56% on colour. The decoder's output bank puts 64% on brightness.
+- Decoding a one-voxel change through the real decoder (an early probe) changes the image mostly along the edges that are already there.
+  The change spreads over about 16 frames, and only 13% of it lands in the voxel's own 32x32 block.
+  So the decoder edits existing structure rather than painting a fixed pattern, which is why linear tables plateau at about 21 dB.
+
+## 4. Understanding: Imagenette classification without a neural network
+
+Imagenette (10 ImageNet classes). Trained on train/ (9,469 images) and scored on val/ (3,925 images). Ridge settings were chosen on a held-out fifth of train.
+
+| features | val top-1 | notes |
+|---|---|---|
+| hand-written (colour, gradients, LBP), earlier work | 70.3% | `../nonneural-vision` |
+| Qwen3.5 patch filters as a fixed bank, earlier work | 70.0% | |
+| k-means "visual words" (1,600 words of 6x6 patches, Coates-Ng 2011) | **79.9%** | `understand/kmeans_features.py`; dictionary 739 KB |
+COMBINE_ROWS
+BANK_ROWS
+
+ImageNet-1k was not available (the folder is still empty), so there is no ImageNet number.
+After Trevor's rule I did not run Qwen3.5-0.8B as a zero-shot comparison. No measured local VLM number is included.
+
+## 5. Generation: a 62 KB text-to-image and text-to-video file
+
+Files: `generate/`. Prompt grid: 12 subjects x 6 settings. 48 pairs were used for fitting. 24 pairs (48 images) were held out, and every subject and setting appears in training, but never together.
+
+What Z-Image's latents showed: at low resolution, a prompt's latent is close to a sum of a subject part, a setting part and a shared mean.
+On held-out pairs this additive model explains 76% of the 2x2-grid latent variance, 67% at 4x4 and 61% at 8x8.
+For comparison, the real model's own seed 0 predicts its seed 1 with 88%, 85% and 78%.
+The rest is texture. I model it as random-phase noise with a stored spectrum per word.
+
+`generate/nnv_gen_g8.py` (61,979 bytes, numpy only) holds an 8x8x16 layout per word, the texture spectra and the 39 KB decoder table.
+It reads the prompt and makes a 512x512 image, a 24-frame morph between two prompts, or a clip of slowly drifting texture.
+
+| measure on held-out prompts | ours | real model |
+|---|---|---|
+| prompt words parsed correctly | 144/144 | - |
+| 32x32 colour layout, PSNR against the real image for the same prompt and seed | 12.7 dB (8x8 grid, 15 KB of tables); 13.2 dB at 16x16 (59 KB) | 14.8 dB (seed 0 vs seed 1 of the real model) |
+| same, with one average image for every prompt | 9.9 dB | |
+| spectrum gap to real images (0 = same sharpness and noise profile) | 0.38 with full texture, 1.41 with none | the 39 KB decoder on real latents: 0.38 |
+
+What it looks like (`generate/heldout_real_vs_code_g8.png`): the right colours in the right places, such as a red blob for "red apple", dark scenes for "at night" and an orange blob for "parachute".
+There are no object shapes, and the texture is speckle.
+Decoding our latents with the real VAE (`heldout_real_vs_ourlatents_realvae.png`) looks the same.
+So the generator's latents are the weak link, not the decoder.
+This is far from the real model: it does not draw a dog or a church.
+
+The weight study of Z-Image's 6B transformer was not done. That is where the shape knowledge lives.
+
+## Sizes of what the system needs at inference
+
+| part | bytes |
+|---|---|
+| image decoder, small (`decode/tiny_decoder_r0.py`) | 3,752 |
+| image decoder, better (`decode/tiny_decoder_r1x.py`) | 39,203 |
+| generator + decoder (`generate/nnv_gen_g8.py`) | 61,979 |
+| patch-embedding gain curves (3 models) | about 66 numbers each, under 100 bytes each |
+| k-means classifier: dictionary + whitening (float32, unpacked) | 739,018 (+ ridge weights 8,000 x 10) |
+| LTX-2 still-patch video decoder table at 6 bits | about 371,520 |
+
+## What is not done, and what fails
+
+- Shapes. The generator has none, so held-out images are colour layouts, not objects.
+- Sharp detail. Code decoders stop at about 22-24 dB, against 30 dB for the real one.
+- Real video motion. The video demos are a morph between layouts and drifting texture, not object motion.
+- No speech work. That is another agent's part of the project.
+- No reinforcement learning or continual learning in this part.
+- The Z-Image transformer and the LTX transformer were not studied. LTX-2.5 needs its terms accepted first.
+
+## Reproducing
+
+Python: `/srv/ai/projects/nonneural-visual/.venv312` (torch 2.8 CPU/GPU, diffusers 0.44). Data and model outputs are in `/srv/ai/projects/nonneural-visual/`.
+Every heavy step ran under `systemd-run --user` with a memory cap and nice 10.

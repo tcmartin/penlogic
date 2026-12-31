@@ -3,7 +3,7 @@ Banks: the real patch-embedding filters, and stand-ins rebuilt from less and les
   same Gram matrix with random filters, DCT x opponent-colour gains (one per basis function),
   a radial gain curve (22 numbers per colour channel), plain DCT, and random filters.
 "Random" parts come from a fixed seed, so they cost no stored bytes."""
-import json, sys, time, numpy as np
+import json, os, sys, time, numpy as np
 from gram import basis
 
 C = "/srv/ai/projects/nonneural-visual/cache"
@@ -67,7 +67,7 @@ def make_bank(kind, name="qwen35_08b"):
 import torch
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
-def features(X, W, b, k, batch=128):
+def features(X, W, b, k, batch=32):
     """Pooled rectified responses: (pos, neg) x (whole, 4 quadrants) x (mean, max).
     Same arithmetic as a numpy loop; run with torch so it can use the GPU during a short session."""
     N, S = X.shape[0], X.shape[1]
@@ -88,24 +88,30 @@ def features(X, W, b, k, batch=128):
         out[s:s + batch] = torch.cat(f, 1).sqrt().cpu().numpy()
     return out
 
-def ridge_eval(Xtr, ytr, Xva, yva, ncls=10, lams=(0.1, 0.3, 1, 3, 10, 30, 100)):
-    A = torch.tensor(Xtr, device=DEV); V = torch.tensor(Xva, device=DEV)
-    mu, sd = A.mean(0), A.std(0) + 1e-6
-    A = (A - mu) / sd; V = (V - mu) / sd
-    d = A.shape[1]
-    Y = torch.tensor(np.eye(ncls)[ytr] * 2 - 1, device=DEV, dtype=torch.float64)
+def ridge_eval(Xtr, ytr, Xva, yva, ncls=10, lams=(0.003, 0.01, 0.03, 0.1, 0.3, 1, 3)):
+    """Dual ridge on the CPU in float32, standardising in place to keep memory near 2 GB."""
+    mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6
+    Xtr -= mu; Xtr /= sd; Xva -= mu; Xva /= sd
+    d = Xtr.shape[1]
+    A = torch.from_numpy(Xtr); V = torch.from_numpy(Xva)
+    if os.environ.get("KDEV") == "cuda":           # Gram matrices on the GPU (float32), the rest on the CPU
+        Ag = A.cuda()
+        K = torch.cat([(Ag[i:i + 2048] @ Ag.T).cpu() for i in range(0, len(Ag), 2048)])
+        KV = torch.cat([(V[i:i + 2048].cuda() @ Ag.T).cpu() for i in range(0, len(V), 2048)])
+        del Ag; torch.cuda.empty_cache()
+    else:
+        K = A @ A.T; KV = V @ A.T
+    Y = torch.tensor(np.eye(ncls)[ytr] * 2 - 1, dtype=torch.float32)
     rng = np.random.default_rng(0); idx = rng.permutation(len(ytr)); cut = len(idx) // 5
-    ho, tr = torch.tensor(idx[:cut], device=DEV), torch.tensor(idx[cut:], device=DEV)
-    K = (A @ A.T).double()
-    KV = (V @ A.T).double(); del A, V
+    ho, tr = torch.tensor(idx[:cut]), torch.tensor(idx[cut:])
     def solver(Kt, Yt):
-        e, U = torch.linalg.eigh(Kt); UY = U.T @ Yt
+        e, U = torch.linalg.eigh(Kt.double() if os.environ.get("F64") else Kt); UY = U.T @ Yt.to(U.dtype)
         return lambda lam: U @ (UY / (e + lam * d)[:, None])
     sol = solver(K[tr][:, tr], Y[tr])
-    yho = torch.tensor(ytr, device=DEV)[ho]
+    yho = torch.tensor(ytr)[ho]
     acc = {l: float(((K[ho][:, tr] @ sol(l)).argmax(1) == yho).float().mean()) for l in lams}
-    lam = max(acc, key=acc.get)
-    S = (KV @ solver(K, Y)(lam)).cpu().numpy()
+    lam = max(acc, key=acc.get); del sol
+    S = (KV @ solver(K, Y)(lam)).numpy()
     top1 = float((S.argmax(1) == yva).mean())
     top5 = float((np.argsort(-S, 1)[:, :5] == yva[:, None]).any(1).mean())
     return top1, top5, lam, S
@@ -118,7 +124,11 @@ if __name__ == "__main__":
     for kind in kinds:
         t0 = time.time()
         W, b, k, nbytes = make_bank(kind, name)
-        Ftr = features(Xtr, W, b, k); Fva = features(Xva, W, b, k)
+        fpath = f"/srv/ai/projects/nonneural-visual/banks/feat_{name}_{kind}.npz"
+        if os.environ.get("PHASE") == "features":
+            np.savez(fpath, tr=features(Xtr, W, b, k).astype(np.float16), va=features(Xva, W, b, k).astype(np.float16))
+            print("features", kind, round(time.time() - t0), "s", flush=True); continue
+        f = np.load(fpath); Ftr = f["tr"].astype(np.float32); Fva = f["va"].astype(np.float32); del f
         top1, top5, lam, S = ridge_eval(Ftr, ytr, Fva, yva)
         np.save(f"/srv/ai/projects/nonneural-visual/banks/scores_{name}_{kind}.npy", S.astype(np.float32))
         r = {"bank": name, "kind": kind, "stored_bytes": int(nbytes), "top1": round(top1, 4), "top5": round(top5, 4), "ridge": lam, "seconds": round(time.time() - t0)}

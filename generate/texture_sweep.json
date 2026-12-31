@@ -1,0 +1,32 @@
+[
+ {
+  "what": "table decoder on the real model's latents",
+  "rgb32_psnr": 28.84,
+  "spectrum_gap": 0.381
+ },
+ {
+  "texture": 0.0,
+  "rgb32_psnr": 13.61,
+  "spectrum_gap": 1.409
+ },
+ {
+  "texture": 0.25,
+  "rgb32_psnr": 13.54,
+  "spectrum_gap": 1.033
+ },
+ {
+  "texture": 0.5,
+  "rgb32_psnr": 13.33,
+  "spectrum_gap": 0.704
+ },
+ {
+  "texture": 0.75,
+  "rgb32_psnr": 13.0,
+  "spectrum_gap": 0.492
+ },
+ {
+  "texture": 1.0,
+  "rgb32_psnr": 12.6,
+  "spectrum_gap": 0.38
+ }
+]

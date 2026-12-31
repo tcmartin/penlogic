@@ -70,5 +70,30 @@
   ],
   "norm_ratio_max_median": 1.31,
   "dead_filters_norm_below_5pct_median": 7
+ },
+ "glimmer_mmproj": {
+  "filters": 1536,
+  "kernel": 14,
+  "pcs_for_90_95_99pct": [
+   165,
+   201,
+   245
+  ],
+  "brightness_energy_share": 0.796,
+  "flat_colour_energy_share": 0.01,
+  "median_peak_frequency_cycles_per_px": 0.202,
+  "share_filters_single_frequency_over_half": 0.008,
+  "orientation_hist_0_45_90_135": [
+   366,
+   430,
+   241,
+   448,
+   51
+  ],
+  "norm_ratio_max_median": 2.44,
+  "dead_filters_norm_below_5pct_median": 0,
+  "frame0_frame1_cosine_median": 0.971,
+  "share_filters_motion_like_cos_below_0": 0.001,
+  "temporal_difference_energy_share": 0.029
  }
 }
