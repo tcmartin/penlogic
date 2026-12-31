@@ -79,6 +79,8 @@ class Flow:
             v = self.hist[i]
             if kind == "num" and is_num(v):
                 v = as_num(v)
+            elif kind is date and isinstance(v, (date, tuple)):
+                pass
             elif not (kind is None or kind is str and isinstance(v, str) and not re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip())
                       or kind is list and isinstance(v, list)):
                 continue
@@ -130,6 +132,16 @@ class Flow:
         m = re.fullmatch(r"(?:the list )?\[(.*)\]", s)
         if m:
             return [as_num(self.np(x)) for x in m.group(1).split(",") if x.strip()] if m.group(1).strip() else []
+        m = re.fullmatch(r"(.+?) (?:comes? (?:round|around|up) )?in (\d{4})", low)
+        if m and not re.match(r"\d", m.group(1)):
+            try:
+                v = self.last(date) if re.fullmatch(r"(?:it|that(?: day| date)?|then|the same day|that birthday)", m.group(1)) else self.np(s[:m.end(1)])
+            except Fail:
+                v = None
+            if isinstance(v, (date, tuple)):
+                return date(int(m.group(2)), v.month, v.day) if isinstance(v, date) else date(int(m.group(2)), *v)
+        if re.fullmatch(r"then|that (?:day|date)", low):
+            return self.last(date)
         m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
         if m:
             return date(*map(int, m.groups()))
@@ -216,15 +228,17 @@ class Flow:
     def unary(self, s, low):
         X = r"(.+)"
         tries = [
-            (r"(?:the )?(?:number|count) of (?:letters|characters) (?:in|of) " + X + "|(?:the )?letters in " + X + "|(?:the )?length of " + X, lambda v: letters(v)),
+            (r"(?:the )?(?:number|count) of (?:letters|characters) (?:in|of) " + X + "|(?:the )?letters in " + X + "|(?:the )?length of " + X, lambda v: len(v) if isinstance(v, list) else letters(v)),
             (POSS.replace("(?:", "(", 1) + r" (?:number of )?(?:letters|length|letter count)", None),
             (r"(?:the )?(?:number|count) of vowels (?:in|of) " + X + "|(?:the )?vowels in " + X, lambda v: sum(ch in "aeiou" for ch in str(v).lower())),
             (r"(?:the )?(?:sum|total) of (?:the |all )?digits (?:in|of) " + X + "|(?:the )?digit sum of " + X, lambda v: sum(int(ch) for ch in show(as_num(v)) if ch.isdigit())),
             (r"(?:the )?(?:sum|total) of " + X, lambda v: sum(v) if isinstance(v, list) else None),
-            (r"(?:the )?(?:largest|biggest|maximum|highest|max|best|top) (?:number |value |one |entry )?(?:in|of) " + X, lambda v: max(v) if isinstance(v, list) else None),
-            (r"(?:the )?(?:smallest|minimum|lowest|min|worst) (?:number |value |one |entry )?(?:in|of) " + X, lambda v: min(v) if isinstance(v, list) else None),
-            (r"(?:the )?first (?:number|element|item|value|entry|one) (?:in|of) " + X, lambda v: v[0] if isinstance(v, list) and v else None),
-            (r"(?:the )?last (?:number|element|item|value|entry|one) (?:in|of) " + X, lambda v: v[-1] if isinstance(v, list) and v else None),
+            (r"(?:the )?(?:number|count) of (?:numbers|elements|items|entries|values|terms) (?:in|of) " + X + r"|how many (?:numbers|elements|items|entries|values|terms) (?:are )?(?:there )?in " + X, lambda v: len(v) if isinstance(v, list) else None),
+            (r"(?:the )?(?:english )?word for " + X, lambda v: words(as_num(v)) if is_num(v) else None),
+            (r"(?:the )?(?:largest|biggest|maximum|highest|max|best|top|greatest) (?:number |value |one |entry |element |item )?(?:in|of) " + X, lambda v: max(v) if isinstance(v, list) else None),
+            (r"(?:the )?(?:smallest|minimum|lowest|min|worst|least) (?:number |value |one |entry |element |item )?(?:in|of) " + X, lambda v: min(v) if isinstance(v, list) else None),
+            (r"(?:the )?(?:first|initial|opening) (?:number|element|item|value|entry|one|term) (?:in|of) " + X, lambda v: v[0] if isinstance(v, list) and v else None),
+            (r"(?:the )?(?:last|final|ending) (?:number|element|item|value|entry|one|term) (?:in|of) " + X, lambda v: v[-1] if isinstance(v, list) and v else None),
             (X + r",? (?:spelled|spelt|written|read) (?:backwards?|in reverse)|" + X + r" reversed", lambda v: str(v)[::-1].lower() if not isinstance(v, list) else v[::-1]),
             (X + r" in (?:capitals|capital letters|upper ?case|caps)", lambda v: str(v).upper()),
             (X + r",? (?:as a word|in words|written out(?: in words)?|spelled out)", lambda v: words(as_num(v)) if is_num(v) else None),
@@ -410,6 +424,15 @@ class Flow:
         return asks.pq(low, self._puzzle, self.facts.get("name", "Me"))
 
     def binary(self, s, low):
+        m = re.match(r"(?:the )?(sum|total|product|difference|quotient) (?:of|between) ", low)
+        if m:
+            for a in re.finditer(r" and ", low[m.end():]):
+                try:
+                    x, y = as_num(self.np(s[m.end():m.end() + a.start()])), as_num(self.np(s[m.end() + a.end():]))
+                except Fail:
+                    continue
+                if x is not None and y is not None:
+                    return clean({"sum": x + y, "total": x + y, "product": x * y, "difference": abs(x - y), "quotient": x / y if y else None}[m.group(1)])
         for pat, f in ((r" (?:minus|less) ", lambda a, b: a - b), (r" (?:plus|added to|and) ", lambda a, b: a + b),
                        (r" (?:times|multiplied by) ", lambda a, b: a * b), (r" (?:divided by|over) ", lambda a, b: a / b)):
             ms = list(re.finditer(pat, low))
@@ -522,7 +545,7 @@ class Flow:
             a = self.slot(s, m.end(), lambda v: isinstance(v, date), r"\s+(?:falls?|lands?|is|was|will be|occurs?|happens?|comes?)\b(?: on)?|\s*[?.,]|$")
             if a:
                 return s[:m.start()] + self.lit(a[0].strftime("%A")) + s[a[1]:]
-        st = [(r"(?:the )?(?:number|count) of (?:things|objects|items) (\w+) (?:is|was) (?:carrying|holding)|how many (?:things|objects|items) (?:is|does) (\w+) (?:carrying|holding|carry|hold|have)", lambda w: as_num(self.ask(f"How many objects is {w.capitalize()} carrying?"))),
+        st = [(r"(?:the )?(?:number|count) of (?:things|objects|items) (\w+) (?:is|was) (?:carrying|holding)|how many (?:things|objects|items) (?:is|does) (\w+) (?:carrying|holding|carry|hold|have)", lambda w: as_num(self.ask(f"How many objects is {w.capitalize()} carrying?").replace("none", "0"))),
               (r"(?:the name of )?(?:the (?:person|one) (?:who(?:'s| is)? )?(?:has|holds|holding|carrying|carries|with|got)|whoever (?:has|holds|is holding|is carrying|got|carries)|who (?:has|holds|is holding|is carrying)) (?:the )?(\w+)(?: now)?", lambda w: self.np("the person who has " + w)),
               (r"(?:wherever|the (?:room|place|location|spot) (?:where |that )?|where )(?:the )?(\w+) (?:is|ended up|ends up|was left)(?: in| at)?(?: now| right now| at the end)?|(?:which|what) (?:room|place|location) is (?:the )?(\w+) in(?: now)?", lambda w: self.where(self.np_or_text(w)))]
         for pat, f in st:
