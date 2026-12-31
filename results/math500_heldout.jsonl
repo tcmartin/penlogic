@@ -1,0 +1,242 @@
+{"id": "test/intermediate_algebra/1994.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "p - q", "correct": false}
+{"id": "test/algebra/2584.json", "subject": "Algebra", "level": 3, "pred": "\\frac{14}{3}", "handler": "function_eval", "gold": "\\frac{14}{3}", "correct": true}
+{"id": "test/number_theory/515.json", "subject": "Number Theory", "level": 3, "pred": null, "handler": null, "gold": "27", "correct": false}
+{"id": "test/precalculus/927.json", "subject": "Precalculus", "level": 4, "pred": null, "handler": null, "gold": "90^\\circ", "correct": false}
+{"id": "test/number_theory/1032.json", "subject": "Number Theory", "level": 3, "pred": null, "handler": null, "gold": "2220", "correct": false}
+{"id": "test/number_theory/737.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "284", "correct": false}
+{"id": "test/precalculus/990.json", "subject": "Precalculus", "level": 5, "pred": null, "handler": null, "gold": "6 - 5i", "correct": false}
+{"id": "test/precalculus/1199.json", "subject": "Precalculus", "level": 4, "pred": null, "handler": null, "gold": "\\pi", "correct": false}
+{"id": "test/geometry/434.json", "subject": "Geometry", "level": 1, "pred": null, "handler": null, "gold": "28", "correct": false}
+{"id": "test/algebra/1098.json", "subject": "Algebra", "level": 3, "pred": "6 + 9 i", "handler": "evaluate_constant", "gold": "6+9i", "correct": true}
+{"id": "test/algebra/2193.json", "subject": "Algebra", "level": 5, "pred": "5", "handler": "solve_equations", "gold": "x=5", "correct": true}
+{"id": "test/algebra/2427.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "10", "correct": false}
+{"id": "test/precalculus/779.json", "subject": "Precalculus", "level": 2, "pred": "-2 + 7 i", "handler": "complex_rotation", "gold": "-2 + 7i", "correct": true}
+{"id": "test/counting_and_probability/666.json", "subject": "Counting & Probability", "level": 2, "pred": null, "handler": null, "gold": "225", "correct": false}
+{"id": "test/prealgebra/1302.json", "subject": "Prealgebra", "level": 4, "pred": "11 \\sqrt{2}", "handler": "evaluate_constant", "gold": "11\\sqrt2", "correct": true}
+{"id": "test/geometry/627.json", "subject": "Geometry", "level": 4, "pred": null, "handler": null, "gold": "17", "correct": false}
+{"id": "test/algebra/2214.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "4", "correct": false}
+{"id": "test/algebra/305.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "5", "correct": false}
+{"id": "test/prealgebra/1388.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "83", "correct": false}
+{"id": "test/number_theory/1055.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "203", "correct": false}
+{"id": "test/prealgebra/951.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "12", "correct": false}
+{"id": "test/algebra/187.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/algebra/769.json", "subject": "Algebra", "level": 3, "pred": null, "handler": null, "gold": "11", "correct": false}
+{"id": "test/intermediate_algebra/956.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "(6,31,-1)", "correct": false}
+{"id": "test/intermediate_algebra/1247.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "-256", "correct": false}
+{"id": "test/precalculus/1146.json", "subject": "Precalculus", "level": 4, "pred": null, "handler": null, "gold": "\\frac{35}{64}", "correct": false}
+{"id": "test/prealgebra/1747.json", "subject": "Prealgebra", "level": 1, "pred": "1", "handler": "evaluate_constant", "gold": "1", "correct": true}
+{"id": "test/algebra/2046.json", "subject": "Algebra", "level": 3, "pred": null, "handler": null, "gold": "x^3+3x-6", "correct": false}
+{"id": "test/intermediate_algebra/207.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "-1", "correct": false}
+{"id": "test/number_theory/516.json", "subject": "Number Theory", "level": 4, "pred": "2516_{8}", "handler": "base_arith", "gold": "2516_8", "correct": true}
+{"id": "test/algebra/2253.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "\\frac{3\\sqrt{3}}{4}", "correct": false}
+{"id": "test/precalculus/24313.json", "subject": "Precalculus", "level": 2, "pred": "\\frac{1}{\\tan{\\left(x \\right)}}", "handler": "poly_expand", "gold": "\\cot x", "correct": true}
+{"id": "test/intermediate_algebra/47.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "(-2,1)", "correct": false}
+{"id": "test/prealgebra/192.json", "subject": "Prealgebra", "level": 1, "pred": "2", "handler": "solve_equations", "gold": "2", "correct": true}
+{"id": "test/intermediate_algebra/1849.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "501", "correct": false}
+{"id": "test/algebra/2700.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{3}{2}", "correct": false}
+{"id": "test/algebra/893.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "-1", "correct": false}
+{"id": "test/geometry/353.json", "subject": "Geometry", "level": 4, "pred": null, "handler": null, "gold": "\\sqrt{5}", "correct": false}
+{"id": "test/algebra/892.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "2", "correct": false}
+{"id": "test/algebra/2023.json", "subject": "Algebra", "level": 3, "pred": null, "handler": null, "gold": "1", "correct": false}
+{"id": "test/counting_and_probability/377.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "\\frac{448}{15625}", "correct": false}
+{"id": "test/precalculus/34.json", "subject": "Precalculus", "level": 2, "pred": null, "handler": null, "gold": "-4", "correct": false}
+{"id": "test/prealgebra/105.json", "subject": "Prealgebra", "level": 1, "pred": null, "handler": null, "gold": "\\text{east}", "correct": false}
+{"id": "test/prealgebra/1924.json", "subject": "Prealgebra", "level": 2, "pred": "2 k + 2", "handler": "poly_expand", "gold": "2k+2", "correct": true}
+{"id": "test/precalculus/1300.json", "subject": "Precalculus", "level": 3, "pred": null, "handler": null, "gold": "\\begin{pmatrix} -1/3 \\\\ 2/3 \\\\ 5/3 \\end{pmatrix}", "correct": false}
+{"id": "test/geometry/183.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "145^\\circ", "correct": false}
+{"id": "test/intermediate_algebra/582.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "850", "correct": false}
+{"id": "test/intermediate_algebra/431.json", "subject": "Intermediate Algebra", "level": 1, "pred": "\\left(a + 5\\right) \\left(b + 2\\right)", "handler": "poly_factor", "gold": "(a+5)(b+2)", "correct": true}
+{"id": "test/intermediate_algebra/362.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "40", "correct": false}
+{"id": "test/intermediate_algebra/894.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "2", "correct": false}
+{"id": "test/intermediate_algebra/345.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "504", "correct": false}
+{"id": "test/counting_and_probability/23957.json", "subject": "Counting & Probability", "level": 3, "pred": null, "handler": null, "gold": "210", "correct": false}
+{"id": "test/algebra/2593.json", "subject": "Algebra", "level": 2, "pred": "8000", "handler": "evaluate_constant", "gold": "8000", "correct": true}
+{"id": "test/intermediate_algebra/1898.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "-5", "correct": false}
+{"id": "test/counting_and_probability/1060.json", "subject": "Counting & Probability", "level": 2, "pred": "1260", "handler": "word_arrangements", "gold": "1260", "correct": true}
+{"id": "test/prealgebra/1733.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "-9", "correct": false}
+{"id": "test/algebra/1332.json", "subject": "Algebra", "level": 3, "pred": null, "handler": null, "gold": "9", "correct": false}
+{"id": "test/algebra/972.json", "subject": "Algebra", "level": 4, "pred": "\\frac{11}{2}", "handler": "solve_equations", "gold": "\\frac{11}{2}", "correct": true}
+{"id": "test/algebra/2232.json", "subject": "Algebra", "level": 4, "pred": "-3", "handler": "evaluate_constant", "gold": "-3", "correct": true}
+{"id": "test/algebra/246.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "8", "correct": false}
+{"id": "test/prealgebra/1686.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "4", "correct": false}
+{"id": "test/intermediate_algebra/1126.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "16", "correct": false}
+{"id": "test/prealgebra/1297.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "9", "correct": false}
+{"id": "test/intermediate_algebra/2022.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "64", "correct": false}
+{"id": "test/counting_and_probability/430.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "\\frac{1}{3}", "correct": false}
+{"id": "test/intermediate_algebra/1151.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "1", "correct": false}
+{"id": "test/precalculus/43.json", "subject": "Precalculus", "level": 1, "pred": null, "handler": null, "gold": "(15,-29)", "correct": false}
+{"id": "test/intermediate_algebra/1408.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "-2", "correct": false}
+{"id": "test/intermediate_algebra/966.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "16", "correct": false}
+{"id": "test/number_theory/931.json", "subject": "Number Theory", "level": 2, "pred": null, "handler": null, "gold": "49", "correct": false}
+{"id": "test/geometry/172.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "8", "correct": false}
+{"id": "test/counting_and_probability/803.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "\\frac{1}{4}", "correct": false}
+{"id": "test/precalculus/117.json", "subject": "Precalculus", "level": 3, "pred": null, "handler": null, "gold": "30^\\circ", "correct": false}
+{"id": "test/prealgebra/1655.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "\\dfrac{17}{50}", "correct": false}
+{"id": "test/precalculus/697.json", "subject": "Precalculus", "level": 2, "pred": "- \\sqrt{3}", "handler": "evaluate_constant", "gold": "-\\sqrt{3}", "correct": true}
+{"id": "test/prealgebra/1003.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{270}7\\text{ degrees}", "correct": false}
+{"id": "test/prealgebra/1272.json", "subject": "Prealgebra", "level": 1, "pred": null, "handler": null, "gold": "\\frac{13}{15}", "correct": false}
+{"id": "test/algebra/841.json", "subject": "Algebra", "level": 1, "pred": null, "handler": null, "gold": "350", "correct": false}
+{"id": "test/intermediate_algebra/991.json", "subject": "Intermediate Algebra", "level": 2, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/number_theory/598.json", "subject": "Number Theory", "level": 3, "pred": "0.0000672", "handler": "fraction_to_decimal", "gold": ".0000672", "correct": true}
+{"id": "test/geometry/65.json", "subject": "Geometry", "level": 3, "pred": null, "handler": null, "gold": "30^\\circ", "correct": false}
+{"id": "test/prealgebra/1113.json", "subject": "Prealgebra", "level": 2, "pred": null, "handler": null, "gold": "60", "correct": false}
+{"id": "test/prealgebra/1908.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/algebra/1082.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "23", "correct": false}
+{"id": "test/intermediate_algebra/183.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "(2,\\infty)", "correct": false}
+{"id": "test/algebra/1214.json", "subject": "Algebra", "level": 1, "pred": "1", "handler": "solve_equations", "gold": "1", "correct": true}
+{"id": "test/algebra/2199.json", "subject": "Algebra", "level": 1, "pred": null, "handler": null, "gold": "7", "correct": false}
+{"id": "test/algebra/733.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "6", "correct": false}
+{"id": "test/geometry/221.json", "subject": "Geometry", "level": 3, "pred": null, "handler": null, "gold": "30", "correct": false}
+{"id": "test/intermediate_algebra/1422.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "4", "correct": false}
+{"id": "test/intermediate_algebra/2196.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{1}{4}", "correct": false}
+{"id": "test/intermediate_algebra/591.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "24", "correct": false}
+{"id": "test/number_theory/838.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "6", "correct": false}
+{"id": "test/number_theory/149.json", "subject": "Number Theory", "level": 4, "pred": null, "handler": null, "gold": "66", "correct": false}
+{"id": "test/intermediate_algebra/1510.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "0", "correct": false}
+{"id": "test/precalculus/263.json", "subject": "Precalculus", "level": 3, "pred": null, "handler": null, "gold": "\\begin{pmatrix} -2 \\\\ -14 \\\\ -7 \\end{pmatrix}", "correct": false}
+{"id": "test/precalculus/541.json", "subject": "Precalculus", "level": 2, "pred": null, "handler": null, "gold": "\\left( \\frac{3}{2}, -13 \\right)", "correct": false}
+{"id": "test/prealgebra/378.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "10", "correct": false}
+{"id": "test/prealgebra/1555.json", "subject": "Prealgebra", "level": 2, "pred": null, "handler": null, "gold": "5", "correct": false}
+{"id": "test/counting_and_probability/765.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "110", "correct": false}
+{"id": "test/algebra/907.json", "subject": "Algebra", "level": 4, "pred": "2", "handler": "solve_equations", "gold": "2", "correct": true}
+{"id": "test/algebra/864.json", "subject": "Algebra", "level": 2, "pred": "(-1, 6)", "handler": "midpoint", "gold": "(-1,6)", "correct": true}
+{"id": "test/counting_and_probability/282.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "\\frac{1}{2}", "correct": false}
+{"id": "test/prealgebra/1961.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{16}{27}", "correct": false}
+{"id": "test/number_theory/89.json", "subject": "Number Theory", "level": 3, "pred": null, "handler": null, "gold": "900", "correct": false}
+{"id": "test/geometry/547.json", "subject": "Geometry", "level": 4, "pred": null, "handler": null, "gold": "54", "correct": false}
+{"id": "test/algebra/2159.json", "subject": "Algebra", "level": 3, "pred": "11", "handler": "solve_equations", "gold": "11", "correct": true}
+{"id": "test/precalculus/1056.json", "subject": "Precalculus", "level": 4, "pred": null, "handler": null, "gold": "288 \\pi", "correct": false}
+{"id": "test/intermediate_algebra/986.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "\\frac{16}{5}", "correct": false}
+{"id": "test/algebra/1578.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "10", "correct": false}
+{"id": "test/intermediate_algebra/1354.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{1997}{2}", "correct": false}
+{"id": "test/precalculus/441.json", "subject": "Precalculus", "level": 2, "pred": null, "handler": null, "gold": "30^\\circ", "correct": false}
+{"id": "test/prealgebra/153.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "\\frac 59", "correct": false}
+{"id": "test/geometry/229.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "16", "correct": false}
+{"id": "test/algebra/2626.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\$32,\\!348", "correct": false}
+{"id": "test/geometry/254.json", "subject": "Geometry", "level": 2, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/prealgebra/1251.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "8", "correct": false}
+{"id": "test/intermediate_algebra/1210.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "-13x+3", "correct": false}
+{"id": "test/algebra/1787.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "8", "correct": false}
+{"id": "test/number_theory/1065.json", "subject": "Number Theory", "level": 4, "pred": null, "handler": null, "gold": "17", "correct": false}
+{"id": "test/algebra/1934.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "13", "correct": false}
+{"id": "test/counting_and_probability/894.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "540", "correct": false}
+{"id": "test/algebra/2064.json", "subject": "Algebra", "level": 5, "pred": "81", "handler": "optimize_1var", "gold": "81", "correct": true}
+{"id": "test/counting_and_probability/1009.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "28", "correct": false}
+{"id": "test/precalculus/452.json", "subject": "Precalculus", "level": 2, "pred": null, "handler": null, "gold": "\\text{(E)}", "correct": false}
+{"id": "test/prealgebra/1995.json", "subject": "Prealgebra", "level": 3, "pred": "\\frac{8}{21}", "handler": "evaluate_constant", "gold": "\\frac{8}{21}", "correct": true}
+{"id": "test/geometry/826.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "1\\frac{4}{5}", "correct": false}
+{"id": "test/number_theory/466.json", "subject": "Number Theory", "level": 1, "pred": "1", "handler": "remainder_numeric", "gold": "1", "correct": true}
+{"id": "test/counting_and_probability/913.json", "subject": "Counting & Probability", "level": 3, "pred": null, "handler": null, "gold": "6", "correct": false}
+{"id": "test/algebra/2551.json", "subject": "Algebra", "level": 1, "pred": null, "handler": null, "gold": "10", "correct": false}
+{"id": "test/number_theory/634.json", "subject": "Number Theory", "level": 4, "pred": "333", "handler": "remainder_numeric", "gold": "333", "correct": true}
+{"id": "test/number_theory/533.json", "subject": "Number Theory", "level": 4, "pred": null, "handler": null, "gold": "1030", "correct": false}
+{"id": "test/algebra/346.json", "subject": "Algebra", "level": 2, "pred": "7", "handler": "function_eval", "gold": "7", "correct": true}
+{"id": "test/number_theory/691.json", "subject": "Number Theory", "level": 3, "pred": null, "handler": null, "gold": "255", "correct": false}
+{"id": "test/prealgebra/1512.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "7\\pi", "correct": false}
+{"id": "test/number_theory/1287.json", "subject": "Number Theory", "level": 4, "pred": null, "handler": null, "gold": "8", "correct": false}
+{"id": "test/prealgebra/1787.json", "subject": "Prealgebra", "level": 3, "pred": "\\frac{360287970189639680000000000000000000000000000000000000000000000000000000}{178276797380844447702757858884404011224935802397048440472846012467118236101624477993293}", "handler": "evaluate_constant", "gold": "1", "correct": false}
+{"id": "test/precalculus/768.json", "subject": "Precalculus", "level": 5, "pred": null, "handler": null, "gold": "3 \\pm 2 \\sqrt{2}", "correct": false}
+{"id": "test/intermediate_algebra/1411.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "440", "correct": false}
+{"id": "test/number_theory/631.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "36", "correct": false}
+{"id": "test/precalculus/1172.json", "subject": "Precalculus", "level": 5, "pred": null, "handler": null, "gold": "7", "correct": false}
+{"id": "test/intermediate_algebra/1300.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "16", "correct": false}
+{"id": "test/counting_and_probability/25149.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "63", "correct": false}
+{"id": "test/algebra/2486.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\left(\\frac{3}{5},\\frac{8}{3}\\right]", "correct": false}
+{"id": "test/intermediate_algebra/754.json", "subject": "Intermediate Algebra", "level": 2, "pred": null, "handler": null, "gold": "\\text{(B)}", "correct": false}
+{"id": "test/counting_and_probability/339.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "12", "correct": false}
+{"id": "test/geometry/965.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "28", "correct": false}
+{"id": "test/precalculus/695.json", "subject": "Precalculus", "level": 2, "pred": null, "handler": null, "gold": "(-\\infty, 0]", "correct": false}
+{"id": "test/algebra/1842.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "49", "correct": false}
+{"id": "test/intermediate_algebra/1714.json", "subject": "Intermediate Algebra", "level": 1, "pred": "(5, \\infty)", "handler": "inequality", "gold": "(5,\\infty)", "correct": true}
+{"id": "test/prealgebra/1423.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "12\\pi", "correct": false}
+{"id": "test/algebra/276.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "12", "correct": false}
+{"id": "test/algebra/2735.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "\\frac{11+9a}{20}", "correct": false}
+{"id": "test/prealgebra/954.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "10", "correct": false}
+{"id": "test/algebra/1936.json", "subject": "Algebra", "level": 3, "pred": null, "handler": null, "gold": "-1", "correct": false}
+{"id": "test/geometry/465.json", "subject": "Geometry", "level": 4, "pred": null, "handler": null, "gold": "120", "correct": false}
+{"id": "test/geometry/73.json", "subject": "Geometry", "level": 2, "pred": null, "handler": null, "gold": "4", "correct": false}
+{"id": "test/precalculus/742.json", "subject": "Precalculus", "level": 2, "pred": null, "handler": null, "gold": "\\frac{9}{100}", "correct": false}
+{"id": "test/intermediate_algebra/117.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "15", "correct": false}
+{"id": "test/algebra/2176.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/prealgebra/1973.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "4", "correct": false}
+{"id": "test/counting_and_probability/216.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "1940", "correct": false}
+{"id": "test/number_theory/483.json", "subject": "Number Theory", "level": 4, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/algebra/2592.json", "subject": "Algebra", "level": 1, "pred": "26000", "handler": "evaluate_constant", "gold": "26000", "correct": true}
+{"id": "test/prealgebra/1730.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "6", "correct": false}
+{"id": "test/precalculus/801.json", "subject": "Precalculus", "level": 3, "pred": null, "handler": null, "gold": "55^\\circ", "correct": false}
+{"id": "test/counting_and_probability/737.json", "subject": "Counting & Probability", "level": 2, "pred": null, "handler": null, "gold": "58,500", "correct": false}
+{"id": "test/intermediate_algebra/1572.json", "subject": "Intermediate Algebra", "level": 2, "pred": null, "handler": null, "gold": "5", "correct": false}
+{"id": "test/counting_and_probability/116.json", "subject": "Counting & Probability", "level": 2, "pred": "4495", "handler": "evaluate_constant", "gold": "4495", "correct": true}
+{"id": "test/number_theory/686.json", "subject": "Number Theory", "level": 2, "pred": "4", "handler": "units_digit", "gold": "4", "correct": true}
+{"id": "test/precalculus/826.json", "subject": "Precalculus", "level": 3, "pred": "\\frac{1}{16}", "handler": "evaluate_constant", "gold": "\\frac{1}{16}", "correct": true}
+{"id": "test/precalculus/1281.json", "subject": "Precalculus", "level": 4, "pred": null, "handler": null, "gold": "11 \\sqrt{5} + 11", "correct": false}
+{"id": "test/counting_and_probability/1014.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "480", "correct": false}
+{"id": "test/algebra/529.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "81", "correct": false}
+{"id": "test/algebra/1078.json", "subject": "Algebra", "level": 5, "pred": "(- \\sqrt{3}, \\sqrt{3})", "handler": "inequality", "gold": "(-\\sqrt{3}, \\sqrt{3})", "correct": true}
+{"id": "test/intermediate_algebra/860.json", "subject": "Intermediate Algebra", "level": 2, "pred": null, "handler": null, "gold": "\\text{ellipse}", "correct": false}
+{"id": "test/intermediate_algebra/1405.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "16 \\sqrt{3}", "correct": false}
+{"id": "test/intermediate_algebra/690.json", "subject": "Intermediate Algebra", "level": 4, "pred": null, "handler": null, "gold": "(1,-16,-4,43)", "correct": false}
+{"id": "test/number_theory/109.json", "subject": "Number Theory", "level": 4, "pred": "4", "handler": "remainder_numeric", "gold": "4", "correct": true}
+{"id": "test/geometry/106.json", "subject": "Geometry", "level": 2, "pred": null, "handler": null, "gold": "31", "correct": false}
+{"id": "test/intermediate_algebra/955.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "17", "correct": false}
+{"id": "test/algebra/2264.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "1+2i", "correct": false}
+{"id": "test/number_theory/427.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "25", "correct": false}
+{"id": "test/geometry/538.json", "subject": "Geometry", "level": 4, "pred": null, "handler": null, "gold": "(8,-2)", "correct": false}
+{"id": "test/prealgebra/1743.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/prealgebra/1865.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "12", "correct": false}
+{"id": "test/counting_and_probability/188.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "\\frac{1}{2}", "correct": false}
+{"id": "test/intermediate_algebra/1111.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{20000}{\\pi}", "correct": false}
+{"id": "test/algebra/101.json", "subject": "Algebra", "level": 4, "pred": "[-2, 7]", "handler": "inequality", "gold": "x \\in [-2,7]", "correct": false}
+{"id": "test/prealgebra/1298.json", "subject": "Prealgebra", "level": 2, "pred": null, "handler": null, "gold": "15x - 80", "correct": false}
+{"id": "test/algebra/170.json", "subject": "Algebra", "level": 3, "pred": null, "handler": null, "gold": "11", "correct": false}
+{"id": "test/algebra/1031.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{11}{2}", "correct": false}
+{"id": "test/geometry/795.json", "subject": "Geometry", "level": 3, "pred": null, "handler": null, "gold": "\\frac{\\sqrt{21}}{5}", "correct": false}
+{"id": "test/algebra/853.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "12", "correct": false}
+{"id": "test/intermediate_algebra/1791.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "-\\frac{3}{8}", "correct": false}
+{"id": "test/algebra/114.json", "subject": "Algebra", "level": 1, "pred": "4", "handler": "solve_equations", "gold": "4", "correct": true}
+{"id": "test/prealgebra/631.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "2", "correct": false}
+{"id": "test/prealgebra/977.json", "subject": "Prealgebra", "level": 2, "pred": "23", "handler": "solve_equations", "gold": "23", "correct": true}
+{"id": "test/prealgebra/1991.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "\\text{Navin}", "correct": false}
+{"id": "test/geometry/817.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "\\frac{14}{3}", "correct": false}
+{"id": "test/counting_and_probability/761.json", "subject": "Counting & Probability", "level": 1, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/prealgebra/1572.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "60", "correct": false}
+{"id": "test/algebra/1960.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "9", "correct": false}
+{"id": "test/prealgebra/1227.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "60", "correct": false}
+{"id": "test/algebra/2391.json", "subject": "Algebra", "level": 4, "pred": "10", "handler": "solve_equations", "gold": "10", "correct": true}
+{"id": "test/precalculus/681.json", "subject": "Precalculus", "level": 3, "pred": "\\frac{1}{8}", "handler": "evaluate_constant", "gold": "\\frac{1}{8}", "correct": true}
+{"id": "test/algebra/1796.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "2\\sqrt{5}", "correct": false}
+{"id": "test/precalculus/625.json", "subject": "Precalculus", "level": 3, "pred": null, "handler": null, "gold": "\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}", "correct": false}
+{"id": "test/number_theory/1002.json", "subject": "Number Theory", "level": 5, "pred": "5", "handler": "remainder_numeric", "gold": "1440", "correct": false}
+{"id": "test/precalculus/1133.json", "subject": "Precalculus", "level": 5, "pred": null, "handler": null, "gold": "3R^2", "correct": false}
+{"id": "test/geometry/843.json", "subject": "Geometry", "level": 3, "pred": null, "handler": null, "gold": "6\\sqrt{2}", "correct": false}
+{"id": "test/algebra/2743.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "29", "correct": false}
+{"id": "test/intermediate_algebra/1462.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "331", "correct": false}
+{"id": "test/prealgebra/1640.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "32", "correct": false}
+{"id": "test/counting_and_probability/10.json", "subject": "Counting & Probability", "level": 4, "pred": null, "handler": null, "gold": "4", "correct": false}
+{"id": "test/prealgebra/2037.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "550", "correct": false}
+{"id": "test/algebra/668.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "45", "correct": false}
+{"id": "test/counting_and_probability/731.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "\\frac{1}{2}", "correct": false}
+{"id": "test/algebra/2789.json", "subject": "Algebra", "level": 1, "pred": null, "handler": null, "gold": "47", "correct": false}
+{"id": "test/number_theory/13.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "64", "correct": false}
+{"id": "test/number_theory/459.json", "subject": "Number Theory", "level": 3, "pred": null, "handler": null, "gold": "\\frac{639}{40}", "correct": false}
+{"id": "test/algebra/1814.json", "subject": "Algebra", "level": 2, "pred": null, "handler": null, "gold": "143", "correct": false}
+{"id": "test/intermediate_algebra/1102.json", "subject": "Intermediate Algebra", "level": 1, "pred": "-2, 1", "handler": "solve_equations", "gold": "-2,1", "correct": true}
+{"id": "test/prealgebra/805.json", "subject": "Prealgebra", "level": 3, "pred": null, "handler": null, "gold": "41", "correct": false}
+{"id": "test/algebra/2780.json", "subject": "Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\$18.90", "correct": false}
+{"id": "test/prealgebra/914.json", "subject": "Prealgebra", "level": 4, "pred": null, "handler": null, "gold": "75^\\circ", "correct": false}
+{"id": "test/number_theory/679.json", "subject": "Number Theory", "level": 2, "pred": null, "handler": null, "gold": "59", "correct": false}
+{"id": "test/number_theory/72.json", "subject": "Number Theory", "level": 4, "pred": null, "handler": null, "gold": "121", "correct": false}
+{"id": "test/prealgebra/1114.json", "subject": "Prealgebra", "level": 2, "pred": null, "handler": null, "gold": "15\\mbox{ cm}^2", "correct": false}
+{"id": "test/algebra/224.json", "subject": "Algebra", "level": 4, "pred": null, "handler": null, "gold": "8", "correct": false}
+{"id": "test/intermediate_algebra/158.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "27648", "correct": false}
+{"id": "test/intermediate_algebra/752.json", "subject": "Intermediate Algebra", "level": 1, "pred": null, "handler": null, "gold": "3", "correct": false}
+{"id": "test/counting_and_probability/1003.json", "subject": "Counting & Probability", "level": 5, "pred": null, "handler": null, "gold": "29", "correct": false}
+{"id": "test/prealgebra/1252.json", "subject": "Prealgebra", "level": 2, "pred": null, "handler": null, "gold": "200", "correct": false}
+{"id": "test/number_theory/22.json", "subject": "Number Theory", "level": 3, "pred": null, "handler": null, "gold": "2", "correct": false}
+{"id": "test/intermediate_algebra/1467.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "8n^2 + 4n + 1", "correct": false}
+{"id": "test/number_theory/1090.json", "subject": "Number Theory", "level": 5, "pred": null, "handler": null, "gold": "202", "correct": false}
+{"id": "test/intermediate_algebra/101.json", "subject": "Intermediate Algebra", "level": 3, "pred": "10", "handler": "solve_equations", "gold": "10", "correct": true}
+{"id": "test/prealgebra/1128.json", "subject": "Prealgebra", "level": 5, "pred": null, "handler": null, "gold": "64", "correct": false}
+{"id": "test/intermediate_algebra/1930.json", "subject": "Intermediate Algebra", "level": 5, "pred": null, "handler": null, "gold": "\\frac{1}{4}", "correct": false}
+{"id": "test/intermediate_algebra/1232.json", "subject": "Intermediate Algebra", "level": 3, "pred": null, "handler": null, "gold": "\\frac{5}{13}", "correct": false}
+{"id": "test/geometry/561.json", "subject": "Geometry", "level": 5, "pred": null, "handler": null, "gold": "\\frac{7}{2}", "correct": false}
