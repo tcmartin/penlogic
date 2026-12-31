@@ -176,20 +176,22 @@ class Agent:
         self.rng = random.Random(seed)
         self.baselines = baselines
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
-                           unknown_cost=3.0, target_patience=40, odd_bonus=0.15)
+                           unknown_cost=3.0, target_patience=40, odd_bonus=0.15, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False)
         if params:
             self.params.update(params)
         self.mem = memory if memory is not None else {}
         self.mem.setdefault("w", {})  # feature -> weight in [0, 1], default 0.5
         # Game-level memory (kept across levels).
-        self.click_kind = Stats()
-        self.click_color = Stats()
-        self.simple = Stats()
+        self.click_kind = Stats(self.params["click_prior"])
+        self.click_color = Stats(self.params["click_prior"])
+        self.simple = Stats((0.5, 0.5))
         self.disp = defaultdict(lambda: deque(maxlen=4))  # action -> recent (dy, dx); sizes can change
         self.lost = False
         self.passable = Counter()
         self.blocking = Counter()
         self.level = -1
+        self.undo_keys = set()
+        self.prev_state = None
         self.legal_simple = set()
         self.guess_ok = {}
         self.trace = []  # features of options used in this level, newest last
@@ -236,6 +238,8 @@ class Agent:
         self.adj = defaultdict(list)
         self.tried = defaultdict(set)
         self.cands = {}
+        self.patch = {}
+        self.memo = {}
         self.vol = np.zeros((64, 64), bool)
         self.thin = Counter()
         self.start = None
@@ -299,24 +303,44 @@ class Agent:
                 odd = bool(n >= 3 and len(g) >= 2 and g[c["color"]] < 0.5 * n and c["area"] >= 4)
                 feats = self.click_feats(c, f) + (("cnew", fresh), ("codd", odd))
                 kind = ("click", c["color"], size_bucket(c["area"]), fresh, odd)
-                scored.append((self.click_value(kind, feats), (6, c["x"], c["y"]), kind, feats))
+                act = (6, c["x"], c["y"])
+                self.patch[(s, act)] = self.patch_key(f, c["x"], c["y"])
+                scored.append((self.click_value(kind, feats), act, kind, feats))
             scored.sort(key=lambda t: -t[0])
             out += [(a, k, ft) for _, a, k, ft in scored[: self.params["max_clicks"]]]
         self.cands[s] = out
         return out
 
+    def patch_key(self, f, x, y):
+        """Local appearance around a click point. The same click on the same-looking spot
+        usually has the same effect, whatever else differs in the frame."""
+        g = np.full((9, 9), 17, np.uint8)
+        y0, y1, x0, x1 = max(y - 4, 0), min(y + 5, 64), max(x - 4, 0), min(x + 5, 64)
+        g[y0 - y + 4:y1 - y + 4, x0 - x + 4:x1 - x + 4] = np.where(self.vol[y0:y1, x0:x1], 16, f[y0:y1, x0:x1])
+        return (x, y, hashlib.blake2b(g.tobytes(), digest_size=8).digest())
+
+    def memo_value(self, s, a):
+        k = self.patch.get((s, a))
+        if k is None or k not in self.memo:
+            return 0.0
+        tries, hits = self.memo[k]
+        return 0.1 if hits else -0.6
+
     def click_value(self, kind, feats):
         p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(kind)
-        if kind[3] and self.click_kind.n.get(kind) is None:
-            p += 0.25  # things that just appeared are often the next thing to press
+        if kind[3]:
+            # Things that just appeared are often the next thing to press.
+            p += 0.25 if self.click_kind.n.get(kind) is None else 0.05
         if kind[4] and self.click_kind.n.get(kind) is None:
             p += self.params["odd_bonus"]
         return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
 
     def action_value(self, kind, feats):
         if kind[0] == "simple":
-            a, b = self.simple.n.get(kind[1], (1, 1))
-            return a / (a + b) + (0.1 if a + b < 4 else 0.0)
+            if kind[1] in self.undo_keys:
+                return 0.02  # an undo key only returns to where we were
+            a, b = self.simple.n.get(kind[1], (0.5, 0.5))
+            return a / (a + b) + (0.1 if a + b < 2 else 0.0)
         return self.click_value(kind, feats)
 
     def recent_penalty(self, a):
@@ -330,9 +354,14 @@ class Agent:
 
     def explore(self, s, cands, f=None):
         mv = self.moves() if self.avatar is not None else {}
+        if self.stale >= self.params["stuck_reset"] and self.since_reset > 0 and len(mv) < 2:
+            # Many actions without reaching any new state: probably a dead end. Start the
+            # level again; the graph keeps everything learned so far.
+            self.stale = 0
+            return RESET, None
         if len(mv) >= 2:
             # The planner covers movement; explore the other actions, then walk somewhere new.
-            other = [(self.action_value(k, ft) - self.recent_penalty(a), a, ft) for a, k, ft in cands
+            other = [(self.action_value(k, ft) - self.recent_penalty(a) + self.memo_value(s, a), a, ft) for a, k, ft in cands
                      if a not in self.tried[s] and not (k[0] == "simple" and a[0] in mv)]
             if other:
                 other.sort(key=lambda t: -t[0])
@@ -344,8 +373,8 @@ class Agent:
                 if path:
                     self.why = "curious"
                     return (path[0],), None
-        untried = [(self.action_value(k, ft) - self.recent_penalty(a), a, ft) for a, k, ft in cands
-                   if a not in self.tried[s]]
+        untried = [(self.action_value(k, ft) - self.recent_penalty(a) + self.memo_value(s, a), a, ft)
+                   for a, k, ft in cands if a not in self.tried[s]]
         if untried:
             untried.sort(key=lambda t: -t[0])
             best = untried[0][0]
@@ -365,7 +394,8 @@ class Agent:
     def frontier_value(self, t):
         if t not in self.cands:
             return 0.0
-        vals = [self.action_value(k, ft) for a, k, ft in self.cands[t] if a not in self.tried[t]]
+        vals = [self.action_value(k, ft) + self.memo_value(t, a) for a, k, ft in self.cands[t]
+                if a not in self.tried[t]]
         return max(vals) if vals else 0.0
 
     def path_to_frontier(self, s, floor):
@@ -657,7 +687,8 @@ class Agent:
         # Probe each simple action once so movement can be learned.
         for a, k, ft in cands:
             if k[0] == "simple" and a[0] not in self.disp and a not in self.tried[s] \
-                    and self.probes[a[0]] < 2:
+                    and self.probes[a[0]] < (2 if a[0] in (1, 2, 3, 4) and self.disp else 1) \
+                    and a[0] not in self.undo_keys:
                 self.probes[a[0]] += 1
                 self.why = "probe"
                 return a
@@ -734,22 +765,32 @@ class Agent:
         self.last_was_move = a[0] in self.moves()
         anim = False
         if len(nxt.frame) > 1:
-            anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
+            # A sizeable animation that ends where it started (e.g. a Run button) still counts
+            # as a response; a small shake (a refused click) does not.
+            anim = max(int(((np.asarray(fr, np.uint8) != f0) & ~self.vol).sum()) for fr in nxt.frame[:-1]) >= 20
         t = self.key(f1)
         changed = t != s
         if a[0] == 6 and changed:
             self.recent_clicks.append((a[1], a[2]))
         novel = t not in self.frames
+        pk = self.patch.get((s, a))
+        if pk is not None:
+            tr, hi = self.memo.get(pk, (0, 0))
+            self.memo[pk] = (tr + 1, hi + int(changed))
+        if a[0] != 6 and changed and t == self.prev_state:
+            self.undo_keys.add(a[0])
+        self.prev_state = s
         self.stale = 0 if novel else self.stale + 1
         kind = self.kind_of(s, a)
         if kind and a not in self.tried[s]:
             if kind[0] == "simple":
-                self.simple.add(kind[1], changed)
+                self.simple.add(kind[1], changed and novel)
             else:
                 # Credit clicks that reach new states; re-selecting things that only cycle
                 # between known states loses value.
-                self.click_color.add(kind[1], (changed and novel) or (anim and not changed))
-                self.click_kind.add(kind, (changed and novel) or (anim and not changed))
+                hit = (changed and novel) or (anim and not changed and self.params["anim_credit"])
+                self.click_color.add(kind[1], hit)
+                self.click_kind.add(kind, hit)
         before = self.av_pos
         if a[0] != 6:
             self.learn_motion(a[0], f0, f1, diff)
