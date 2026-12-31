@@ -1,0 +1,32 @@
+
+MATH500 dev
+group                       n | answered correct precision | qwen n correct  capped
+Algebra                    66 |       33   50.0%      100% |      0      -       0
+Counting & Probability     16 |        4   25.0%      100% |      0      -       0
+Geometry                   21 |        3   14.3%      100% |      0      -       0
+Intermediate Algebra       51 |       17   33.3%      100% |      0      -       0
+Number Theory              34 |       18   52.9%      100% |      0      -       0
+Prealgebra                 40 |       10   25.0%      100% |      0      -       0
+Precalculus                30 |       10   33.3%      100% |      0      -       0
+ALL                       258 |       95   36.8%      100% |      0      -       0
+
+MATH500 heldout
+group                       n | answered correct precision | qwen n correct  capped
+Algebra                    58 |       17   29.3%      100% |      0      -       0
+Counting & Probability     22 |        2    9.1%      100% |      0      -       0
+Geometry                   20 |        0    0.0%         - |      0      -       0
+Intermediate Algebra       46 |        4    8.7%      100% |      0      -       0
+Number Theory              28 |        7   21.4%       86% |      0      -       0
+Prealgebra                 42 |        7   14.3%       86% |      0      -       0
+Precalculus                26 |        5   19.2%      100% |      0      -       0
+ALL                       242 |       42   16.5%       95% |      0      -       0
+
+GSM8K dev
+group                       n | answered correct precision | qwen n correct  capped
+ALL                       646 |       64    3.3%       33% |    313  64.5%      31
+on the 313 items Qwen ran: solver 14 correct, Qwen 202 correct; on the 44 items the solver answered, Qwen got 32 right and the solver 14
+
+GSM8K heldout
+group                       n | answered correct precision | qwen n correct  capped
+ALL                       673 |       74    2.1%       19% |    460  61.1%      42
+on the 460 items Qwen ran: solver 13 correct, Qwen 281 correct; on the 65 items the solver answered, Qwen got 41 right and the solver 13

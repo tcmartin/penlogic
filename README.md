@@ -5,9 +5,13 @@ The solver uses Python, SymPy and a small linear model. It has no neural network
 We compare it with Qwen3.5-0.8B on the same questions.
 
 Short answer: on held-out questions the solver gets **16.5% of MATH-500** and
-**2.1% of GSM8K**. Qwen3.5-0.8B gets about **QWEN_MATH% and QWEN_GSM%**. The
-solver is right 95% of the time on the MATH questions it answers, but it
-answers few of them. On grade-school word problems it is not useful.
+**2.1% of GSM8K**. On the 460 held-out GSM8K questions where we have Qwen3.5-0.8B
+outputs, Qwen gets **61.1%** and the solver gets 2.8%. The solver is right 95% of
+the time on the MATH questions it answers, but it answers few of them. On
+grade-school word problems it is not useful.
+
+The Qwen MATH-500 run has not happened yet (see "Qwen status" below), so there
+is no MATH comparison yet.
 
 ## Results
 
@@ -18,19 +22,32 @@ the solver chose to answer.
 
 | Benchmark | n | Solver answered | Solver accuracy | Solver precision | Qwen3.5-0.8B accuracy |
 |---|---|---|---|---|---|
-| MATH-500 | 242 | 42 | 16.5% (40) | 95% | QWEN_MATH_H |
-| GSM8K | 673 | 74 | 2.1% (14) | 19% | QWEN_GSM_H |
+| MATH-500 | 242 | 42 | 16.5% (40) | 95% | not run yet |
+| GSM8K | 673 | 74 | 2.1% (14) | 19% | 61.1% (281 of the 460 run so far) |
 
-MATH-500 held-out by subject (solver accuracy / precision, then Qwen):
+On the 460 held-out GSM8K questions Qwen answered, the solver got 13 right.
+On the 65 of those where the solver gave an answer, the solver got 13 right and
+Qwen got 41 right. Qwen hit the 1,024-token cap on 42 of the 460.
 
-SUBJECT_TABLE
+MATH-500 held-out by subject (solver only):
+
+| Subject | n | Answered | Accuracy | Precision |
+|---|---|---|---|---|
+| Algebra | 58 | 17 | 29.3% | 100% |
+| Counting & Probability | 22 | 2 | 9.1% | 100% |
+| Geometry | 20 | 0 | 0.0% | - |
+| Intermediate Algebra | 46 | 4 | 8.7% | 100% |
+| Number Theory | 28 | 7 | 21.4% | 86% |
+| Prealgebra | 42 | 7 | 14.3% | 86% |
+| Precalculus | 26 | 5 | 19.2% | 100% |
+| All | 242 | 42 | 16.5% | 95% |
 
 ### Dev (used to build the solver)
 
 | Benchmark | n | Solver answered | Solver accuracy | Solver precision | Qwen3.5-0.8B accuracy |
 |---|---|---|---|---|---|
-| MATH-500 | 258 | 95 | 36.8% (95) | 100% | QWEN_MATH_D |
-| GSM8K | 646 | 64 | 3.3% (21) | 33% | QWEN_GSM_D |
+| MATH-500 | 258 | 95 | 36.8% (95) | 100% | not run yet |
+| GSM8K | 646 | 64 | 3.3% (21) | 33% | 64.5% (202 of the 313 run so far) |
 
 The gap between dev and held-out on MATH (36.8% vs 16.5%) shows how much of the
 solver is tuned to the problem shapes we saw. Every rule was written to be
@@ -131,7 +148,17 @@ change them after the freeze.
   token-identical to one-at-a-time output: in a 4-question check, 2 answers
   took a different but equivalent wording within 64 tokens.
 
-QWEN_NOTES
+### Qwen status
+
+Qwen outputs exist for 773 GSM8K questions (460 held-out, 313 dev), from the
+shortest prompts up. They are in `qwen_outputs/gsm8k.jsonl`. The rest of
+GSM8K and all of MATH-500 did not run. The GPU is shared with the local
+Glimmer server, which leaves about 1.2 GB free when loaded, and Qwen3.5-0.8B in
+bf16 needs about 2 GB even at batch 8. Under the current machine rules Qwen
+runs only through `nonneural-lm/jobs/gpu_run.sh`, which waits for enough free
+memory. `qwen_loop.sh` is queued that way (systemd unit `pm-qwen-loop2`) and
+`report.txt` is rebuilt when it finishes. `report.py` prints every table from
+the saved files.
 
 ## Reproduce
 
