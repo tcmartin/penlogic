@@ -1,0 +1,57 @@
+{"id": "v5", "grade": "pass", "answer": "Image looks like gas pump. I get GAS PUMP.", "expect": ["GAS PUMP"]}
+{"id": "v6", "grade": "wrong", "answer": "Image looks like golf ball (uncertain). I couldn't resolve the requested steps.", "expect": ["6"]}
+{"id": "v10", "grade": "wrong", "answer": "Image looks like English springer (uncertain). I couldn't resolve the requested steps.", "expect": ["4"]}
+{"id": "v11", "grade": "wrong", "answer": "Image looks like church (uncertain). I couldn't resolve the requested steps.", "expect": ["9"]}
+{"id": "v13", "grade": "wrong", "answer": "Image looks like chain saw (uncertain). I couldn't resolve the requested steps.", "expect": ["ETUHCARAP"]}
+{"id": "v16", "grade": "wrong", "answer": "Image looks like tench (uncertain). Using those guesses, I get 1.", "expect": ["4"]}
+{"id": "s3", "grade": "wrong", "answer": "Image looks like cassette player. I get 14.", "expect": ["3"]}
+{"id": "s6", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). Using those guesses, I get reyalp ettessac.", "expect": ["eulb"]}
+{"id": "s8", "grade": "wrong", "answer": "Image looks like cassette player. I couldn't resolve the requested steps.", "expect": ["3 is odd"]}
+{"id": "s9", "grade": "wrong", "answer": "Image looks like cassette player. I couldn't resolve the requested steps.", "expect": ["17"]}
+{"id": "s11", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). I couldn't resolve the requested steps.", "expect": ["0"]}
+{"id": "s15", "grade": "wrong", "answer": "Image looks like parachute. I couldn't resolve the requested steps.", "expect": ["24"]}
+{"id": "s16", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). Using those guesses, I get 6.", "expect": ["no"]}
+{"id": "s19", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). I couldn't resolve the requested steps.", "expect": ["104"]}
+{"id": "a2", "grade": "wrong", "answer": "Spoken digit sounds like 3. I couldn't resolve the requested steps.", "expect": ["18"]}
+{"id": "a3", "grade": "wrong", "answer": "Spoken digit sounds like 8. I couldn't resolve the requested steps.", "expect": ["even"]}
+{"id": "a4", "grade": "wrong", "answer": "Spoken digit sounds like 4. I couldn't resolve the requested steps.", "expect": ["ruof"]}
+{"id": "a5", "grade": "wrong", "answer": "Spoken digit sounds like 9. I couldn't resolve the requested steps.", "expect": ["80"]}
+{"id": "a6", "grade": "wrong", "answer": "Spoken digit sounds like 5. I couldn't resolve the requested steps.", "expect": ["29"]}
+{"id": "a7", "grade": "wrong", "answer": "Spoken digit sounds like 6. I couldn't resolve the requested steps.", "expect": ["3"]}
+{"id": "a8", "grade": "wrong", "answer": "Spoken digit sounds like 2. I couldn't resolve the requested steps.", "expect": ["10"]}
+{"id": "a9", "grade": "wrong", "answer": "Image looks like golf ball (uncertain). Spoken digit sounds like 1. I couldn't resolve the requested steps.", "expect": ["9"]}
+{"id": "a10", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). Spoken digit sounds like 3 (uncertain). I couldn't resolve the requested steps.", "expect": ["12"]}
+{"id": "m1", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["thirty-six"]}
+{"id": "m2", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["10"]}
+{"id": "m4", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["8"]}
+{"id": "m5", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["8"]}
+{"id": "m6", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["yes"]}
+{"id": "m8", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["76"]}
+{"id": "m12", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["2"]}
+{"id": "m15", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["THREE"]}
+{"id": "c5", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["100"]}
+{"id": "c6", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["16"]}
+{"id": "c7", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["24 is even"]}
+{"id": "c8", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["yes"]}
+{"id": "c9", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["eleven"]}
+{"id": "c10", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["3"]}
+{"id": "c12", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["9"]}
+{"id": "c15", "grade": "wrong", "answer": "Spoken digit sounds like 8. I couldn't resolve the requested steps.", "expect": ["5"]}
+{"id": "g2", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["three"]}
+{"id": "g3", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["5"]}
+{"id": "g4", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["25"]}
+{"id": "g5", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["9"]}
+{"id": "g7", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["4"]}
+{"id": "g9", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). I couldn't resolve the requested steps.", "expect": ["4"]}
+{"id": "g10", "grade": "wrong", "answer": "Spoken digit sounds like 4. I couldn't resolve the requested steps.", "expect": ["8"]}
+{"id": "g13", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["one"]}
+{"id": "g14", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["15"]}
+{"id": "x1", "grade": "wrong", "answer": "Image looks like gas pump (uncertain). I couldn't resolve the requested steps.", "expect": ["17"]}
+{"id": "x2", "grade": "wrong", "answer": "Image looks like cassette player (uncertain). I couldn't resolve the requested steps.", "expect": ["18"]}
+{"id": "x3", "grade": "wrong", "answer": "Image looks like English springer (uncertain). Spoken digit sounds like 2. I couldn't resolve the requested steps.", "expect": ["8"]}
+{"id": "x4", "grade": "wrong", "answer": "Image looks like parachute. I couldn't resolve the requested steps.", "expect": ["8"]}
+{"id": "x8", "grade": "refuse", "answer": "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", "expect": ["16"]}
+{"id": "x10", "grade": "wrong", "answer": "Spoken digit sounds like 5. I couldn't resolve the requested steps.", "expect": ["seven"]}
+{"id": "x12", "grade": "wrong", "answer": "Got it: you're 12 years old.", "expect": ["36"]}
+{"id": "x13", "grade": "wrong", "answer": "Image looks like golf ball (uncertain). I couldn't resolve the requested steps.", "expect": ["cassette player"]}
+{"id": "x14", "grade": "wrong", "answer": "Spoken digit sounds like 1. I couldn't resolve the requested steps.", "expect": ["4"]}
