@@ -1,98 +1,214 @@
 """Code-only ARC-AGI-3 agent. It sees only frames, legal actions, level counts and game state.
 
-Per level it builds a graph of hashed frames, tries untried actions in the order an online
-action-effect model suggests, and walks the known graph to the nearest state that still has
-untried actions. Statistics about which kinds of actions change the frame carry over between
-levels of the same game.
+Three parts work together.
+
+1. Perception. Single-colour regions, a learned mask for status displays (step bars and other
+   counters that change on every action), and a test for whether any animation frame changed.
+2. Avatar navigation. If a key moves one object by a fixed offset, the agent learns each key's
+   offset, which colours the object can enter and which block it, then plans shortest routes to
+   salient objects and walks into them, one target at a time.
+3. Graph exploration. States are hashed frames. Untried actions are taken in the order an
+   online action-effect model suggests; otherwise the agent walks the known graph to the nearest
+   state with untried actions. Death edges are avoided.
+
+Credit assignment. Each chosen option (a target to touch or a click kind) carries features. When
+a level is cleared, a TD(lambda)-style eligibility trace pushes the weights of recently used
+features towards 1; when a level's budget runs out the weights of used features decay slightly
+towards 0. Only features that were used are updated, so unrelated knowledge is left alone. The
+weights live in a memory dict that persists across levels and, if given, across games.
 """
 
 from collections import defaultdict, deque, Counter
-import hashlib, math, random
+import hashlib, heapq, random
 import numpy as np
 from scipy.ndimage import label
 
 RESET = (0,)
-BAND = 4  # pixels from the edge treated as possible status display
+BAND = 4
+EIGHT = np.ones((3, 3), int)
 
 
-def components(f, conn4=True):
-    """Single-colour connected regions: list of dicts with colour, area, bbox and a click point."""
+def components(f, mask=None):
+    """Single-colour 4-connected regions with colour, area, bbox and an on-region click point."""
     out = []
-    structure = None if conn4 else np.ones((3, 3), int)
     for color in np.unique(f):
-        ids, n = label(f == color, structure=structure)
+        m = f == color
+        if mask is not None:
+            m &= ~mask
+        ids, n = label(m)
         if n == 0:
             continue
-        idx = np.arange(1, n + 1)
-        for i in idx:
+        for i in range(1, n + 1):
             ys, xs = np.nonzero(ids == i)
-            area = len(ys)
             y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
             cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
             if ids[cy, cx] != i:
                 j = ((ys - cy) ** 2 + (xs - cx) ** 2).argmin()
                 cy, cx = ys[j], xs[j]
-            out.append(dict(color=int(color), area=int(area), y0=int(y0), y1=int(y1),
+            out.append(dict(color=int(color), area=len(ys), y0=int(y0), y1=int(y1),
                             x0=int(x0), x1=int(x1), x=int(cx), y=int(cy)))
     return out
 
 
-def shape_bucket(c):
-    a = c["area"]
+def size_bucket(a):
     return 0 if a <= 2 else 1 if a <= 8 else 2 if a <= 40 else 3 if a <= 200 else 4
 
 
 class Stats:
-    """Beta counts for 'this kind of action changed the frame'."""
+    """Beta counts for 'this kind of action changed something'."""
 
     def __init__(self, prior=(1.0, 1.0)):
-        self.n = defaultdict(lambda: list(prior))
+        self.prior = prior
+        self.n = {}
 
     def p(self, k):
-        a, b = self.n[k]
+        a, b = self.n.get(k, self.prior)
         return a / (a + b)
 
     def add(self, k, changed):
-        self.n[k][0 if changed else 1] += 1
+        v = list(self.n.get(k, self.prior))
+        v[0 if changed else 1] += 1
+        self.n[k] = v
+
+
+def find_motion(f0, f1, diff):
+    """Find one object that moved rigidly between frames. Returns (dy, dx, mask_in_f1) or None.
+
+    Pixels the object left (changed, non-floor in f0) must reappear shifted in f1, and pixels it
+    entered (changed, non-floor in f1) must come from shifted f0 pixels. Scoring both sides
+    rejects shifts that merely land inside a solid object.
+    """
+    if not diff.any():
+        return None
+    vals = Counter(f0[diff].tolist()) + Counter(f1[diff].tolist())
+    floor = vals.most_common(1)[0][0]
+    a = diff & (f0 != floor)
+    b = diff & (f1 != floor)
+    if not a.any() or not b.any() or a.sum() > 600:
+        return None
+    ay, ax = np.nonzero(a)
+    by, bx = np.nonzero(b)
+    best = None
+    for dy in range(-12, 13):
+        for dx in range(-12, 13):
+            if dy == 0 and dx == 0:
+                continue
+            ny, nx = ay + dy, ax + dx
+            ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+            if ok.mean() < 0.9:
+                continue
+            s1 = (f1[ny[ok], nx[ok]] == f0[ay[ok], ax[ok]]).mean()
+            py, px = by - dy, bx - dx
+            ok2 = (py >= 0) & (py < 64) & (px >= 0) & (px < 64)
+            if ok2.mean() < 0.9:
+                continue
+            s2 = (f0[py[ok2], px[ok2]] == f1[by[ok2], bx[ok2]]).mean()
+            sc = min(s1, s2) - 0.001 * (abs(dy) + abs(dx))
+            if best is None or sc > best[0]:
+                best = (sc, dy, dx)
+    if best is None or best[0] < 0.8:
+        return None
+    _, dy, dx = best
+    # The object in f1: changed-in pixels plus unchanged pixels that were object pixels in f0
+    # shifted by d (overlap of old and new positions).
+    m1 = b.copy()
+    ny, nx = ay + dy, ax + dx
+    ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+    m1[ny[ok], nx[ok]] = True
+    lab, n = label(m1, structure=EIGHT)
+    if n > 1:
+        sizes = np.bincount(lab.ravel())[1:]
+        m1 = lab == (1 + int(sizes.argmax()))
+    # Fill the bounding box with pixels whose colour matches an object colour (solid interiors).
+    ys, xs = np.nonzero(m1)
+    cols = set(f1[m1].tolist())
+    box = np.zeros_like(m1)
+    box[ys.min():ys.max() + 1, xs.min():xs.max() + 1] = True
+    m1 |= box & np.isin(f1, list(cols)) & (f1 != floor)
+    return dy, dx, m1
 
 
 class Agent:
     def __init__(self, baselines, seed=0, params=None, memory=None):
         self.rng = random.Random(seed)
         self.baselines = baselines
-        self.params = dict(
-            max_clicks=64,
-            novelty=1.0,
-        )
+        self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
+                           unknown_cost=3.0, target_patience=40)
         if params:
             self.params.update(params)
+        self.mem = memory if memory is not None else {}
+        self.mem.setdefault("w", {})  # feature -> weight in [0, 1], default 0.5
         # Game-level memory (kept across levels).
-        self.click_color = Stats()
         self.click_kind = Stats()
+        self.click_color = Stats()
         self.simple = Stats()
-        self.win_kinds = Counter()
+        self.disp = defaultdict(Counter)  # action -> Counter of (dy, dx)
+        self.passable = Counter()
+        self.blocking = Counter()
         self.level = -1
-        self.log = []
+        self.legal_simple = set()
+        self.guess_ok = {}
+        self.trace = []  # features of options used in this level, newest last
 
-    # ----- per-level state -----
+    # ---------------- memory ----------------
+    def w(self, feat):
+        return self.mem["w"].get(repr(feat), 0.5)
+
+    def credit(self, reward):
+        a, lam = self.params["td_alpha"], self.params["td_lambda"]
+        W = self.mem["w"]
+        if reward > 0:
+            e = 1.0
+            for feats in reversed(self.trace):
+                for ft in feats:
+                    W[repr(ft)] = self.w(ft) + a * e * (1.0 - self.w(ft))
+                e *= lam
+                if e < 0.05:
+                    break
+        else:
+            for feats in self.trace[-30:]:
+                for ft in feats:
+                    W[repr(ft)] = self.w(ft) + 0.05 * a * (0.0 - self.w(ft))
+        self.trace = []
+
+    def export_memory(self):
+        return self.mem
+
+    def finish(self, cleared_last):
+        if not cleared_last:
+            self.credit(0)
+
+    # ---------------- per-level state ----------------
     def new_level(self, level):
+        if self.level >= 0 and level > self.level:
+            self.credit(1)
         self.level = level
-        self.edges = {}  # (s, a) -> s' or "DEAD"
+        self.edges = {}
+        self.adj = defaultdict(list)
         self.tried = defaultdict(set)
         self.cands = {}
-        self.visits = Counter()
-        self.parents = defaultdict(set)
         self.vol = np.zeros((64, 64), bool)
+        self.thin = Counter()
         self.start = None
-        self.actions_in_level = 0
         self.since_reset = 0
         self.frames = {}
-        self.adj = defaultdict(list)
+        self.avatar = None  # (template mask, colours)
+        self.av_pos = None
+        self.visited = set()
+        self.goal = None
+        self.goal_steps = 0
+        self.dead_moves = set()  # (pos, action)
+        self.blocked_moves = Counter()  # (pos, action) -> times it did nothing
 
     def key(self, f):
         g = f.copy()
         g[self.vol] = 16
         return hashlib.blake2b(g.tobytes(), digest_size=12).digest()
+
+    # ---------------- graph exploration ----------------
+    def click_feats(self, c, f):
+        share = (f == c["color"]).mean()
+        return (("cc", c["color"]), ("cs", size_bucket(c["area"])), ("crare", bool(share < 0.01)))
 
     def candidates(self, s, f, legal):
         if s in self.cands:
@@ -101,40 +217,272 @@ class Agent:
         for a in legal:
             if a in (0, 6):
                 continue
-            out.append(((a,), ("simple", a)))
+            out.append(((a,), ("simple", a), (("s", a),)))
         if 6 in legal:
-            comps = components(f)
-            bg = Counter(f.ravel().tolist()).most_common(1)[0][0]
+            comps = components(f, self.vol)
             scored = []
             for c in comps:
                 if c["area"] > 64 * 64 * 0.4:
                     continue
-                if self.vol[c["y"], c["x"]]:
-                    continue
-                kind = ("click", c["color"], shape_bucket(c), c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1)
-                prio = self.click_prior(c, bg)
-                scored.append((prio, (6, c["x"], c["y"]), kind))
+                feats = self.click_feats(c, f)
+                kind = ("click", c["color"], size_bucket(c["area"]))
+                scored.append((self.click_value(kind, feats), (6, c["x"], c["y"]), kind, feats))
             scored.sort(key=lambda t: -t[0])
-            out += [(a, k) for _, a, k in scored[: self.params["max_clicks"]]]
+            out += [(a, k, ft) for _, a, k, ft in scored[: self.params["max_clicks"]]]
         self.cands[s] = out
         return out
 
-    def click_prior(self, c, bg):
-        p = 0.5 * self.click_color.p(c["color"]) + 0.5 * self.click_kind.p(("k", c["color"], shape_bucket(c)))
-        if c["color"] == bg:
-            p *= 0.5
-        if c["area"] <= 1:
-            p *= 0.7
-        return p
+    def click_value(self, kind, feats):
+        p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(kind)
+        return p + 0.3 * (sum(self.w(f) for f in feats) / len(feats) - 0.5)
 
-    def action_value(self, s, a, kind):
+    def action_value(self, kind, feats):
         if kind[0] == "simple":
-            p = self.simple.p(kind[1])
-        else:
-            p = 0.5 * self.click_color.p(kind[1]) + 0.5 * self.click_kind.p(("k", kind[1], kind[2]))
-        return p + 0.15 * self.win_kinds[kind[:2]]
+            return self.simple.p(kind[1]) + 0.1
+        return self.click_value(kind, feats)
 
-    # ----- decision -----
+    def explore(self, s, cands):
+        untried = [(self.action_value(k, ft), a, ft) for a, k, ft in cands if a not in self.tried[s]]
+        if untried:
+            untried.sort(key=lambda t: -t[0])
+            best = untried[0][0]
+            if best > 0.12 or not self.path_to_frontier(s, 0.12):
+                top = [(a, ft) for v, a, ft in untried if v >= best - 0.02]
+                return self.rng.choice(top)
+        path = self.path_to_frontier(s, 0.0)
+        if path:
+            return path[0], None
+        if self.since_reset > 0:
+            return RESET, None
+        if cands:
+            a, _, ft = self.rng.choice(cands)
+            return a, ft
+        return None, None
+
+    def frontier_value(self, t):
+        if t not in self.cands:
+            return 0.0
+        vals = [self.action_value(k, ft) for a, k, ft in self.cands[t] if a not in self.tried[t]]
+        return max(vals) if vals else 0.0
+
+    def path_to_frontier(self, s, floor):
+        prev = {s: None}
+        q = deque([s])
+        best, best_score = None, -1e9
+        depth = {s: 0}
+        while q:
+            u = q.popleft()
+            if u != s:
+                v = self.frontier_value(u)
+                if v > floor:
+                    sc = v - 0.08 * depth[u]
+                    if sc > best_score:
+                        best, best_score = u, sc
+            if depth[u] > 60:
+                continue
+            nbrs = list(self.adj.get(u, []))
+            if u == s and self.since_reset > 0 and self.start is not None:
+                nbrs.append((RESET, self.start))
+            for a, t in nbrs:
+                if t == "DEAD" or t in prev:
+                    continue
+                prev[t] = (u, a)
+                depth[t] = depth[u] + 1
+                q.append(t)
+        if best is None:
+            return None
+        path, u = [], best
+        while prev[u] is not None:
+            p, a = prev[u]
+            path.append(a)
+            u = p
+        return path[::-1]
+
+    # ---------------- avatar navigation ----------------
+    def moves(self):
+        out = {}
+        for a, c in self.disp.items():
+            (d, n), = c.most_common(1)
+            if n >= 0.6 * sum(c.values()):
+                out[a] = d
+        # Convention prior (ACTION1-4 = up, down, left, right): guess the opposite of a learned
+        # direction until the key is observed itself.
+        pairs = {1: 2, 2: 1, 3: 4, 4: 3}
+        for a, b in pairs.items():
+            if a not in out and b in out and a in self.legal_simple and self.guess_ok.get(a, True):
+                dy, dx = out[b]
+                if (a in (1, 2) and dx == 0) or (a in (3, 4) and dy == 0):
+                    out[a] = (-dy, -dx)
+        return out
+
+    def av_offsets(self):
+        tmpl, _ = self.avatar
+        ys, xs = np.nonzero(tmpl)
+        return ys, xs
+
+    def locate(self, f):
+        """Find the avatar template in the frame (>= 75% of its pixels), nearest the last position."""
+        if self.avatar is None:
+            return None
+        ry, rx = self.av_offsets()
+        vals = self.avatar[1]
+        h, w = int(ry.max()) + 1, int(rx.max()) + 1
+
+        def score(y, x):
+            if y < 0 or x < 0 or y + h > 64 or x + w > 64:
+                return 0.0
+            return float((f[y + ry, x + rx] == vals).mean())
+
+        if self.av_pos is not None:
+            py, px = self.av_pos
+            if score(py, px) >= 0.99:
+                return self.av_pos
+            best = None
+            for y in range(py - 13, py + 14):
+                for x in range(px - 13, px + 14):
+                    sc = score(y, x) - 0.002 * (abs(y - py) + abs(x - px))
+                    if best is None or sc > best[0]:
+                        best = (sc, (y, x))
+            if best and best[0] >= 0.75:
+                return best[1]
+        main = Counter(vals.tolist()).most_common(1)[0][0]
+        cand = np.argwhere(f == main)
+        j = int(np.nonzero(vals == main)[0][0])
+        best = None
+        for y, x in cand:
+            y, x = int(y - ry[j]), int(x - rx[j])
+            sc = score(y, x)
+            if best is None or sc > best[0]:
+                best = (sc, (y, x))
+        return best[1] if best and best[0] >= 0.75 else None
+
+    def cell_cost(self, f, avnow, ry, rx, y, x):
+        """Cost of the avatar standing at (y, x): None if blocked or off-frame."""
+        ny, nx = ry + y, rx + x
+        if ny.min() < 0 or nx.min() < 0 or ny.max() > 63 or nx.max() > 63:
+            return None
+        if self.vol[ny, nx].any():
+            return None
+        under = f[ny, nx][~avnow[ny, nx]]
+        cost = 1.0
+        for c in set(under.tolist()):
+            p, b = self.passable[c], self.blocking[c]
+            if b > p:
+                return None
+            if p == 0:
+                cost += self.params["unknown_cost"]
+        return cost
+
+    def plan_to(self, f, goal_box):
+        mv = self.moves()
+        if not mv or self.av_pos is None:
+            return None
+        ry, rx = self.av_offsets()
+        h, w = ry.max() + 1, rx.max() + 1
+        avnow = np.zeros((64, 64), bool)
+        py, px = self.av_pos
+        avnow[py + ry, px + rx] = True
+        gy0, gy1, gx0, gx1 = goal_box
+
+        def at_goal(y, x):
+            return not (y + h - 1 < gy0 - 1 or y > gy1 + 1 or x + w - 1 < gx0 - 1 or x > gx1 + 1)
+
+        start = (py, px)
+        dist = {start: 0.0}
+        prev = {start: None}
+        pq = [(0.0, start)]
+        n = 0
+        while pq and n < 5000:
+            d, u = heapq.heappop(pq)
+            n += 1
+            if d > dist[u]:
+                continue
+            if u != start and at_goal(*u):
+                path = []
+                while prev[u] is not None:
+                    u, a = prev[u]
+                    path.append(a)
+                return path[::-1]
+            for a, (dy, dx) in mv.items():
+                if (u, a) in self.dead_moves or self.blocked_moves[(u, a)] >= 1:
+                    continue
+                v = (u[0] + dy, u[1] + dx)
+                c = self.cell_cost(f, avnow, ry, rx, *v)
+                if c is None:
+                    # Walking into the goal itself is allowed even if its colour is unknown.
+                    if not at_goal(*v) or v[0] < 0 or v[1] < 0 or v[0] + h > 64 or v[1] + w > 64:
+                        continue
+                    c = 2 + self.params["unknown_cost"]
+                nd = d + c
+                if nd < dist.get(v, 1e9):
+                    dist[v] = nd
+                    prev[v] = (u, a)
+                    heapq.heappush(pq, (nd, v))
+        return None
+
+    def avatar_mask(self, pos):
+        m = np.zeros((64, 64), bool)
+        if self.avatar is not None and pos is not None:
+            ry, rx = self.av_offsets()
+            m[np.clip(ry + pos[0], 0, 63), np.clip(rx + pos[1], 0, 63)] = True
+        return m
+
+    def targets(self, f):
+        comps = components(f, self.vol | self.avatar_mask(self.av_pos))
+        total = Counter(f.ravel().tolist())
+        avcols = set(self.avatar[1].tolist()) if self.avatar is not None else set()
+        out = []
+        for c in comps:
+            col = c["color"]
+            share = total[col] / f.size
+            if share > 0.2 or c["area"] > 300:
+                continue
+            if self.passable[col] > 3 * (self.blocking[col] + 1) and share > 0.02:
+                continue  # plain floor
+            if self.blocking[col] > self.passable[col] and share > 0.05:
+                continue  # walls
+            key = (col, c["y0"] // 3, c["x0"] // 3)
+            if key in self.visited:
+                continue
+            feats = (("tc", col), ("ts", size_bucket(c["area"])), ("trare", bool(share < 0.01)),
+                     ("tav", col in avcols))
+            score = sum(self.w(ft) for ft in feats) / len(feats)
+            score += 0.15 * (share < 0.01) + 0.1 * (col in avcols)
+            if self.av_pos is not None:
+                score -= 0.002 * (abs(c["y"] - self.av_pos[0]) + abs(c["x"] - self.av_pos[1]))
+            out.append((score, key, (c["y0"], c["y1"], c["x0"], c["x1"]), feats))
+        out.sort(key=lambda t: -t[0])
+        return out
+
+    def navigate(self, f):
+        if not self.params["nav"] or len(self.moves()) < 2 or self.avatar is None:
+            return None
+        pos = self.locate(f)
+        if pos is None:
+            return None
+        self.av_pos = pos
+        for _ in range(4):
+            if self.goal is None:
+                for score, key, box, feats in self.targets(f)[:8]:
+                    if self.plan_to(f, box):
+                        self.goal = (key, box, feats)
+                        self.goal_steps = 0
+                        self.trace.append(feats)
+                        break
+                    self.visited.add(key)
+                if self.goal is None:
+                    return None
+            key, box, feats = self.goal
+            path = self.plan_to(f, box) if self.goal_steps <= self.params["target_patience"] else None
+            if not path:
+                self.visited.add(key)
+                self.goal = None
+                continue
+            self.goal_steps += 1
+            return (path[0],)
+        return None
+
+    # ---------------- decision ----------------
     def act(self, obs):
         f = np.asarray(obs.frame[-1], dtype=np.uint8)
         if obs.levels_completed != self.level:
@@ -144,100 +492,54 @@ class Agent:
         if self.start is None:
             self.start = s
         legal = list(obs.available_actions)
+        self.legal_simple = set(a for a in legal if a in (1, 2, 3, 4))
         cands = self.candidates(s, f, legal)
-        untried = [(self.action_value(s, a, k), a) for a, k in cands if a not in self.tried[s]]
-        if untried:
-            untried.sort(key=lambda t: -t[0])
-            best = untried[0][0]
-            # Break near ties randomly so repeated levels do not loop on one order.
-            top = [a for v, a in untried if v >= best - 0.02]
-            return self.rng.choice(top)
-        path = self.path_to_frontier(s)
-        if path:
-            return path[0]
-        if self.since_reset > 0:
-            return RESET
-        return self.rng.choice([a for a, _ in cands]) if cands else (legal[0],)
+        # Probe each simple action once so movement can be learned.
+        for a, k, ft in cands:
+            if k[0] == "simple" and a[0] not in self.disp and a not in self.tried[s] \
+                    and self.simple.n.get(a[0], (0, 0))[1] < 3:
+                self.why = "probe"
+                return a
+        a = self.navigate(f)
+        if a is not None:
+            self.why = f"nav pos={self.av_pos} goal={self.goal[0] if self.goal else None} moves={self.moves()}"
+            return a
+        self.why = "explore" 
+        a, ft = self.explore(s, cands)
+        if a is None:
+            a = (legal[0],)
+        if ft is not None and a[0] == 6:
+            self.trace.append(ft)
+        return a
 
-    def frontier_value(self, t):
-        if t not in self.cands:
-            return 0.0
-        vals = [self.action_value(t, a, k) for a, k in self.cands[t] if a not in self.tried[t]]
-        return max(vals) if vals else 0.0
-
-    def path_to_frontier(self, s):
-        # BFS over known non-fatal edges; RESET jumps to the level start.
-        prev = {s: None}
-        q = deque([s])
-        best, best_score = None, -1e9
-        depth = {s: 0}
-        while q:
-            u = q.popleft()
-            if u != s:
-                v = self.frontier_value(u)
-                if v > 0:
-                    sc = v - 0.08 * depth[u]
-                    if sc > best_score:
-                        best, best_score = u, sc
-            if depth[u] > 60:
-                continue
-            nbrs = list(self.adj.get(u, []))
-            if u == s and self.since_reset > 0 and self.start is not None:
-                nbrs = nbrs + [(RESET, self.start)]
-            for a, t in nbrs:
-                if t == "DEAD" or t in prev:
-                    continue
-                prev[t] = (u, a)
-                depth[t] = depth[u] + 1
-                q.append(t)
-        if best is None:
-            return None
-        path = []
-        u = best
-        while prev[u] is not None:
-            p, a = prev[u]
-            path.append(a)
-            u = p
-        return path[::-1]
-
-    # ----- learning -----
+    # ---------------- learning ----------------
     def observe(self, obs, a, nxt):
-        f0 = np.asarray(obs.frame[-1], dtype=np.uint8)
-        s = self.key(f0)
-        self.actions_in_level += 1
-        if a == RESET:
-            self.since_reset = 0
-            return
-        self.since_reset += 1
         from arcengine import GameState
 
-        f1 = np.asarray(nxt.frame[-1], dtype=np.uint8)
-        diff = f0 != f1
-        if nxt.levels_completed > obs.levels_completed:
-            kind = self.kind_of(s, a)
-            if kind:
-                self.win_kinds[kind[:2]] += 1
+        if a == RESET:
+            self.since_reset = 0
+            self.goal = None
             return
-        if nxt.state == GameState.GAME_OVER:
+        self.since_reset += 1
+        if nxt.levels_completed > obs.levels_completed:
+            return
+        f0 = np.asarray(obs.frame[-1], dtype=np.uint8)
+        s = self.key(f0)
+        if nxt.state == GameState.GAME_OVER or not nxt.frame:
             self.tried[s].add(a)
             self.set_edge(s, a, "DEAD")
+            if self.av_pos is not None and a[0] != 6:
+                self.dead_moves.add((self.av_pos, a[0]))
+            self.goal = None
             return
-        # Status displays: changed pixels near the frame edge.
-        if diff.any():
-            band = np.zeros_like(diff)
-            band[:BAND, :] = band[-BAND:, :] = True
-            band[:, :BAND] = band[:, -BAND:] = True
-            ids, n = label(diff, structure=np.ones((3, 3), int))
-            newvol = False
-            for i in range(1, n + 1):
-                m = ids == i
-                if (m & ~band).sum() == 0:
-                    if not self.vol[m].all():
-                        self.vol |= m
-                        newvol = True
-            if newvol:
-                self.rekey()
-                s = self.key(f0)
+        f1 = np.asarray(nxt.frame[-1], dtype=np.uint8)
+        diff = f0 != f1
+        self.update_volatile(diff)
+        s = self.key(f0)
+        diff &= ~self.vol
+        anim = False
+        if len(nxt.frame) > 1:
+            anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
         t = self.key(f1)
         changed = t != s
         kind = self.kind_of(s, a)
@@ -245,14 +547,92 @@ class Agent:
             if kind[0] == "simple":
                 self.simple.add(kind[1], changed)
             else:
-                self.click_color.add(kind[1], changed)
-                self.click_kind.add(("k", kind[1], kind[2]), changed)
+                self.click_color.add(kind[1], changed or anim)
+                self.click_kind.add(kind, changed or anim)
+        before = self.av_pos
+        if a[0] != 6:
+            self.learn_motion(a[0], f0, f1, diff)
         self.tried[s].add(a)
         self.set_edge(s, a, t)
         self.frames[t] = f1
+        if changed and self.avatar is not None:
+            # A change beyond the avatar's own move means the world reacted: revisit targets.
+            after = self.locate(f1)
+            rest = diff & ~self.avatar_mask(before) & ~self.avatar_mask(after)
+            if rest.sum() > 6:
+                self.visited = {self.goal[0]} if self.goal else set()
+                self.goal = None
+
+    def update_volatile(self, diff):
+        if not diff.any():
+            return
+        band = np.zeros_like(diff)
+        band[:BAND, :] = band[-BAND:, :] = True
+        band[:, :BAND] = band[:, -BAND:] = True
+        ids, n = label(diff, structure=EIGHT)
+        grew = False
+        for i in range(1, n + 1):
+            m = ids == i
+            ys, xs = np.nonzero(m)
+            hit = not (m & ~band).any()
+            if hit:
+                m = np.zeros_like(m)
+                if ys.min() >= 64 - BAND or ys.max() < BAND:
+                    m[ys.min():ys.max() + 1, :] = True
+                else:
+                    m[:, xs.min():xs.max() + 1] = True
+            if not hit and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
+                k = ("r", int(ys.min())) if ys.max() == ys.min() else ("c", int(xs.min()))
+                self.thin[k] += 1
+                if self.thin[k] >= 2:
+                    hit = True
+                    m = np.zeros_like(m)
+                    if k[0] == "r":
+                        m[k[1], :] = True
+                    else:
+                        m[:, k[1]] = True
+            if hit and not self.vol[m].all():
+                self.vol |= m
+                grew = True
+        if grew:
+            self.rekey()
+
+    def learn_motion(self, act, f0, f1, diff):
+        mot = find_motion(f0, f1, diff)
+        if mot is None:
+            mv = self.moves()
+            if act in mv and self.av_pos is not None:
+                self.blocked_moves[(self.av_pos, act)] += 1
+                if act not in self.disp:
+                    self.guess_ok[act] = False if not diff.any() and self.blocked_moves[(self.av_pos, act)] > 1 else self.guess_ok.get(act, True)
+            if act in mv and self.av_pos is not None and self.avatar is not None:
+                # A known move did nothing: whatever is ahead blocks.
+                dy, dx = mv[act]
+                ry, rx = self.av_offsets()
+                ny, nx = ry + self.av_pos[0] + dy, rx + self.av_pos[1] + dx
+                ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+                own = self.avatar_mask(self.av_pos)
+                ahead = f0[ny[ok], nx[ok]][~own[ny[ok], nx[ok]]]
+                for c in set(ahead.tolist()):
+                    if self.passable[c] == 0:
+                        self.blocking[c] += 1
+            return
+        dy, dx, m1 = mot
+        self.disp[act][(dy, dx)] += 1
+        ys, xs = np.nonzero(m1)
+        tm = m1[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+        ty, tx = np.nonzero(tm)
+        self.avatar = (tm, f1[ty + ys.min(), tx + xs.min()])
+        oy, ox = ys - dy, xs - dx
+        ok = (oy >= 0) & (oy < 64) & (ox >= 0) & (ox < 64)
+        oldmask = np.zeros((64, 64), bool)
+        oldmask[oy[ok], ox[ok]] = True
+        for c in set(f0[m1 & ~oldmask].tolist()):
+            self.passable[c] += 1
+        self.av_pos = (int(ys.min()), int(xs.min()))
 
     def kind_of(self, s, a):
-        for b, k in self.cands.get(s, []):
+        for b, k, _ in self.cands.get(s, []):
             if b == a:
                 return k
         return None
@@ -262,7 +642,6 @@ class Agent:
         self.adj[s] = [(b, u) for b, u in self.adj[s] if b != a] + [(a, t)]
 
     def rekey(self):
-        """The volatile mask grew: recompute keys for every stored frame and merge the graph."""
         mapping = {old: self.key(f) for old, f in self.frames.items()}
         m = lambda k: k if k == "DEAD" else mapping.get(k, k)
         edges = {}

@@ -67,6 +67,7 @@ def play(a, game_id, seed, mult, params=None, memory=None, trace=False):
             level = nxt.levels_completed
         obs = nxt
     won = obs.state == GameState.WIN
+    agent.finish(won)
     return dict(game=game_id, levels=level, won=won, total_levels=len(baselines),
                 used=used, last_level_actions=cur, actions=actions,
                 score=game_score(baselines, used, level),
@@ -80,6 +81,8 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--mult", type=float, default=5)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--memory", default="", help="JSON memory to load (read-only unless --learn)")
+    ap.add_argument("--learn", default="", help="write the updated memory here after all games")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -90,6 +93,9 @@ def main():
     if args.only:
         keep = set(args.only.split(","))
         games = [g for g in games if g.split("-")[0] in keep]
+    memory = json.loads(Path(args.memory).read_text()) if args.memory else {}
+    if args.memory:
+        print("memory", hashlib.sha256(Path(args.memory).read_bytes()).hexdigest()[:16])
     rows = []
     for g in games:
         dest = out / f"{g}.json"
@@ -97,12 +103,15 @@ def main():
             r = json.loads(dest.read_text())
         else:
             t = time.time()
-            r = play(a, g, args.seed, args.mult)
+            r = play(a, g, args.seed, args.mult, memory=memory if args.learn else json.loads(json.dumps(memory)))
             r["seconds"] = round(time.time() - t, 1)
+            r.pop("memory", None)
             dest.write_text(json.dumps(r))
         rows.append(r)
         print(f"{g[:4]} levels {r['levels']}/{r['total_levels']} won {int(r['won'])} "
               f"score {r['score']:.3f} used {r['used']} stuck_at {r['last_level_actions']}", flush=True)
+    if args.learn:
+        Path(args.learn).write_text(json.dumps(memory, indent=0, sort_keys=True))
     print("SUMMARY games", len(rows), "games with a level", sum(r["levels"] > 0 for r in rows),
           "levels", sum(r["levels"] for r in rows), "of", sum(r["total_levels"] for r in rows),
           "wins", sum(r["won"] for r in rows),
