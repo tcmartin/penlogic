@@ -21,7 +21,12 @@ def obj_features(o, obs, g):
         "symlr": int(crop_ == fliplr(crop_)), "symud": int(crop_ == flipud(crop_)),
         "symT": int(crop_ == T(crop_)), "symr": int(crop_ == rot180(crop_)),
         "other": sum(1 for r in crop_ for v in r if v != o.bg) - o.size,
+        "minority": (o.colors.most_common()[-1][1] if len(o.colors) > 1 else 0),
+        "bboxcols": len({v for r in crop_ for v in r if v != o.bg}),
     }
+    inbox = Counter(v for r in crop_ for v in r if v != o.bg)
+    for c in range(10):
+        f["has%d" % c] = int(c in inbox)
     return f
 
 
