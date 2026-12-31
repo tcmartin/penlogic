@@ -530,6 +530,30 @@ def midpoint_mark(g, plus):
     return G(m) if ch else None
 
 
+def corner_rays(g, inside):
+    """Objects filling a 2x2 box but one cell shoot a diagonal ray out of the missing corner
+    (inside=True: the ray starts at the missing cell itself)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    ch = False
+    for o in objects(g, bg, False, False):
+        if (o.h, o.w) != (2, 2) or o.size != 3:
+            continue
+        pts = set(o.pts)
+        miss = [(y, x) for y in range(o.y0, o.y1) for x in range(o.x0, o.x1) if (y, x) not in pts][0]
+        dy = -1 if miss[0] == o.y0 else 1
+        dx = -1 if miss[1] == o.x0 else 1
+        y, x = miss if inside else (miss[0] + dy, miss[1] + dx)
+        while 0 <= y < h and 0 <= x < w:
+            if m[y][x] == bg:
+                m[y][x] = o.color
+                ch = True
+            y += dy
+            x += dx
+    return G(m) if ch else None
+
+
 def border1(g):
     h, w = shape(g)
     m = [list(r) for r in g]
@@ -1285,7 +1309,8 @@ def build():
         ("pp_most", lambda g: panel_pick(g, "most")), ("pp_least", lambda g: panel_pick(g, "least")),
         ("pp_mostcol", lambda g: panel_pick(g, "mostcol")), ("pp_leastcol", lambda g: panel_pick(g, "leastcol")),
         ("pp_unique", lambda g: panel_pick(g, "unique")), ("pp_common", lambda g: panel_pick(g, "common")),
-        ("border", border1), ("keymask", panel_keymask), ("center_in", lambda g: center_in_frame(g, 0, -1)),
+        ("border", border1), ("keymask", panel_keymask), ("corner_rays", lambda g: corner_rays(g, False)),
+        ("corner_rays_in", lambda g: corner_rays(g, True)), ("center_in", lambda g: center_in_frame(g, 0, -1)),
         ("center_in2", lambda g: center_in_frame(g, -1, 0)), ("midplus", lambda g: midpoint_mark(g, True)),
         ("midpoint", lambda g: midpoint_mark(g, False)), ("kron_halves", kron_halves), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("conn_d", lambda g: connect_general(g, True, False)), ("conn_ph", lambda g: connect_general(g, False, True)),
