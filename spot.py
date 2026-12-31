@@ -237,7 +237,7 @@ def kind(v):
 
 def asks_for(cl, f=None):
 	"""A request marker or any operation word: the clause may not be skipped."""
-	return marked(cl) or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
+	return re.search(r"\?|\b(?:what|which|who|whose|where|how)\b", cl) or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
 
 
 def marked(cl):
@@ -247,7 +247,7 @@ def marked(cl):
 
 
 # ------------------------------------------------------------------ tokens
-REWRITE = [(r"^\W*\+\s*", ""), (r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
+REWRITE = [(r"^\W*\+\s*", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without counting) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?", ""), (r"\s*\((?:no|not counting|ignore|ignoring|without)[^)]*\)|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
 		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
 		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?sum of (?:its|their) digits", "its digit sum"),
@@ -436,8 +436,8 @@ def parse_tokens(f, toks, hist, ctx):
 				for e in toks[o][3] if toks[o][2] == "op" else ():
 					sig, side = e[0].split(":")[0], COST["side"] * (o == j - 1)
 					if len(sig) == 1:
-						late = COST["scope"] * (o == j - 1 and i > 0 and (comma(o) or j == n))
-						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
+						late = COST["scope"] * (o == j - 1 and i > 0 and (comma(o) or j == n) and sig != "l")
+						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1 and "l:l" not in [g[0] for g in toks[y - 1][3]]) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
 						use(i, j, e, [cell(x, y)], (side * (sig != "w") if o == i else late) + COST["scope"] * wide)
 					elif len(sig) == 2:
 						for m in range(x + 1, y):

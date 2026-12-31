@@ -60,9 +60,9 @@ ASK = [
 
 
 def remember(state, text):
-    import asks, spot
+    import asks
     said = []
-    text = " ".join(x for x in asks.sentences(text) if not spot.marked(x))     # facts, not requests that mention them
+    text = " ".join(x for x in asks.sentences(text) if not re.search(r"(?i)\b(?:whether|if)\b|^\W*(?:what|how|which|who|where|is|are|does|do|can|could|would|state|tell|give|say|show|please|kindly)\b", x))     # facts, not requests
     for pat, key in FACTS:
         for m in re.finditer(pat, text, 0 if key in ("name", "home", "origin") else re.I):
             if key == "favorite":

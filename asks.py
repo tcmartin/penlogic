@@ -392,7 +392,7 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
 		(r"\bfavorite colour\b", "favorite color"),
 		(r"\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b", r"what is the thing i \1"),
 		(r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
-		(r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "what is my job"),
+		(r"\bwhat do i do for (?:a )?(?:living|work)\b", "what is my job"), (r"\bmy (?:line of work|profession|occupation)\b", "my job"),
 		(r"\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b", "what is my name"),
 		(r"\bwhat i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the thing i \1"),
 		(r"\bhow old am i\b", "what is my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
