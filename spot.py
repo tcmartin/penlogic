@@ -10,7 +10,7 @@ U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)     # many patterns are built at run time; avoid recompiling them
-COST = {"imp": 1.0, "ctx": 1.5, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
+COST = {"imp": 1.0, "ctx": 1.5, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
 
@@ -212,7 +212,7 @@ AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|by|plus|minus|times|
 RN = r"(?:result|answer|number|word|day|room|place|name|total|sum|figure|value|count|list|synonym|weekday|location|amount|product|difference|outcome|results)"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+"
-		r"|it|(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
+		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
 QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y")]
 QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
 OSTOP = ENDBAN | QW | {"these", "those", "them", "it", "from", "of", "among", "between", "means", "mean"}
@@ -231,9 +231,9 @@ def kind(v):
 	return "d" if isinstance(v, date) else "m" if isinstance(v, tuple) else "w" if isinstance(v, str) else None
 
 
-def asks_for(cl):
+def asks_for(cl, f=None):
 	"""A request marker or any operation word: the clause may not be skipped."""
-	return marked(cl) or any(p.search(cl) for p, _, _ in OPS)
+	return marked(cl) or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
 
 
 def marked(cl):
@@ -475,7 +475,8 @@ def pieces(f, toks, hist, ctx, qt):
 				continue
 			bare = not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in seg) and any(t[2] == "v" for t in seg)
 			for (k, _), (c, v) in sorted(C[0][j].items(), key=lambda x: x[1][0])[:3]:
-				c += COST["piece"] * (n > 0 and not (j == 1 and seg[0][2] == "r")) + COST["lit"] * bare * (qt is not None or n > 0 or j < len(toks) or f.asked or not f.start) + COST["qtype"] * (n == 0 and qt is not None and k != qt)
+				only = not any(t[2] in ("op", "r") for t in seg)
+				c += COST["piece"] * (n > 0 and not (j == 1 and seg[0][2] == "r")) + COST["piece"] * (only and k == "d") + COST["lit"] * bare * (qt is not None or n > 0 or j < len(toks) or f.asked or not f.start) + COST["qtype"] * (n == 0 and qt is not None and k != qt)
 				if c < 5:
 					out += [(c + c2, [v] + rest) for c2, rest in go(i + j, h + [v], n + 1)]
 		seen, uniq = set(), []
@@ -492,7 +493,7 @@ def parse(f, cl, text, ctx=()):
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()     # a preamble that asks for nothing
-	f.npc, f.asked, f.cur, f.ctx = getattr(f, "npc", {}), "?" in cl, s, ctx
+	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
 	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	s = s.strip().rstrip("?.!")
 	low = re.sub(asks.FRAME, "", s.lower())
@@ -501,12 +502,15 @@ def parse(f, cl, text, ctx=()):
 		toks = tokens(f, s, text)
 		toks = [t for t in toks if t[2] != "c" or t[3] == "from"]
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
+		drop = sum(t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop) for k, t in enumerate(toks))
 		toks = [t for k, t in enumerate(toks) if t[2] != "w" or any(abs(k - q) == 1 for q in wop)]
 		if len(toks) > 16:
 			raise F.Fail("too long")
 		if [kind(t[3]) if t[2] == "v" else t[2] for t in toks if t[2] in ("v", "r", "op")] == ["o"]:
 			return []                  # options given on their own ("choose from a, b and c"): read later as context
-		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [p for p in pieces(f, toks, f.hist, list(ctx), qt) if p[1] and p[0] < COST["max"]]
+		if not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in toks):
+			f.chatter = True
+		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
 		if plans:
 			break
 	f.strict = 0

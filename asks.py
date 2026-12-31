@@ -347,7 +347,7 @@ A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
 MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in) " + W, "home"),
 	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
 	   (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
-	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|and\b))", "age"),
+	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|btw|lol|and\b))", "age"),
 	   (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$|^\W*name\s*:\s*([A-Za-z]+)", "name"),
 	   (r"^\W*(?:home|city)\s*:\s*([A-Za-z]+)", "home"), (r"^\W*(?:me|age)\s*:\s*(\d{1,3})\b", "age"), (r"^\W*(?:bday|birthday)\s*:?\s*" + D, "birthday"),
 	   (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
@@ -399,10 +399,10 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
 		(r"\bfavorite colour\b", "favorite color"),
 		(r"\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b", r"what is the thing i \1"),
 		(r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
-		(r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "my job"),
+		(r"\bwhat do i do for (?:a )?(?:living|work)\b|\bmy (?:line of work|profession|occupation|job)\b", "what is my job"),
 		(r"\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b", "what is my name"),
 		(r"\bwhat i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the thing i \1"),
-		(r"\bhow old am i\b", "my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
+		(r"\bhow old am i\b", "what is my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
 		(r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
 		(r"\bmy age in years\b", "my age")]
 

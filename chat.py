@@ -230,6 +230,8 @@ def synonym(text):
     if not m:
         return None
     w = m.group(1).lower()
+    if w in ("that", "this", "it", "which", "these", "those", "them"):
+        return None
     import json as _j
     raw = _j.loads((HERE / "weights-neighbors.json").read_text())
     ns = [v for v, _ in raw.get(w, [])]

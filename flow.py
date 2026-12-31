@@ -357,6 +357,7 @@ def split_clauses(q):
 	prot = re.sub(r":\s*([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)", lambda m: ": " + m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
 	prot = re.sub(r"\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))", lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
 	verbs = r"(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)"
+	prot = re.sub(r"(?:^|(?<=[.;?!] ))(\[[^\]]*\])\s*(?:->|→|=>)(?!\s*\[)", r"the output for \1 then", prot)
 	prot = re.sub(r"\s*(?:->|→|=>)\s*", ". ", prot)
 	parts = re.split(r"(?<=[.?!;])\s+|\s+(?=what do you get\b)|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)"
 					 r"|,?\s*(?:and\s+)?(?:also\s+)?\((?:\d|i{1,3}|iv)\)\s*|(?:[,;]\s*(?:and\s+)?|\s+and\s+)\([a-e]\)\s*|,\s*(?:and\s+)?(?:also\s+)?(?=[a-z]+\s+(?:me|us|whether|if|how|what|which|who|where)\b)", prot, flags=re.I)
@@ -391,7 +392,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 		try:
 			res = spot.parse(fl, cl, text, ctx)
 		except ERRS as e:
-			if asks.filler(cl) and not re.search(r"(?i)\b(?:what|how|which|who|whose|where|when)\b", cl) or marks and not spot.asks_for(cl):
+			if asks.filler(cl) and not re.search(r"(?i)\b(?:what|how|which|who|whose|where|when)\b", cl) or marks and not spot.asks_for(cl, fl):
 				continue
 			LAST_FAIL[0] = f"{cl!r}: {type(e).__name__} {e}"
 			return None
