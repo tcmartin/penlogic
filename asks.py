@@ -428,7 +428,7 @@ def many(text, skills=1):
 def vocab():
 	if not hasattr(vocab, "v"):
 		import pathlib
-		src = "".join((pathlib.Path(__file__).parent / f).read_text() for f in ("flow.py", "asks.py"))
+		src = "".join((pathlib.Path(__file__).parent / f).read_text() for f in ("flow.py", "asks.py", "spot.py"))
 		vocab.v = {w for lit in re.findall(r'r"((?:[^"\\]|\\.)*)"', src) for w in re.findall(r"\b[a-z]{3,}\b", lit)} - {"teh", "favroite"}
 	return vocab.v
 

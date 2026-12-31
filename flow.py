@@ -50,6 +50,8 @@ def is_num(v):
 
 
 def show(v):
+	if isinstance(v, tuple) and len(v) == 2:
+		return date(2000, *v).strftime("%B %-d")
 	if isinstance(v, date):
 		return v.strftime("%A, %B %-d, %Y")
 	if isinstance(v, list):
@@ -397,7 +399,7 @@ class Flow:
 				return date(*map(int, v.split("-")))
 			return v
 		words_ = set(re.findall(r"[a-z]+", low))
-		if words_ & {"plus", "minus", "times", "divided", "and", "over", "multiplied"} or re.search(r"\d", low):
+		if getattr(self, "strict", 0) or words_ & {"plus", "minus", "times", "divided", "and", "over", "multiplied"} or re.search(r"\d", low):
 			return None
 		fuzzy = [(len(k), v) for k, v in keys.items() if set(k.split()) <= words_ and len(words_ - set(k.split()) - FILLER) <= 3 and not re.search(asks.OPWORDS, low)]
 		if fuzzy:
@@ -633,277 +635,6 @@ class Flow:
 		except Fail:
 			return s
 
-	# ---------------------------------------------------------------- clauses
-	def runop(self, v, t):
-		"""Apply one running-value operation ("times 3", "squared", "in words", "+28", "letter count") to v."""
-		t = re.sub(RUNW, lambda m: {"mu": "* ", "ti": "* ", "di": "/ ", "ad": "+ ", "pl": "+ "}.get(m.group(0)[:2], "- "), t.lower().strip(" =?,"))
-		for p, f in RUN:
-			m = re.fullmatch(p, t)
-			try:
-				r = m and f(v() if callable(v) else v, *[g if len(g) == 1 and g.isalpha() else as_num(self.np(g)) for g in m.groups()])
-			except (Fail, TypeError):
-				continue
-			if r is not None:
-				return clean(r)
-
-	def clause(self, raw):
-		"""Return (value, is_output, verdict_text), applying any trailing operation to the rest."""
-		raw = self.reduce(raw)
-		s = raw.strip().rstrip("?.!").strip()
-		m = re.search(r",?\s*(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?", s, re.I)
-		if m:
-			self.facts["age"] = f"{m.group(1)} years old"
-			s = s[:m.start()] + s[m.end():]
-			raw = s
-		s = re.sub(r"^(?:tell me|give me|say|let me know)\s+(?=how|what|which|the)", "", re.sub(asks.FRAME, "", s, flags=re.I), flags=re.I)
-		ops = r"(?:times|multiplied by|plus|added to|minus|less|divided by)\s|squared$|cubed$|doubled$|halved$|(?:(?:spelled|spelt|written|read) )?(?:backwards?|in reverse)$|reversed$|in (?:capitals|capital letters|upper ?case|caps)$|as a word$|in words$|written out$"
-		for m in reversed(list(re.finditer(r",?\s+(?=" + ops + ")", s, re.I))):      # the rightmost operation applies last
-			h = s[:m.start()]
-			if re.match(r"(?:how many|what|which|who|count|the|where)\b|[-\d.]+$|'[^']*'$", s if not re.fullmatch(r"[-\d.]+|'[^']*'", h) else h, re.I) and h.count("(") == h.count(")") and not re.search(r"\b(?:multiply|divide|add|subtract)\b", h, re.I):
-				try:
-					r = self.runop(self.clause1(h)[0], s[m.end():])
-					if r is not None:
-						return r, True, None
-				except Fail:
-					pass
-		return self.clause1(raw)
-
-	def clause1(self, raw):
-		s = raw.strip().strip(",;").strip()
-		s = re.sub(r"^if you\s+", "", s, flags=re.I)
-		s = re.sub(r"\b(it|that|what|who|where|there|here)'s\b", r"\1 is", s, flags=re.I)
-		# embedded word order ("where Sandra is", "how many liars there are") as a direct question
-		s = re.sub(r"^(where|who) (?!(?:is|are|was|has|did|do|does)\b)(.+?) (is|are|was|were)\b(?= at| in|$)", r"\1 \3 \2", s, flags=re.I)
-		s = re.sub(r"^(which|what) (room|place|location) (?!is\b)(.+?) (?:is|was) in\b", r"\1 \2 is \3 in", s, flags=re.I)
-		s = re.sub(r"^(how many .+?) there (?:are|is|were)$", r"\1", s, flags=re.I)
-		s = re.sub(r"\s*\(a, e, i, o,? (?:and )?u\)", "", s)
-		s = re.sub(r",?\s*\(?(?:ignor\w*|not counting|excluding|without counting) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?", "", s, flags=re.I)
-		s = re.sub(r"^(?:what do you get|what would you get|what is the result) (?:if|when) you\s+|^how (?:do|would|can) (?:you|i|we) (?=spell|write|say)", "", s, flags=re.I)
-		s = re.sub(r"^(?:using|with) (?:the same|that|this|the) rule on (.+?),\s*", r"apply the rule to \1, ", s, flags=re.I)
-		s = re.sub(r"^(?:(?:finally|after that|lastly|plus)\b[,\s]*)+", "", re.sub(asks.FRAME, "", s, flags=re.I), flags=re.I)
-		if not s.strip(" ,.?!"):
-			return None, False, "__skip__"
-		s = re.sub(r"^(?:(?:can|could|would) you(?: please)?|please|i'?d like (?:you )?to|i want (?:you )?to|let me know|i need)\s+", "", s, flags=re.I)
-		s = re.sub(r"[,\s]+(?:for me|please|together|right now|now)\s*([?.!]*)$", r"\1", s, flags=re.I)
-		s = re.sub(r"^(?!" + asks.OPV + r")[a-z]+ (?:\(\w+\) )?(?:(?:me|us) )?(?:on |as to |of )?(?=(?:whether|if|how|what|which|who|where|when)\b)", "", s)
-		q = s.rstrip("?.!").strip()
-		low = q.lower()
-		tell = re.match(r"(?:tell me|give me|say|show me|let me know|report|state)\s+", low)
-		if tell:
-			q, low = q[tell.end():], low[tell.end():]
-		sl = lambda m, i: q[m.start(i):m.end(i)]
-		try:
-			v = self.runop(self.last, low)
-		except Fail:
-			v = None
-		if v is not None:
-			return v, False, None
-
-		# yes/no checks and parity
-		m = re.fullmatch(r"(?:whether|if|is|are) (.+?) (?:is |are )?(?:an? )?prime(?: numbers?)?(?: or not| yes or no)?", low)
-		if m:
-			n = as_num(self.ref_or_np(sl(m, 1)))
-			if n is None or n != int(n):
-				raise Fail("prime of non-integer")
-			yes = n > 1 and all(n % k for k in range(2, int(n ** .5) + 1))
-			return n, False, f"{show(n)} is {'' if yes else 'not '}prime, so {'yes' if yes else 'no'}"
-		m = (re.fullmatch(r"(?:whether|if|is) (.+?) (?:is )?(?:an? )?(even or odd|odd or even|even|odd)(?: or (?:even|odd))?(?: number)?", low)
-			 or re.fullmatch(r"(?:is|whether|if) (.+?) (even|odd)(?: or (?:even|odd))?", low))
-		if m:
-			x = self.ref_or_np(sl(m, 1))
-			n = as_num(x)
-			if n is None or n != int(n):
-				raise Fail("parity of non-integer")
-			p = ("even", "odd")[int(n % 2)]
-			return n, False, f"{show(n)} is {p}" + (f", so {'yes' if p == m.group(2) else 'no'}" if " " not in m.group(2) else "")
-		m = re.fullmatch(r"(?:even or odd|odd or even)", low)
-		if m:
-			n = self.last("num")
-			return n, False, f"{show(n)} is {'even' if n % 2 == 0 else 'odd'}"
-		m = re.fullmatch(r"(?:whether|if|is|does|do) (.+?) (?:is |are )?(?:an? )?(?:multiple of|divisible by|divide evenly by) (.+)", low)
-		if m:
-			n, k = as_num(self.ref_or_np(sl(m, 1))), as_num(self.np(sl(m, 2)))
-			if n is None or not k:
-				raise Fail("bad multiple check")
-			yes = n % k == 0
-			return n, False, f"{show(n)} {'is' if yes else 'is not'} a multiple of {show(k)}, so {'yes' if yes else 'no'}"
-		m = re.fullmatch(r"(?:whether|if|is) (.+?) (?:is )?(greater|more|bigger|larger|less|smaller|fewer) than (.+)", low)
-		if m:
-			a, b = as_num(self.ref_or_np(sl(m, 1))), as_num(self.np(sl(m, 3)))
-			yes = a > b if m.group(2) in ("greater", "more", "bigger", "larger") else a < b
-			return a, False, f"{show(a)}, so {'yes' if yes else 'no'}"
-		m = re.fullmatch(r"(?:does|is) (.+?) (?:mean the same(?: thing)? as|(?:a )?synonym (?:of|for)|similar to|another word for) (.+)", low)
-		if m:
-			a, b = str(self.ref_or_np(sl(m, 1), True)), str(self.word_np(sl(m, 2)))
-			try:
-				yes = self.pick_synonym(a, [b, "zzzz"]) == b
-			except Fail:
-				yes = False
-			return "yes" if yes else "no", True, None
-		# logic puzzle questions
-		pq = self.logicref(q, low)
-		if pq is not None:
-			return pq, True, None
-		# synonym choice
-		m = re.fullmatch(r"which (?:one )?of (.+?) (?:is|means) (?:a synonym (?:of|for)|the same as|similar to) (.+)", low)
-		if m:
-			o, t = sl(m, 1), sl(m, 2)
-			if ":" in t:
-				t, o = t.split(":", 1)
-			return self.pick_synonym(self.np(t), self.options(o)), True, None
-		# counting questions become noun phrases
-		C = r"['\"]?([a-z])['\"]?"
-		for p, r in ((r"how many letters (?:are )?(?:there )?(?:in |does |do |is )?(.+?)(?: (?:have|has|contain|contains|take))?|how long is (.+)|(?:count )?(?:the )?(?:number of )?letters (?:in|of) (.+)|count (?:the letters|how many letters) (?:in )?(.+?)(?: (?:has|have))?", "the number of letters in "),
-					 (r"how many vowels (?:are )?(?:there )?(?:in|does|do|is) (.+?)(?: (?:have|has|contain|contains))?|count (?:the )?vowels (?:in )?(.+)", "the number of vowels in "),
-					 (r"how many (?:times does )?(?:the letter )?" + C + r"(?:'s|s)? (?:are |appear |appears |occur |show up )?(?:are )?(?:there )?in (.+)|how many " + C + r"(?:'s|s) (?:does|do) (.+?) (?:have|has|contain)|count (?:the )?(?:letter )?" + C + r"(?:'s|s)? in (.+)|count (?:how many )?(?:times )?(?:the letter )?" + C + r" (?:appears )?in (.+)", "")):
-			m = re.fullmatch(p, low)
-			if m:
-				g = [x for x in m.groups() if x]
-				return self.np(r + g[0] if r else f"the number of {g[0]} in {g[1]}"), True, None
-		# story questions
-		m = re.fullmatch(r"where (?:is|are|was|did) (.+?)(?: (?:now|end up|go|at the end|right now))?", low)
-		if m:
-			return self.where(self.np_or_text(sl(m, 1))), True, None
-		m = re.fullmatch(r"where am i(?: now)?", low)
-		if m:
-			return self.where("I"), True, None
-		m = re.fullmatch(r"who (?:has|holds|is holding|is carrying|ended up with|ends up with|(?:is |has )?got) (.+?)(?: now)?", low)
-		if m:
-			return self.np("the person who has " + sl(m, 1)), True, None
-		m = re.fullmatch(r"what (?:is|does) (\w+) (?:carrying|holding|have|carry|hold)", low)
-		if m:
-			return self.ask(f"What is {m.group(1).capitalize()} carrying?"), True, None
-		m = re.fullmatch(r"how many (?:people|persons) (?:are )?(?:in|at) (?:the )?(\w+)", low)
-		if m:
-			return sum(self.ask(f"Where is {p}?") == m.group(1) for p in self.people()), True, None
-		# dates
-		m = re.fullmatch(r"how many days (?:after|before) (.+?) (?:is|was|will be|comes?) (.+)", low)
-		if m:
-			a, b = self.np(sl(m, 1)), self.np(sl(m, 2))
-			if not (isinstance(a, date) and isinstance(b, date)):
-				raise Fail("not dates")
-			return abs((b - a).days), True, None
-		# age questions
-		m = re.fullmatch(r"(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", low)
-		if m:
-			return int(m.group(1)) - as_num(self.np("my age")), True, None
-		m = re.fullmatch(r"how old will i be in (\d+) years|my age in (\d+) years", low)
-		if m:
-			return as_num(self.np("my age")) + int(m.group(1) or m.group(2)), True, None
-		m = re.fullmatch(r"(?:add up|sum|total(?: up)?) (?:the |all )?digits (?:of|in) (.+)", low)
-		if m:
-			x = self.ref_or_np(next(g for g in m.groups() if g))
-			if not is_num(x):
-				raise Fail("digits of non-number")
-			return sum(int(ch) for ch in show(as_num(x)) if ch.isdigit()), False, None
-		m = re.fullmatch(r"take (.+?) (?:away )?from (.+)", low)
-		if m:
-			a, b = as_num(self.np(sl(m, 1))), as_num(self.np(sl(m, 2)))
-			if a is None or b is None:
-				raise Fail("non-number")
-			return clean(b - a), True, None
-		m = re.fullmatch(r"(?:from|out of|among|the options are|choose from|pick from) (.+)", low)
-		if m:
-			self.pending = self.options(sl(m, 1))
-			return None, False, "__skip__"
-		m = re.fullmatch(r"(?:pick|choose|select|find|give me|which is) (?:the |a )?(?:synonym (?:of|for)|word (?:that means|meaning)|one that means) (.+)", low)
-		if m and getattr(self, "pending", None):
-			return self.pick_synonym(self.np(sl(m, 1)), self.pending), True, None
-		m = re.fullmatch(r"(?:what (?:do|does) )?(?:its|their|the) digits add up to", low)
-		if m:
-			return sum(int(ch) for ch in show(self.last("num")) if ch.isdigit()), True, None
-		m = re.fullmatch(r"(?:add (?:up )?|sum (?:up )?|total (?:up )?)(?:the |all )?(?:results?|numbers|values|elements|items|figures|entries|them|those|it up|the (?:resulting )?list)(?: up| together)?|add (?:it|them|those) (?:all )?up|sum (?:it|them|those|the result|the list)(?: up)?|total (?:it|them) up|(?:add up|sum|total) (?:the )?resulting \w+", low)
-		if m:
-			lst = self.last(list)
-			return sum(lst), False, None
-		# list rules
-		m = (re.fullmatch(r"(?:what (?:would|does|will) )?(\[.*?\]) (?:become|turn into|give|map to)", low)
-			 or re.fullmatch(r"(?:what do you get for|what about|apply (?:the |that |this |the same )?rule to|apply (?:it|that|this|the same) to|use (?:the |that |this )?rule on|run (?:the |that |this )?rule on) (.+?)", low))
-		if m:
-			x = self.np(sl(m, 1))
-			if not isinstance(x, list):
-				raise Fail("rule target is not a list")
-			return self.apply_rule(x), True, None
-		m = re.fullmatch(r"(?:take|start with|begin with|use) (.+?)(?:,? (?:and )?apply (?:the |that |this )?rule(?: to it)?)?", low)
-		if m and not re.search(r"\b(?:digit sum|away|from)\b", low):
-			x = self.np(sl(m, 1))
-			if re.search(r"apply", low):
-				return self.apply_rule(x), True, None
-			return x, False, None
-		m = re.fullmatch(r"apply (?:the |that |this )?rule", low)
-		if m:
-			return self.apply_rule(self.last(list)), False, None
-		# arithmetic instructions on the running value or on named values
-		V = r"(.+?)"
-		arith = [
-			(r"(?:multiply|times) " + V + r" (?:by|and|with) " + V, lambda a, b: a * b),
-			(r"divide " + V + r" by " + V, lambda a, b: a / b),
-			(r"add " + V + r" to " + V, lambda a, b: b + a),
-			(r"add " + V + r" and " + V, lambda a, b: a + b),
-			(r"subtract " + V + r" from " + V, lambda a, b: b - a),
-		]
-		for pat, f in arith:
-			m = re.fullmatch(pat, low)
-			if not m:
-				continue
-			a, b = as_num(self.np(sl(m, 1))), as_num(self.np(sl(m, 2)))
-			if a is None or b is None:
-				raise Fail("arithmetic on non-number")
-			return clean(f(a, b)), False, None
-		m = re.fullmatch(r"(double|triple|halve|square|cube)(?: (.+))?", low)
-		if m:
-			x = as_num(self.ref_or_np(sl(m, 2))) if m.group(2) else self.last("num")
-			if x is None:
-				raise Fail("not a number")
-			return clean({"double": x * 2, "triple": x * 3, "halve": x / 2, "square": x * x, "cube": x ** 3}[m.group(1)]), False, None
-		m = re.fullmatch(r"(?:split|cut) (.+?) in half|half (?:of )?(.+)", low)
-		if m:
-			x = as_num(self.ref_or_np(next(g for g in m.groups() if g)))
-			return clean(x / 2), False, None
-		m = re.fullmatch(r"(?:multiply|times) (?:the )?(first (?:two|three|\d) (?:numbers|elements|items|values)(?: (?:in|of) .+)?)(?: together)?", low)
-		if m:
-			t = sl(m, 1)
-			if not re.search(r" (?:in|of) ", t):
-				t += " of the list"
-			lst = self.np(t)
-			out = 1
-			for x in lst:
-				out *= x
-			return out, False, None
-		# word transformations
-		m = (re.fullmatch(r"(?:reverse|flip) (.+)", low) or re.fullmatch(r"(?:spell|write|say|give|put|show|print|type) (.+?) (?:backwards?|in reverse|reversed)", low))
-		if m:
-			x = self.ref_or_np(sl(m, 1))
-			return (x[::-1] if isinstance(x, list) else str(x)[::-1].lower()), True, None
-		m = re.fullmatch(r"(?:spell|write|say|give|express|put)(?: out)? (.+?)(?: out)? (?:as|in) (?:a )?(?:words?|english)|(?:spell|write) out (.+)", low)
-		if m:
-			x = self.ref_or_np(next(g for g in m.groups() if g))
-			if not is_num(x):
-				raise Fail("not a number")
-			return words(as_num(x)), True, None
-		m = re.fullmatch(r"(?:write|spell|say|put) (.+?) in (?:capitals|capital letters|upper ?case|caps)", low)
-		if m:
-			return str(self.ref_or_np(sl(m, 1))).upper(), True, None
-		if re.fullmatch(r"what (?:do|did|would) you get|what is (?:the result|that|it|the answer)|and\?|what does that (?:give|make)|what do you (?:conclude|think|say)|what is left", low):
-			return self.last(), True, None
-		# plain value questions
-		m = re.fullmatch(r"(?:what|which|who)(?:'s| is| are| was| would be| will be| do you get(?: for| from)?) (.+)", low)
-		if m:
-			return self.np(sl(m, 1)), True, None
-		w = low.split(" ", 1)[0]
-		if not re.match(asks.OPV, w) and (set(neighbors().get(w, [])[:8]) & {"find", "calculate", "compute", "determine", "give", "take", "pick", "choose", "select"} or w.isalpha() and w not in neighbors() or re.match(r"\w+ (?:the|my|its|that) ", low)):
-			low = "find" + low[len(w):]           # an unfamiliar verb whose neighbours are value verbs
-			q = "find" + q[len(w):]
-		m = re.fullmatch(r"(?:count|compute|calculate|find|work out|figure out|get|take|use|start with|start from|evaluate|give|think of|consider|remember|determine|(pick|choose|select|name|write|say)) (.+)", low)
-		if m:
-			return self.np(sl(m, 2)), bool(tell or m.group(1)), None
-		return self.np(q), True, None
-
-	def ref_or_np(self, t, word=False):
-		if re.fullmatch(r"(?:it|that|this|that one|the result|that result|the answer|that answer)", t.strip().lower()):
-			return self.last()
-		return self.word_np(t) if word else self.np(t)
-
 	def word_np(self, t):
 		try:
 			return self.np(t)
@@ -945,15 +676,6 @@ def split_clauses(q):
 import json, pathlib
 LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
 N_ = lambda v: as_num(v) if is_num(v) else None
-RUNW = r"^(?:(?:multiply|times|divide)(?: it| that| the result)? by|multiplied by|times|divided by|added to|less|(?:add|plus)(?! up\b| the results?\b| them\b| all\b)|subtract|minus|take away|take off) "
-RUN = [(r"(?:then |take |what is |count |how many )?(?:the |its )?(?:letter count|number of letters|length|letters)(?: does it have| in it| is that)?", lambda v: letters(v)),
-	   (r"(?:then |take |what is |count |how many )?(?:the |its )?(?:vowel count|number of vowels|vowels)(?: does it have| in it| is that)?", lambda v: sum(c in "aeiou" for c in str(v).lower())),
-	   (r"(?:then |take )?(?:the )?digit sum", lambda v: sum(int(c) for c in show(N_(v)) if c.isdigit())),
-	   (r"(?:then )?count (?:how many times )?(?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)?(?: appears?)?(?: in it)?", lambda v, c: str(v).lower().count(c)),
-	   (r"squared?", lambda v: N_(v) ** 2), (r"cubed?", lambda v: N_(v) ** 3), (r"doubled?", lambda v: N_(v) * 2), (r"halved?", lambda v: N_(v) / 2),
-	   (r"\+\s*((?:(?! to ).)+)", lambda v, a: N_(v) + a), (r"[-−]\s*((?:(?! from ).)+)", lambda v, a: N_(v) - a), (r"[x×*]\s*(.+)", lambda v, a: N_(v) * a), (r"/\s*(.+)", lambda v, a: N_(v) / a),
-	   (r"(?:then )?(?:in words|as a word|spelled out|written out)", lambda v: words(N_(v)) if N_(v) is not None else None),
-	   (r"(?:in )?(?:all )?(?:caps|capitals|capital letters|upper ?case)", lambda v: str(v).upper()), (r"reversed|(?:spelled |spelt |written |read )?(?:backwards?|in reverse)", lambda v: str(v)[::-1].lower())]
 LAST_FAIL = [None, False]
 LAST_VALUES, LAST_PARTS = [], [0]
 
@@ -963,8 +685,8 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	fl = Flow(state, story, tool, demos, text)
 	fl.hist = list(prev)
 	outs = []
-	used = 0
-	marks = any(__import__("spot").marked(c) for c in split_clauses(question))
+	import spot
+	marks, ctx = any(spot.marked(c) for c in split_clauses(question)), spot.context_values(text, question)
 	for cl in split_clauses(question):
 		if any(re.search(p, cl, 0 if i in (3, 4) else re.I) for i, p in enumerate(CONTEXT)):
 			continue
@@ -975,59 +697,17 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 		if re.fullmatch(r"\W*(?:thanks|thank you|ok(?:ay)?|cool|great|hi|hello|hey)\W*", cl, re.I):
 			continue
 		cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
-		cl = __import__("spot").clean_clause(cl)
 		try:
-			v, is_out, verdict = fl.clause(cl)
+			res = spot.parse(fl, cl, text, ctx)
 		except ERRS as e:
-			err = f"{cl!r}: {type(e).__name__} {e}"
-			got = None
-			for m in re.finditer(r" and (?=(?:the|my|its|what|how|where|who)\b)", cl):  # "X and Y": answer both
-				try:
-					a, b = fl.clause(cl[:m.start()]), fl.clause(cl[m.end():])
-					if a[0] is not None and b[0] is not None:
-						fl.hist.append(a[0])
-						outs.append((show(a[0]), True, a[2], len(fl.hist) - 1))
-						got = b[0], True, b[2]
-						break
-				except ERRS:
-					pass
-			# the request core: drop a preamble and a trailing aside that ask for nothing themselves
-			ends = [len(cl)] + [m.start() for m in re.finditer(r",?\s+(?:it'?s|it is|because|since|as|for|which|that'?s|if you|thanks|thank you|(?:kind |best )?regards|cheers)\b|\s\(", cl) if asks.filler(cl[m.start():])][::-1]
-			for a in [] if got else [m.start() for m in re.finditer(r"(?<=[\s:,(-])[\w'\"\[]", cl)][:30]:
-				if not asks.filler(cl[:a]) or re.search(r"(?i)\b(?:wh(?:at|ich|o|ose|ere|en)|how)", cl[:a]):
-					continue
-				for b in ends:
-					try:
-						if b > a + 3 and not got:
-							got = fl.clause(cl[a:b])
-					except ERRS:
-						pass
-			if not got:             # value spotting and typed search (spot.py)
-				import spot
-				try:
-					res = spot.parse(fl, cl, text, spot.context_values(text, question))
-					for x in res[:-1]:
-						fl.hist.append(x[0]) if x[0] is not None else None
-						outs.append((show(x[0]) if x[0] is not None else None, x[1], x[2], len(fl.hist) - 1))
-					got = res[-1]
-					LAST_FAIL[1] = True
-				except ERRS as e:
-					err += f" / spot: {e}"
-			if got:
-				v, is_out, verdict = got
-			elif asks.filler(cl) and not re.search(r"(?i)\b(?:what|how|which|who|whose|where|when)\b", cl) or marks and not __import__("spot").marked(cl):
+			if asks.filler(cl) and not re.search(r"(?i)\b(?:what|how|which|who|whose|where|when)\b", cl) or marks and not spot.asks_for(cl):
 				continue
-			else:
-				LAST_FAIL[0] = err
-				return None
-		if verdict == "__skip__":
-			continue
-		if v is None and verdict is None:
+			LAST_FAIL[0] = f"{cl!r}: {type(e).__name__} {e}"
 			return None
-		used += 1
-		if v is not None:
-			fl.hist.append(clean(v) if isinstance(v, float) else v)
-		outs.append((show(v) if v is not None else None, is_out, verdict, len(fl.hist) - 1 if v is not None else None))
+		for v, is_out, verdict in res:
+			if v is not None:
+				fl.hist.append(clean(v) if isinstance(v, float) else v)
+			outs.append((show(v) if v is not None else None, is_out, verdict, len(fl.hist) - 1 if v is not None else None))
 	if not outs:
 		return None
 	# report: every verdict, the answers to questions along the way, and the final value
