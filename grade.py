@@ -128,6 +128,7 @@ def normalize_latex(s):
     if s is None:
         return None
     s = str(s).strip()
+    had_thin = "\\!" in s
     s = s.replace("\n", " ")
     s = s.strip("$ ")
     s = re.sub(r"^\\\(|\\\)$", "", s)
@@ -158,8 +159,9 @@ def normalize_latex(s):
     m = re.fullmatch(r"\\text\{(.*)\}", s)
     if m:
         s = m.group(1).strip()
-    s = re.sub(r"(\d),(\d\d\d)(?!\d)", r"\1\2", s)  # 1,000 -> 1000 (applied once)
-    s = re.sub(r"(\d),(\d\d\d)(?!\d)", r"\1\2", s)
+    # 1,000 or 10,\!080 -> 1000, but only when the whole answer is one grouped number
+    if re.fullmatch(r"-?\d{1,3}(,\d{3})+(\.\d+)?", s.replace(" ", "")) and (had_thin or " " not in s):
+        s = s.replace(",", "").replace(" ", "")
     s = re.sub(r"\s+", " ", s).strip()
     # sqrt3 -> sqrt{3}, frac12 -> frac{1}{2}
     s = re.sub(r"\\sqrt(\d)", r"\\sqrt{\1}", s)
@@ -269,6 +271,15 @@ def math_equal(pred, gold, _depth=0):
         return True
     if not p or not g or _depth > 3:
         return False
+    # "a \\pm b" stands for the two values a + b and a - b
+    if "\\pm" in g and "\\pm" not in p and g.count("\\pm") == 1 and "," not in g:
+        a, b = g.split("\\pm")
+        a = a.strip() or "0"
+        return math_equal(p, "%s + %s, %s - %s" % (a, b, a, b), _depth + 1)
+    if "\\pm" in p and "\\pm" not in g and p.count("\\pm") == 1 and "," not in p:
+        a, b = p.split("\\pm")
+        a = a.strip() or "0"
+        return math_equal("%s + %s, %s - %s" % (a, b, a, b), g, _depth + 1)
     # union of intervals
     if "\\cup" in g or "\\cup" in p:
         gp = [x.strip() for x in g.split("\\cup")]
