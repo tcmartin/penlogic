@@ -354,7 +354,7 @@ def tokens(f, s, text):
 			spans.append((a, b, "c", w, ""))
 		elif w in people or w in things:
 			spans.append((a, b, "v", w.capitalize() if w in people else w, "ent"))
-		elif w not in NOISE and re.fullmatch(r"[a-z][a-z-]+", w):
+		elif w not in NOISE and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):    # an imperative verb
 			spans.append((a, b, "w", s[a:b].strip("'\"").removesuffix("'s"), ""))
 	return sorted(spans, key=lambda x: x[0])
 
