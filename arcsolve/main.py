@@ -95,6 +95,12 @@ def solve(demos, queries, budget=20.0, info=None):
             add(pri + 3, method, den)
         t1 = time.process_time()
         core(ntin, ntout, nqs, t1, budget - (t1 - t0), add2, "norm:")
+    # agreement between different families is evidence: lower the priority of predictions that several
+    # distinct families produce
+    fams = {}
+    for pri, _, method, preds in cands:
+        fams.setdefault(tuple(preds), set()).add(method.replace("norm:", "").split(":")[0].split(">")[0])
+    cands = [(pri - 3 * (len(fams[tuple(preds)]) - 1), o, method, preds) for pri, o, method, preds in cands]
     cands.sort()
     attempts = [[] for _ in qs]
     methods = []
