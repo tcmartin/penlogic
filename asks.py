@@ -143,14 +143,18 @@ OPV = (r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|take|st
        r"sum|total|convert|put|turn|check|determine|figure|get|report|state|show me|list|then|now|next|and|also|plus|minus)\b")
 ANCHOR = OPV.replace("is|are|does|do|did|", "").replace("|then|now|next|and|also|plus|minus", "")
 TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:synonyms?|means?|meaning|letters?|vowels?|consonants|digits?|sum|total|product|"
-                   r"difference|output|rule|days?|weekday|date|birthday|age|liars?|truth|honest|carrying|holding|room|backwards|"
+                   r"difference|output|rule|days|weekday|date|birthday|age|liars?|truth|honest|carrying|holding|room|backwards|"
                    r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
 
 def filler(cl):
     """A clause we could not parse that asks for nothing: greetings, framing, format requests."""
     s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*", "", cl.strip(), flags=re.I)
-    s = re.sub(r"^\W*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|good|got it|q|quick (?:q|one))\b[\s,!.]*)+", "", s, flags=re.I)
+    s = re.sub(r"^\W*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|"
+               r"(?:and )?one more(?: thing)?|two questions|(?:please )?answer both|(?:use |using )?(?:the )?same rule|take your time|"
+               r"(?:compute|answer|solve|do|consider|try) (?:the following|this|these))\b[\s,!.:]*)+", "", s, flags=re.I)
+    if not s.strip(" .!?"):
+        return True
     if TOPIC.search(s):
         return False
     if s.rstrip().endswith("?"):
@@ -211,6 +215,11 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     if len(idx) > 1 and depth < 6:
         cross(messages[:idx[-2] + 1], {"facts": dict(state.get("facts", {}))}, users[-2], flow, EVENT, FACTS, depth + 1)
         prev = list(flow.LAST_VALUES)
+        said = [m.get("content") or "" for m in messages[idx[-2] + 1:] if m.get("role") == "assistant" and m.get("content")]
+        if not prev and said and not re.search(r"can't|cannot|haven't", said[-1]):
+            n = re.findall(r"-?\d+(?:\.\d+)?", said[-1])
+            w = re.findall(r"[A-Za-z]+", said[-1])
+            prev = [float(n[-1]) if "." in n[-1] else int(n[-1])] if n else w[-1:]
     keep = [s for s in sentences(text) if not context(s)]
     if not keep:
         return None
