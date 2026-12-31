@@ -496,7 +496,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
-                lambda: panel_tables(tin, tout, qs),
+                lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -677,6 +677,20 @@ def predict_shapes(tin, tout, qs):
     if len(dy) == 1 and len(dx) == 1:
         a, b = dy.pop(), dx.pop()
         rules.append(lambda s, a=a, b=b: (s[0] + a, s[1] + b))
+    def dimfns(k):
+        fs = []
+        iv = [i[k] for i in ins]
+        ov = [o[k] for o in outs]
+        for a in range(1, 6):
+            b = ov[0] - a * iv[0]
+            if all(o == a * i + b for i, o in zip(iv, ov)):
+                fs.append(lambda v, a=a, b=b: a * v + b)
+        if len(set(ov)) == 1:
+            fs.append(lambda v, c=ov[0]: c)
+        return fs
+    for fy in dimfns(0):
+        for fx in dimfns(1):
+            rules.append(lambda s, fy=fy, fx=fx: (fy(s[0]), fx(s[1])))
     res = []
     for r in rules:
         ss = [r(shape(q)) for q in qs]
@@ -715,9 +729,18 @@ def periodic_extend(tin, tout, qs):
             return None
         canvas = tuple(tuple(g[y][x] if y < h and x < w else -1 for x in range(W)) for y in range(H))
         return _period_fill(canvas, lambda y, x: y >= h or x >= w)
-    for mode in ("tile", "lattice"):
-        if mode == "lattice":
-            make = lattice
+    def bounce(g, s):
+        H, W = s
+        h, w = shape(g)
+        def tri(i, n):
+            if n == 1:
+                return 0
+            k = i % (2 * (n - 1))
+            return k if k < n else 2 * (n - 1) - k
+        return tuple(tuple(g[tri(y, h)][tri(x, w)] for x in range(W)) for y in range(H))
+    tile_make = make
+    for mode in ("tile", "lattice", "bounce"):
+        make = {"tile": tile_make, "lattice": lattice, "bounce": bounce}[mode]
         preds_tr = [make(a, shape(b)) for a, b in zip(tin, tout)]
         if any(p is None for p in preds_tr):
             continue
@@ -1582,3 +1605,32 @@ def panel_tables(tin, tout, qs):
         if preds:
             yield 15, "panels:" + str(sub), preds
             return
+
+
+def extend_inplace(tin, tout, qs):
+    """Same-size outputs: continue the pattern in the content's bounding box over the rest of the grid
+    (everything, only to the right/below, or only the background cells), using the smallest lattice."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    def make(g, mode):
+        bg = bg_of(g)
+        bb = nonbg_bbox(g, bg)
+        if not bb:
+            return None
+        y0, x0, y1, x1 = bb
+        h, w = shape(g)
+        if mode == "outside":
+            unk = lambda y, x: not (y0 <= y < y1 and x0 <= x < x1)
+        elif mode == "right":
+            unk = lambda y, x: x >= x1
+        elif mode == "down":
+            unk = lambda y, x: y >= y1
+        else:
+            unk = lambda y, x: g[y][x] == bg
+        return _period_fill(g, unk)
+    for mode in ("outside", "right", "down", "bg"):
+        if all(make(a, mode) == b for a, b in zip(tin, tout)):
+            preds = [make(q, mode) for q in qs]
+            if all(p is not None for p in preds):
+                yield 12, "extend-inplace:" + mode, preds
+                return

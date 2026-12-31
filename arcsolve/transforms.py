@@ -513,6 +513,60 @@ def lpath(g, vfirst):
     return G(m)
 
 
+def fill_color_bbox(g, ph):
+    """Every colour with at least two cells fills its bounding box (bg cells only)."""
+    bg = bg_of(g)
+    by = {}
+    for y, r in enumerate(g):
+        for x, v in enumerate(r):
+            if v != bg:
+                by.setdefault(v, []).append((y, x))
+    m = [list(r) for r in g]
+    for c, l in by.items():
+        if len(l) < 2:
+            continue
+        ys = [p[0] for p in l]
+        xs = [p[1] for p in l]
+        for y in range(min(ys), max(ys) + 1):
+            for x in range(min(xs), max(xs) + 1):
+                if m[y][x] == bg:
+                    m[y][x] = PH if ph else c
+    return G(m)
+
+
+def largest_empty_rect(g):
+    bg = bg_of(g)
+    h, w = shape(g)
+    hist = [0] * w
+    best = (0, None)
+    for y in range(h):
+        for x in range(w):
+            hist[x] = hist[x] + 1 if g[y][x] == bg else 0
+        for x0 in range(w):
+            mn = 31
+            for x1 in range(x0, w):
+                mn = min(mn, hist[x1])
+                if mn == 0:
+                    break
+                a = mn * (x1 - x0 + 1)
+                if a > best[0]:
+                    best = (a, (y - mn + 1, x0, y + 1, x1 + 1))
+    if not best[1]:
+        return None
+    y0, x0, y1, x1 = best[1]
+    return tuple(tuple(PH if y0 <= y < y1 and x0 <= x < x1 else v for x, v in enumerate(r)) for y, r in enumerate(g))
+
+
+def histogram(g, sort_desc=True):
+    bg = bg_of(g)
+    c = [(n, v) for v, n in counts(g).items() if v != bg]
+    if not c or max(n for n, v in c) > 30 or len(c) > 30:
+        return None
+    c.sort(key=lambda t: (-t[0], t[1]) if sort_desc else (t[0], t[1]))
+    H = max(n for n, v in c)
+    return tuple(tuple(v if y < n else bg for n, v in c) for y in range(H))
+
+
 def transpose_colors_swap(g):
     """Swap the two most common non-bg colours."""
     bg = bg_of(g)
@@ -806,7 +860,9 @@ def build():
         ("border", border1), ("inner", inner), ("colorbar", color_count_bar), ("connect", connect_same),
         ("conn_d", lambda g: connect_general(g, True, False)), ("conn_ph", lambda g: connect_general(g, False, True)),
         ("conn_dph", lambda g: connect_general(g, True, True)), ("conn_over", lambda g: connect_general(g, False, False, True)),
-        ("lpath_v", lambda g: lpath(g, True)), ("lpath_h", lambda g: lpath(g, False)),
+        ("lpath_v", lambda g: lpath(g, True)), ("bbox_c", lambda g: fill_color_bbox(g, False)),
+        ("bbox_cph", lambda g: fill_color_bbox(g, True)), ("empty_rect", largest_empty_rect),
+        ("hist", histogram), ("hist_asc", lambda g: histogram(g, False)), ("lpath_h", lambda g: lpath(g, False)),
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
