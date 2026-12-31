@@ -203,6 +203,9 @@ class Obj:
         c = self.color
         return tuple(tuple(c if v != self.bg else v for v in r) for r in self.crop())
 
+    def color1(self):
+        return ((self.color,),)
+
     def shape_key(self):
         return frozenset((y - self.y0, x - self.x0) for y, x in self.pts)
 

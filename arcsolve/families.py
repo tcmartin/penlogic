@@ -102,7 +102,7 @@ def objsel(tin, tout, qs):
         if bad:
             continue
         n = len(tin)
-        for rep in ("crop", "mask", "solid"):
+        for rep in ("crop", "mask", "solid", "color1"):
             for vi, V in enumerate(VIEWS):
                 matches = []
                 for i in range(n):
@@ -495,7 +495,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
-                lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
+                lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
         try:
@@ -1079,3 +1079,128 @@ def move_toward(tin, tout, qs):
                 if all(p is not None for p in preds):
                     yield 9, f"toward:{mc}->{tc}", preds
                     return
+
+
+# ---------------------------------------------------------------- cell decision tables over feature subsets
+
+FEAT_NAMES = (["v", "n", "s", "w", "e", "nw", "ne", "sw", "se"] + ["r" + str(i) for i in range(8)] +
+              ["rowset", "colset", "osize", "obig", "osmall", "oborder", "enc", "ohw", "opos", "ypar", "xpar",
+               "holes", "reg", "mcols", "nnb", "y", "x", "ry", "rx", "isbg", "oshape",
+               "rypar", "rxpar", "rowL", "rowR", "colT", "colB", "orel"])
+
+
+def cell_features(g):
+    bg = bg_of(g)
+    h, w = shape(g)
+    ctx = make_ctx(g, bg)
+    obs = objects(g, bg, False, False)
+    sizes = [o.size for o in obs]
+    mx, mn = (max(sizes), min(sizes)) if sizes else (0, 0)
+    rows = [frozenset(r) for r in g]
+    cols = [frozenset(c) for c in T(g)]
+    out = []
+    N8 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+    for y in range(h):
+        for x in range(w):
+            v = g[y][x]
+            nb = tuple(g[y + a][x + b] if 0 <= y + a < h and 0 <= x + b < w else -1 for a, b in N8)
+            rs = tuple(_ray_first(g, y, x, a, b, bg) for a, b in N8)
+            o = ctx["obj"].get((y, x))
+            if o is not None:
+                of = (o.size, o.size == mx, o.size == mn, o.y0 == 0 or o.x0 == 0 or o.y1 == h or o.x1 == w,
+                      (o.h, o.w), (y - o.y0 == 0, y - o.y1 == -1, x - o.x0 == 0, x - o.x1 == -1), ctx["holes"](o))
+                osh = (o.shape_key(), y - o.y0, x - o.x0)
+                orel = ((y - o.y0) % 2, (x - o.x0) % 2)
+            else:
+                of = (None,) * 7
+                osh = None
+                orel = None
+            mo = ctx["objm"].get((y, x))
+            out.append((v,) + nb + rs + (rows[y], cols[x]) + of[:4] + (ctx["enc"][y][x],) + of[4:6] +
+                       (y % 2, x % 2, of[6], ctx["regrank"][y][x], tuple(sorted(mo.colors)) if mo else None,
+                        sum(1 for u in nb if u not in (-1, bg)), y, x, h - 1 - y, w - 1 - x, v == bg, osh,
+                        (h - 1 - y) % 2, (w - 1 - x) % 2, g[y][0], g[y][w - 1], g[0][x], g[h - 1][x], orel))
+    return out
+
+
+COLOR_FEATS = list(range(17)) + [FEAT_NAMES.index(n) for n in ("rowL", "rowR", "colT", "colB")]
+
+
+def cell_tables(tin, tout, qs, deadline):
+    """Find the smallest feature subset K such that each key value maps to one action, where an action
+    is a constant colour or 'copy colour feature j' (identity, neighbour, ray hit, row/column edge)."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    if sum(len(a) * len(a[0]) for a in tin) > 4000:
+        return
+    F = [f for a in tin for f in cell_features(a)]
+    Y = [v for b in tout for r in b for v in r]
+    M = []
+    for f, yv in zip(F, Y):
+        m = 0
+        for bit, j in enumerate(COLOR_FEATS):
+            if f[j] == yv:
+                m |= 1 << bit
+        M.append(m)
+    QF = [cell_features(q) for q in qs]
+    nf = len(FEAT_NAMES)
+    subsets = [()] + [(i,) for i in range(nf)]
+    subsets += [(i, j) for i in range(nf) for j in range(i + 1, nf)]
+    subsets += [(0, i, j) for i in range(1, nf) for j in range(i + 1, nf)]
+    found = 0
+    seen_preds = []
+    FULL = (1 << len(COLOR_FEATS)) - 1
+    for si, sub in enumerate(subsets):
+        if si % 40 == 0 and time.process_time() > deadline:
+            return
+        agg = {}
+        bad = False
+        for f, yv, m in zip(F, Y, M):
+            k = tuple(f[i] for i in sub)
+            a = agg.get(k)
+            if a is None:
+                agg[k] = [m, yv]
+            else:
+                a[0] &= m
+                if a[1] != yv:
+                    a[1] = None
+                if not a[0] and a[1] is None:
+                    bad = True
+                    break
+        if bad:
+            continue
+        for pref in ("copy", "const"):
+            def act(k, f):
+                a = agg[k]
+                if pref == "const" and a[1] is not None:
+                    return a[1]
+                if a[0]:
+                    low = (a[0] & -a[0]).bit_length() - 1
+                    return f[COLOR_FEATS[low]]
+                return a[1]
+            preds = []
+            for q, qf in zip(qs, QF):
+                vals = []
+                for f in qf:
+                    k = tuple(f[i] for i in sub)
+                    if k not in agg:
+                        bad = True
+                        break
+                    v = act(k, f)
+                    if v is None or not (0 <= v <= 9):
+                        bad = True
+                        break
+                    vals.append(v)
+                if bad:
+                    break
+                w = len(q[0])
+                preds.append(tuple(tuple(vals[i:i + w]) for i in range(0, len(vals), w)))
+            if bad:
+                break
+            if preds in seen_preds:
+                continue
+            seen_preds.append(preds)
+            yield 17 + len(sub), "table:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
+            found += 1
+        if found >= 2:
+            return

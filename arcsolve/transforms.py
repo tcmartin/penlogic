@@ -1,6 +1,6 @@
 """Whole-grid unary transforms used by the composition search."""
 from collections import Counter
-from .g import (G, shape, ok, cells, counts, bg_of, full, T, fliplr, flipud, rot90, rot180, rot270, antiT,
+from .g import (components, G, shape, ok, cells, counts, bg_of, full, T, fliplr, flipud, rot90, rot180, rot270, antiT,
                 crop, nonbg_bbox, objects, panels, split_lines, segments, recolor, color_regions)
 
 PH = 10  # placeholder colour, mapped to a real colour by the final colour map
@@ -556,6 +556,48 @@ def crop_mono_rect(g):
     return r
 
 
+def shear(g, d):
+    h, w = shape(g)
+    if w + h - 1 > 30:
+        return None
+    rows = []
+    for i, r in enumerate(g):
+        k = i if d == 0 else h - 1 - i
+        rows.append((0,) * (h - 1 - k) + r + (0,) * k)
+    return tuple(rows)
+
+
+def keep_top_colors(g, k):
+    cs = [c for c, n in counts(g).most_common()]
+    if len(cs) <= k:
+        return None
+    keep = set(cs[:k])
+    return tuple(tuple(v if v in keep else PH for v in r) for r in g)
+
+
+def fill_rooms(g):
+    """Rooms are 4-connected areas not of the wall colour (most common non-bg colour); a room whose
+    non-bg cells share one marker colour is filled with it."""
+    bg = bg_of(g)
+    cs = [c for c, n in counts(g).most_common() if c != bg]
+    if len(cs) < 2:
+        return None
+    wall = cs[0]
+    h, w = shape(g)
+    mask = tuple(tuple(1 if v != wall else 0 for v in r) for r in g)
+    m = [list(r) for r in g]
+    ch = False
+    for pts in components(mask, 0, False, True):
+        marks = {g[y][x] for y, x in pts if g[y][x] != bg}
+        if len(marks) == 1:
+            c = marks.pop()
+            for y, x in pts:
+                if m[y][x] == bg:
+                    m[y][x] = c
+                    ch = True
+    return G(m) if ch else None
+
+
 def band_colors(g):
     """Colours ordered along the axis where their mean positions spread most; a row or a column."""
     pos = {}
@@ -626,7 +668,9 @@ def build():
         ("swap2", transpose_colors_swap), ("uniq_rows", unique_rows), ("uniq_cols", unique_cols),
         ("sort_rows", sort_rows_by_count), ("sort_cols", sort_cols_by_count),
         ("sq3", lambda g: fill_empty_squares(g, 3)), ("sq2", lambda g: fill_empty_squares(g, 2)),
-        ("keep_blocks", keep_blocks), ("bands", band_colors), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
+        ("keep_blocks", keep_blocks), ("bands", band_colors), ("rooms", fill_rooms), ("shear0", lambda g: shear(g, 0)), ("shear1", lambda g: shear(g, 1)),
+        ("shearT0", lambda g: T(shear(T(g), 0))), ("shearT1", lambda g: T(shear(T(g), 1))),
+        ("top2", lambda g: keep_top_colors(g, 2)), ("top1", lambda g: keep_top_colors(g, 1)), ("mono_rect", crop_mono_rect), ("denoise1", denoise_diag1),
         ("crop_c0", lambda g: crop_color_bbox(g, 0)), ("crop_c1", lambda g: crop_color_bbox(g, 1)),
         ("crop_clast", lambda g: crop_color_bbox(g, -1)), ("in_c0", lambda g: crop_inside_color(g, 0)),
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
@@ -636,3 +680,16 @@ def build():
 
 
 TRANSFORMS = build()
+
+
+def _ordered():
+    """Search order learned from development-task statistics (arcsolve/order.json), if present."""
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "order.json")
+    if not os.path.exists(p):
+        return TRANSFORMS
+    rank = {n: i for i, n in enumerate(json.load(open(p)))}
+    return sorted(TRANSFORMS, key=lambda t: rank.get(t[0], len(rank)))
+
+
+TRANSFORMS = _ordered()
