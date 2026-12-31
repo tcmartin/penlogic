@@ -107,8 +107,13 @@ class Flow:
         if re.fullmatch(r"(?:the|that) (?:sum|total)", low):
             v = self.last()
             return sum(v) if isinstance(v, list) else self.last("num")
-        if re.fullmatch(r"what (?:you|we) (?:get|got|have|end up with)|what(?: is|'s) left", low):
+        if re.fullmatch(r"what (?:you|we) (?:get|got|have|end up with)|what(?: is|'s) left|(?:the )?result|what number (?:is that|you get|do you get)|that number", low):
             return self.last()
+        m = re.fullmatch(r"(?:the )?number (\d+)", low)
+        if m:
+            return int(m.group(1))
+        if asks.wnum(low) is not None and not low.isdigit():
+            return asks.wnum(low)
         r = self.ref(low)
         if r is not None:
             return r
@@ -124,6 +129,9 @@ class Flow:
             return as_num(low.replace(",", ""))
         if low in NUMWORD:
             return NUMWORD[low]
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
+        if m:
+            return date(*map(int, m.groups()))
         if re.fullmatch(r"[\d\s+\-*/x×().]+", low) and re.search(r"\d\s*[-+*/x×]\s*[\d(]", low):
             v = self.c.arithmetic(low)
             if v is None:
@@ -142,9 +150,7 @@ class Flow:
                 return date(int(m.group(2)), v.month, v.day) if isinstance(v, date) else date(int(m.group(2)), *v)
         if re.fullmatch(r"then|that (?:day|date)", low):
             return self.last(date)
-        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
-        if m:
-            return date(*map(int, m.groups()))
+        low = re.sub(r"^the (?=\d)", "", low)
         if re.fullmatch(r"(?:" + MON + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*\d{4})", low):
             d = parse_date(low)
             if isinstance(d, date):
@@ -230,6 +236,9 @@ class Flow:
         tries = [
             (r"(?:the )?(?:number|count) of (?:letters|characters) (?:in|of) " + X + "|(?:the )?letters in " + X + "|(?:the )?length of " + X, lambda v: len(v) if isinstance(v, list) else letters(v)),
             (POSS.replace("(?:", "(", 1) + r" (?:number of )?(?:letters|length|letter count)", None),
+            (r"(?:the )?(?:number|count) of (?:times )?(?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)? (?:that )?(?:appears? )?in " + X + r"|how many times (?:does )?(?:the letter )?['\"]?([a-z])['\"]? (?:appears? )?in " + X, "char"),
+            (r"what do (?:the |its |all )?digits (?:of|in) " + X + r" add up to", lambda v: sum(int(ch) for ch in show(as_num(v)) if ch.isdigit())),
+            (r"what do (?:the |all )?(?:numbers|values|elements|entries) (?:of|in) " + X + r" add up to", lambda v: sum(v) if isinstance(v, list) else None),
             (r"(?:the )?(?:number|count) of vowels (?:in|of) " + X + "|(?:the )?vowels in " + X, lambda v: sum(ch in "aeiou" for ch in str(v).lower())),
             (r"(?:the )?(?:sum|total) of (?:the |all )?digits (?:in|of) " + X + "|(?:the )?digit sum of " + X, lambda v: sum(int(ch) for ch in show(as_num(v)) if ch.isdigit())),
             (r"(?:the )?(?:sum|total) of " + X, lambda v: sum(v) if isinstance(v, list) else None),
@@ -244,17 +253,20 @@ class Flow:
             (X + r",? (?:as a word|in words|written out(?: in words)?|spelled out)", lambda v: words(as_num(v)) if is_num(v) else None),
             (r"(?:the )?(?:weekday|day of the week) (?:of|for|on) " + X, lambda v: v.strftime("%A") if isinstance(v, date) else None),
         ]
-        for pat, f in tries:
+        for i, (pat, f) in enumerate(tries):
             m = re.fullmatch(pat, low)
             if not m:
                 continue
+            if f == "char":
+                g = [x for x in m.groups() if x is not None]
+                return str(self.word_np(s[low.rindex(g[1]):])).lower().count(g[0].rstrip("s'") if len(g[0]) > 1 else g[0])
             if f is None:            # "its letters"
                 ref = {"its": None, "their": None, "his": None, "her": None}.get(m.group(1), None)
                 return letters(self.last(str) if m.group(1) not in ("its", "their") else self.last())
             g = next(x for x in m.groups() if x is not None)
             start = low.index(g)
             try:
-                v = f(self.np(s[start:start + len(g)]))
+                v = f(self.word_np(s[start:start + len(g)]) if i < 6 else self.np(s[start:start + len(g)]))
             except Fail:
                 continue
             if v is None:
@@ -540,7 +552,8 @@ class Flow:
                 y = date(x.year, *y) if isinstance(y, tuple) and isinstance(x, date) else y
                 if isinstance(x, date) and isinstance(y, date):
                     return s[:m.start()] + str(abs((y - x).days)) + s[b[1]:]
-        m = re.search(r"\b(?:(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|do|would) |(?:the )?(?:name of the )?(?:day of the week|weekday|day) (?:of |for |that |on which |when )?)", s, re.I)
+        s = re.sub(r"\b(it|that|my birthday|that day|the date) (falls?|lands?|is|comes?) on in (\d{4})", r"\1 in \3 \2 on", s, flags=re.I)
+        m = re.search(r"\b(?:(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|do|would) |(?:(?:what|which) )?(?:the )?(?:name of the )?(?:day of the week|weekday|day) (?:of |for |that |on which |when )?)", s, re.I)
         if m:
             a = self.slot(s, m.end(), lambda v: isinstance(v, date), r"\s+(?:falls?|lands?|is|was|will be|occurs?|happens?|comes?)\b(?: on)?|\s*[?.,]|$")
             if a:
@@ -701,26 +714,18 @@ class Flow:
             if ":" in t:
                 t, o = t.split(":", 1)
             return self.pick_synonym(self.np(t), self.options(o)), True, None
-        # counting questions
-        m = (re.fullmatch(r"how many letters (?:are )?(?:there )?(?:in|does|do) (.+?)(?: (?:have|has|contain|contains))?", low)
-             or re.fullmatch(r"how long is (.+)", low)
-             or re.fullmatch(r"(?:count )?(?:the )?(?:number of )?letters (?:in|of) (.+)", low)
-             or re.fullmatch(r"count (?:the letters|how many letters) (?:in )?(.+?)(?: (?:has|have))?", low))
-        if m:
-            return letters(self.ref_or_word(sl(m, 1))), True, None
+        # counting questions become noun phrases
+        C = r"['\"]?([a-z])['\"]?"
+        for p, r in ((r"how many letters (?:are )?(?:there )?(?:in|does|do|is) (.+?)(?: (?:have|has|contain|contains|take))?|how long is (.+)|(?:count )?(?:the )?(?:number of )?letters (?:in|of) (.+)|count (?:the letters|how many letters) (?:in )?(.+?)(?: (?:has|have))?", "the number of letters in "),
+                     (r"how many vowels (?:are )?(?:there )?(?:in|does|do) (.+?)(?: (?:have|has|contain|contains))?|count (?:the )?vowels (?:in )?(.+)", "the number of vowels in "),
+                     (r"how many (?:times does )?(?:the letter )?" + C + r"(?:'s|s)? (?:are |appear |appears |occur |show up )?(?:are )?(?:there )?in (.+)|how many " + C + r"(?:'s|s) (?:does|do) (.+?) (?:have|has|contain)|count (?:the )?(?:letter )?" + C + r"(?:'s|s)? in (.+)|count (?:how many )?(?:times )?(?:the letter )?" + C + r" (?:appears )?in (.+)", "")):
+            m = re.fullmatch(p, low)
+            if m:
+                g = [x for x in m.groups() if x]
+                return self.np(r + g[0] if r else f"the number of {g[0]} in {g[1]}"), True, None
         m = re.fullmatch(r"(?:count )?(?:its|their|his|her) letters|how many letters (?:it|that|that word|that name|that place|that weekday|the word|the name) (?:has|have|contains)", low)
         if m:
             return letters(self.last(str)), True, None
-        m = (re.fullmatch(r"how many vowels (?:are )?(?:there )?(?:in|does|do) (.+?)(?: (?:have|has|contain|contains))?", low)
-             or re.fullmatch(r"count (?:the )?vowels (?:in )?(.+)", low))
-        if m:
-            return sum(ch in "aeiou" for ch in str(self.ref_or_word(sl(m, 1))).lower()), True, None
-        m = (re.fullmatch(r"how many (?:times does )?(?:the letter )?['\"]?([a-z])['\"]?(?:'s|s)? (?:are |appear |appears |occur |show up )?(?:are )?(?:there )?in (.+)", low)
-             or re.fullmatch(r"how many ['\"]?([a-z])['\"]?(?:'s|s) (?:does|do) (.+?) (?:have|has|contain)", low)
-             or re.fullmatch(r"count (?:the )?(?:letter )?['\"]?([a-z])['\"]?(?:'s|s)? in (.+)", low)
-             or re.fullmatch(r"count (?:how many )?(?:times )?(?:the letter )?['\"]?([a-z])['\"]? (?:appears )?in (.+)", low))
-        if m:
-            return str(self.ref_or_word(sl(m, 2))).lower().count(m.group(1)), True, None
         # story questions
         m = re.fullmatch(r"where (?:is|are|was|did) (.+?)(?: (?:now|end up|go|at the end|right now))?", low)
         if m:
@@ -889,7 +894,7 @@ class Flow:
             return self.np(t)
         except Fail:
             t = t.strip().strip("?.!,;:'\"")
-            if re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)?", t):
+            if re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)?", t) and t.lower() not in ("it", "that", "this", "them", "those", "result", "answer"):
                 return t
             raise
 

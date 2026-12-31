@@ -355,14 +355,14 @@ def edits(w, ok):
             return c.pop() if len(c) == 1 else None
 
 
-def spell(text):
-    text = re.sub(r"\br\b(?!')", "are", re.sub(r"\bu\b(?!')", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I)))
+def spell(text, full=""):
+    text = re.sub(r"(?<!letter )\br\b(?!')", "are", re.sub(r"\bu\b(?!')", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I)))
     v, known = vocab(), words_known()
 
     def fix(m):
         w = m.group(0)
         lw = w.lower()
-        if lw in v or lw in known or len(w) < 4:
+        if lw in v or lw in known or len(w) < 4 or len(re.findall(r"\b" + lw + r"\b", (text + full).lower())) > 1:
             return w
         c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
         return w if not c else c.capitalize() if w[0].isupper() else c
