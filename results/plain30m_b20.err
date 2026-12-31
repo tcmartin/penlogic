@@ -1,0 +1,5 @@
+prefetch /srv/ai/projects/nonneural-lm-data/tables_wiki20g.bin: 8295806 slots, 216 MB kept, 8751 MB read, 32s
+prefetch /srv/ai/projects/nonneural-lm-data/distill/side/plain30m_b20.bin: 4444608 slots, 142 MB kept, 235 MB read, 9s
+side table: Some("/srv/ai/projects/nonneural-lm-data/distill/side/plain30m_b20.bin")
+warmup 200000 1.4411 bpb 66s
+warmup 400000 1.4288 bpb 126s

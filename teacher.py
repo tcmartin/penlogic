@@ -48,8 +48,9 @@ import transformers.models.qwen3_5.modeling_qwen3_5 as Q
 _gdr = Q.torch_chunk_gated_delta_rule
 def gdr_grouped(query, key, value, g, beta, **kw):
     outs = []
-    for h in range(0, query.shape[2], 2):
-        o, _ = _gdr(query[:, :, h:h + 2], key[:, :, h:h + 2], value[:, :, h:h + 2], g=g[:, :, h:h + 2], beta=beta[:, :, h:h + 2], **kw)
+    G = int(os.environ.get("GROUP", "2"))
+    for h in range(0, query.shape[2], G):
+        o, _ = _gdr(query[:, :, h:h + G], key[:, :, h:h + G], value[:, :, h:h + G], g=g[:, :, h:h + G], beta=beta[:, :, h:h + G], **kw)
         outs.append(o)
     return torch.cat(outs, 2), None
 Q.torch_chunk_gated_delta_rule = gdr_grouped
@@ -67,6 +68,22 @@ def conv_chunked(hidden_states, weight, bias=None, activation=None, **kw):
         hidden_states[:, c:c + 512] = o
     return hidden_states
 Q.causal_conv1d_fn = conv_chunked
+# (1c) full attention in blocks of 256 queries (the default path can build a 1024x1024 score matrix per head);
+from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
+def attn_blocked(module, query, key, value, attention_mask, dropout=0.0, scaling=None, is_causal=None, **kw):
+    T = query.shape[2]
+    rep = query.shape[1] // key.shape[1]
+    key = key.repeat_interleave(rep, dim=1); value = value.repeat_interleave(rep, dim=1)
+    outs = []
+    for s in range(0, T, 256):
+        e = min(T, s + 256)
+        if attention_mask is None:
+            m = torch.arange(e, device=query.device)[None, :] <= torch.arange(s, e, device=query.device)[:, None]
+        else:
+            m = attention_mask[:, :, s:e, :e]
+        outs.append(torch.nn.functional.scaled_dot_product_attention(query[:, :, s:e], key[:, :, :e], value[:, :, :e], attn_mask=m, scale=scaling))
+    return torch.cat(outs, 2).transpose(1, 2).contiguous(), None
+ALL_ATTENTION_FUNCTIONS["sdpa"] = attn_blocked
 # (2) MLP applied in 256-token pieces (it is position-wise);
 _mlp = Q.Qwen3_5MLP.forward
 def mlp_chunked(self, x):
