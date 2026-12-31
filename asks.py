@@ -1,11 +1,5 @@
-"""Message-level mechanisms for multi-skill requests.
-
-- story(s): is a sentence a story event (any case, with or without "Later,")?
-- puzzle(text): solve a truth-teller puzzle. Claims are read verb-agnostically: "<name> <verb>s
-  [us] [that] <proposition>", where the proposition is written in a small normal form (T/F).
-- pq(phrase): answer a puzzle question or noun phrase from the solved puzzle.
-- filler(clause): a clause that failed to parse and asks for nothing is skipped.
-"""
+"""Message-level readers: story events (story, events), truth-teller puzzles (claims in a T/F normal form:
+puzzle, pq), memory statements (remember, canon_memory), setup detection (context), spelling and cross()."""
 import re
 
 STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", "one", "it", "they", "he", "she",
@@ -304,10 +298,9 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	keep = [r for r in (events(s)[1] for s in sentences(text)) if r and not context(r)]
 	if not keep:
 		return None
-	names = {w for s in story_ for w in re.findall(r"\b[A-Z][a-z]+\b", s)}
 	try:
 		flow.LAST_VALUES[:] = []
-		out = flow.run(canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev, names)
+		out = flow.run(canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
 	except Exception:
 		return None
 	req = " ".join(keep)

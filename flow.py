@@ -367,7 +367,7 @@ LAST_FAIL = [None, False]
 LAST_VALUES, LAST_PARTS = [], [0]
 
 
-def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), prev=(), names=()):
+def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), prev=()):
 	LAST_FAIL[0] = None
 	fl = Flow(state, story, tool, demos, text)
 	fl.hist = list(prev)

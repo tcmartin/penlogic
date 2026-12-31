@@ -41,6 +41,9 @@ def chunks(ws):
 def norm(s):
 	"""Spoken numbers, ordinal dates and lists to digits; self-repairs ('42 um no 43') applied."""
 	s = re.sub(r"\s+comma\s+", ", ", s)
+	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over|-+>"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
+		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)       # terse story lines
+	s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:to|into) (?!the )(?=\w+[.;])", r"\1 went to the ", s)
 	s = re.sub(r"\b([A-Za-z][a-z]+):\s*['\"‘“]([^'\"’”]+)['\"’”]", lambda m: m.group(0) if m.group(1).lower() in asks.STOPN else f"{m.group(1)} says {m.group(2)}", s)
 	s = re.sub(r"\s+&\s+", " and ", s)
 	s = re.sub(r"(?<=\w)\s*=\s*(?=[a-z])", " is ", s)
