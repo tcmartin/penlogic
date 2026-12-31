@@ -344,8 +344,12 @@ def _period_fill(g, unknown):
     unk = [(y, x) for y in range(h) for x in range(w) if unknown(y, x)]
     if not unk or not known:
         return None
-    for py in range(1, h + 1):
-        for px in range(1, w + 1):
+    ky = max(y for y, x, v in known) - min(y for y, x, v in known) + 1
+    kx = max(x for y, x, v in known) - min(x for y, x, v in known) + 1
+    pys = list(range(1, min(ky, h - 1) + 1)) + [h]
+    pxs = list(range(1, min(kx, w - 1) + 1)) + [w]
+    for py in pys:
+        for px in pxs:
             if best and py * px >= best[0]:
                 continue
             if py == h and px == w:
