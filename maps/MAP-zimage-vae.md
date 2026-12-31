@@ -37,7 +37,7 @@ Nothing is shared between blocks. The two attention layers are the only places w
 | decoder mid attention | a global, feature-weighted average (scene-level colour or brightness context) | **supported by weights**: query-key form has rank 1; value-output gain 0.24, slightly suppressive |
 | encoder conv_in | an edge and colour filter bank on 3x3 pixels | to read |
 | latent channels (decoder view) | a few colour channels plus many brightness-structure channels | **supported** (patterns composed along the straight-through path): 14 of 16 channels paint 80-96% brightness. Channels 8 and 9 carry blue-yellow (33% and 41%), and channel 2 carries some red-green (16%). Almost none of the patterns is a flat colour fill (0-10% of each colour part is flat). Average frequency is 0.05-0.08 cycles per pixel: smooth shapes about 12-20 px across. So colour is coded by very few channels, as in JPEG chroma |
-| encoder conv_out | the encoder's 16 output channels mirror the decoder's view | to read together with decoder conv_in |
+| encoder straight-through path | the encoder reads with the same patterns the decoder paints (a matched analysis/synthesis pair, like an orthogonal transform) | **supported** (`decode/weights_encoder.py`, weights only): each latent channel's reading pattern matches its own decoder painting pattern with cosine 0.78-0.95 (median 0.88). For all 16 channels the best-matching decoder pattern is the same channel. Used as an encoder with 32 fitted numbers (a gain and offset per channel), these readings predict the real latents with median R^2 0.58 (0.24-0.80 by channel) |
 
 ## Global statistics by depth
 
@@ -74,4 +74,5 @@ What this says:
 
 - What do the side branches of the last up block compute, given the straight-through features entering them?
 - Are the 16 latent channels split into colour and structure channels? Read conv_out of the encoder together with conv_in of the decoder.
-- Is the encoder close to the pseudo-inverse of the decoder's straight-through path?
+- Answered: yes, approximately. Encoder reading and decoder painting patterns match channel by channel (median cosine 0.88).
+- Which channels does the weight-only encoder miss (channels 3, 5 and 10 have R^2 0.24-0.36)? These are probably where the side branches matter most.

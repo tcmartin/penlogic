@@ -1,0 +1,159 @@
+{
+ "layers": 50,
+ "ov_copy_score_by_layer_median": [
+  -1.0,
+  -1.0,
+  -1.0,
+  -1.0,
+  -1.0,
+  -1.0,
+  -0.99,
+  -1.0,
+  -0.98,
+  -0.97,
+  -0.99,
+  -0.99,
+  -0.99,
+  -1.0,
+  -1.0,
+  -1.0,
+  -1.0,
+  -0.99,
+  -0.99,
+  -1.0,
+  -0.99,
+  -0.99,
+  -0.99,
+  -0.99,
+  -0.97,
+  -0.99,
+  -0.99,
+  -0.99,
+  -0.98,
+  -0.98,
+  -0.97,
+  -0.87,
+  -0.94,
+  -0.93,
+  -0.65,
+  -0.49,
+  -0.47,
+  -0.69,
+  -0.64,
+  0.33,
+  -0.27,
+  0.23,
+  -0.28,
+  0.65,
+  0.1,
+  0.68,
+  0.85,
+  0.81,
+  0.75,
+  0.79
+ ],
+ "ov_heads_copying_over_0.5": 93,
+ "ov_heads_suppressing_below_-0.5": 621,
+ "layer0_qk_on_positions": [
+  {
+   "head": 0,
+   "corr_logit_vs_distance": -0.052,
+   "mean_attention_distance_patches": 16.36
+  },
+  {
+   "head": 1,
+   "corr_logit_vs_distance": -0.068,
+   "mean_attention_distance_patches": 16.05
+  },
+  {
+   "head": 2,
+   "corr_logit_vs_distance": -0.053,
+   "mean_attention_distance_patches": 16.18
+  },
+  {
+   "head": 3,
+   "corr_logit_vs_distance": -0.042,
+   "mean_attention_distance_patches": 16.31
+  },
+  {
+   "head": 4,
+   "corr_logit_vs_distance": -0.039,
+   "mean_attention_distance_patches": 16.44
+  },
+  {
+   "head": 5,
+   "corr_logit_vs_distance": -0.042,
+   "mean_attention_distance_patches": 16.4
+  },
+  {
+   "head": 6,
+   "corr_logit_vs_distance": -0.027,
+   "mean_attention_distance_patches": 16.35
+  },
+  {
+   "head": 7,
+   "corr_logit_vs_distance": -0.076,
+   "mean_attention_distance_patches": 16.03
+  },
+  {
+   "head": 8,
+   "corr_logit_vs_distance": -0.036,
+   "mean_attention_distance_patches": 16.7
+  },
+  {
+   "head": 9,
+   "corr_logit_vs_distance": -0.019,
+   "mean_attention_distance_patches": 16.6
+  },
+  {
+   "head": 10,
+   "corr_logit_vs_distance": -0.062,
+   "mean_attention_distance_patches": 16.29
+  },
+  {
+   "head": 11,
+   "corr_logit_vs_distance": -0.043,
+   "mean_attention_distance_patches": 16.39
+  },
+  {
+   "head": 12,
+   "corr_logit_vs_distance": -0.053,
+   "mean_attention_distance_patches": 16.23
+  },
+  {
+   "head": 13,
+   "corr_logit_vs_distance": -0.031,
+   "mean_attention_distance_patches": 16.25
+  },
+  {
+   "head": 14,
+   "corr_logit_vs_distance": -0.031,
+   "mean_attention_distance_patches": 16.56
+  },
+  {
+   "head": 15,
+   "corr_logit_vs_distance": -0.04,
+   "mean_attention_distance_patches": 16.26
+  }
+ ],
+ "layer0_mlp_neurons": {
+  "n": 8960,
+  "colour_share_quartiles": [
+   0.145,
+   0.207,
+   0.274
+  ],
+  "share_mostly_colour_over_0.5": 0.06,
+  "mean_frequency_cycles_per_px_quartiles": [
+   0.222,
+   0.24,
+   0.26
+  ]
+ },
+ "logit_lens_matrix": "token_embd.weight",
+ "logit_lens_top_cos_quartiles": [
+  0.059,
+  0.067,
+  0.122
+ ]
+}

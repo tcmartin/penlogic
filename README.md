@@ -57,6 +57,15 @@ Its other parts:
 - Projector into the language model: the first matrix takes each 2x2 group of patches, using a separate block of weights for each of the four positions.
   Those blocks are almost orthogonal (cosine 0.003), so it keeps where in the group a feature was instead of averaging.
   The last matrix, into the 6,656-wide language model, uses 194 directions for half its energy and 535 for 90%. Vision reaches the language model through a fairly narrow channel.
+- Attention, all 50 layers (`understand/glimmer_deep.py`, weights only):
+  - In blocks 0-33, almost every head writes back the negative of what it reads: the median OV copy score is -0.97 to -1.0, and 621 of 800 heads score below -0.5.
+  - From block 39 on, heads copy (+0.75 to +0.85 in blocks 45-49).
+  - From position alone, layer 0's heads attend almost uniformly across the image: mean attention distance is 16.0-16.7 patches, against 16.7 for uniform attention.
+  - Together: early and middle layers subtract a weighted average of the other patches from each patch (centre-surround, or "remove what the whole image shares"), and the last ten layers gather information.
+    In code, layer 0 from position alone is "subtract the image mean", one line. How content changes the attention has not been read.
+- Layer-0 MLP neurons, pulled back to pixels: mostly brightness edge and texture detectors (median colour share 0.21, median frequency 0.24 cycles per pixel).
+- Naming late neurons with text tokens did not work on the first try. Through the linearised projector, the nearest Glimmer token embeddings are whitespace and word pieces (median cosine 0.067). A second try with centred embeddings and a random-direction control is in `understand/glimmer_lens2.py`.
+- Depth statistics (`maps/MAP-glimmer-vision.md`): blocks 0-2 use about a quarter of their directions and shrink their input (norm scales 0.17-0.4). Rank and norm scale rise with depth.
 
 Classification test (Imagenette, same pooling and ridge classifier for every bank): see section 4.
 
@@ -90,6 +99,12 @@ As self-contained files (`decode/make_tiny_w.py`), these weight-read decoders sc
 `tiny_wdecoder_r1_beta0.0.py` is 29,533 bytes and gets 21.08 dB.
 `tiny_wdecoder_r0_beta0.0.py` is 3,751 bytes and gets 18.81 dB, because cutting each pattern to its own block loses the spill.
 Both take only 17 numbers from data.
+
+The encoder, read the same way (`decode/weights_encoder.py`), mirrors the decoder.
+Each latent channel reads pixels with nearly the same pattern its decoder counterpart paints (cosine 0.78-0.95, median 0.88), and the best match is always the same channel.
+So along its straight-through path the VAE behaves like an analysis/synthesis transform pair, the same structure as JPEG's cosine transform.
+With 32 fitted numbers, the weight-only encoder predicts the real latents with median R^2 0.58 per channel.
+Most patterns paint brightness: 14 of 16 channels are 80-96% brightness. Only channels 8 and 9 (blue-yellow, 33-41%) and channel 2 (red-green, 16%) carry much colour.
 
 The decoder's one attention layer (`decode/vae_attention.py`, weights only) is close to trivial.
 Its query-key form has rank 1: a single direction holds over 90% of its energy.
