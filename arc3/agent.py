@@ -199,6 +199,9 @@ class Agent:
         self.goal_steps = 0
         self.dead_moves = set()  # (pos, action)
         self.blocked_moves = Counter()  # (pos, action) -> times it did nothing
+        self.goal_pos = set()
+        self.stale = 0  # steps since the last never-seen state
+        self.cooldown = 0  # explore-only steps after navigation stalls
 
     def key(self, f):
         g = f.copy()
@@ -437,8 +440,8 @@ class Agent:
             share = total[col] / f.size
             if share > 0.2 or c["area"] > 300:
                 continue
-            if self.passable[col] > 3 * (self.blocking[col] + 1) and share > 0.02:
-                continue  # plain floor
+            if self.passable[col] > 0 and self.blocking[col] == 0 and share > 0.005:
+                continue  # floor the avatar already walks on
             if self.blocking[col] > self.passable[col] and share > 0.05:
                 continue  # walls
             key = (col, c["y0"] // 3, c["x0"] // 3)
@@ -467,13 +470,16 @@ class Agent:
                     if self.plan_to(f, box):
                         self.goal = (key, box, feats)
                         self.goal_steps = 0
+                        self.goal_pos = set()
                         self.trace.append(feats)
                         break
                     self.visited.add(key)
                 if self.goal is None:
                     return None
             key, box, feats = self.goal
-            path = self.plan_to(f, box) if self.goal_steps <= self.params["target_patience"] else None
+            self.goal_pos.add(self.av_pos)
+            ok = self.goal_steps <= min(self.params["target_patience"], 3 + 2 * len(self.goal_pos))
+            path = self.plan_to(f, box) if ok else None
             if not path:
                 self.visited.add(key)
                 self.goal = None
@@ -500,7 +506,15 @@ class Agent:
                     and self.simple.n.get(a[0], (0, 0))[1] < 3:
                 self.why = "probe"
                 return a
-        a = self.navigate(f)
+        a = None
+        if self.cooldown > 0:
+            self.cooldown -= 1
+        elif self.stale > 14 and self.goal is not None:
+            self.cooldown = 10
+            self.visited.add(self.goal[0])
+            self.goal = None
+        else:
+            a = self.navigate(f)
         if a is not None:
             self.why = f"nav pos={self.av_pos} goal={self.goal[0] if self.goal else None} moves={self.moves()}"
             return a
@@ -542,6 +556,7 @@ class Agent:
             anim = any(((np.asarray(fr, np.uint8) != f0) & ~self.vol).any() for fr in nxt.frame[:-1])
         t = self.key(f1)
         changed = t != s
+        self.stale = 0 if t not in self.frames else self.stale + 1
         kind = self.kind_of(s, a)
         if kind and a not in self.tried[s]:
             if kind[0] == "simple":
