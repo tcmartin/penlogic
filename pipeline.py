@@ -213,34 +213,6 @@ class Ctx:
         rule = recurrence.learn(tuple(self.demos))
         return list(recurrence.apply(rule, tuple(int(t) for t in re.findall(r"-?\d+", m.group(1))))) if rule else None
 
-    def logic(self, s):
-        sents = re.findall(r"[A-Z][a-z]+ (?:tells the truth|lies|is a liar|says [A-Z][a-z]+ (?:tells the truth|lies|is a liar|is lying|is honest))", self.text)
-        if not sents:
-            return None
-        facts = {}
-        for x in sents:
-            m = re.match(r"([A-Z][a-z]+) (tells the truth|lies|is a liar)$", x)
-            if m:
-                facts[m.group(1)] = m.group(2) == "tells the truth"
-        for _ in range(len(sents)):
-            for x in sents:
-                m = re.match(r"([A-Z][a-z]+) says ([A-Z][a-z]+) (.+)$", x)
-                if m and m.group(2) in facts:
-                    claim = m.group(3) in ("tells the truth", "is honest")
-                    facts[m.group(1)] = facts[m.group(2)] == claim
-        low = s.lower()
-        m = re.search(r"\b(?:is|does) ([a-z]+) (?:tell(?:ing)? the truth|lying|lie|honest)", low)
-        if m and m.group(1).capitalize() in facts:
-            t = facts[m.group(1).capitalize()]
-            return "yes" if t == bool(re.search(r"truth|honest", low)) else "no"
-        if re.search(r"\b(?:whoever|the one|the person|who) (?:is )?(?:lying|lies|the liar)\b|\bliar'?s? name\b", low):
-            liars = [p for p, t in facts.items() if not t]
-            return liars[0] if len(liars) == 1 else None
-        if re.search(r"\b(?:whoever|the one|the person|who) (?:is )?(?:telling the truth|tells the truth|honest)\b", low):
-            honest = [p for p, t in facts.items() if t]
-            return honest[0] if len(honest) == 1 else None
-        return None
-
     def arithmetic(self, s):
         for m in re.finditer(r"[(\s]*-?\d+(?:\.\d+)?(?:[\s()]*[-+*/x×][\s(]*-?\d+(?:\.\d+)?[\s)]*)+", s):
             e = m.group(0).replace("x", "*").replace("×", "*").strip()

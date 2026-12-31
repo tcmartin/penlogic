@@ -4,8 +4,7 @@
 - puzzle(text): solve a truth-teller puzzle. Claims are read verb-agnostically: "<name> <verb>s
   [us] [that] <proposition>", where the proposition is written in a small normal form (T/F).
 - pq(phrase): answer a puzzle question or noun phrase from the solved puzzle.
-- bearing(clause): does a clause carry a value (number, list, quote, reference, memory, entity)?
-  Clauses that fail to parse and carry no value are pleasantries and are skipped.
+- filler(clause): a clause that failed to parse and asks for nothing is skipped.
 """
 import re
 
