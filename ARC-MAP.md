@@ -73,7 +73,15 @@ totals only.
 objsel 5–6, blocks 6, per-object views 7, pattern fill 8, slides/moves 9, search 10 + depth + colour-map cost,
 templates and translations 9, reduce 11, extend 12, rays 12, stamps 13, counting 14, panel tables 15,
 object tables 16, cell tables 17–20, local strict rules 20–35, fixed remap 30, count lookup 40,
-legacy 60, lenient rules 70+, constant output 90. Palette-normalised candidates get +3.
+legacy 60, lenient rules 70+, constant output 90. Palette-normalised and transposed candidates get +3.
+Added for freeze-2: per-object whole-grid transforms 11, pieces 24 + 2 per piece + depth, object then
+cell table 25+, all-but-one fallback 85+.
+
+Penalties (freeze-2): search programs whose colour map fails leave-one-demo-out +1.5; cell tables that
+fail it +3; object tables that fail it are kept as `objtable-weak` at 19 while the search for a
+consistent key continues; pieces that fail it +8; a prediction that breaks a regularity all
+demonstrations share (output shape rule, output equal to input, single-colour output, a colour seen
+nowhere) +20. Agreement between different families still lowers the priority by 3 per extra family.
 
 ## Failure taxonomy (ARC-AGI-1 development split, from run base1)
 
@@ -125,6 +133,32 @@ published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-rep
 - Staged search: the 45 most used transforms at depth 2, the top 20 at depth 3, all at depth 2, then
   the top 70 at depth 3, as budget allows. The order comes from development-split solutions only.
 
+Added for freeze-2 (the aim was fewer, more general mechanisms; each one applies to any task):
+
+- Pieces (`pieces.py`), after icecuber's greedy stacker (Wind 2020, "DSL solution to the ARC challenge",
+  github.com/top-quarks/ARC-solution, section 3). Depth-2 search states that already have the target
+  shape, alone or restricted to one colour, are layered over a base (all background, the input, or the
+  nearest state). A piece may claim only cells it gets right on every demonstration; at most three
+  pieces. Rare but clean: one development task, no wrong answers seen.
+- Transposed pass: the whole task flipped about the main diagonal, solved, flipped back. Icecuber
+  reports this augmentation as "significantly better score" (same source, section 6).
+- All-but-one fallback: when nothing fits every demonstration, the simplest search program that fits
+  all but one is offered last. Icecuber ranks by "solved the most training samples" first.
+- Object table then cell table (`object_then_cells`): an object action table changes the objects, then a
+  cell table fitted on the result changes the rest. This is the first composition of two rule tables
+  with per-object conditions. No development task needed it yet.
+- Per-object whole-grid transforms: any transform in the list, applied to each object's own crop and
+  placed back (before: only the 8 views).
+- Not a mechanism but general: family CPU caps (`SIGVTALRM`; a slow family on a large grid starved the
+  search, e.g. 6b9890af spent almost its whole budget in lattice fill and the search ran 82 nodes), a
+  lattice-fill rewrite that rejects candidate periods with two cheap generator checks (5x faster, same
+  results on 300 random tests), and a last-level skip of transforms whose shape behaviour cannot reach
+  the target shape (3x more depth-2 nodes on shape-changing tasks).
+
+Other published program-search systems point the same way. FairlySymbolic (arXiv 2611.13831) grades
+candidates on partially correct, object-aware outputs instead of exact match only; the all-but-one
+fallback and the leave-one-demo-out checks are small steps in that direction.
+
 ## Progress log (development split, budget 6 CPU-seconds per task, pass@2)
 
 | Run | ARC-AGI-1 dev (309) | ARC-AGI-2-only dev (186) | Main change |
@@ -135,13 +169,23 @@ published non-neural results (icecuber 1.6% semi-private, AlexNot 13.3% self-rep
 | r4 | 172.0 (55.7%) | 12.0 | object tables, remap, compositions; count lookup over-fired (6 losses) |
 | r5 | 201.0 (65.0%) | 13.0 | taxonomy-driven mechanisms, learned order, staged search, count lookup restricted |
 | r6 | 213.0 (68.9%) | 13.0 | object stamps by reference, key masks, stencil kron, physical moves, agreement bonus |
-| r7 (freeze) | 214.5 (69.4%) | 13.0 | more budget to the staged search, order relearned from r2–r6 |
+| r7 (freeze-1) | 214.5 (69.4%) | 13.0 | more budget to the staged search, order relearned from r2–r6 |
+| d1 | 213.5 (69.1%) | 14.0 | family CPU caps, pieces, leave-one-demo-out ranking (search maps, cell and object tables) |
+| d2 (freeze-2) | 217.5 (70.4%) | 14.0 | transposed pass, all-but-one fallback, object-then-cell tables, per-object transforms, faster lattice fill, plausibility penalty, shape-aware last-level skip |
 
 Accepted trade-offs: r7 lost two tasks that r5 solved (239be575, 80af3007). Both are depth-3 search
 results that depend on how the 6-second development budget is split between search stages. 80af3007
 is found again at the 20-second scoring budget. 239be575 has several depth-3 programs that fit its
 demonstrations and disagree on the test, so which one wins is luck of the order. r4 lost six tasks to the
 count-lookup family, which was then restricted and ranked below the legacy programs; they came back in r5.
+d2 lost one ARC-AGI-2 task (396d80d7) that r7 got only with a lenient-rule guess in the palette-normalised
+pass; that pass now shares its time with the transposed pass. Accepted.
+
+Ranking headroom (d2 diagnostics, every distinct candidate recorded): on ARC-AGI-1 development the
+correct answer is first in 206 tasks, second in 11, third or later in only 1, and absent in 38 tasks
+that have candidates. Ranking can therefore move first-attempt scores but hardly pass@2; the failures
+are "nothing right was generated" or "fits the demonstrations, wrong on the test". The new
+leave-one-demo-out checks target the second kind.
 
 ## Using the local models' weights (Qwen4-35B-A3B, Muse Glimmer 1.5)
 
