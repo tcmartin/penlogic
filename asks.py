@@ -165,7 +165,7 @@ TOPIC = re.compile(r"[\d\[]|(?<!\w)['\"‘“][\w -]+['\"’”](?!\w)|\b(?:syno
                    r"reverse|capitals?|even|odd|multiple|divisible|squared|cubed|halved|doubled|plus|minus|times)\b", re.I)
 
 
-FRAME = (r"^[^\w'\"‘“]*(?:(?:ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
+FRAME = (r"^[^\w'\"‘“]*(?:(?:\(?\d\)|ok(?:ay)?|so|well|hi|hey|hello|yo|alright|right|um|oh|sorry|please|thanks?|cool|great|nice|perfect|good(?: day| morning)?|long day|got it|q|quick (?:q|one)|and|also|next|now|then|"
          r"(?:and )?one more(?: thing)?|two questions|(?:please )?answer both|(?:use |using )?(?:the )?same rule|take your time|"
          r"(?:compute|answer|solve|do|consider|try) (?:the following|this|these))\b[\s,!.:]*)+")
 
@@ -175,7 +175,7 @@ def filler(cl):
     or a statement about the user (already remembered)."""
     if any(re.search(p, cl, re.I) for p, k in MEM if k in ("age", "fav", "work", "home", "origin")):
         return True
-    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(\d\)|\bq\d\b", "", cl.strip(), flags=re.I)
+    s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(?\b\d\)|\bq\d\b", "", cl.strip(), flags=re.I)
     s = re.sub(FRAME, "", s, flags=re.I)
     if not s.strip(" .!?"):
         return True
@@ -256,7 +256,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
     except Exception:
         return None
     req = " ".join(keep)
-    want = max(len(re.findall(r"\(\d\)", req)), 2 * bool(re.search(r"\b(?:two questions|answer both|one more)\b", req, re.I)))
+    want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(r"\b(?:two questions|answer both|one more)\b", req, re.I)))
     if out and flow.LAST_PARTS[0] < want:
         return None             # fewer answers than questions asked: refuse rather than answer in part
     return out

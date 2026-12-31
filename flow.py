@@ -352,7 +352,6 @@ class Flow:
 
     def listrule(self, s, low):
         m = (re.fullmatch(r"(?:what )?(\[.*\]) (?:becomes|would become|turns into)", low)
-             or re.fullmatch(r"(?:the )?(?:result|output) (?:of|for|from) (?:applying )?(?:the |that |this )?rule (?:to|on) (.+)", low)
              or re.fullmatch(r"(?:the )?(?:result|output) for (\[.*\])", low))
         if m:
             return self.apply_rule(self.np(s[m.start(1):m.end(1)]))
@@ -759,20 +758,7 @@ class Flow:
         if m:
             return sum(self.ask(f"Where is {p}?") == m.group(1) for p in self.people()), True, None
         # dates
-        m = re.fullmatch(r"(?:what|which) (?:day of the week|weekday|day) (?:is|was|will be|does|did|falls?) (.+?)(?: (?:on|fall on|falls on|land on|be))?(?: in (\d{4}))?", low)
-        if m:
-            x = sl(m, 1) + (f" in {m.group(2)}" if m.group(2) else "")
-            d = self.np(x)
-            if not isinstance(d, date):
-                raise Fail("not a date")
-            return d.strftime("%A"), True, None
         m = re.fullmatch(r"how many days (?:after|before) (.+?) (?:is|was|will be|comes?) (.+)", low)
-        if m:
-            a, b = self.np(sl(m, 1)), self.np(sl(m, 2))
-            if not (isinstance(a, date) and isinstance(b, date)):
-                raise Fail("not dates")
-            return abs((b - a).days), True, None
-        m = (re.fullmatch(r"(?:how many days (?:are there |is it |will it be )?|count the days |the number of days )(?:from|between|since) (.+?) (?:to|and|until|till) (.+)", low))
         if m:
             a, b = self.np(sl(m, 1)), self.np(sl(m, 2))
             if not (isinstance(a, date) and isinstance(b, date)):
