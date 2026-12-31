@@ -1,0 +1,116 @@
+"""Maths worker: penlogic-math (frozen at 011a4e7) plus a small plain-English expression reader.
+
+Methods: word_problem(text) -> GSM8K-style solver; expression(text) -> MATH handlers, then SymPy on
+the expression read from plain English (linear equations, powers, percentages, words for operators).
+"""
+import json, re, subprocess, sys, warnings
+warnings.filterwarnings("ignore")
+MATH = "/home/trevor/Projects/Research/penlogic-math"
+FREEZE = "011a4e7"
+FILES = ["mathsolve.py", "latexmath.py", "gsm_solver.py", "gsm_weights.json"]
+sys.path.insert(0, MATH)
+
+import sympy as sp  # noqa: E402
+import mathsolve, gsm_solver  # noqa: E402
+
+MODEL, THR = gsm_solver.load_model()
+frozen = subprocess.run(["git", "-C", MATH, "diff", "--quiet", FREEZE, "--"] + FILES).returncode == 0
+
+NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
+def clean(v):
+    try:
+        v = sp.nsimplify(v)
+        if v.is_Integer:
+            return int(v)
+        if v.is_Rational or v.is_Float:
+            f = float(v)
+            return int(f) if f == int(f) else round(f, 6)
+    except Exception:
+        pass
+    return None
+
+
+def plain(text):
+    """Read an arithmetic expression or a one-variable equation written in plain English."""
+    s = text.strip().rstrip("?.!").strip()
+    s = re.sub(r"^(?:(?:please|now|then|first)\s+)*", "", s, flags=re.I)
+    s = re.sub(r"^(?:solve(?: for [a-z])?:?|compute|evaluate|calculate|work out|find|what is|what's|simplify)\s+", "", s, flags=re.I)
+    s = re.sub(r"^(?:the (?:value|result) of)\s+", "", s, flags=re.I)
+    low = s.lower()
+    low = re.sub(r"\b(" + "|".join(NUM) + r")\b", lambda m: str(NUM[m.group(1)]), low)
+    low = re.sub(r"(\d+(?:\.\d+)?)\s*%\s*of\s*", r"(\1/100)*", low)
+    low = re.sub(r"(\d+(?:\.\d+)?)\s*percent of\s*", r"(\1/100)*", low)
+    low = re.sub(r"\bthe product of (.+?) and (.+)$", r"(\1)*(\2)", low)
+    low = re.sub(r"\bthe sum of (.+?) and (.+)$", r"(\1)+(\2)", low)
+    low = re.sub(r"\bthe difference (?:between|of) (.+?) and (.+)$", r"(\1)-(\2)", low)
+    for a, b in ((r"\bsquared\b", "**2"), (r"\bcubed\b", "**3"), (r"\^", "**"), (r"\btimes\b|×|\bmultiplied by\b", "*"),
+                 (r"\bplus\b|\badded to\b", "+"), (r"\bminus\b", "-"), (r"\bdivided by\b|÷", "/"), (r"\bover\b", "/")):
+        low = re.sub(a, b, low)
+    low = re.sub(r"(\d)\s*([a-z])\b", r"\1*\2", low)              # 3x -> 3*x
+    if not re.fullmatch(r"[\d\s+\-*/().=a-z]+", low) or not re.search(r"\d", low):
+        return None
+    letters = set(re.findall(r"[a-z]+", low))
+    if len(letters) > 1 or any(len(w) > 1 for w in letters):
+        return None
+    try:
+        if "=" in low:
+            if low.count("=") != 1 or not letters:
+                return None
+            x = sp.Symbol(letters.pop())
+            l, r = low.split("=")
+            sol = sp.solve(sp.sympify(l) - sp.sympify(r), x)
+            return (clean(sol[0]), str(x)) if len(sol) == 1 else None
+        if letters:
+            return None
+        return clean(sp.sympify(low))
+    except Exception:
+        return None
+
+
+def word_problem(text, strict=True):
+    ans, conf, expr = gsm_solver.solve(text, MODEL, THR if strict else None)
+    if ans is None:
+        return {"value": None, "conf": conf, "expr": expr}
+    return {"value": clean(ans), "conf": conf, "expr": expr}
+
+
+def expression(text):
+    v = plain(text)
+    if isinstance(v, tuple):
+        return {"value": v[0], "var": v[1], "via": "plain"}
+    if v is not None:
+        return {"value": v, "via": "plain"}
+    text = text.strip()
+    if not text.endswith(("?", ".", "!")):
+        text += "?"                       # the MATH handlers expect a finished sentence
+    for q in (text, re.sub(r"(\d[\d\s+\-*/^()x=.]*\d)", r"$\1$", text)):
+        try:
+            ans, how = mathsolve.solve(q, timeout=5, total=10)
+        except Exception:
+            ans = None
+        if ans:
+            try:
+                v = clean(sp.sympify(str(ans).replace("\\", "").replace("{", "(").replace("}", ")")))
+            except Exception:
+                v = None
+            if v is not None:
+                return {"value": v, "via": "mathsolve:" + str(how)}
+    return {"value": None}
+
+
+def main():
+    print(json.dumps({"ready": True, "frozen": frozen}), flush=True)
+    for line in sys.stdin:
+        req = json.loads(line)
+        try:
+            m = req.pop("method")
+            out = {"word_problem": word_problem, "expression": expression}[m](**req)
+        except Exception as e:
+            out = {"error": f"{type(e).__name__}: {e}"}
+        print(json.dumps(out), flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,333 @@
+"""From a request to a plan over workspace operations, and its execution.
+
+answer(text, image=..., audio=..., pre=[...]) -> (reply, trace)
+
+1. extractors turn context blocks (grids, examples, word problems, attachments) into input values;
+2. flow.split_clauses splits the instruction into clauses;
+3. every clause and every nested noun phrase goes through the router, which ranks the PenLogic
+   grammar ("flow") and the registered operations; the first candidate that returns a value wins.
+"""
+import ast, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import flow  # noqa: E402
+from flow import Fail, show as flow_show  # noqa: E402
+from ws.core import Image, Audio, Grid, Program, Router, NUMBER_HEAD, kind_of  # noqa: E402
+
+# ---------------------------------------------------------------------------- literals
+LIT = r"(\[(?:[^\[\]]|\[[^\[\]]*\])*\]|'[^']*'|\"[^\"]*\"|-?\d+(?:\.\d+)?|True|False)"
+
+
+def lit(s):
+    try:
+        return ast.literal_eval(s)
+    except Exception:
+        return None
+
+
+def is_grid(v):
+    return isinstance(v, list) and v and all(isinstance(r, list) and r and all(isinstance(x, int) for x in r) for r in v) \
+        and len({len(r) for r in v}) == 1
+
+
+# ---------------------------------------------------------------------------- extractors
+def extract_grids(text, ws):
+    """ARC-style demonstrations, as labelled digit rows or as [[...]] -> [[...]] pairs."""
+    lines = text.split("\n")
+    blocks, out_lines, i = [], [], 0
+    while i < len(lines):
+        m = re.match(r"\s*(?:example \d+ )?(input|output|test input|test grid)\s*:\s*$", lines[i], re.I)
+        if m:
+            rows, j = [], i + 1
+            while j < len(lines) and re.fullmatch(r"\s*\d(?:[ ,]+\d)*\s*", lines[j]):
+                rows.append([int(x) for x in re.findall(r"\d", lines[j])])
+                j += 1
+            if rows:
+                blocks.append((m.group(1).lower(), rows))
+                i = j
+                continue
+        out_lines.append(lines[i])
+        i += 1
+    text = "\n".join(out_lines)
+    pairs, test = [], None
+    for k, (lab, g) in enumerate(blocks):
+        if lab == "input" and k + 1 < len(blocks) and blocks[k + 1][0] == "output":
+            pairs.append((g, blocks[k + 1][1]))
+        elif lab.startswith("test"):
+            test = g
+    for m in list(re.finditer(LIT + r"\s*(?:->|→|=>)\s*" + LIT, text)):
+        a, b = lit(m.group(1)), lit(m.group(2))
+        if is_grid(a) and is_grid(b):
+            pairs.append((a, b))
+            text = text.replace(m.group(0), "", 1)
+    m = re.search(r"test (?:grid|input)\s*:?\s*" + LIT, text, re.I)
+    if m and is_grid(lit(m.group(1))):
+        test = lit(m.group(1))
+        text = text.replace(m.group(0), "", 1)
+    if pairs and test:
+        ws.inputs["grid_demos"] = [(Grid(a), Grid(b)) for a, b in pairs]
+        ws.inputs["grid"] = Grid(test)
+    return text
+
+
+def read_call_examples(text):
+    """f(2) = 4, f(5) = 10 ... -> [([2], 4), ([5], 10)]"""
+    out, spans = [], []
+    for m in re.finditer(r"\b[a-z]\(([^()]*)\)\s*(?:=|==|is|returns|gives)\s*", text):
+        args = lit("[" + m.group(1) + "]")
+        r = re.match(LIT, text[m.end():])
+        if args is None or not r:
+            continue
+        out.append((args, lit(r.group(1))))
+        spans.append((m.start(), m.end() + r.end()))
+    return out, spans
+
+
+def extract_examples(text, ws):
+    ex, spans = read_call_examples(text)
+    if len(ex) < 2:
+        ex, spans = [], []
+        for m in re.finditer(LIT + r"\s*(?:->|→|=>|\binto\b)\s*" + LIT, text):
+            a, b = lit(m.group(1)), lit(m.group(2))
+            if a is None or b is None or is_grid(a):
+                continue
+            ex.append(([a], b))
+            spans.append(m.span())
+    if len(ex) >= 2:
+        ws.inputs["examples"] = ex
+        ws.list_demos = [(tuple(a[0]), tuple(b)) for a, b in ex if isinstance(a[0], list) and isinstance(b, list)
+                         and all(isinstance(x, int) for x in a[0] + b)] or None
+        for s, e in sorted(spans, reverse=True):
+            tail = re.match(r"\s*(?:,\s*)?(?:and\s+(?=\W|$|['\"\[\w]+\s*(?:->|into)|[a-z]\())?", text[e:])
+            text = text[:s] + "\u0005" + text[e + tail.end():]
+        text = re.sub(r"\s*\u0005(?:\s*\u0005)*\s*", " ", text)
+        text = re.sub(r"\s+([,.?!])", r"\1", text)
+        text = re.sub(r":\s*(?=[.?!]|$)", ".", text).replace("..", ".")
+        text = re.sub(r",\s*(?=and\b)", " ", text)
+    return text
+
+
+NUMWORDS = r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|twice|dozen)\b"
+INSTR = re.compile(r"^(?:add|multiply|subtract|divide|write|solve|compute|evaluate|calculate|find|what|how|is|are|count|take|give|"
+                   r"learn|apply|run|use|square|double|halve|reverse|spell|tell|given|here|examples?|from|test|predict|on|pick|which|"
+                   r"name|classify|my|i|i'm|today|then|and|also|so|now|finally|next|please|if|does|do|can|could|f\()", re.I)
+MEDIA = re.compile(r"\b(?:picture|image|photo|grid|cells?|recording|audio|spoken|letters?|vowels?)\b", re.I)
+
+
+def extract_problem(text, ws):
+    """A word problem: statement sentences with quantities, then a How many / How much question."""
+    sents = [s for s in re.split(r"(?<=[.?!])\s+|(?<=:)\s+(?=[A-Z])", text.strip()) if s.strip()]
+    for qi, q in enumerate(sents):
+        if not re.match(r"how (?:many|much)\b", q, re.I) or MEDIA.search(q) or not q.rstrip().endswith("?"):
+            continue
+        st = []
+        k = qi - 1
+        while k >= 0 and (re.search(r"\d|" + NUMWORDS, sents[k], re.I) and not INSTR.match(sents[k])
+                          and not re.search(r"\b(?:i'm|i am|my)\b", sents[k], re.I) and not sents[k].rstrip().endswith((":", "?"))):
+            st.insert(0, sents[k])
+            k -= 1
+        if not st:
+            continue
+        ws.inputs["problem"] = " ".join(st + [q])
+        ws.problem_question = q
+        consumed = k >= 0 and re.search(r"\b(?:answer|result|solution) (?:to|of)\s*:\s*$", sents[k], re.I)
+        if consumed:
+            sents[k] = re.sub(r"\s*:\s*$", " the problem.", sents[k])
+        keep = sents[:k + 1] + ([] if consumed else [q]) + sents[qi + 1:]
+        return " ".join(keep)
+    return text
+
+
+def extract_age(text, ws):
+    m = re.search(r"\bI(?:'m| am) (\d{1,3})(?! years)\b(?!\s*(?:[a-z]))", text)
+    if m and "age" not in ws.state["facts"]:
+        ws.state["facts"]["age"] = f"{m.group(1)} years old"
+        text = text[:m.start()] + text[m.end():]
+    return text
+
+
+EXTRACTORS = [extract_grids, extract_examples, extract_problem, extract_age]
+
+
+# ---------------------------------------------------------------------------- the grammar, extended
+class WFlow(flow.Flow):
+    """flow.py's value grammar whose noun phrases and clauses can also be answered by workspace ops."""
+
+    def __init__(self, ws, *a):
+        super().__init__(*a)
+        self.ws = ws
+
+    def np(self, s):
+        s2 = re.sub(r"\s+when (?:it is |it's |it is )?(written out|spelled out|written as a word|spelt out)", r" \1", s.strip())
+        return self.ws.route(s2, "np", lambda: flow.Flow.np(self, s2))
+
+    def clause(self, raw):
+        raw = re.sub(r"^\s*(?:on|in) (what|which) (day|weekday|year|month)", r"\1 \2", raw, flags=re.I)
+        return self.ws.route(raw, "clause", lambda: flow.Flow.clause(self, raw))
+
+
+class Workspace:
+    def __init__(self, text, image=None, audio=None, pre=(), router=None, force=None):
+        import chat
+        self.state = chat.new_state()
+        for t in pre:
+            chat.remember(self.state, t)
+        chat.remember(self.state, text)
+        self.inputs, self.cache, self.trace, self.decisions = {}, {}, [], []
+        self.force = dict(force or {})
+        self.router = router or Router.load()
+        self.list_demos = None
+        self.problem_question = None
+        self.names = {}
+        if image:
+            self.inputs["image"] = Image(Path(image).read_bytes(), image)
+        if audio:
+            self.inputs["audio"] = Audio(Path(audio).read_bytes(), audio)
+        rest = text
+        for ex in EXTRACTORS:
+            rest = ex(rest, self)
+        self.rest = rest.strip()
+        story = []
+        for s in re.split(r"(?<=[.?!])\s+", text.strip()):
+            if chat.EVENT.match(s) and not s.endswith("?"):
+                story.append(s)
+        pairs = re.findall(r"\[([\d,\s]*)\]\s*(?:->|→|=>)\s*\[([\d,\s-]*)\]", text)
+        demos = self.list_demos
+        if pairs:
+            conv = lambda s: tuple(int(x) for x in re.findall(r"-?\d+", s))
+            demos = [(conv(a), conv(b)) for a, b in pairs]
+        self.flow = WFlow(self, self.state, story, None, demos, text)
+        self.depth = 0
+
+    # ------------------------------------------------------------------ kinds and values
+    def kinds(self):
+        ks = {"text"} | set(self.inputs)
+        ks |= {kind_of(v) for v in self.flow.hist}
+        if "grid_demos" in self.inputs:
+            ks.add("grid")
+        if "examples" in self.inputs:
+            ks.add("program")              # code.write can always make one
+        return ks
+
+    def latest(self, kind):
+        for v in reversed(self.flow.hist):
+            if kind_of(v) == kind:
+                return v
+        return None
+
+    def last_num(self):
+        return self.flow.last("num")
+
+    def sub(self, phrase):
+        """Resolve a sub-phrase through the whole grammar (flow + ops)."""
+        return self.flow.np(phrase)
+
+    # ------------------------------------------------------------------ routing
+    def route(self, phrase, level, flow_fn):
+        if self.depth > 25:
+            raise Fail("too deep")
+        wants = "number" if NUMBER_HEAD.match(phrase.strip()) else None
+        cands = self.router.rank(phrase, self.kinds(), level, wants)
+        k = len(self.decisions)
+        self.decisions.append([level, phrase, [o.name for _, o in cands], None])
+        start = self.force.get(k, 0)
+        order = cands[start:] + cands[:start] if start < len(cands) else cands
+        last_err = None
+        self.depth += 1
+        try:
+            for _, o in order:
+                try:
+                    if o.fn is None:
+                        v = flow_fn()
+                    else:
+                        v = o.fn(self, phrase.strip().rstrip("?.!").strip())
+                        if v is not None and level == "clause":
+                            v = (v, True, None)
+                except Fail as e:
+                    last_err = e
+                    continue
+                except (TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
+                    last_err = Fail(f"{type(e).__name__}: {e}")
+                    continue
+                if v is None or (level == "clause" and v[0] is None and v[2] is None):
+                    continue
+                self.decisions[k][3] = o.name
+                self.trace.append((level, phrase, o.name))
+                return v
+        finally:
+            self.depth -= 1
+        raise last_err or Fail(f"no operation for: {phrase}")
+
+
+def show(v):
+    if isinstance(v, (Grid, Program)):
+        return str(v)
+    return flow_show(v)
+
+
+VERB = r"(?:run|apply|use|evaluate|write|learn|solve|classify|predict|give|tell|show|count|compute|find|multiply|add|subtract)"
+
+
+def clauses(text):
+    out = []
+    for cl in flow.split_clauses(text):
+        out += [p for p in re.split(r",?\s+and\s+(?=" + VERB + r"\b)|,\s+(?:then\s+)?(?=" + VERB + r"\b)", cl) if p.strip(" ,.")]
+    return out
+
+
+def run(ws):
+    """flow.run, with the workspace grammar."""
+    import chat
+    fl = ws.flow
+    outs = []
+    for cl in clauses(ws.rest):
+        if any(re.search(p, cl, 0 if i in (3, 4) else re.I) for i, p in enumerate(flow.CONTEXT)):
+            continue
+        if chat.EVENT.match(cl) and not cl.rstrip().endswith("?") and not re.match(r"(?:what|where|who|which|how|is|does|do|are)\b", cl, re.I):
+            continue
+        if any(re.search(p, cl, 0 if k in ("name", "home", "origin") else re.I) for p, k in chat.FACTS) and not re.search(r"\b(?:what|how|which|who|where|count|multiply|add|subtract)\b", cl, re.I):
+            continue
+        if re.fullmatch(r"\W*(?:thanks|thank you|ok(?:ay)?|cool|great|hi|hello|hey|here are (?:some )?examples|examples)\W*", cl, re.I):
+            continue
+        v, is_out, verdict = fl.clause(cl)
+        if verdict == "__skip__":
+            continue
+        if v is None and verdict is None:
+            raise Fail("empty clause")
+        if v is not None:
+            fl.hist.append(flow.clean(v) if isinstance(v, float) else v)
+        outs.append((show(v) if v is not None else None, is_out, verdict))
+    if not outs:
+        raise Fail("nothing to answer")
+    parts = []
+    for k, (v, is_out, verdict) in enumerate(outs):
+        last = k == len(outs) - 1
+        if verdict:
+            parts.append(verdict)
+        elif last or is_out:
+            nxt = outs[k + 1][2] if k + 1 < len(outs) else None
+            if v is not None and v not in parts and not (nxt and nxt.startswith(v + " ")):
+                parts.append(v)
+    return "; ".join(parts) + "."
+
+
+REFUSAL = "I can't answer that: I couldn't work out every part of the request."
+
+
+def answer(text, image=None, audio=None, pre=(), router=None, force=None):
+    import ws.mods  # noqa: F401  (registers the operations)
+    w = None
+    try:
+        w = Workspace(text, image, audio, pre, router, force)
+        return run(w), w
+    except Fail as e:
+        if w is not None:
+            w.trace.append(("fail", str(e), None))
+        return REFUSAL, w
+    except Exception as e:  # a bug in a module must not crash the chat
+        if w is not None:
+            w.trace.append(("error", f"{type(e).__name__}: {e}", None))
+        return REFUSAL, w

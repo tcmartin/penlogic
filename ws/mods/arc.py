@@ -1,0 +1,85 @@
+"""ARC grids as operations: solve grid demonstrations (arcsolve, tag arc-freeze-1), and read facts
+from grids (cells of a colour, size, rows)."""
+import re
+from flow import Fail
+from ws.core import op, Grid
+
+COLOUR = {"black": 0, "blue": 1, "red": 2, "green": 3, "yellow": 4, "grey": 5, "gray": 5, "magenta": 6, "pink": 6,
+          "orange": 7, "azure": 8, "light blue": 8, "cyan": 8, "maroon": 9, "brown": 9}
+
+
+def solved(ws):
+    if "arc" not in ws.cache:
+        from arcsolve.main import solve
+        demos = [(list(map(list, a)), list(map(list, b))) for a, b in ws.inputs["grid_demos"]]
+        test = list(map(list, ws.inputs["grid"]))
+        try:
+            preds = solve(demos, [test], budget=8.0)
+        except Exception as e:
+            preds = None
+            ws.trace.append(("arc", "error", str(e)))
+        ws.cache["arc"] = Grid(preds[0][0]) if preds and preds[0] else None
+        ws.trace.append(("arc", "solve", ws.cache["arc"] is not None))
+    if ws.cache["arc"] is None:
+        raise Fail("no grid program fits")
+    return ws.cache["arc"]
+
+
+@op("arc.solve", ins=("grid_demos",), out="grid",
+    cues="output grid rule test apply solve puzzle predict become becomes result answer task same")
+def solve_op(ws, phrase):
+    low = phrase.lower()
+    if not re.search(r"\b(?:grid|output|test|puzzle|rule|become|task)\b", low):
+        return None
+    if re.search(r"\b(?:how many|count|number of|sum|cells?)\b", low):
+        return None
+    return solved(ws)
+
+
+def which_grid(ws, ref):
+    """The grid a phrase points to: the test input, or the newest output (solving if needed)."""
+    r = (ref or "").lower()
+    if re.search(r"\b(?:test (?:input|grid)|input)\b", r) and not re.search(r"output|result", r):
+        return ws.inputs.get("grid")
+    g = ws.latest("grid")
+    if g is not None:
+        return g
+    if "grid_demos" in ws.inputs:
+        return solved(ws)
+    raise Fail("no grid")
+
+
+@op("grid.count", ins=("grid",), out="number",
+    cues="many count number cells cell grid output result black blue red green yellow grey gray magenta pink orange azure maroon brown zero")
+def count(ws, phrase):
+    low = phrase.lower()
+    C = "|".join(COLOUR)
+    m = (re.search(r"\b(?:how many|count|number of)\b(?: the)? cells (?:in (?:it|the \w+(?: grid)?) )?(?:are|that are|which are|equal to|with value|with colour|of colour|coloured) (\d|" + C + r")\b(.*)", low)
+         or re.search(r"\b(?:how many|count|number of)\b(?: the)?\s*(non-?zero|non-black|coloured|colored|" + C + r")?\s*cells\b(.*)", low)
+         )
+    if not m:
+        return None
+    g = which_grid(ws, m.group(2))
+    c = m.group(1)
+    if c is None:
+        return sum(len(r) for r in g)
+    if re.fullmatch(r"non-?zero|non-black|coloured|colored", c):
+        return sum(v != 0 for r in g for v in r)
+    v = int(c) if c.isdigit() else COLOUR[c]
+    return sum(x == v for r in g for x in r)
+
+
+@op("grid.rows", ins=("grid",), out="list",
+    cues="row rows column first last second numbers values cells all its grid")
+def rows(ws, phrase):
+    low = phrase.lower()
+    m = re.fullmatch(r"(?:the )?(?:numbers|values|cells) in (?:its|the|that) (first|second|third|last) row(?: of .+)?|"
+                     r"(?:its|the|the grid's|the output's) (first|second|third|last) row", low)
+    if m:
+        g = which_grid(ws, low)
+        i = {"first": 0, "second": 1, "third": 2, "last": -1}[m.group(1) or m.group(2)]
+        return list(g[i])
+    if re.fullmatch(r"(?:all )?(?:its|the grid's|the output's|the) (?:numbers|values|cells)(?: in (?:it|the grid|the output))?", low):
+        g = which_grid(ws, low)
+        return [v for r in g for v in r]
+    return None

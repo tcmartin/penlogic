@@ -8,3 +8,5 @@ bbh-source/
 
 *.sqlite
 *.sqlite-*
+ws/results/
+__pycache__/
