@@ -20,10 +20,49 @@ def image(ws):
     return v
 
 
+NAMES = ["tench", "English springer", "cassette player", "chain saw", "church", "French horn",
+         "garbage truck", "gas pump", "golf ball", "parachute"]
+
+
+@lru_cache(1)
+def _km():
+    import numpy as np
+    from pathlib import Path
+    with np.load(Path(__file__).resolve().parent.parent / "photo_km.npz") as d:
+        return {k: d[k] for k in d.files}
+
+
+def km_features(raw):
+    """Single-layer k-means features (nonneural-visual/understand/kmeans_features.py, encode())."""
+    import numpy as np
+    from photo_features import load
+    m = _km()
+    x = load(io.BytesIO(raw), 96)
+    P, n = 6, (96 - 6) // 2 + 1
+    idx = np.arange(n) * 2
+    p = np.stack([x[i:i + P, j:j + P].ravel() for i in idx for j in idx]).astype(np.float32)
+    p = p - p.mean(1, keepdims=True)
+    p = p / np.sqrt(p.var(1, keepdims=True) + 0.01)
+    z = (p - m["mean"]) @ m["W"]
+    C = m["C"]
+    d = np.sqrt(np.maximum((z ** 2).sum(1, keepdims=True) - 2 * z @ C.T + (C ** 2).sum(1), 0))
+    f = np.maximum(d.mean(1, keepdims=True) - d, 0).reshape(n, n, -1)
+    h = n // 2
+    pools = [f.sum((0, 1))] + [f[a, b].sum((0, 1)) for a in (slice(0, h), slice(h, n)) for b in (slice(0, h), slice(h, n))]
+    return np.sqrt(np.concatenate(pools))
+
+
 @lru_cache(64)
 def _classify(raw):
-    import senses
-    return senses.photo(raw)
+    """Imagenette class: k-means classifier (79.9% val) if built, else the hand-feature one (70%)."""
+    try:
+        m = _km()
+    except (FileNotFoundError, ImportError):
+        import senses
+        return senses.photo(raw)
+    s = ((km_features(raw) - m["mu"]) / m["sd"]) @ m["w"]
+    a, b = s.argsort()[-2:][::-1]
+    return NAMES[a], bool(s[a] - s[b] >= m["cutoff"])
 
 
 @lru_cache(64)
