@@ -257,6 +257,23 @@ def keep_color_mask(g, rank):
     return tuple(tuple(v if v == c else bg for v in r) for r in g)
 
 
+def frame_objects(g, diag, gap):
+    """Draw the bounding rectangle of each object `gap` cells outside it, on background cells only (PH)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, diag, False)
+    if not obs or len(obs) > 30:
+        return None
+    m = [list(r) for r in g]
+    for o in obs:
+        y0, x0, y1, x1 = o.y0 - gap, o.x0 - gap, o.y1 - 1 + gap, o.x1 - 1 + gap
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if (y in (y0, y1) or x in (x0, x1)) and 0 <= y < h and 0 <= x < w and m[y][x] == bg:
+                    m[y][x] = PH
+    return G(m)
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -1517,6 +1534,8 @@ def build():
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
+    L += [("frame8", lambda g: frame_objects(g, True, 1)), ("frame4", lambda g: frame_objects(g, False, 1)),
+          ("frame8_0", lambda g: frame_objects(g, True, 0))]
     L += [("recolor_major", lambda g: recolor_rank(g, 0)), ("recolor_minor", lambda g: recolor_rank(g, -1))]
     L += [(f"cnt_{w}_{o}", (lambda w, o: lambda g: by_count(g, w, o))(w, o))
           for w in ("ncol", "nobj", "least") for o in ("up", "tile_h", "tile_v", "tile_hv")]

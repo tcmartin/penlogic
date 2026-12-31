@@ -1244,6 +1244,38 @@ def g_legend_recolor(rng, level):
     return s, lambda pair: pair[1], {"paired": True}
 
 
+@gen("objects")
+def g_conditional_rules(rng, level):
+    """Two interacting rules with a per-object condition: objects of colour A are recoloured by their size
+    (big vs small), objects of colour B are deleted or kept depending on whether they touch the border."""
+    A, B = colors(rng, 2)
+    big_c, small_c = colors(rng, 2, avoid=(0, A, B))
+    k = rng.randint(2, 3)
+
+    def s(r):
+        h, w = size_for(r, level, lo=8)
+        shapes = [(rand_shape(r, 3, 3), r.choice([A, B])) for _ in range(r.randint(3, [4, 5, 6, 8][level]))]
+        res = place_objects(r, h, w, shapes)
+        return None if res is None else res[0]
+
+    def rule(g):
+        h, w = len(g), len(g[0])
+        out = copy(g)
+        kinds = set()
+        for c, p in components(g, 0, True):
+            if c == A:
+                nc = big_c if len(p) > k else small_c
+                kinds.add(nc)
+                for y, x in p:
+                    out[y][x] = nc
+            elif c == B and any(y in (0, h - 1) or x in (0, w - 1) for y, x in p):
+                kinds.add("del")
+                for y, x in p:
+                    out[y][x] = 0
+        return out if len(kinds) >= 2 else None
+    return s, rule, {}
+
+
 # ---------------------------------------------------------------- composition of rules (harder)
 
 SAME_SHAPE = ["g_dihedral", "g_gravity_cells", "g_color_map", "g_symmetrize", "g_outline", "g_rays", "g_border_objects",

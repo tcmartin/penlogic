@@ -663,10 +663,26 @@ def _repair_lattice(g, skip=None, thresh=0.8):
     known = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != skip]
     if len(known) < 8:
         return None
-    combos = sorted((py * px, py, px) for py in range(1, min(h, 10) + 1) for px in range(1, min(w, 10) + 1)
+    combos = sorted((py * px, py, px) for py in range(1, min(h, 8) + 1) for px in range(1, min(w, 8) + 1)
                     if py * px * 3 <= h * w and py * px > 1)
+    limit = (1 - thresh) * len(known)
     for _, py, px in combos:
-        for sk in range(0, px if py < h else 1):
+        for sk in range(0, px if py <= 3 else 1):
+            # cheap necessary check: every class holding two different values contains at least one
+            # non-majority cell, so more such classes than allowed errors rules the lattice out
+            first = {}
+            conflicted = set()
+            bad = False
+            for y, x, v in known:
+                k = (y % py, (x + sk * (y // py)) % px)
+                f = first.setdefault(k, v)
+                if f != v and k not in conflicted:
+                    conflicted.add(k)
+                    if len(conflicted) > limit:
+                        bad = True
+                        break
+            if bad or len(first) < py * px:
+                continue
             cls = {}
             for y, x, v in known:
                 k = (y % py, (x + sk * (y // py)) % px)
@@ -674,8 +690,6 @@ def _repair_lattice(g, skip=None, thresh=0.8):
                 if c is None:
                     c = cls[k] = Counter()
                 c[v] += 1
-            if len(cls) < py * px:
-                continue
             agree = sum(c.most_common(1)[0][1] for c in cls.values())
             if agree < thresh * len(known):
                 continue
@@ -697,7 +711,8 @@ def _repair_mirror(g, skip=None, thresh=0.8):
         maps.append(("lr", a))
     for b in range(h // 2, h + h // 2):
         maps.append(("ud", b))
-    good = []
+    bgc = bg_of(g)
+    best = {}
     for kind, a in maps:
         agree = tot = 0
         for y in range(h):
@@ -705,12 +720,15 @@ def _repair_mirror(g, skip=None, thresh=0.8):
                 yy, xx = (y, a - x) if kind == "lr" else (a - y, x)
                 if 0 <= yy < h and 0 <= xx < w and (yy, xx) != (y, x):
                     u, v = g[y][x], g[yy][xx]
-                    if u == skip or v == skip:
+                    if u == skip or v == skip or (u == bgc and v == bgc):
                         continue
                     tot += 1
                     agree += u == v
-        if tot >= max(12, h * w // 3) and agree >= thresh * tot:
-            good.append((kind, a))
+        if tot >= max(12, h * w // 6) and agree >= thresh * tot:
+            sc = (agree / tot, tot)
+            if kind not in best or sc > best[kind][0]:
+                best[kind] = (sc, a)
+    good = [(k, v[1]) for k, v in best.items()]
     if h == w:
         for kind in ("T", "aT"):
             agree = tot = 0

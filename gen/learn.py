@@ -67,6 +67,10 @@ def main():
     gen = rows_of(opt_list("--gen"), True)
     gw = float(opt("--gen-weight", "0.3"))
     pd, pg = solving_paths(dev), solving_paths(gen)
+    gpu_w = float(opt("--gpu-weight", "0.1"))
+    pu = []
+    for f in opt_list("--gpu"):
+        pu += json.loads(Path(f).read_text())
     if cmd == "stats":
         print(len(dev), "dev rows,", len(gen), "generated rows;", len(pd), "and", len(pg), "search solutions")
         print("dev ", Counter(n for p in pd for n in p).most_common(20))
@@ -79,6 +83,9 @@ def main():
         for p in pg:
             for n in set(p):
                 cnt[n] += gw
+        for p in pu:
+            for n in set(p):
+                cnt[n] += gpu_w
         from arcsolve.transforms import build
         names = [n for n, f in build()]
         old = json.loads((HERE / "arcsolve/order.json").read_text())
@@ -90,7 +97,7 @@ def main():
     elif cmd == "macros":
         k = int(opt("--k", "12"))
         cnt = Counter()
-        for paths, w in ((pd, 1.0), (pg, gw)):
+        for paths, w in ((pd, 1.0), (pg, gw), (pu, gpu_w)):
             for p in paths:
                 for i in range(len(p) - 1):
                     cnt[tuple(p[i:i + 2])] += w
@@ -114,7 +121,7 @@ def main():
         for fam, (a, b) in sorted(st.items(), key=lambda kv: -kv[1][1]):
             p = (a + 2 * base) / (b + 2)
             delta = -3.0 * math.log(p / base)          # more precise families move up (lower priority)
-            prior[fam] = round(max(-6.0, min(6.0, delta)), 2)
+            prior[fam] = round(max(-3.0, min(3.0, delta)), 2)
             print(f"  {fam:22s} correct {a:7.1f} of {b:7.1f}  p={p:.2f}  delta {prior[fam]:+.2f}")
         (HERE / "arcsolve/prior.json").write_text(json.dumps(prior))
         print("base precision", round(base, 3))
