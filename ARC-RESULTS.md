@@ -75,7 +75,7 @@ Counts are tasks whose first-ranked program was correct, at the freeze (developm
 - **Composition search over whole-grid transforms** (about 240 transforms, depth up to 3, outputs
   deduplicated, a final colour map, staged by a frequency order learned from solved development tasks).
   It is the largest contributor: 107 development tasks and 21 of the 45 solved holdout tasks.
-- **Cell action tables.** Each cell gets about 60 features. The solver finds the smallest feature subset
+- **Cell action tables.** Each cell gets 59 features. The solver finds the smallest feature subset
   whose key decides either a constant colour or "copy this colour feature" (identity, a neighbour, the
   first colour hit by a ray, the row's edge colour). This replaced most hand-written local rules and
   transfers well: 16 development tasks and 7 holdout tasks.
