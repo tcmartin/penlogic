@@ -139,7 +139,20 @@ Imagenette (10 ImageNet classes). Trained on train/ (9,469 images) and scored on
 | Qwen3.5 patch filters as a fixed bank, earlier work | 70.0% | |
 | k-means "visual words" (1,600 words of 6x6 patches, Coates-Ng 2011) | **79.9%** | `understand/kmeans_features.py`; dictionary 739 KB |
 | hand + k-means + Qwen bank, one ridge over summed kernels | **80.25%** (top-5 97.2%) | weights 0.5 / 1 / 0.5 chosen on held-out train; adds only 0.35 points over k-means alone |
-BANK_ROWS
+
+Filter-bank test (`understand/eval_banks.py`). Each bank is 768 filters of 16x16, used in the same way: stride 8, rectified responses pooled by mean and max over 5 regions, then ridge regression.
+
+| bank | stored | val top-1 |
+|---|---|---|
+| Qwen3.5-0.8B patch filters (real weights) | 1.18 MB (bf16) | 69.6% |
+| rebuilt from the 66-number gain curve (random rotation from a seed) | 66 bytes | 67.8% |
+| plain cosine transform, no gains, random rotation | 0 bytes | 69.3% |
+| random Gaussian filters | 0 bytes | **69.8%** |
+
+So the 66 numbers describe the layer well, but for this classifier the layer's weights carry nothing useful beyond "a complete set of filters".
+Random filters do as well as the trained ones.
+Whatever the first layer contributes inside Qwen, it is about how later layers use it, and pooled rectified responses cannot exploit it.
+This is a negative result about using first layers as feature extractors, not about the reading itself.
 
 ImageNet-1k was not available (the folder is still empty), so there is no ImageNet number.
 After Trevor's rule I did not run Qwen3.5-0.8B as a zero-shot comparison. No measured local VLM number is included.
