@@ -425,6 +425,7 @@ def run_all(tin, tout, qs, t0, budget):
     deadline = t0 + budget * 0.5
     for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
+                lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs),
                 lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs)):
         if time.process_time() > deadline:
             break
@@ -648,3 +649,177 @@ def periodic_extend(tin, tout, qs):
             if all(p is not None for p in preds):
                 yield 12, "extend:" + mode, preds
                 break
+
+
+# ---------------------------------------------------------------- block reduction (each output cell summarises a block)
+
+def _blocks_for(g, oshape):
+    """Partition g into oshape[0] x oshape[1] blocks: by separator lines if they match, else equal division."""
+    R, C = oshape
+    p = panels(g)
+    if p:
+        c, grid2 = p
+        if len(grid2) == R and len(grid2[0]) == C:
+            return grid2, c
+    h, w = shape(g)
+    if h % R == 0 and w % C == 0 and (h, w) != (R, C):
+        a, b = h // R, w // C
+        return [[crop(g, i * a, j * b, (i + 1) * a, (j + 1) * b) for j in range(C)] for i in range(R)], None
+    return None
+
+
+def _reducers():
+    def maj_nonbg(blk, bg):
+        c = Counter(v for r in blk for v in r if v != bg)
+        if not c:
+            return bg
+        m = c.most_common()
+        return m[0][0] if len(m) == 1 or m[0][1] > m[1][1] else -1
+    def anyc(blk, bg):
+        return 10 if any(v != bg for r in blk for v in r) else bg
+    def allc(blk, bg):
+        return 10 if all(v != bg for r in blk for v in r) else bg
+    def least_nonbg(blk, bg):
+        c = Counter(v for r in blk for v in r if v != bg)
+        if not c:
+            return bg
+        m = c.most_common()
+        return m[-1][0] if len(m) == 1 or m[-1][1] < m[-2][1] else -1
+    def maj(blk, bg):
+        c = Counter(v for r in blk for v in r).most_common()
+        return c[0][0] if len(c) == 1 or c[0][1] > c[1][1] else -1
+    return [("maj_nonbg", maj_nonbg), ("any", anyc), ("all", allc), ("least", least_nonbg), ("maj", maj)]
+
+
+def block_reduce(tin, tout, qs):
+    from .search import fits, apply_map
+    if all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    for rname, red in _reducers():
+        def f(g, os):
+            bl = _blocks_for(g, os)
+            if bl is None:
+                return None
+            blocks, sep = bl
+            bg = bg_of(g)
+            out = tuple(tuple(red(b, bg if sep is None or bg != sep else 0) for b in row) for row in blocks)
+            if any(v < 0 for r in out for v in r):
+                return None
+            return out
+        preds_tr = [f(a, shape(b)) for a, b in zip(tin, tout)]
+        if any(p is None for p in preds_tr):
+            continue
+        mp = fits(preds_tr, tout)
+        if mp is None:
+            continue
+        for ss in predict_shapes(tin, tout, qs):
+            preds = [f(q, s) for q, s in zip(qs, ss)]
+            if all(p is not None for p in preds):
+                preds = [apply_map(p, mp) for p in preds]
+                if all(p is not None for p in preds):
+                    yield 11, "reduce:" + rname, preds
+                    return
+        # shape derived from the partition itself (panels)
+        def f2(g):
+            p = panels(g)
+            if not p:
+                return None
+            return f(g, (len(p[1]), len(p[1][0])))
+        if all(f2(a) == p for a, p in zip(tin, preds_tr)):
+            preds = [f2(q) for q in qs]
+            if all(p is not None for p in preds):
+                preds = [apply_map(p, mp) for p in preds]
+                if all(p is not None for p in preds):
+                    yield 11, "reduce-panels:" + rname, preds
+                    return
+
+
+# ---------------------------------------------------------------- counting
+
+def _count_feats(g):
+    bg = bg_of(g)
+    f = {}
+    for diag in (False, True):
+        for multi in (False, True):
+            obs = objects(g, bg, diag, multi)
+            f[f"nobj{int(diag)}{int(multi)}"] = len(obs)
+            if obs:
+                f[f"maxobj{int(diag)}{int(multi)}"] = max(o.size for o in obs)
+    c = counts(g)
+    f["ncells"] = sum(n for v, n in c.items() if v != bg)
+    f["ncolors"] = len([v for v in c if v != bg])
+    for v in range(10):
+        f[f"c{v}"] = c.get(v, 0)
+        f[f"o{v}"] = sum(1 for o in objects(g, bg, True, False) if o.color == v)
+        f[f"ob{v}"] = sum(1 for o in objects(g, bg, False, False) if o.color == v and o.size > 1)
+    return f
+
+
+def counting(tin, tout, qs):
+    if all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    fe = [_count_feats(a) for a in tin]
+    qf = [_count_feats(q) for q in qs]
+    outs_uniform = all(len(set(cells(b))) <= 2 for b in tout)
+    if not outs_uniform:
+        return
+    def colour_rules():
+        yield "const", lambda g, b=None: None
+        yield "mostnonbg", lambda g: (lambda c: c[0][0] if c else None)([x for x in counts(g).most_common() if x[0] != bg_of(g)])
+        yield "leastnonbg", lambda g: (lambda c: c[-1][0] if c else None)([x for x in counts(g).most_common() if x[0] != bg_of(g)])
+    for k in fe[0]:
+        vals = [f.get(k, 0) for f in fe]
+        if any(v <= 0 or v > 30 for v in vals):
+            continue
+        for layout in ("row", "col", "square", "diag", "fill"):
+            def build(n, c, bgc, os=None, layout=layout):
+                if layout == "row":
+                    return ((c,) * n,)
+                if layout == "col":
+                    return tuple((c,) for _ in range(n))
+                if layout == "square":
+                    return full(n, n, c)
+                if layout == "diag":
+                    return tuple(tuple(c if x == y else bgc for x in range(n)) for y in range(n))
+                H, W = os
+                if n > H * W:
+                    return None
+                return tuple(tuple(c if y * W + x < n else bgc for x in range(W)) for y in range(H))
+            if layout == "fill" and len({shape(b) for b in tout}) != 1:
+                continue
+            os = shape(tout[0])
+            for cname, cr in colour_rules():
+                good = True
+                const_c = None
+                bgc = 0
+                for a, b, f in zip(tin, tout, fe):
+                    if cname == "const":
+                        cs = Counter(cells(b)).most_common()
+                        c = cs[-1][0] if layout in ("fill", "diag") and len(cs) > 1 else cs[0][0]
+                        if const_c is None:
+                            const_c = c
+                        c = const_c
+                    else:
+                        c = cr(a)
+                    if layout in ("fill", "diag"):
+                        cs = [v for v in set(cells(b)) if v != c]
+                        bgc = cs[0] if cs else 0
+                    z = build(f[k], c, bgc, os)
+                    if z != b:
+                        good = False
+                        break
+                if not good:
+                    continue
+                preds = []
+                for q, f in zip(qs, qf):
+                    n = f.get(k, 0)
+                    c = const_c if cname == "const" else cr(q)
+                    if n <= 0 or n > 30 or c is None:
+                        break
+                    z = build(n, c, bgc, os)
+                    if z is None:
+                        break
+                    preds.append(z)
+                else:
+                    yield 14, f"count:{k}:{layout}:{cname}", preds
+                    return

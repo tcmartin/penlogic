@@ -28,32 +28,62 @@ def legacy(demos, queries):
     return None
 
 
-def solve(demos, queries, budget=20.0, info=None):
+def palette_perm(a):
+    """Per-pair colour normalisation: input colours by decreasing frequency, then absent colours ascending."""
+    from collections import Counter
+    c = Counter(v for r in a for v in r)
+    order = sorted(c, key=lambda v: (-c[v], v)) + [v for v in range(10) if v not in c]
+    return {v: i for i, v in enumerate(order)}
+
+
+def core(tin, tout, qs, t0, budget, add, tag=""):
     from . import families
+    for pri, method, preds in families.run_all(tin, tout, qs, t0, budget):
+        add(pri, tag + method, preds)
+    left = budget - (time.process_time() - t0)
+    for cost, path, preds in search.search(tin, tout, qs, budget=max(0.5, left * 0.8)):
+        add(10 + cost, tag + "search:" + ">".join(path), preds)
+
+
+def solve(demos, queries, budget=20.0, info=None):
     info = {} if info is None else info
     t0 = time.process_time()
     tin = [G(a) for a, b in demos]
     tout = [G(b) for a, b in demos]
     qs = [G(q) for q in queries]
-    cands = []  # (priority, method, preds)
+    cands = []  # (priority, order, method, preds)
 
     def add(pri, method, preds):
         if preds is None or len(preds) != len(qs) or not all(ok(p) and all(0 <= v <= 9 for r in p for v in r) for p in preds):
             return
         cands.append((pri, len(cands), method, [G(p) for p in preds]))
 
-    for pri, method, preds in families.run_all(tin, tout, qs, t0, budget):
-        add(pri, method, preds)
-
-    left = budget - (time.process_time() - t0)
-    for cost, path, preds in search.search(tin, tout, qs, budget=max(1.0, left * 0.7)):
-        add(10 + cost, "search:" + ">".join(path), preds)
+    core(tin, tout, qs, t0, budget * 0.55, add)
     try:
         r = legacy(demos, queries)
         if r:
             add(60, r[1], r[0])
     except Exception:
         pass
+    if not any(c[0] < 50 for c in cands) and time.process_time() - t0 < budget * 0.8:
+        # second pass with per-pair colour normalisation, so rules can refer to "most common colour" etc.
+        perms = [palette_perm(a) for a in tin]
+        qperms = [palette_perm(q) for q in qs]
+        ntin = [tuple(tuple(p[v] for v in r) for r in a) for a, p in zip(tin, perms)]
+        ntout = [tuple(tuple(p[v] for v in r) for r in b) for b, p in zip(tout, perms)]
+        nqs = [tuple(tuple(p[v] for v in r) for r in q) for q, p in zip(qs, qperms)]
+        inv = [{i: v for v, i in p.items()} for p in qperms]
+
+        def add2(pri, method, preds):
+            if preds is None or len(preds) != len(qs):
+                return
+            try:
+                den = [tuple(tuple(iv[v] for v in r) for r in z) for z, iv in zip(preds, inv)]
+            except (KeyError, TypeError):
+                return
+            add(pri + 3, method, den)
+        t1 = time.process_time()
+        core(ntin, ntout, nqs, t1, budget - (t1 - t0), add2, "norm:")
     cands.sort()
     attempts = [[] for _ in qs]
     methods = []
