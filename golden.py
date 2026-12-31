@@ -8,7 +8,7 @@ A change is kept only if:
   1. the total number of passing golden cases does not fall,
   2. no case that passed before now fails (no regressions),
   3. wrong answers do not increase (a refusal is better than a confident wrong answer),
-  4. flow.py stays within its byte budget.
+  4. the run-time files (BUDGET) stay within 90,000 bytes together.
 The sealed sets (mixed_sealed2.py and later ones) are never part of this suite; they are scored
 rarely, once per milestone, to check that gains generalise.
 """
@@ -18,7 +18,8 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 BASELINE = HERE / "golden_baseline.json"
-BUDGET = {"flow.py": 54_800, "pipeline.py": 6_215, "asks.py": 22_320, "learned_lexicon.json": 60, "learned_rules.json": 250, "relations.txt": 6_355}   # bytes; total capped at 90,000 (never raise the total)
+BUDGET = ["flow.py", "pipeline.py", "asks.py", "learned_lexicon.json", "learned_rules.json", "relations.z", "learned_words.json"]   # every file the grammar reads at run time
+TOTAL = 90_000          # bytes, all of BUDGET together (never raise it)
 SUITES = ["mixed_cases", "mixed_dev2", "mixed_sealed"]
 
 
@@ -100,10 +101,10 @@ def main():
         if tr:
             tr.__exit__()
     c = Counter(res.values())
-    sizes = {f: (HERE / f).stat().st_size for f in BUDGET}
+    sizes = {f: (HERE / f).stat().st_size if (HERE / f).exists() else 0 for f in BUDGET}
     print(f"golden: {c['pass']}/{len(res)} pass, {c['wrong']} wrong, {c['refuse']} refused  ({time.time() - t0:.0f}s)")
-    print("sizes:", ", ".join(f"{f} {s} B (budget {BUDGET[f]})" for f, s in sizes.items()))
-    ok = all(sizes[f] <= BUDGET[f] for f in BUDGET)
+    print("sizes:", ", ".join(f"{f} {s}" for f, s in sizes.items()), f"= {sum(sizes.values())} B of {TOTAL}")
+    ok = sum(sizes.values()) <= TOTAL
     if BASELINE.exists():
         base = json.loads(BASELINE.read_text())
         bc = Counter(base.values())

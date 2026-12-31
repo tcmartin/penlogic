@@ -90,10 +90,10 @@ def neighbors():
 
 @lru_cache(None)
 def rel():
-	"""relations.txt: word relations read from Glimmer's relation heads (build_relations.py).
+	"""relations.z: relations.txt (word relations from Glimmer's relation heads, build_relations.py), zlib-packed.
     "=name" starts a relation; each line is a word and its partners."""
 	R = {}
-	for l in (HERE / "relations.txt").read_text().split("\n"):
+	for l in __import__("zlib").decompress((HERE / "relations.z").read_bytes()).decode().split("\n"):
 		if l[:1] == "=":
 			r = R[l[1:]] = {}
 		elif l:

@@ -1,0 +1,1491 @@
+[
+ {
+  "cat": "memory+dates",
+  "turns": [
+   "Dear assistant,\n\nFor scheduling purposes, please note that my birthday falls on 14 August. I would be grateful if you could advise which day of the week it will fall on in 2029.\n\nBest regards,\nPriya"
+  ],
+  "expect": [
+   "Tuesday"
+  ],
+  "work": "2029-08-14 is a Tuesday"
+ },
+ {
+  "cat": "tools+math",
+  "turns": [
+   "Good afternoon. Kindly retrieve the latest figures from my fitness tracker.",
+   "@tool fitness_tracker {\"steps\": 8420, \"floors\": 17, \"active_minutes\": 64}",
+   "Thank you. Please add the number of floors climbed to the active minutes recorded, and then multiply the resulting figure by three. Regards, Tomás"
+  ],
+  "expect": [
+   "243",
+   "two hundred forty-three",
+   "two hundred forty three",
+   "two hundred and forty-three",
+   "two hundred and forty three"
+  ],
+  "work": "(17+64)*3=243"
+ },
+ {
+  "cat": "story+synonyms",
+  "turns": [
+   "Dear Sir or Madam,\n\nThe following is a record of movements in our building: Mary proceeded to the library. Daniel went to the cellar. Mary collected the notebook. Subsequently, Daniel walked over to the pantry. Mary then went on to the office.\n\nI would be grateful for answers to the following:\n1. In which room is the notebook presently located?\n2. Of the words 'ladder', 'purchase', 'tunnel' and 'pillow', which one is synonymous with 'buy'?\n\nKind regards,\nMargaret"
+  ],
+  "expect": [
+   [
+    "office",
+    "purchase"
+   ]
+  ],
+  "work": "notebook with Mary in office; buy=purchase"
+ },
+ {
+  "cat": "logic+number",
+  "turns": [
+   "Good morning,\n\nPlease note that each person in the following matter is either invariably truthful or invariably dishonest. Rosa has stated that Frank is a liar. Frank maintains that Rosa and Ivan are both truthful. Ivan asserts that Frank tells the truth.\n\nKindly determine how many of the three are truthful, and confirm whether that figure is a prime number.\n\nWith thanks,\nOlufemi"
+  ],
+  "expect": [
+   [
+    "1",
+    "no"
+   ],
+   [
+    "one",
+    "no"
+   ]
+  ],
+  "work": "{'Rosa': True, 'Frank': False, 'Ivan': False}; honest=1, prime=False"
+ },
+ {
+  "cat": "lists+text",
+  "turns": [
+   "Dear assistant,\n\nOur records team applies a fixed procedure to lists of figures. By way of illustration: [9, 2, 6] is converted to [2, 6, 9]; [14, 3, 8, 1] is converted to [1, 3, 8, 14]; [5, 11, 7] is converted to [5, 7, 11].\n\nCould you please confirm the first entry produced when the same procedure is applied to [12, 4, 10, 7]? In addition, I would appreciate it if you could write the word 'quarterly' in reverse.\n\nBest regards,\nHiroshi"
+  ],
+  "expect": [
+   [
+    "4",
+    "ylretrauq"
+   ],
+   [
+    "four",
+    "ylretrauq"
+   ]
+  ],
+  "work": "sort -> [4, 7, 10, 12] first 4; reverse quarterly"
+ },
+ {
+  "cat": "memory+synonyms+text",
+  "turns": [
+   "Dear assistant, for your records: my name is Anneliese Brandt, I reside in Ghent, and my favourite word is 'angry'.",
+   "Good afternoon once more. With reference to my favourite word, please identify which of the following has the same meaning: turnip, furious, blanket, saddle. I would further be grateful if you could state how many letters that word contains. Kind regards, Anneliese"
+  ],
+  "expect": [
+   [
+    "furious",
+    "7"
+   ],
+   [
+    "furious",
+    "seven"
+   ]
+  ],
+  "work": "angry=furious, 7 letters"
+ },
+ {
+  "cat": "tools+dates",
+  "turns": [
+   "Good morning. Would you kindly consult my calendar and advise what my next engagement is?",
+   "@tool calendar_next_event {\"title\": \"board meeting\", \"date\": \"2027-05-19\", \"attendees\": 12}",
+   "Thank you. I would be grateful if you could calculate the number of days from 2 March 2027 until the date of that engagement. Best regards, Colette"
+  ],
+  "expect": [
+   "78",
+   "seventy-eight",
+   "seventy eight"
+  ],
+  "work": "2027-03-02 -> 2027-05-19 = 78"
+ },
+ {
+  "cat": "story+logic",
+  "turns": [
+   "To whom it may concern,\n\nI am writing regarding two separate matters.\n\nFirstly, the movements recorded on the premises were as follows. Julie went to the garden. Bill proceeded to the kitchen. Julie collected the umbrella. Julie subsequently relocated to the hallway. Bill went to the attic.\n\nSecondly, each of Kofi and Tara is either a consistent truth-teller or a consistent liar. Kofi has declared that the two of them are of the same type, whereas Tara contends that Kofi is a liar.\n\nPlease advise as to (a) the current location of the umbrella and (b) the number of liars among Kofi and Tara.\n\nYours faithfully,\nD. Albrecht"
+  ],
+  "expect": [
+   [
+    "hallway",
+    "1"
+   ],
+   [
+    "hallway",
+    "one"
+   ]
+  ],
+  "work": "umbrella hallway; {'Kofi': False, 'Tara': True}"
+ },
+ {
+  "cat": "lists+math",
+  "turns": [
+   "Good afternoon,\n\nThe following transformations have been observed: [3, 8, 1] → [7, 12, 5], [10, 2] → [14, 6], [6, 0, 7, 5] → [10, 4, 11, 9]. It would be appreciated if you could apply the same transformation to [9, 1, 12], total the resulting figures, and then subtract 15 from that total.\n\nRegards,\nPriya"
+  ],
+  "expect": [
+   "19",
+   "nineteen"
+  ],
+  "work": "+4 -> [13, 5, 16] sum 34 -15 = 19"
+ },
+ {
+  "cat": "dates+number",
+  "turns": [
+   "Dear assistant,\n\nI should be grateful if you could establish the number of days from 23 November 2026 to 8 January 2027, and further confirm whether that number is divisible by 6.\n\nThank you in advance,\nHarold"
+  ],
+  "expect": [
+   [
+    "46",
+    "no"
+   ],
+   [
+    "forty-six",
+    "no"
+   ],
+   [
+    "forty six",
+    "no"
+   ]
+  ],
+  "work": "46 days, %6=4"
+ },
+ {
+  "cat": "memory+story",
+  "turns": [
+   "Good morning. For context, I am a structural engineer by profession and I grew up in Valparaiso.",
+   "Please consider the following account: Sandra went to the studio. Fred proceeded to the porch. Sandra collected the guitar. Fred went to the studio. Sandra handed the guitar to Fred. Fred was then seen entering the balcony.",
+   "Thank you. I would be grateful if you could confirm (1) who is currently in possession of the guitar, and (2) the city in which I grew up. Kind regards"
+  ],
+  "expect": [
+   [
+    "Fred",
+    "Valparaiso"
+   ]
+  ],
+  "work": "guitar handed to Fred; town Valparaiso"
+ },
+ {
+  "cat": "tools+lists",
+  "turns": [
+   "Good afternoon. Please obtain the current quote for HLMR.",
+   "@tool stock_quote {\"symbol\": \"HLMR\", \"price\": 238, \"currency\": \"USD\"}",
+   "Many thanks. Separately, a colleague has supplied these examples of a rule: [4, 9, 2] yields [2, 9, 4]; [7, 1, 8, 3] yields [3, 8, 1, 7]; [5, 6] yields [6, 5]. Kindly advise (i) the quoted share price and (ii) the second entry obtained when the rule is applied to [11, 3, 8, 6]. Best regards, Ines"
+  ],
+  "expect": [
+   [
+    "238",
+    "8"
+   ],
+   [
+    "238",
+    "eight"
+   ],
+   [
+    "two hundred thirty-eight",
+    "8"
+   ],
+   [
+    "two hundred thirty-eight",
+    "eight"
+   ],
+   [
+    "two hundred thirty eight",
+    "8"
+   ],
+   [
+    "two hundred thirty eight",
+    "eight"
+   ],
+   [
+    "two hundred and thirty-eight",
+    "8"
+   ],
+   [
+    "two hundred and thirty-eight",
+    "eight"
+   ],
+   [
+    "two hundred and thirty eight",
+    "8"
+   ],
+   [
+    "two hundred and thirty eight",
+    "eight"
+   ]
+  ],
+  "work": "price 238; reverse [6, 8, 3, 11] second 8"
+ },
+ {
+  "cat": "logic+synonyms",
+  "turns": [
+   "Dear assistant,\n\nFor the purposes of this exercise, every party is either a consistent truth-teller or a consistent liar. Heidi asserts that Marco and Sven are both honest. Marco contends that Heidi is a liar. It has been established that Sven is a liar.\n\nKindly advise:\n- the name of the sole truth-teller; and\n- which of 'lemon', 'store', 'violin' and 'carrot' is a synonym of 'shop'.\n\nRegards,\nCharlotte"
+  ],
+  "expect": [
+   [
+    "Marco",
+    "store"
+   ]
+  ],
+  "work": "{'Heidi': False, 'Marco': True, 'Sven': False}"
+ },
+ {
+  "cat": "synonyms+math+number",
+  "turns": [
+   "Good afternoon,\n\nOf the words orange, wealthy, tunnel and spoon, one is synonymous with 'rich'. I would be grateful if you could take the number of letters in that word, multiply it by six, and confirm whether the product is an even or odd number.\n\nKind regards,\nBeatrix"
+  ],
+  "expect": [
+   "even"
+  ],
+  "work": "wealthy 7*6=42"
+ },
+ {
+  "cat": "story+tools+math",
+  "turns": [
+   "Good morning. Could you please check the warehouse inventory?",
+   "@tool inventory {\"warehouse\": {\"name\": \"Riverside\", \"boxes\": 84}, \"updated\": \"today\"}",
+   "Thank you. I have also received the following report from site staff: John went to the pantry. John collected the apple. John then proceeded to the garage. John collected the lamp. Mary went to the garage. John handed the lamp to Mary. I would be grateful if you could divide the number of boxes by one more than the number of items John is now carrying, and report the result. Regards, Mr. Okafor"
+  ],
+  "expect": [
+   "42",
+   "forty-two",
+   "forty two"
+  ],
+  "work": "John carries 1; 84/2=42"
+ },
+ {
+  "cat": "memory+logic+text",
+  "turns": [
+   "Dear assistant, please note for future reference that my favourite colour is burgundy.",
+   "Further to my previous message, I have a puzzle to put to you. Each of Alice, Bob and Nadia is either always truthful or always dishonest. Alice claims that Bob and Nadia are both liars. Bob states that Alice is honest. Nadia asserts that Alice is a liar.",
+   "I would be obliged if you could advise how many of the three are honest, and also state the number of letters in my favourite colour. With thanks, Sebastian"
+  ],
+  "expect": [
+   [
+    "1",
+    "8"
+   ],
+   [
+    "1",
+    "eight"
+   ],
+   [
+    "one",
+    "8"
+   ],
+   [
+    "one",
+    "eight"
+   ]
+  ],
+  "work": "{'Alice': False, 'Bob': False, 'Nadia': True}; burgundy 8"
+ },
+ {
+  "cat": "lists+dates",
+  "turns": [
+   "Good afternoon,\n\nPlease consider the following rule, illustrated by these examples: [7, 3, 9] produces [3, 9]; [2, 8, 4, 6] produces [8, 4, 6]; [11, 5] produces [5].\n\n1. How many numbers would result from applying the rule to [10, 1, 7, 3, 12]?\n2. On which day of the week did 30 June 2025 fall?\n\nKind regards,\nAyesha"
+  ],
+  "expect": [
+   [
+    "4",
+    "Monday"
+   ],
+   [
+    "four",
+    "Monday"
+   ]
+  ],
+  "work": "drop first -> [1, 7, 3, 12] len 4; 2025-06-30 Monday"
+ },
+ {
+  "cat": "tools+number+text",
+  "turns": [
+   "Good morning. I would be grateful if you could check the library catalogue for me.",
+   "@tool library_lookup {\"title\": \"The Quiet Harbour\", \"pages\": 347, \"copies\": 5}",
+   "Thank you kindly. Please take the page count, add its digits together, and write the resulting figure out in words. I would also like to know how many letters that word contains. Best regards, Wilhelmina"
+  ],
+  "expect": [
+   [
+    "fourteen",
+    "8"
+   ],
+   [
+    "fourteen",
+    "eight"
+   ]
+  ],
+  "work": "3+4+7=14 'fourteen' 8 letters"
+ },
+ {
+  "cat": "story+lists",
+  "turns": [
+   "Dear assistant,\n\nI have two unrelated queries.\n\nThe first concerns the following sequence of events: Jeff went to the bedroom. Julie proceeded to the office. Jeff collected the wallet. Jeff thereafter went down to the cellar. Julie went to the cellar. Jeff set down the wallet.\n\nThe second concerns a rule for which the following examples have been provided: [3, 8, 5, 2] gives [8, 2]; [10, 7, 4] gives [10, 4]; [1, 6, 9, 12] gives [6, 12].\n\nKindly advise where the wallet is at present, and what the largest number would be if the rule were applied to [14, 3, 6, 11, 8].\n\nYours sincerely,\nGeraldine"
+  ],
+  "expect": [
+   [
+    "cellar",
+    "14"
+   ],
+   [
+    "cellar",
+    "fourteen"
+   ]
+  ],
+  "work": "wallet cellar; evens [14, 6, 8] max 14"
+ },
+ {
+  "cat": "memory+math",
+  "turns": [
+   "Good afternoon. For the record, I am 37 years of age and my favourite number is 12.",
+   "Please disregard my earlier statement regarding my age; I am in fact 38.",
+   "I would be grateful if you could multiply my age by my favourite number and inform me of the result. Kind regards, Rupert"
+  ],
+  "expect": [
+   "456",
+   "four hundred fifty-six",
+   "four hundred fifty six",
+   "four hundred and fifty-six",
+   "four hundred and fifty six"
+  ],
+  "work": "38*12=456"
+ },
+ {
+  "cat": "logic+dates",
+  "turns": [
+   "Dear Sir or Madam,\n\nAll parties mentioned here are either knights, who are always truthful, or knaves, who always lie. Grace has declared that Grace and Oscar are both liars. Oscar maintains that Grace is a liar.\n\nPlease advise whether Oscar is lying. I should also appreciate confirmation of the number of days between 12 February 2028 and 4 March 2028.\n\nRespectfully,\nDr. Adeyemi"
+  ],
+  "expect": [
+   [
+    "no",
+    "21"
+   ],
+   [
+    "no",
+    "twenty-one"
+   ],
+   [
+    "no",
+    "twenty one"
+   ]
+  ],
+  "work": "{'Grace': False, 'Oscar': True}; days 21"
+ },
+ {
+  "cat": "tools+synonyms",
+  "turns": [
+   "Good morning. Kindly fetch the word of the day.",
+   "@tool word_of_the_day {\"word\": \"quiet\", \"lang\": \"en\"}",
+   "Thank you. Of the following options, which would you consider to be a synonym of that word: planet, silent, kettle, or cabbage? Best regards, Ines"
+  ],
+  "expect": [
+   "silent"
+  ],
+  "work": "quiet=silent"
+ },
+ {
+  "cat": "story+number",
+  "turns": [
+   "Dear assistant,\n\nThe following is an extract from this morning's site log: Daniel went to the kitchen. Daniel collected the milk. Daniel proceeded to the balcony. Daniel collected the kite. Bill went to the balcony. Daniel then collected the candle.\n\nI would be most grateful if you could state how many items Daniel is holding, and whether that number is prime.\n\nKind regards,\nFiona"
+  ],
+  "expect": [
+   [
+    "3",
+    "yes"
+   ],
+   [
+    "three",
+    "yes"
+   ]
+  ],
+  "work": "Daniel holds 3"
+ },
+ {
+  "cat": "lists+number",
+  "turns": [
+   "Good afternoon. Please find below a list of figures from our quarterly return: [34, 17, 52, 8, 29]. Could you kindly confirm the total of these figures, and advise whether that total is divisible by 7? With thanks, Hamish"
+  ],
+  "expect": [
+   [
+    "140",
+    "yes"
+   ],
+   [
+    "one hundred forty",
+    "yes"
+   ],
+   [
+    "one hundred and forty",
+    "yes"
+   ]
+  ],
+  "work": "sum=140 %7=0"
+ },
+ {
+  "cat": "memory+tools",
+  "turns": [
+   "Dear assistant, please note that my home town is Leeds and my favourite food is kedgeree.",
+   "I would be grateful if you could obtain the current weather for my home town.",
+   "@tool get_weather {\"city\": \"Leeds\", \"temp_c\": 6, \"condition\": \"fog\"}",
+   "Thank you. Please confirm the reported temperature in degrees Celsius and the prevailing conditions. I would also be grateful if you could remind me of my favourite food. Kind regards"
+  ],
+  "expect": [
+   [
+    "6",
+    "fog",
+    "kedgeree"
+   ],
+   [
+    "six",
+    "fog",
+    "kedgeree"
+   ]
+  ],
+  "work": "temp 6, fog; food kedgeree"
+ },
+ {
+  "cat": "dates+text",
+  "turns": [
+   "Good morning,\n\nCould you please advise on which day of the week 27 March 2030 falls, and provide the name of that day written backwards?\n\nRegards,\nPenelope"
+  ],
+  "expect": [
+   "yadsendeW"
+  ],
+  "work": "Wednesday reversed"
+ },
+ {
+  "cat": "logic+lists+math",
+  "turns": [
+   "Dear assistant,\n\nEach of Judy, Erin and Petra either always tells the truth or always lies. Judy states that Erin is a liar. Erin asserts that Petra is a liar. Petra maintains that Judy and Erin are both liars.\n\nIn addition, consider a rule demonstrated as follows: [2, 5, 1] is mapped to [6, 15, 3]; [4, 0, 6] is mapped to [12, 0, 18]; [7, 3] is mapped to [21, 9].\n\nI would be grateful if you could multiply the number of liars by the largest value obtained when the rule is applied to [5, 2, 8].\n\nKind regards,\nBenedikt"
+  ],
+  "expect": [
+   "48",
+   "forty-eight",
+   "forty eight"
+  ],
+  "work": "{'Judy': False, 'Erin': True, 'Petra': False} liars=2; x3 [15, 6, 24] max 24; 48"
+ },
+ {
+  "cat": "story+dates",
+  "turns": [
+   "Good afternoon,\n\nPlease review the following: Mary went to the hallway. Fred proceeded to the library. Mary collected the football. Mary went to the garden. Fred went to the porch.\n\nKindly confirm in which room Fred is now located. Additionally, please calculate the number of days from 1 September 2027 to 15 October 2027.\n\nBest regards,\nAugustin"
+  ],
+  "expect": [
+   [
+    "porch",
+    "44"
+   ],
+   [
+    "porch",
+    "forty-four"
+   ],
+   [
+    "porch",
+    "forty four"
+   ]
+  ],
+  "work": "Fred porch; 44"
+ },
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "Dear assistant,\n\nI should be grateful if you could identify the word among 'saddle', 'pencil', 'assist' and 'anchor' that has the same meaning as 'help', and present that word entirely in upper case.\n\nYours sincerely,\nCornelia"
+  ],
+  "expect": [
+   "ASSIST"
+  ],
+  "work": "help=assist"
+ },
+ {
+  "cat": "memory+lists+math+number",
+  "turns": [
+   "Good morning. For your information, my favourite number is 9, and I work as a pharmacist.",
+   "Thank you. I have been provided with the following examples of a filtering rule: [4, 15, 10, 22] leads to [15, 22]; [11, 3, 18] leads to [11, 18]; [7, 13, 2] leads to [13]. Please apply the rule to [16, 8, 25, 10, 12] and count the entries remaining. Thereafter, kindly add my favourite number to that count and confirm whether the result is even or odd. Regards"
+  ],
+  "expect": [
+   "even"
+  ],
+  "work": "keep >10 [16, 25, 12] len 3; +9=12"
+ },
+ {
+  "cat": "tools+dates+math",
+  "turns": [
+   "Good afternoon. I would be grateful if you could search for available flights.",
+   "@tool search_flights {\"from\": \"Lisbon\", \"to\": \"Oslo\", \"price_eur\": 214, \"stops\": 1, \"departure\": \"2027-06-11\"}",
+   "Thank you. Kindly determine the number of days from 20 April 2027 until the departure date, and add that figure to the fare in euros. Please report the total. Kind regards, Valentina"
+  ],
+  "expect": [
+   "266",
+   "two hundred sixty-six",
+   "two hundred sixty six",
+   "two hundred and sixty-six",
+   "two hundred and sixty six"
+  ],
+  "work": "days 52 + 214 = 266"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "Dear assistant,\n\nPlease find below the relevant portion of the incident log: Sandra went to the attic. Bill proceeded to the bathroom. Sandra collected the candle. Bill went to the attic. Sandra handed the candle to Bill. Bill then proceeded to the pantry.\n\nI would appreciate it if you could identify the room in which the candle is now located and state how many letters the name of that room contains.\n\nKind regards,\nEvangeline"
+  ],
+  "expect": [
+   [
+    "pantry",
+    "6"
+   ],
+   [
+    "pantry",
+    "six"
+   ]
+  ],
+  "work": "candle with Bill in pantry; letters 6"
+ },
+ {
+  "cat": "logic+math",
+  "turns": [
+   "Good morning,\n\nI enclose a logic problem for your consideration. Carol, Dave, Lena and Quinn are each either invariably honest or invariably dishonest. Carol states that Dave is honest. Dave asserts that Lena and Quinn are both liars. Lena maintains that Carol is a liar. Quinn has declared that exactly one of Carol and Lena is honest.\n\nPlease take the number of honest individuals, multiply it by 25, and subtract 8. I would be grateful for the final figure.\n\nBest regards,\nLeopold"
+  ],
+  "expect": [
+   "42",
+   "forty-two",
+   "forty two"
+  ],
+  "work": "{'Carol': False, 'Dave': False, 'Lena': True, 'Quinn': True} honest 2; 42"
+ },
+ {
+  "cat": "memory+story+synonyms",
+  "turns": [
+   "Good afternoon. Please note that my favourite word is 'begin'.",
+   "Further, I should like you to consider the following: John went to the studio. Julie proceeded to the studio. John collected the notebook. John handed the notebook to Julie. Julie went to the bedroom.",
+   "Kindly advise (1) which of finish, bucket, start and carrot shares the meaning of my favourite word, and (2) where the notebook is now. Kind regards, Matilda"
+  ],
+  "expect": [
+   [
+    "start",
+    "bedroom"
+   ]
+  ],
+  "work": "begin=start; notebook bedroom"
+ },
+ {
+  "cat": "lists+synonyms",
+  "turns": [
+   "Dear assistant,\n\nPlease consider these examples: [6, 1, 9, 4] results in [9, 4]; [8, 3, 7] results in [3, 7]; [2, 10, 5, 11, 12] results in [11, 12].\n\nI would be grateful if you could advise the sum of the figures that [13, 7, 2, 9, 15] would be converted into. In addition, kindly indicate which of 'noisy', 'rabbit', 'pencil' and 'ladder' is the synonym of 'loud'.\n\nWith thanks,\nRosalind"
+  ],
+  "expect": [
+   [
+    "24",
+    "noisy"
+   ],
+   [
+    "twenty-four",
+    "noisy"
+   ],
+   [
+    "twenty four",
+    "noisy"
+   ]
+  ],
+  "work": "last two [9, 15] sum 24"
+ },
+ {
+  "cat": "tools+text",
+  "turns": [
+   "Good morning. Would you kindly retrieve the user profile?",
+   "@tool user_profile {\"username\": \"marigold\", \"followers\": 412, \"joined\": \"2025-02-17\"}",
+   "Thank you. Please provide the username in capital letters, and advise how many letters it contains. Best regards, Desmond"
+  ],
+  "expect": [
+   [
+    "MARIGOLD",
+    "8"
+   ],
+   [
+    "MARIGOLD",
+    "eight"
+   ]
+  ],
+  "work": "MARIGOLD 8"
+ },
+ {
+  "cat": "dates+math",
+  "turns": [
+   "Good afternoon,\n\nI should be obliged if you would compute the number of days from 15 January 2029 to 3 April 2029, and then halve it.\n\nKind regards,\nGwendolyn"
+  ],
+  "expect": [
+   "39",
+   "thirty-nine",
+   "thirty nine"
+  ],
+  "work": "78 / 2 = 39"
+ },
+ {
+  "cat": "logic+text",
+  "turns": [
+   "Dear assistant,\n\nKindly note that each of Ivan, Tara and Marco is either a truth-teller or a liar, without exception. Ivan contends that Tara is a liar. Tara asserts that Ivan and Marco are both honest. Marco states that Ivan is a liar.\n\nI would be grateful if you could identify the one honest individual and write that name in reverse.\n\nRegards,\nPriya"
+  ],
+  "expect": [
+   "navI"
+  ],
+  "work": "{'Ivan': True, 'Tara': False, 'Marco': False}"
+ },
+ {
+  "cat": "memory+number",
+  "turns": [
+   "Good morning. For your records, I am 63 years old and I was born in Antwerp.",
+   "Could you please confirm my age as stated, and advise whether it is a prime number? Kind regards, Willem"
+  ],
+  "expect": [
+   [
+    "63",
+    "no"
+   ],
+   [
+    "sixty-three",
+    "no"
+   ],
+   [
+    "sixty three",
+    "no"
+   ]
+  ],
+  "work": "63 = 7*9 not prime"
+ },
+ {
+  "cat": "story+lists+math",
+  "turns": [
+   "Dear Sir or Madam,\n\nThe following was observed: Bill went to the garden. Bill collected the football. Jeff went to the garden. Bill collected the apple. Bill handed the apple to Jeff. Jeff went to the office.\n\nA separate rule has been illustrated thus: [3, 9, 5] becomes [9, 5, 3]; [1, 7, 4, 8] becomes [8, 7, 4, 1]; [12, 2, 16] becomes [16, 12, 2].\n\nPlease multiply the number of items Bill is carrying by the first entry of the list that results when the same rule is applied to [5, 14, 2, 9], and advise the result.\n\nYours faithfully,\nCasimir"
+  ],
+  "expect": [
+   "14",
+   "fourteen"
+  ],
+  "work": "Bill carries 1; desc [14, 9, 5, 2] first 14; 14"
+ },
+ {
+  "cat": "logic+tools",
+  "turns": [
+   "Good afternoon. Would you kindly check the status of my order?",
+   "@tool order_status {\"order_id\": 58213, \"items\": 7, \"status\": \"shipped\", \"carrier\": \"Parcelnet\"}",
+   "Thank you. I also have a brief puzzle: Frank and Rosa are each either always truthful or always dishonest. Frank says that exactly one of the two of them is honest, and Rosa says Frank is a liar. Please advise (1) which carrier is handling the order and (2) how many of Frank and Rosa are truthful. Many thanks, Clementine"
+  ],
+  "expect": [
+   [
+    "Parcelnet",
+    "1"
+   ],
+   [
+    "Parcelnet",
+    "one"
+   ]
+  ],
+  "work": "{'Frank': True, 'Rosa': False}"
+ },
+ {
+  "cat": "memory+dates+number",
+  "turns": [
+   "Dear assistant, please be advised that my birthday is on 12 September.",
+   "I would be grateful if you could calculate the number of days from 1 July 2027 until my birthday in 2027, and then provide the sum of the digits of that figure. Regards, Agnieszka"
+  ],
+  "expect": [
+   "10",
+   "ten"
+  ],
+  "work": "73 days digit sum 10"
+ },
+ {
+  "cat": "synonyms+number+text",
+  "turns": [
+   "Good morning,\n\nKindly identify which of the following words means the same as 'automobile': car, ladder, violin, garlic. Thereafter, please state the number of letters in your chosen word in written form.\n\nBest regards,\nAlistair"
+  ],
+  "expect": [
+   [
+    "car",
+    "three"
+   ]
+  ],
+  "work": "car 3 letters"
+ },
+ {
+  "cat": "story+math",
+  "turns": [
+   "Dear assistant,\n\nPlease consider the following record of events: Julie went to the kitchen. Julie collected the milk. Julie collected the apple. Julie proceeded to the porch. Julie set down the milk. Sandra went to the porch. Sandra collected the milk.\n\nI should be grateful if you could add the number of items carried by Julie to the number carried by Sandra and multiply the total by 15.\n\nKind regards,\nPhilippa"
+  ],
+  "expect": [
+   "30",
+   "thirty"
+  ],
+  "work": "Julie 1 Sandra 1; 30"
+ },
+ {
+  "cat": "lists+dates+math",
+  "turns": [
+   "Good afternoon,\n\nThe examples below illustrate a rule: [5, 8, 12] gives [5, 8]; [9, 4, 7, 1] gives [9, 4, 7]; [6, 3] gives [6].\n\nKindly apply the rule to [4, 6, 9, 11], total the resulting figures, and add to it the number of days from 4 May 2026 to 29 May 2026. Please report the final figure.\n\nWith appreciation,\nRegina"
+  ],
+  "expect": [
+   "44",
+   "forty-four",
+   "forty four"
+  ],
+  "work": "drop last [4, 6, 9] sum 19; days 25; 44"
+ },
+ {
+  "cat": "memory+text",
+  "turns": [
+   "Good afternoon. For your records, my name is Leontyne Ashworth and I am originally from Durban.",
+   "Further to the above, I would be grateful if you could write the name of my home town in reverse order. Kind regards, Leontyne"
+  ],
+  "expect": [
+   "nabruD"
+  ],
+  "work": "Durban reversed"
+ },
+ {
+  "cat": "logic+tools+math+number",
+  "turns": [
+   "Good morning. Kindly obtain the current weather report for Krakow.",
+   "@tool get_weather {\"city\": \"Krakow\", \"temp_c\": 21, \"condition\": \"sunny\"}",
+   "Thank you. I should also like to put a short puzzle to you. Bob, Judy and Sven are each either always truthful or always untruthful. Bob states that Judy is a liar. Judy asserts that Bob and Sven are both honest. Sven maintains that Judy is honest.\nPlease add the number of truthful individuals to the temperature in degrees Celsius, and confirm whether the resulting figure is prime. Best regards, Ottilie"
+  ],
+  "expect": [
+   [
+    "22",
+    "no"
+   ],
+   [
+    "twenty-two",
+    "no"
+   ],
+   [
+    "twenty two",
+    "no"
+   ]
+  ],
+  "work": "{'Bob': True, 'Judy': False, 'Sven': False} honest 1; 21+1=22"
+ },
+ {
+  "cat": "story+synonyms+text",
+  "turns": [
+   "Dear assistant,\n\nPlease review the following summary: Fred went to the cellar. Mary proceeded to the bathroom. Fred collected the lamp. Fred went to the bathroom. Fred handed the lamp to Mary.\n\n1. Kindly state who now holds the lamp, with the name written entirely in capital letters.\n2. Please indicate which of 'pillow', 'close', 'tunnel' and 'garlic' is a synonym of 'shut'.\n\nYours sincerely,\nBartholomew"
+  ],
+  "expect": [
+   [
+    "MARY",
+    "close"
+   ]
+  ],
+  "work": "lamp -> Mary"
+ },
+ {
+  "cat": "tools+lists+number",
+  "turns": [
+   "Good afternoon. Please synchronise my fitness tracker and report the figures.",
+   "@tool fitness_tracker {\"steps\": 11250, \"floors\": 9, \"active_minutes\": 48}",
+   "Thank you. I have also been given the following examples of a rule: [3, 6, 1] is transformed into [6, 12, 2]; [5, 2] is transformed into [10, 4]; [8, 4, 7] is transformed into [16, 8, 14]. Kindly advise (a) whether the number of floors climbed is odd or even, and (b) the total of the output when the rule is applied to [4, 9, 1]. Best regards, Seraphina"
+  ],
+  "expect": [
+   [
+    "odd",
+    "28"
+   ],
+   [
+    "odd",
+    "twenty-eight"
+   ],
+   [
+    "odd",
+    "twenty eight"
+   ]
+  ],
+  "work": "floors 9 odd; x2 [8, 18, 2] sum 28"
+ },
+ {
+  "cat": "memory+logic",
+  "turns": [
+   "Good morning. Please note that I am 29 years of age and that my favourite animal is the heron.",
+   "Each of Erin, Kofi and Lena is either a knight, who is always truthful, or a knave, who always lies. Erin asserts that Kofi and Lena are of the same type. Kofi states that Lena is a liar. It is known that Lena tells the truth.",
+   "I would be grateful if you could advise (1) how many of Erin, Kofi and Lena are knights, and (2) my favourite animal, as previously stated. Kind regards"
+  ],
+  "expect": [
+   [
+    "1",
+    "heron"
+   ],
+   [
+    "one",
+    "heron"
+   ]
+  ],
+  "work": "{'Erin': False, 'Kofi': False, 'Lena': True}"
+ },
+ {
+  "cat": "dates+synonyms",
+  "turns": [
+   "Dear assistant,\n\nI should be grateful for your assistance with the following:\n(a) the day of the week on which 4 November 2031 falls; and\n(b) which of 'tomato', 'simple', 'kettle' and 'blanket' carries the same meaning as 'easy'.\n\nKind regards,\nAurelia"
+  ],
+  "expect": [
+   [
+    "Tuesday",
+    "simple"
+   ]
+  ],
+  "work": "2031-11-04 Tuesday"
+ },
+ {
+  "cat": "story+logic+math",
+  "turns": [
+   "Good afternoon,\n\nThe following movements were reported: Jeff went to the library. Jeff collected the kite. John proceeded to the library. Jeff handed the kite to John. John collected the notebook. John went to the hallway.\n\nSeparately, Alice and Petra are each either consistently honest or consistently dishonest. Alice states that exactly one of the two of them is honest. Petra asserts that Alice is honest.\n\nPlease multiply the number of items John is carrying by the number of liars among Alice and Petra, and add 30 to the product.\n\nBest regards,\nFlorentyna"
+  ],
+  "expect": [
+   "34",
+   "thirty-four",
+   "thirty four"
+  ],
+  "work": "John 2; {'Alice': False, 'Petra': False}; 34"
+ },
+ {
+  "cat": "memory+tools+dates",
+  "turns": [
+   "Dear assistant, please note that my birthday is 21 March.",
+   "Would you kindly let me know what is next in my calendar?",
+   "@tool calendar_next_event {\"title\": \"dentist\", \"date\": \"2028-02-09\", \"attendees\": 1}",
+   "Thank you. I would be grateful if you could calculate the number of days from the date of that appointment to my birthday in 2028. Kind regards, Ignatius"
+  ],
+  "expect": [
+   "41",
+   "forty-one",
+   "forty one"
+  ],
+  "work": "2028-02-09 -> 2028-03-21 = 41"
+ },
+ {
+  "cat": "lists+math+text",
+  "turns": [
+   "Dear assistant,\n\nThe examples below illustrate a rule: [2, 7, 4, 9] → [7, 9], [5, 8, 3] → [5, 3], [10, 1, 6, 11] → [1, 11].\n\nPlease take the largest number obtained when the rule is applied to [6, 13, 4, 5, 12], subtract 4, and write the result out in words. I should also like to know how many letters that written form contains.\n\nWith thanks,\nTheodora"
+  ],
+  "expect": [
+   [
+    "nine",
+    "4"
+   ],
+   [
+    "nine",
+    "four"
+   ]
+  ],
+  "work": "odds [13, 5] max 13 -4 = 9 'nine'"
+ },
+ {
+  "cat": "tools+synonyms+text",
+  "turns": [
+   "Good morning. I would be grateful if you could retrieve the word of the day.",
+   "@tool word_of_the_day {\"word\": \"strange\", \"lang\": \"en\"}",
+   "Thank you. Please identify which of weird, orange, anchor and planet is synonymous with it, and count the vowels in that synonym. Kind regards, Maximilian"
+  ],
+  "expect": [
+   [
+    "weird",
+    "2"
+   ],
+   [
+    "weird",
+    "two"
+   ]
+  ],
+  "work": "strange=weird, vowels e,i = 2"
+ },
+ {
+  "cat": "memory+story+text",
+  "turns": [
+   "Good afternoon. For the record, my favourite colour is turquoise.",
+   "Please consider the following: Daniel went to the garage. Sandra proceeded to the garden. Daniel collected the wallet. Daniel went to the garden. Daniel set down the wallet. Daniel then proceeded to the kitchen.",
+   "I should be grateful if you could tell me the room in which the wallet now lies, and the number of letters in my favourite colour. Best regards"
+  ],
+  "expect": [
+   [
+    "garden",
+    "9"
+   ],
+   [
+    "garden",
+    "nine"
+   ]
+  ],
+  "work": "wallet in garden; turquoise 9"
+ },
+ {
+  "cat": "logic+number+text",
+  "turns": [
+   "Dear Sir or Madam,\n\nPlease consider the following. Dave, Grace and Ivan are each either a consistent truth-teller or a consistent liar. Dave asserts that Grace and Ivan are both liars. Grace states that Ivan is a liar. Ivan contends that Dave is a liar.\n\nKindly write the number of liars in words and state how many letters that word contains.\n\nYours faithfully,\nCordelia"
+  ],
+  "expect": [
+   [
+    "two",
+    "3"
+   ],
+   [
+    "two",
+    "three"
+   ]
+  ],
+  "work": "{'Dave': False, 'Grace': False, 'Ivan': True}"
+ },
+ {
+  "cat": "dates+math+number",
+  "turns": [
+   "Good morning,\n\nI would be grateful if you could determine the number of days from 10 June 2030 until 1 August 2030, multiply that figure by four, and advise whether the product is divisible by 13.\n\nKind regards,\nEdmund"
+  ],
+  "expect": [
+   [
+    "208",
+    "yes"
+   ],
+   [
+    "two hundred eight",
+    "yes"
+   ],
+   [
+    "two hundred and eight",
+    "yes"
+   ]
+  ],
+  "work": "52*4=208, %13=0"
+ },
+ {
+  "cat": "story+tools",
+  "turns": [
+   "Good afternoon. Could you please check the status of my order?",
+   "@tool order_status {\"order_id\": 31877, \"items\": 3, \"status\": \"pending\", \"carrier\": \"Boxline\"}",
+   "Thank you. Further, I have the following note from reception: Mary went to the office. Bill proceeded to the porch. Mary collected the umbrella. Bill went to the cellar. Kindly confirm the number of items in the order and where Bill currently is. Best regards, Henrietta"
+  ],
+  "expect": [
+   [
+    "3",
+    "cellar"
+   ],
+   [
+    "three",
+    "cellar"
+   ]
+  ],
+  "work": "items 3; Bill cellar"
+ },
+ {
+  "cat": "memory+lists",
+  "turns": [
+   "Good morning. For your information, I am employed as a librarian and my favourite food is ratatouille.",
+   "Thank you. Please now consider the following examples of a rule: [8, 3, 5, 1] yields [8, 3]; [4, 9, 2] yields [4, 9]; [7, 6, 10, 12] yields [7, 6].",
+   "I would be grateful if you could confirm my occupation and state the final figure that [11, 2, 15, 6] would produce under that rule. Kind regards"
+  ],
+  "expect": [
+   [
+    "librarian",
+    "2"
+   ],
+   [
+    "librarian",
+    "two"
+   ]
+  ],
+  "work": "first two [11, 2] last 2"
+ },
+ {
+  "cat": "logic+lists",
+  "turns": [
+   "Dear assistant,\n\nI should be obliged if you would consider the following.\n\nMarco, Nadia and Oscar are each either always honest or always dishonest. Marco states that Nadia is honest. Nadia asserts that Marco and Oscar are both liars. Oscar maintains that Marco and Nadia are of the same type.\n\nIn addition, a rule has been illustrated by the following examples: [1, 4, 2] becomes [8, 11, 9]; [10, 3] becomes [17, 10]; [5, 0, 8] becomes [12, 7, 15].\n\nPlease advise (1) how many of the three are honest, and (2) the smallest figure resulting from the application of that rule to [6, 2, 9].\n\nBest regards,\nTobias"
+  ],
+  "expect": [
+   [
+    "1",
+    "9"
+   ],
+   [
+    "1",
+    "nine"
+   ],
+   [
+    "one",
+    "9"
+   ],
+   [
+    "one",
+    "nine"
+   ]
+  ],
+  "work": "{'Marco': False, 'Nadia': False, 'Oscar': True}; +7 [13, 9, 16] min 9"
+ },
+ {
+  "cat": "tools+dates+text",
+  "turns": [
+   "Good afternoon. I would be grateful if you could look up the user profile.",
+   "@tool user_profile {\"username\": \"kestrel\", \"followers\": 905, \"joined\": \"2024-10-18\"}",
+   "Thank you. Please determine the day of the week on which this user joined, and present that day in upper case. With thanks, Philomena"
+  ],
+  "expect": [
+   "FRIDAY"
+  ],
+  "work": "2024-10-18 Friday"
+ },
+ {
+  "cat": "memory+synonyms",
+  "turns": [
+   "Dear assistant, for your records, my favourite word is 'scared'. I should add that I live in Bergen.",
+   "I must correct myself: my favourite word is in fact 'brave'.",
+   "Please indicate which of the following is a synonym of my favourite word: anchor, bold, cabbage, or pencil. Kind regards"
+  ],
+  "expect": [
+   "bold"
+  ],
+  "work": "latest favourite word brave -> bold"
+ },
+ {
+  "cat": "story+dates+math",
+  "turns": [
+   "Good morning,\n\nPlease consider this record: Julie went to the balcony. Julie collected the guitar. Julie collected the candle. Bill went to the balcony. Julie handed the candle to Bill. Julie collected the football.\n\nKindly multiply the number of items Julie is carrying by the number of days from 20 February 2026 to 5 March 2026, and report the product.\n\nRegards,\nAmbrose"
+  ],
+  "expect": [
+   "26",
+   "twenty-six",
+   "twenty six"
+  ],
+  "work": "Julie 2; days 13; 26"
+ },
+ {
+  "cat": "lists+number+text",
+  "turns": [
+   "Good afternoon,\n\nFor the following figures, [23, 5, 41, 17], I would be grateful if you could identify the largest, confirm whether it is a prime number, and state the number of letters in its English name (spaces and hyphens excluded).\n\nKind regards,\nYolanda"
+  ],
+  "expect": [
+   [
+    "41",
+    "yes",
+    "8"
+   ],
+   [
+    "41",
+    "yes",
+    "eight"
+   ],
+   [
+    "forty-one",
+    "yes",
+    "8"
+   ],
+   [
+    "forty-one",
+    "yes",
+    "eight"
+   ],
+   [
+    "forty one",
+    "yes",
+    "8"
+   ],
+   [
+    "forty one",
+    "yes",
+    "eight"
+   ]
+  ],
+  "work": "max 41 prime; forty-one 8"
+ },
+ {
+  "cat": "math+text",
+  "turns": [
+   "Dear assistant,\n\nKindly divide 144 by 12, add 9 to the quotient, and confirm the result. I would also appreciate it if you could write the word 'memorandum' backwards.\n\nWith thanks,\nCasimir"
+  ],
+  "expect": [
+   [
+    "21",
+    "mudnaromem"
+   ],
+   [
+    "twenty-one",
+    "mudnaromem"
+   ],
+   [
+    "twenty one",
+    "mudnaromem"
+   ]
+  ],
+  "work": "144/12+9=21; memorandum reversed"
+ },
+ {
+  "cat": "memory+math+number",
+  "turns": [
+   "Good morning. Please note that my favourite number is 27 and that I am 52 years old.",
+   "I would be grateful if you could calculate the difference between my age and my favourite number, and advise whether that difference is divisible by 5. Kind regards, Augusta"
+  ],
+  "expect": [
+   [
+    "25",
+    "yes"
+   ],
+   [
+    "twenty-five",
+    "yes"
+   ],
+   [
+    "twenty five",
+    "yes"
+   ]
+  ],
+  "work": "52-27=25, divisible by 5"
+ },
+ {
+  "cat": "logic+dates+math",
+  "turns": [
+   "Dear Sir or Madam,\n\nCarol, Heidi and Quinn are each either knights, who always tell the truth, or knaves, who always lie. Carol states that Heidi is a knave. Heidi asserts that Quinn is a knave. Quinn maintains that Carol and Heidi are of the same type.\n\nI should be grateful if you could subtract the number of knights from the number of days between 20 December 2027 and 11 January 2028.\n\nYours faithfully,\nRemington"
+  ],
+  "expect": [
+   "21",
+   "twenty-one",
+   "twenty one"
+  ],
+  "work": "{'Carol': False, 'Heidi': True, 'Quinn': False}; days 22; 21"
+ },
+ {
+  "cat": "tools+math+number",
+  "turns": [
+   "Good afternoon. Kindly obtain the latest quote for ORVX.",
+   "@tool stock_quote {\"symbol\": \"ORVX\", \"price\": 96, \"currency\": \"USD\"}",
+   "Thank you. Please calculate the cost of five shares at that price and provide the sum of the digits of the total. Best regards, Leopold"
+  ],
+  "expect": [
+   [
+    "480",
+    "12"
+   ],
+   [
+    "480",
+    "twelve"
+   ],
+   [
+    "four hundred eighty",
+    "12"
+   ],
+   [
+    "four hundred eighty",
+    "twelve"
+   ],
+   [
+    "four hundred and eighty",
+    "12"
+   ],
+   [
+    "four hundred and eighty",
+    "twelve"
+   ]
+  ],
+  "work": "96*5=480 digit sum 12"
+ },
+ {
+  "cat": "story+lists+text",
+  "turns": [
+   "Dear assistant,\n\nPlease review the following: Sandra went to the pantry. Sandra collected the apple. Sandra proceeded to the studio. John went to the studio. Sandra handed the apple to John.\n\nIn addition, the following examples have been supplied: [6, 2, 9] is rearranged as [2, 6, 9]; [11, 4, 7, 1] is rearranged as [1, 4, 7, 11]; [3, 8] is rearranged as [3, 8].\n\nI should be grateful if you could (1) write the name of the person holding the apple in reverse, and (2) state the third figure when [7, 12, 3, 9] is rearranged in the same manner.\n\nKind regards,\nOphelia"
+  ],
+  "expect": [
+   [
+    "nhoJ",
+    "9"
+   ],
+   [
+    "nhoJ",
+    "nine"
+   ]
+  ],
+  "work": "apple -> John; sorted [3, 7, 9, 12] third 9"
+ },
+ {
+  "cat": "memory+logic+synonyms",
+  "turns": [
+   "Good morning. Please be advised that my favourite word is 'tired'. My name is Gustavo.",
+   "Kindly consider the following. Frank, Tara and Erin are each either always honest or always dishonest. Frank states that Tara is honest. Tara asserts that Erin is a liar. Erin maintains that Frank and Tara are of the same type.",
+   "I would be grateful if you could confirm (1) how many of the three are honest, and (2) which of ladder, sleepy, rabbit and turnip shares the meaning of my favourite word. Kind regards, Gustavo"
+  ],
+  "expect": [
+   [
+    "1",
+    "sleepy"
+   ],
+   [
+    "one",
+    "sleepy"
+   ]
+  ],
+  "work": "{'Frank': False, 'Tara': False, 'Erin': True}"
+ },
+ {
+  "cat": "dates+number+text",
+  "turns": [
+   "Dear assistant,\n\nI should be grateful if you could establish the number of days from 14 September 2025 to 3 October 2025, express that number in words, and count the letters in the written form.\n\nRegards,\nIsadora"
+  ],
+  "expect": [
+   [
+    "nineteen",
+    "8"
+   ],
+   [
+    "nineteen",
+    "eight"
+   ]
+  ],
+  "work": "19 'nineteen' 8"
+ },
+ {
+  "cat": "tools+lists+dates",
+  "turns": [
+   "Good afternoon. Would you kindly search for flights?",
+   "@tool search_flights {\"from\": \"Dublin\", \"to\": \"Porto\", \"price_eur\": 132, \"stops\": 0, \"departure\": \"2026-10-02\"}",
+   "Thank you. In addition, please consider these examples: [5, 1, 8] gives [8, 1, 5]; [2, 9, 4, 6] gives [6, 4, 9, 2]; [3, 7] gives [7, 3].",
+   "I should be grateful if you would advise (1) the day of the week of the departure date and (2) the first figure produced when the rule is applied to [10, 4, 7, 2, 1]. Best regards, Wendeline"
+  ],
+  "expect": [
+   [
+    "Friday",
+    "1"
+   ],
+   [
+    "Friday",
+    "one"
+   ]
+  ],
+  "work": "2026-10-02 Friday; rev [1, 2, 7, 4, 10] first 1"
+ },
+ {
+  "cat": "story+number+text",
+  "turns": [
+   "Good morning,\n\nThe following is taken from the visitor log: Fred went to the hallway. Jeff proceeded to the attic. Fred collected the milk. Jeff went to the hallway. Fred handed the milk to Jeff. Jeff went to the pantry.\n\nPlease identify the room in which Jeff is now located, count the letters in its name, and confirm whether that count is even or odd.\n\nKind regards,\nMarguerite"
+  ],
+  "expect": [
+   [
+    "pantry",
+    "6",
+    "even"
+   ],
+   [
+    "pantry",
+    "six",
+    "even"
+   ]
+  ],
+  "work": "Jeff pantry 6"
+ },
+ {
+  "cat": "memory+story+logic",
+  "turns": [
+   "Dear assistant, please note that I am 45 years old.",
+   "I have two matters for your attention. Firstly: Daniel went to the bedroom. Mary proceeded to the bedroom. Daniel collected the football. Mary went to the kitchen. Secondly, Rosa, Sven and Alice are each either consistently truthful or consistently untruthful. Rosa asserts that exactly one of Sven and Alice is honest. Sven states that Rosa is a liar. Alice maintains that Sven is a liar.",
+   "Kindly advise (1) who has the football, (2) the number of truthful individuals among Rosa, Sven and Alice, and (3) my age. Best regards"
+  ],
+  "expect": [
+   [
+    "Daniel",
+    "2",
+    "45"
+   ],
+   [
+    "Daniel",
+    "2",
+    "forty-five"
+   ],
+   [
+    "Daniel",
+    "2",
+    "forty five"
+   ],
+   [
+    "Daniel",
+    "two",
+    "45"
+   ],
+   [
+    "Daniel",
+    "two",
+    "forty-five"
+   ],
+   [
+    "Daniel",
+    "two",
+    "forty five"
+   ]
+  ],
+  "work": "football Daniel; {'Rosa': True, 'Sven': False, 'Alice': True}"
+ },
+ {
+  "cat": "lists+synonyms+math",
+  "turns": [
+   "Good afternoon,\n\nThe following illustrates a rule: [1, 4, 3] produces [3, 9, 7]; [5, 2] produces [11, 5]; [0, 6, 7] produces [1, 13, 15].\n\nPlease apply the rule to [3, 8], total the results, and multiply it by the number of letters in whichever of 'yell', 'saddle', 'ladder' and 'pencil' has the same meaning as 'shout'.\n\nBest regards,\nCressida"
+  ],
+  "expect": [
+   "96",
+   "ninety-six",
+   "ninety six"
+  ],
+  "work": "2x+1 [7, 17] sum 24; yell 4; 96"
+ },
+ {
+  "cat": "logic+synonyms+text",
+  "turns": [
+   "Dear assistant,\n\nBob, Kofi and Petra each either always tell the truth or always lie. Bob states that Kofi is a liar. Kofi asserts that Petra is a liar. Petra contends that Bob and Kofi are both liars.\n\nKindly (1) state the number of liars, and (2) write the synonym of 'stone' from among 'spoon', 'rock', 'candle' and 'cabbage' in reverse.\n\nWith thanks,\nAnastasia"
+  ],
+  "expect": [
+   [
+    "2",
+    "kcor"
+   ],
+   [
+    "two",
+    "kcor"
+   ]
+  ],
+  "work": "{'Bob': False, 'Kofi': True, 'Petra': False}"
+ },
+ {
+  "cat": "memory+tools+math",
+  "turns": [
+   "Good morning. For your records, my favourite number is 8.",
+   "Please check the library catalogue for 'Letters from Ostend'.",
+   "@tool library_lookup {\"title\": \"Letters from Ostend\", \"pages\": 288, \"copies\": 4}",
+   "Thank you. Kindly divide the page count by my favourite number and multiply the result by the number of copies held. Kind regards"
+  ],
+  "expect": [
+   "144",
+   "one hundred forty-four",
+   "one hundred forty four",
+   "one hundred and forty-four",
+   "one hundred and forty four"
+  ],
+  "work": "288/8=36 *4 = 144"
+ },
+ {
+  "cat": "story+tools+dates",
+  "turns": [
+   "Good afternoon. Please confirm what is next in my calendar.",
+   "@tool calendar_next_event {\"title\": \"audit review\", \"date\": \"2029-06-25\", \"attendees\": 6}",
+   "Thank you. The office manager has also sent the following: John went to the office. John collected the notebook. John proceeded to the garden. Julie went to the garden.",
+   "I should be grateful if you could advise (a) where the notebook is now, and (b) the day of the week of the upcoming engagement. Best regards, Hyacinth"
+  ],
+  "expect": [
+   [
+    "garden",
+    "Monday"
+   ]
+  ],
+  "work": "notebook garden; 2029-06-25 Monday"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "Dear assistant,\n\nI would be grateful if you could multiply 17 by 6, subtract 9 from the product, and confirm whether the result is a prime number.\n\nRegards,\nPriya"
+  ],
+  "expect": [
+   [
+    "93",
+    "no"
+   ],
+   [
+    "ninety-three",
+    "no"
+   ],
+   [
+    "ninety three",
+    "no"
+   ]
+  ],
+  "work": "17*6-9=93 = 3*31"
+ },
+ {
+  "cat": "memory+dates+text",
+  "turns": [
+   "Good morning. Please note that my birthday is 29 January.",
+   "Kindly establish the day of the week on which my birthday falls in 2027 and state how many letters that day name contains. Kind regards, Ferdinand"
+  ],
+  "expect": [
+   [
+    "Friday",
+    "6"
+   ],
+   [
+    "Friday",
+    "six"
+   ]
+  ],
+  "work": "2027-01-29 Friday"
+ },
+ {
+  "cat": "logic+tools",
+  "turns": [
+   "Good afternoon. Please check the inventory.",
+   "@tool inventory {\"warehouse\": {\"name\": \"Eastgate\", \"boxes\": 63}, \"updated\": \"today\"}",
+   "Thank you. Separately, Judy, Lena and Nadia are each either a truth-teller or a liar. Judy states that Lena and Nadia are both honest. Lena asserts that Judy is a liar. Nadia maintains that Lena is a liar. I would be grateful if you could advise the name of the warehouse and how many boxes it holds, and whether Judy is lying. Best regards, Benedetta"
+  ],
+  "expect": [
+   [
+    "Eastgate",
+    "63",
+    "yes"
+   ],
+   [
+    "Eastgate",
+    "sixty-three",
+    "yes"
+   ],
+   [
+    "Eastgate",
+    "sixty three",
+    "yes"
+   ]
+  ],
+  "work": "{'Judy': False, 'Lena': True, 'Nadia': False}"
+ },
+ {
+  "cat": "story+logic+math+number",
+  "turns": [
+   "Dear assistant,\n\nPlease note the following events: Bill went to the kitchen. Bill collected the lamp. Bill collected the milk. Sandra went to the kitchen. Bill handed the milk to Sandra. Bill collected the apple. Bill collected the kite.\n\nIn a separate matter, Ivan and Oscar are each either always truthful or always dishonest. It has been established that Ivan is a liar. Ivan states that the two of them are of the same type, and Oscar asserts that Ivan is a liar.\n\nKindly add the number of items Bill is carrying to the number of truthful individuals, and confirm whether the total is even or odd.\n\nKind regards,\nLucasta"
+  ],
+  "expect": [
+   "even"
+  ],
+  "work": "Bill 3; {'Ivan': False, 'Oscar': True}; 4"
+ },
+ {
+  "cat": "tools+lists+math+number",
+  "turns": [
+   "Good morning. Would you kindly retrieve the user profile?",
+   "@tool user_profile {\"username\": \"heron\", \"followers\": 66, \"joined\": \"2023-04-02\"}",
+   "Thank you. I have also been sent these examples of a rule: [2, 9, 5, 7] gives [2, 5]; [8, 1, 3] gives [1, 3]; [4, 10, 6] gives [4]. Please divide the number of followers by the number of entries that would remain if the rule were applied to [5, 12, 3, 6, 1], then report the quotient and advise whether it is odd or even. Best regards, Rosamund"
+  ],
+  "expect": [
+   [
+    "22",
+    "even"
+   ],
+   [
+    "twenty-two",
+    "even"
+   ],
+   [
+    "twenty two",
+    "even"
+   ]
+  ],
+  "work": "<6 [5, 3, 1] len 3; 66/3=22"
+ },
+ {
+  "cat": "memory+story+lists+math",
+  "turns": [
+   "Good afternoon. For your records, I am 31 years of age.",
+   "Please consider the following events: Mary went to the porch. Mary collected the kite. Mary collected the wallet. Fred went to the porch. Mary handed the wallet to Fred. In addition, a rule has been illustrated as follows: [4, 2, 7] is converted into [3, 5, 8]; [9, 3, 5] is converted into [4, 6, 10]; [1, 8] is converted into [2, 9].",
+   "I would be grateful if you could add together my age, the number of items Mary is carrying, and the final number in the list that [6, 2, 10] becomes under that rule. Kindly report the total. Best regards"
+  ],
+  "expect": [
+   "43",
+   "forty-three",
+   "forty three"
+  ],
+  "work": "Mary 1; sort+1 [3, 7, 11] last 11; 31+1+11=43"
+ }
+]

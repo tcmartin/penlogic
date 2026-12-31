@@ -1,0 +1,1380 @@
+[
+ {
+  "cat": "dates+number",
+  "turns": [
+   "days 3 mar 2027 -> 9 apr 2027? odd/even?"
+  ],
+  "expect": [
+   [
+    "37",
+    "odd"
+   ],
+   [
+    "thirty-seven",
+    "odd"
+   ],
+   [
+    "thirty seven",
+    "odd"
+   ]
+  ],
+  "work": "37 days; parity"
+ },
+ {
+  "cat": "memory+tools+math+number",
+  "turns": [
+   "me: ben, 29, from leeds.",
+   "pull profile",
+   "@tool user_profile {\"username\": \"otter\", \"followers\": 386, \"joined\": \"2025-02-14\"}",
+   "username; follower digit sum + my age = ?"
+  ],
+  "expect": [
+   [
+    "otter",
+    "46"
+   ],
+   [
+    "otter",
+    "forty-six"
+   ],
+   [
+    "otter",
+    "forty six"
+   ]
+  ],
+  "work": "dsum 386=17; +29=46"
+ },
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "syn 'big': cup / large / tree. word + letter count"
+  ],
+  "expect": [
+   [
+    "large",
+    "5"
+   ],
+   [
+    "large",
+    "five"
+   ]
+  ],
+  "work": "large=5 letters"
+ },
+ {
+  "cat": "logic+math",
+  "turns": [
+   "knights/knaves: Tara: 'Quinn lies'. Quinn: 'Bob tells truth'. Bob: 'Tara, Quinn same kind'.",
+   "honest count x 7?"
+  ],
+  "expect": [
+   "7",
+   "seven"
+  ],
+  "work": "honest=['Tara']; x7=7"
+ },
+ {
+  "cat": "story+math",
+  "turns": [
+   "bill goes kitchen. bill picks up kite. bill over to garden. bill picks up apple. mary over to garden. bill passes apple to mary.",
+   "bill's items x 4"
+  ],
+  "expect": [
+   "4",
+   "four"
+  ],
+  "work": "bill holds 1; x4"
+ },
+ {
+  "cat": "memory+dates",
+  "turns": [
+   "bday: 17 jun. fav food: ramen.",
+   "weekday of my bday, 2027?"
+  ],
+  "expect": [
+   "Thursday"
+  ],
+  "work": "2027-06-17 = Thursday"
+ },
+ {
+  "cat": "tools+dates",
+  "turns": [
+   "flights lisbon -> oslo",
+   "@tool search_flights {\"from\": \"Lisbon\", \"to\": \"Oslo\", \"price_eur\": 212, \"stops\": 1, \"departure\": \"2027-08-21\"}",
+   "days 2 may 2027 -> departure?"
+  ],
+  "expect": [
+   "111",
+   "one hundred eleven",
+   "one hundred and eleven"
+  ],
+  "work": "111 days"
+ },
+ {
+  "cat": "lists+math",
+  "turns": [
+   "[4,1,3] -> [1,3,4]; [9,2,7] -> [2,7,9]; [12,10,11] -> [10,11,12].",
+   "same rule, [8,5,6]: first + last = ?"
+  ],
+  "expect": [
+   "13",
+   "thirteen"
+  ],
+  "work": "sort -> [5, 6, 8]; 5+8"
+ },
+ {
+  "cat": "logic+synonyms",
+  "turns": [
+   "each always truthful or always lying. Frank: 'Rosa = liar'. Rosa: 'Frank + Marco both tell truth'. Marco: 'Frank = liar'.",
+   "# liars? also syn 'brave': lemon / bold / anchor"
+  ],
+  "expect": [
+   [
+    "2",
+    "bold"
+   ],
+   [
+    "two",
+    "bold"
+   ]
+  ],
+  "work": "liars=['Rosa', 'Marco']"
+ },
+ {
+  "cat": "memory+synonyms",
+  "turns": [
+   "fav word: chilly. job: nurse.",
+   "my fav word = syn of 'cold'? y/n"
+  ],
+  "expect": [
+   "yes"
+  ],
+  "work": "chilly ~ cold"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "sandra into attic. sandra snags umbrella. sandra into porch. john goes porch. sandra sets down umbrella. john takes umbrella. john goes cellar.",
+   "umbrella room, spelled backwards"
+  ],
+  "expect": [
+   "rallec"
+  ],
+  "work": "umbrella in cellar -> rallec"
+ },
+ {
+  "cat": "tools+number",
+  "turns": [
+   "quote KPLR",
+   "@tool stock_quote {\"symbol\": \"KPLR\", \"price\": 221, \"currency\": \"USD\"}",
+   "price prime? y/n; digit sum?"
+  ],
+  "expect": [
+   [
+    "no",
+    "5"
+   ],
+   [
+    "no",
+    "five"
+   ]
+  ],
+  "work": "221=13x17; dsum 5"
+ },
+ {
+  "cat": "dates+text",
+  "turns": [
+   "weekday 9 nov 2028 -> letter count?"
+  ],
+  "expect": [
+   "8",
+   "eight"
+  ],
+  "work": "Thursday = 8 letters"
+ },
+ {
+  "cat": "memory+math",
+  "turns": [
+   "me: 41, teacher, from tucson.",
+   "correction: 43 not 41.",
+   "age x 3 - 20 = ?"
+  ],
+  "expect": [
+   "109",
+   "one hundred nine",
+   "one hundred and nine"
+  ],
+  "work": "43*3-20"
+ },
+ {
+  "cat": "lists+number",
+  "turns": [
+   "[2,5,8] -> [8,5,2]; [7,1,3,6] -> [6,3,1,7].",
+   "[4,9,13] -> first entry prime? y/n"
+  ],
+  "expect": [
+   "yes"
+  ],
+  "work": "reverse -> [13,9,4]; 13 prime"
+ },
+ {
+  "cat": "synonyms+math+text",
+  "turns": [
+   "syn 'rich': river / wealthy / candle; letters x 6?"
+  ],
+  "expect": [
+   "42",
+   "forty-two",
+   "forty two"
+  ],
+  "work": "wealthy=7; x6=42"
+ },
+ {
+  "cat": "story+logic",
+  "turns": [
+   "log: sandra goes office. daniel into studio. sandra picks up notebook. sandra heads to balcony. daniel heads to balcony.",
+   "truth-tellers + liars only. Heidi: 'Alice + Grace both liars'. Alice: 'Heidi tells truth'. Grace: 'Alice & Heidi same type'.",
+   "sandra's room? sole truth-teller's name?"
+  ],
+  "expect": [
+   [
+    "balcony",
+    "Grace"
+   ]
+  ],
+  "work": "sandra balcony; honest ['Grace']"
+ },
+ {
+  "cat": "tools+text",
+  "turns": [
+   "weather antwerp",
+   "@tool get_weather {\"city\": \"Antwerp\", \"temp_c\": 14, \"condition\": \"cloudy\"}",
+   "city in caps; condition reversed"
+  ],
+  "expect": [
+   [
+    "ANTWERP",
+    "yduolc"
+   ]
+  ],
+  "work": "upper / reverse"
+ },
+ {
+  "cat": "memory+lists+math",
+  "turns": [
+   "fav number: 6.",
+   "[3,8,1] -> [9,14,7]; [10,2] -> [16,8].",
+   "rule on [my fav number, 11] -> sum?"
+  ],
+  "expect": [
+   "29",
+   "twenty-nine",
+   "twenty nine"
+  ],
+  "work": "+6 -> [12, 17]; sum 29"
+ },
+ {
+  "cat": "dates+synonyms",
+  "turns": [
+   "dow 1 jan 2029? + syn 'shut': garlic / close / planet"
+  ],
+  "expect": [
+   [
+    "Monday",
+    "close"
+   ]
+  ],
+  "work": "Monday"
+ },
+ {
+  "cat": "logic+tools+math",
+  "turns": [
+   "next event?",
+   "@tool calendar_next_event {\"title\": \"reunion\", \"date\": \"2027-05-08\", \"attendees\": 21}",
+   "rules: everyone always lies or always tells truth. Ivan: 'exactly one of Nadia/Kofi honest'. Nadia: 'Ivan = liar'. Kofi: 'Nadia = truth-teller'.",
+   "attendees - # liars = ?"
+  ],
+  "expect": [
+   "20",
+   "twenty"
+  ],
+  "work": "liars ['Ivan']"
+ },
+ {
+  "cat": "story+number",
+  "turns": [
+   "mary to bedroom. mary takes wallet. mary -> hallway. mary snags lamp. mary takes candle. mary drops lamp.",
+   "mary's item count, in words"
+  ],
+  "expect": [
+   "two"
+  ],
+  "work": "mary holds 2"
+ },
+ {
+  "cat": "number+text",
+  "turns": [
+   "84 in words; letter count (no hyphen)?"
+  ],
+  "expect": [
+   [
+    "eighty-four",
+    "10"
+   ],
+   [
+    "eighty-four",
+    "ten"
+   ],
+   [
+    "eighty four",
+    "10"
+   ],
+   [
+    "eighty four",
+    "ten"
+   ]
+  ],
+  "work": "eighty-four -> 10"
+ },
+ {
+  "cat": "memory+text",
+  "turns": [
+   "name: esperanza. home: halifax.",
+   "my name reversed; vowel count"
+  ],
+  "expect": [
+   [
+    "aznarepse",
+    "4"
+   ],
+   [
+    "aznarepse",
+    "four"
+   ]
+  ],
+  "work": "reverse; e,e,a,a"
+ },
+ {
+  "cat": "tools+lists",
+  "turns": [
+   "stock check",
+   "@tool inventory {\"warehouse\": {\"name\": \"North\", \"boxes\": 115}, \"updated\": \"today\"}",
+   "[5,6,7,8] -> [6,8]; [1,2,3] -> [2]; [4,9,12] -> [4,12].",
+   "warehouse name; len of out for [10,13,14,15]"
+  ],
+  "expect": [
+   [
+    "North",
+    "2"
+   ],
+   [
+    "North",
+    "two"
+   ]
+  ],
+  "work": "keep evens -> [10,14]"
+ },
+ {
+  "cat": "story+tools",
+  "turns": [
+   "order 87257 status",
+   "@tool order_status {\"order_id\": 87257, \"items\": 8, \"status\": \"pending\", \"carrier\": \"Parcelnet\"}",
+   "jeff over to pantry. jeff takes umbrella. jeff over to studio. julie to garage. jeff puts down umbrella. jeff goes attic.",
+   "carrier? umbrella where?"
+  ],
+  "expect": [
+   [
+    "Parcelnet",
+    "studio"
+   ]
+  ],
+  "work": "umbrella studio"
+ },
+ {
+  "cat": "synonyms+number",
+  "turns": [
+   "syn 'gift': ladder / tomato / present. digit sum of 9475 -> div by 5?"
+  ],
+  "expect": [
+   [
+    "present",
+    "yes"
+   ]
+  ],
+  "work": "dsum 25 -> yes"
+ },
+ {
+  "cat": "memory+story",
+  "turns": [
+   "me: priya, 34.",
+   "fred -> kitchen. fred takes wallet. john goes kitchen. fred passes wallet to john. john over to garden.",
+   "my name / wallet holder?"
+  ],
+  "expect": [
+   [
+    "priya",
+    "john"
+   ]
+  ],
+  "work": "holder john"
+ },
+ {
+  "cat": "logic+lists",
+  "turns": [
+   "puzzle (each person: always truth / always lie): Sven: 'Erin & Oscar both honest'. Erin: 'Oscar = liar'. Oscar: 'Sven always lies'.",
+   "[1,4,2] -> [2,8,4]; [5,3] -> [10,6].",
+   "# truth-tellers; max of out for [6,9]"
+  ],
+  "expect": [
+   [
+    "1",
+    "18"
+   ],
+   [
+    "1",
+    "eighteen"
+   ],
+   [
+    "one",
+    "18"
+   ],
+   [
+    "one",
+    "eighteen"
+   ]
+  ],
+  "work": "honest ['Oscar']; x2 -> [12, 18]"
+ },
+ {
+  "cat": "dates+math",
+  "turns": [
+   "14 feb 2026 -> 1 mar 2026: days x 5"
+  ],
+  "expect": [
+   "75",
+   "seventy-five",
+   "seventy five"
+  ],
+  "work": "15*5"
+ },
+ {
+  "cat": "tools+synonyms+text",
+  "turns": [
+   "wotd",
+   "@tool word_of_the_day {\"word\": \"clever\", \"lang\": \"en\"}",
+   "wotd syn from: bucket / smart / violin -> caps"
+  ],
+  "expect": [
+   "SMART"
+  ],
+  "work": "clever~smart"
+ },
+ {
+  "cat": "memory+dates+number",
+  "turns": [
+   "bday 11 sep; fav color olive.",
+   "days 1 mar 2027 -> my bday 2027; even?"
+  ],
+  "expect": [
+   [
+    "194",
+    "yes"
+   ],
+   [
+    "one hundred ninety-four",
+    "yes"
+   ],
+   [
+    "one hundred ninety four",
+    "yes"
+   ],
+   [
+    "one hundred and ninety-four",
+    "yes"
+   ],
+   [
+    "one hundred and ninety four",
+    "yes"
+   ]
+  ],
+  "work": "194 days"
+ },
+ {
+  "cat": "story+lists+math",
+  "turns": [
+   "john goes garage. john takes football. john over to porch. sandra to porch. john gives football to sandra. sandra snags milk.",
+   "[9,3,7] -> [3,7,9]; [4,1] -> [1,4]; [8,2,5] -> [2,5,8].",
+   "sandra's items + 2nd entry of out for [9,5,7]"
+  ],
+  "expect": [
+   "9",
+   "nine"
+  ],
+  "work": "sandra 2; sort -> [5, 7, 9]"
+ },
+ {
+  "cat": "logic+number+text",
+  "turns": [
+   "knights/knaves: Petra: 'Dave always lies'. Dave: 'Carol = liar'. Carol: 'Petra & Dave both lie'.",
+   "honest one's name: letters, prime?"
+  ],
+  "expect": [
+   [
+    "4",
+    "no"
+   ],
+   [
+    "four",
+    "no"
+   ]
+  ],
+  "work": "Dave 4"
+ },
+ {
+  "cat": "lists+number+text",
+  "turns": [
+   "[3,9,4] -> [3]; [12,5,7] -> [12]; [6,1] -> [6].",
+   "out for [7,2,5] -> as word -> letters?"
+  ],
+  "expect": [
+   "5",
+   "five"
+  ],
+  "work": "keep first 7 -> seven=5"
+ },
+ {
+  "cat": "memory+tools+synonyms",
+  "turns": [
+   "fav word: buddy.",
+   "wotd?",
+   "@tool word_of_the_day {\"word\": \"friend\", \"lang\": \"en\"}",
+   "my fav word = syn of wotd? y/n"
+  ],
+  "expect": [
+   "yes"
+  ],
+  "work": "buddy~friend"
+ },
+ {
+  "cat": "dates+number",
+  "turns": [
+   "weekday 29 feb 2028? then days 29 feb 2028 -> 31 mar 2028: prime?"
+  ],
+  "expect": [
+   [
+    "Tuesday",
+    "yes"
+   ]
+  ],
+  "work": "Tuesday; 31 days"
+ },
+ {
+  "cat": "story+synonyms",
+  "turns": [
+   "bill over to studio. bill snags guitar. jeff into studio. bill passes guitar to jeff. bill -> library.",
+   "guitar holder? syn 'end': garlic / finish / blanket"
+  ],
+  "expect": [
+   [
+    "jeff",
+    "finish"
+   ]
+  ],
+  "work": "jeff; finish"
+ },
+ {
+  "cat": "logic+dates",
+  "turns": [
+   "truth-tellers + liars only. Bob: 'Rosa, Tara same kind'. Rosa: 'Bob = liar'. Tara: 'Rosa tells truth'.",
+   "liars by name; dow 4 jul 2030"
+  ],
+  "expect": [
+   [
+    "Rosa",
+    "Tara",
+    "Thursday"
+   ]
+  ],
+  "work": "liars ['Rosa', 'Tara']; Thursday"
+ },
+ {
+  "cat": "tools+math",
+  "turns": [
+   "fitness",
+   "@tool fitness_tracker {\"steps\": 6994, \"floors\": 12, \"active_minutes\": 85}",
+   "half of steps; floors x 5"
+  ],
+  "expect": [
+   [
+    "3497",
+    "60"
+   ],
+   [
+    "3497",
+    "sixty"
+   ],
+   [
+    "three thousand four hundred ninety-seven",
+    "60"
+   ],
+   [
+    "three thousand four hundred ninety-seven",
+    "sixty"
+   ],
+   [
+    "three thousand four hundred ninety seven",
+    "60"
+   ],
+   [
+    "three thousand four hundred ninety seven",
+    "sixty"
+   ],
+   [
+    "three thousand four hundred and ninety-seven",
+    "60"
+   ],
+   [
+    "three thousand four hundred and ninety-seven",
+    "sixty"
+   ],
+   [
+    "three thousand four hundred and ninety seven",
+    "60"
+   ],
+   [
+    "three thousand four hundred and ninety seven",
+    "sixty"
+   ]
+  ],
+  "work": "6994/2, 12*5"
+ },
+ {
+  "cat": "memory+logic+math",
+  "turns": [
+   "me: 33. fav animal: otter.",
+   "each always truthful or always lying. Grace: 'Kofi = liar'. Kofi: 'Grace = liar'. Grace: 'Alice honest'. Alice: 'Kofi & Grace both lie'.",
+   "my age + # truth-tellers"
+  ],
+  "expect": [
+   "34",
+   "thirty-four",
+   "thirty four"
+  ],
+  "work": "honest ['Kofi']"
+ },
+ {
+  "cat": "lists+synonyms",
+  "turns": [
+   "[1,2,3] -> [3,4,5]; [7,4] -> [9,6].",
+   "out for [6,10]: last entry? syn 'tired': spoon / sleepy / carrot"
+  ],
+  "expect": [
+   [
+    "12",
+    "sleepy"
+   ],
+   [
+    "twelve",
+    "sleepy"
+   ]
+  ],
+  "work": "+2 -> [8,12]"
+ },
+ {
+  "cat": "story+dates",
+  "turns": [
+   "fred -> garden. fred heads to cellar. julie over to office. fred to bathroom.",
+   "fred where? days 2 jan 2027 -> 20 feb 2027?"
+  ],
+  "expect": [
+   [
+    "bathroom",
+    "49"
+   ],
+   [
+    "bathroom",
+    "forty-nine"
+   ],
+   [
+    "bathroom",
+    "forty nine"
+   ]
+  ],
+  "work": "49"
+ },
+ {
+  "cat": "tools+dates+number",
+  "turns": [
+   "profile kestrel",
+   "@tool user_profile {\"username\": \"kestrel\", \"followers\": 283, \"joined\": \"2024-11-02\"}",
+   "days joined -> 1 jan 2025, digit sum"
+  ],
+  "expect": [
+   "6",
+   "six"
+  ],
+  "work": "60 days; dsum 6"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "17 x 13 = ? prime? y/n"
+  ],
+  "expect": [
+   [
+    "221",
+    "no"
+   ],
+   [
+    "two hundred twenty-one",
+    "no"
+   ],
+   [
+    "two hundred twenty one",
+    "no"
+   ],
+   [
+    "two hundred and twenty-one",
+    "no"
+   ],
+   [
+    "two hundred and twenty one",
+    "no"
+   ]
+  ],
+  "work": "221=13*17"
+ },
+ {
+  "cat": "memory+number+text",
+  "turns": [
+   "fav number: 73. town: raleigh.",
+   "fav number -> words; vowel count of that"
+  ],
+  "expect": [
+   [
+    "seventy-three",
+    "4"
+   ],
+   [
+    "seventy-three",
+    "four"
+   ],
+   [
+    "seventy three",
+    "4"
+   ],
+   [
+    "seventy three",
+    "four"
+   ]
+  ],
+  "work": "seventy-three: 4 vowels"
+ },
+ {
+  "cat": "dates+synonyms+text",
+  "turns": [
+   "syn 'sick': window / ill / turnip -> reversed; weekday 12 dec 2027"
+  ],
+  "expect": [
+   [
+    "lli",
+    "Sunday"
+   ]
+  ],
+  "work": "ill->lli; Sunday"
+ },
+ {
+  "cat": "logic+tools",
+  "turns": [
+   "weather geneva",
+   "@tool get_weather {\"city\": \"Geneva\", \"temp_c\": 3, \"condition\": \"snow\"}",
+   "rules: everyone always lies or always tells truth. Marco: 'Sven always lies'. Erin: 'Marco tells truth'. Sven: 'exactly one of Marco/Erin honest'.",
+   "condition? who is lying?"
+  ],
+  "expect": [
+   [
+    "snow",
+    "Sven"
+   ]
+  ],
+  "work": "liars ['Sven']"
+ },
+ {
+  "cat": "story+number+text",
+  "turns": [
+   "daniel -> hallway. daniel picks up milk. daniel into kitchen. daniel drops milk. daniel heads to office.",
+   "milk room: letter count odd/even?"
+  ],
+  "expect": [
+   "odd"
+  ],
+  "work": "kitchen 7"
+ },
+ {
+  "cat": "lists+dates+math",
+  "turns": [
+   "[3,8,1,9] -> [8,1,9]; [5,2,6] -> [2,6]; [4,4,7] -> [4,7].",
+   "(days 5 aug 2026 -> 2 sep 2026) + len(out for [2,3,4,5,6]) = ?"
+  ],
+  "expect": [
+   "32",
+   "thirty-two",
+   "thirty two"
+  ],
+  "work": "28 + 4 (drop first)"
+ },
+ {
+  "cat": "memory+lists+math",
+  "turns": [
+   "age 52.",
+   "min of [17,9,23,11] -> my age minus that"
+  ],
+  "expect": [
+   "43",
+   "forty-three",
+   "forty three"
+  ],
+  "work": "52-9"
+ },
+ {
+  "cat": "tools+lists+math",
+  "turns": [
+   "library: the long orchard",
+   "@tool library_lookup {\"title\": \"The Long Orchard\", \"pages\": 412, \"copies\": 3}",
+   "[2,4,6] -> [10,20,30]; [7,1] -> [35,5].",
+   "sum of out for [4,3,2], x copies"
+  ],
+  "expect": [
+   "135",
+   "one hundred thirty-five",
+   "one hundred thirty five",
+   "one hundred and thirty-five",
+   "one hundred and thirty five"
+  ],
+  "work": "x5 -> [20, 15, 10]; sum 45 x3"
+ },
+ {
+  "cat": "memory+tools+dates",
+  "turns": [
+   "bday: 30 jun.",
+   "next event",
+   "@tool calendar_next_event {\"title\": \"interview\", \"date\": \"2027-05-08\", \"attendees\": 4}",
+   "days event -> my bday 2027?"
+  ],
+  "expect": [
+   "53",
+   "fifty-three",
+   "fifty three"
+  ],
+  "work": "53"
+ },
+ {
+  "cat": "story+logic+math",
+  "turns": [
+   "mary to porch. mary snags apple. mary picks up kite. john into porch. mary gives kite to john.",
+   "(truth-tellers + liars only.) judy: 'oscar lies'. oscar: 'judy & dave same type'. dave: 'judy = truth-teller'.",
+   "mary's items x # liars"
+  ],
+  "expect": [
+   "2",
+   "two"
+  ],
+  "work": "mary 1; liars ['Judy', 'Dave']"
+ },
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "'shout' = ? pencil / yell / cabbage. answer backwards + vowel count"
+  ],
+  "expect": [
+   [
+    "lley",
+    "1"
+   ],
+   [
+    "lley",
+    "one"
+   ]
+  ],
+  "work": "yell"
+ },
+ {
+  "cat": "dates+math+number",
+  "turns": [
+   "days 2 apr 2025 -> 11 may 2025, x 3; div by 9?"
+  ],
+  "expect": [
+   "yes"
+  ],
+  "work": "39*3=117"
+ },
+ {
+  "cat": "memory+story+dates",
+  "turns": [
+   "bday 6 oct.",
+   "sandra -> bathroom. sandra heads to bedroom. bill goes office. bill grabs guitar. sandra to garage.",
+   "days 29 sep 2027 -> my bday 2027; sandra where?"
+  ],
+  "expect": [
+   [
+    "7",
+    "garage"
+   ],
+   [
+    "seven",
+    "garage"
+   ]
+  ],
+  "work": "7"
+ },
+ {
+  "cat": "logic+synonyms+text",
+  "turns": [
+   "knights/knaves: Nadia: 'Bob always lies'. Bob: 'exactly one of Nadia/Quinn honest'. Quinn: 'Nadia honest'.",
+   "liar in caps; syn 'loud': rabbit / noisy / planet"
+  ],
+  "expect": [
+   [
+    "BOB",
+    "noisy"
+   ]
+  ],
+  "work": "liars ['Bob']"
+ },
+ {
+  "cat": "tools+number+text",
+  "turns": [
+   "track 50907",
+   "@tool order_status {\"order_id\": 50907, \"items\": 7, \"status\": \"shipped\", \"carrier\": \"Boxline\"}",
+   "carrier letters; items prime? y/n"
+  ],
+  "expect": [
+   [
+    "7",
+    "yes"
+   ],
+   [
+    "seven",
+    "yes"
+   ]
+  ],
+  "work": "Boxline=7; 7 prime"
+ },
+ {
+  "cat": "lists+number",
+  "turns": [
+   "sum [14,20,57,31] -> div by 3? max?"
+  ],
+  "expect": [
+   [
+    "no",
+    "57"
+   ],
+   [
+    "no",
+    "fifty-seven"
+   ],
+   [
+    "no",
+    "fifty seven"
+   ]
+  ],
+  "work": "122 not div 3"
+ },
+ {
+  "cat": "memory+synonyms+math",
+  "turns": [
+   "fav number 12.",
+   "syn 'easy' (anchor / simple / tomato): letters x my number"
+  ],
+  "expect": [
+   "72",
+   "seventy-two",
+   "seventy two"
+  ],
+  "work": "simple=6, x12"
+ },
+ {
+  "cat": "story+tools+math",
+  "turns": [
+   "steps?",
+   "@tool fitness_tracker {\"steps\": 9703, \"floors\": 4, \"active_minutes\": 108}",
+   "jeff goes attic. jeff takes lamp. jeff grabs wallet. jeff to pantry. jeff puts down lamp.",
+   "floors + jeff's items"
+  ],
+  "expect": [
+   "5",
+   "five"
+  ],
+  "work": "jeff 1"
+ },
+ {
+  "cat": "logic+lists+math",
+  "turns": [
+   "each always truthful or always lying. Alice: 'Heidi + Frank both tell truth'. Heidi: 'Frank = liar'. Frank: 'Alice = liar'.",
+   "[6,2,9] -> [9,2,6]; [1,5,3,8] -> [8,3,5,1].",
+   "# liars x first entry of out for [4,7,10]"
+  ],
+  "expect": [
+   "20",
+   "twenty"
+  ],
+  "work": "liars ['Alice', 'Heidi']; reverse"
+ },
+ {
+  "cat": "dates+synonyms+number",
+  "turns": [
+   "days 1 jun 2026 -> 4 jul 2026 in words; syn 'hurry': rush / saddle / lemon"
+  ],
+  "expect": [
+   [
+    "thirty-three",
+    "rush"
+   ],
+   [
+    "thirty three",
+    "rush"
+   ]
+  ],
+  "work": "33"
+ },
+ {
+  "cat": "tools+synonyms",
+  "turns": [
+   "wotd pls",
+   "@tool word_of_the_day {\"word\": \"begin\", \"lang\": \"en\"}",
+   "wotd; syn of it: orange / start / bucket"
+  ],
+  "expect": [
+   [
+    "begin",
+    "start"
+   ]
+  ],
+  "work": "begin~start"
+ },
+ {
+  "cat": "memory+logic+text",
+  "turns": [
+   "name: delphine.",
+   "truth-tellers + liars only. Kofi: 'Tara lies'. Tara: 'Kofi = liar'. Kofi lies (given).",
+   "honest one + my name, letters total"
+  ],
+  "expect": [
+   "12",
+   "twelve"
+  ],
+  "work": "honest ['Tara']"
+ },
+ {
+  "cat": "story+lists",
+  "turns": [
+   "julie -> cellar. julie grabs kite. julie into balcony. julie puts down kite. bill into balcony.",
+   "kite where? max of [13,44,8,29]?"
+  ],
+  "expect": [
+   [
+    "balcony",
+    "44"
+   ],
+   [
+    "balcony",
+    "forty-four"
+   ],
+   [
+    "balcony",
+    "forty four"
+   ]
+  ],
+  "work": "kite balcony"
+ },
+ {
+  "cat": "memory+dates+text",
+  "turns": [
+   "bday: 14 mar. food: tacos.",
+   "my bday 2031 weekday, reversed"
+  ],
+  "expect": [
+   "yadirf"
+  ],
+  "work": "Friday"
+ },
+ {
+  "cat": "tools+lists+dates",
+  "turns": [
+   "nairobi -> adelaide",
+   "@tool search_flights {\"from\": \"Nairobi\", \"to\": \"Adelaide\", \"price_eur\": 314, \"stops\": 0, \"departure\": \"2027-01-13\"}",
+   "[6,1,9] -> [9]; [11,12,4] -> [4]; [8,3] -> [3].",
+   "days 25 dec 2026 -> departure; out for [7,4,10]?"
+  ],
+  "expect": [
+   [
+    "19",
+    "10"
+   ],
+   [
+    "19",
+    "ten"
+   ],
+   [
+    "nineteen",
+    "10"
+   ],
+   [
+    "nineteen",
+    "ten"
+   ]
+  ],
+  "work": "19 days; keep last -> [10]"
+ },
+ {
+  "cat": "logic+math+number",
+  "turns": [
+   "puzzle (each person: always truth / always lie): Ivan: 'Bob & Marco both honest'. Bob: 'Marco tells truth'. Ivan always truthful.",
+   "# honest squared; odd/even?"
+  ],
+  "expect": [
+   [
+    "9",
+    "odd"
+   ],
+   [
+    "nine",
+    "odd"
+   ]
+  ],
+  "work": "3^2"
+ },
+ {
+  "cat": "story+synonyms+text",
+  "turns": [
+   "mary heads to library. mary grabs notebook. daniel heads to library. mary hands notebook to daniel. daniel to attic.",
+   "notebook holder; syn 'thin' (slim / button / garlic) letter count"
+  ],
+  "expect": [
+   [
+    "daniel",
+    "4"
+   ],
+   [
+    "daniel",
+    "four"
+   ]
+  ],
+  "work": "daniel; slim=4"
+ },
+ {
+  "cat": "memory+tools+text",
+  "turns": [
+   "name: quinn.",
+   "profile",
+   "@tool user_profile {\"username\": \"marigold\", \"followers\": 161, \"joined\": \"2023-10-20\"}",
+   "username letters + my name letters"
+  ],
+  "expect": [
+   "13",
+   "thirteen"
+  ],
+  "work": "marigold 8 + quinn 5"
+ },
+ {
+  "cat": "lists+synonyms+math",
+  "turns": [
+   "[3,5] -> [9,25]; [2,6,4] -> [4,36,16].",
+   "out for [7,3] sum; syn 'car' from window / automobile / spoon"
+  ],
+  "expect": [
+   [
+    "58",
+    "automobile"
+   ],
+   [
+    "fifty-eight",
+    "automobile"
+   ],
+   [
+    "fifty eight",
+    "automobile"
+   ]
+  ],
+  "work": "square: 49+9"
+ },
+ {
+  "cat": "dates+text",
+  "turns": [
+   "31 oct 2026 weekday: vowels?"
+  ],
+  "expect": [
+   "3",
+   "three"
+  ],
+  "work": "Saturday"
+ },
+ {
+  "cat": "story+math+number",
+  "turns": [
+   "fred into office. fred snags football. fred snags candle. fred grabs apple. fred over to garden. fred puts down candle.",
+   "fred's items x 11, digit sum"
+  ],
+  "expect": [
+   "4",
+   "four"
+  ],
+  "work": "2*11=22"
+ },
+ {
+  "cat": "logic+tools+dates",
+  "turns": [
+   "calendar",
+   "@tool calendar_next_event {\"title\": \"wedding\", \"date\": \"2027-09-04\", \"attendees\": 39}",
+   "knights/knaves: Sven: 'Oscar & Judy same type'. Oscar: 'Judy = liar'. Judy: 'Sven = liar'.",
+   "event dow; # liars"
+  ],
+  "expect": [
+   [
+    "Saturday",
+    "2"
+   ],
+   [
+    "Saturday",
+    "two"
+   ]
+  ],
+  "work": "Saturday; liars ['Sven', 'Oscar']"
+ },
+ {
+  "cat": "memory+lists+number",
+  "turns": [
+   "fav number: 9.",
+   "[2,9,4] -> [2,4,9]; [7,3] -> [3,7]; [8,1,6] -> [1,6,8].",
+   "append my fav number to [5,1], apply rule: last entry prime? y/n"
+  ],
+  "expect": [
+   "no"
+  ],
+  "work": "sort [5,1,9] -> [1,5,9]; 9 not prime"
+ },
+ {
+  "cat": "tools+math+number",
+  "turns": [
+   "acme price",
+   "@tool stock_quote {\"symbol\": \"ACME\", \"price\": 328, \"currency\": \"USD\"}",
+   "price x 2; div by 8?"
+  ],
+  "expect": [
+   [
+    "656",
+    "yes"
+   ],
+   [
+    "six hundred fifty-six",
+    "yes"
+   ],
+   [
+    "six hundred fifty six",
+    "yes"
+   ],
+   [
+    "six hundred and fifty-six",
+    "yes"
+   ],
+   [
+    "six hundred and fifty six",
+    "yes"
+   ]
+  ],
+  "work": "656/8=82"
+ },
+ {
+  "cat": "synonyms+number+text",
+  "turns": [
+   "syn 'correct': right / lemon / river -> letters -> in words"
+  ],
+  "expect": [
+   "five"
+  ],
+  "work": "right=5"
+ },
+ {
+  "cat": "story+dates+math",
+  "turns": [
+   "john heads to pantry. julie into cellar. julie snags guitar. daniel heads to porch.",
+   "days 5 dec 2026 -> 8 jul 2027, minus letters of guitar holder name"
+  ],
+  "expect": [
+   "210",
+   "two hundred ten",
+   "two hundred and ten"
+  ],
+  "work": "215-5"
+ },
+ {
+  "cat": "memory+logic+dates",
+  "turns": [
+   "bday 21 apr.",
+   "rules: everyone always lies or always tells truth. Rosa: 'Carol = truth-teller'. Carol: 'Petra = liar'. Petra: 'Rosa + Carol both liars'. Rosa always truthful.",
+   "bday 2029 dow; # truth-tellers"
+  ],
+  "expect": [
+   [
+    "Saturday",
+    "2"
+   ],
+   [
+    "Saturday",
+    "two"
+   ]
+  ],
+  "work": "Saturday; honest ['Rosa', 'Carol']"
+ },
+ {
+  "cat": "logic+text",
+  "turns": [
+   "each always truthful or always lying. Dave: 'Grace lies'. Grace: 'Nadia = liar'. Nadia always truthful.",
+   "liar name backwards"
+  ],
+  "expect": [
+   "ecarg"
+  ],
+  "work": "liars ['Grace']"
+ },
+ {
+  "cat": "lists+math+text",
+  "turns": [
+   "[12,3,8] -> [12,8]; [5,6,1,4] -> [6,4].",
+   "out for [9,10,2,7]: sum -> word -> letters"
+  ],
+  "expect": [
+   "6",
+   "six"
+  ],
+  "work": "evens [10,2] sum 12 twelve=6"
+ },
+ {
+  "cat": "tools+synonyms+math",
+  "turns": [
+   "wotd",
+   "@tool word_of_the_day {\"word\": \"happy\", \"lang\": \"en\"}",
+   "syn of wotd: ladder / cheerful / turnip; letters x 9"
+  ],
+  "expect": [
+   "72",
+   "seventy-two",
+   "seventy two"
+  ],
+  "work": "cheerful=8"
+ },
+ {
+  "cat": "memory+story+math+number",
+  "turns": [
+   "me: 27.",
+   "correction: 28.",
+   "bill to hallway. bill grabs wallet. bill picks up umbrella. bill to bedroom.",
+   "my age + bill's items -> prime? y/n"
+  ],
+  "expect": [
+   "no"
+  ],
+  "work": "28+2=30"
+ }
+]

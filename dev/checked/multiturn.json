@@ -1,0 +1,1546 @@
+[
+ {
+  "cat": "memory+text",
+  "turns": [
+   "hey! I'm Marguerite, I just moved to Leeds for a nursing job",
+   "still unpacking boxes lol. random fact about me, my favourite colour is periwinkle",
+   "do you think periwinkle counts as blue or purple?",
+   "ok settle something for my nephew: how many letters are in my name, and what's that colour spelled backwards?"
+  ],
+  "expect": [
+   [
+    "10",
+    "elkniwirep"
+   ],
+   [
+    "ten",
+    "elkniwirep"
+   ]
+  ],
+  "work": "Marguerite=10 letters; periwinkle reversed=elkniwirep"
+ },
+ {
+  "cat": "tools+dates+text",
+  "turns": [
+   "can you check what's next on my calendar",
+   "@tool calendar_next_event {\"title\": \"dentist\", \"date\": \"2027-03-09\", \"attendees\": 2}",
+   "ugh, the dentist. I've moved it twice already",
+   "fine. what day of the week is it on? and how many letters are in the name of the event"
+  ],
+  "expect": [
+   [
+    "Tuesday",
+    "7"
+   ],
+   [
+    "Tuesday",
+    "seven"
+   ]
+  ],
+  "work": "2027-03-09 is Tuesday; dentist=7 letters"
+ },
+ {
+  "cat": "story+math",
+  "turns": [
+   "I'm writing a tiny puzzle for my kid's class, help me keep track. Julie popped into the kitchen. Julie got the apple. Fred went back to the garage.",
+   "then Fred grabbed the football. Fred took the lamp. Julie made it to the porch.",
+   "and finally Fred moved to the porch. Fred passed the lamp to Julie.",
+   "ok so how many things is Julie holding at the end? multiply that by 7 for me too, it's for a bonus question"
+  ],
+  "expect": [
+   "14",
+   "fourteen"
+  ],
+  "work": "Julie holds apple+lamp=2; x7=14"
+ },
+ {
+  "cat": "logic+number",
+  "turns": [
+   "my brother sent me a logic puzzle. three people, each one either always tells the truth or always lies. Rosa claims Marco lies.",
+   "the other two lines are: Marco claims exactly one of Frank and Rosa tells the truth. Frank says Rosa tells the truth.",
+   "I've been staring at it for an hour",
+   "how many of them are honest? and is that number prime?"
+  ],
+  "expect": [
+   [
+    "2",
+    "yes"
+   ],
+   [
+    "two",
+    "yes"
+   ]
+  ],
+  "work": "honest=['Rosa', 'Frank']; count 2 prime=True"
+ },
+ {
+  "cat": "tools+number",
+  "turns": [
+   "what's the stock price for KPLR right now",
+   "@tool stock_quote {\"symbol\": \"KPLR\", \"price\": 238, \"currency\": \"USD\"}",
+   "hm, it was lower last week I think",
+   "whatever. add up the digits of that price, is the result divisible by 13?"
+  ],
+  "expect": [
+   [
+    "13",
+    "yes"
+   ],
+   [
+    "thirteen",
+    "yes"
+   ]
+  ],
+  "work": "2+3+8=13; divisible by 13 yes"
+ },
+ {
+  "cat": "memory+dates",
+  "turns": [
+   "Hi, I'm Tomasz. Birthday's on the 14th of August, in case that matters later",
+   "I'm planning a trip around it. Thinking Porto or maybe Bilbao",
+   "Probably Porto, my wife has been before",
+   "Anyway, if I start counting on 2 June 2028, how many days until my birthday that year? And which weekday will it be?"
+  ],
+  "expect": [
+   [
+    "73",
+    "Monday"
+   ],
+   [
+    "seventy-three",
+    "Monday"
+   ],
+   [
+    "seventy three",
+    "Monday"
+   ]
+  ],
+  "work": "2028-06-02 -> 2028-08-14 = 73 days; Monday"
+ },
+ {
+  "cat": "lists+math",
+  "turns": [
+   "here's a rule I made up. [3, 8, 1] turns into [1, 3, 8] and [9, 2, 7, 4] turns into [2, 4, 7, 9]",
+   "you can probably guess it, it's not hard",
+   "so with [6, 11, 5], what's the last number you'd get? take that and multiply by 4"
+  ],
+  "expect": [
+   "44",
+   "forty-four",
+   "forty four"
+  ],
+  "work": "sort ascending; [5,6,11] last=11; x4=44"
+ },
+ {
+  "cat": "tools+synonyms",
+  "turns": [
+   "show me the word of the day",
+   "@tool word_of_the_day {\"word\": \"brave\", \"lang\": \"en\"}",
+   "nice, that's a good one",
+   "which of these means the same thing as it: lantern, bold, saucer?"
+  ],
+  "expect": [
+   "bold"
+  ],
+  "work": "brave=bold"
+ },
+ {
+  "cat": "memory+math+number",
+  "turns": [
+   "I'm 33 and I work as a florist",
+   "valentine's week is going to destroy me",
+   "oh wait, I'm actually 34 now, birthday was last month, I keep forgetting",
+   "ok, double my age and tell me if that's divisible by 4"
+  ],
+  "expect": [
+   [
+    "68",
+    "yes"
+   ],
+   [
+    "sixty-eight",
+    "yes"
+   ],
+   [
+    "sixty eight",
+    "yes"
+   ]
+  ],
+  "work": "latest age 34; x2=68; 68/4=17 yes"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "story for you. Mary moved to the attic. Daniel went back to the cellar.",
+   "and then: Mary snatched the kite. Mary moved to the balcony. Daniel went back to the studio.",
+   "where's the kite now? write that room in capital letters"
+  ],
+  "expect": [
+   "BALCONY"
+  ],
+  "work": "kite with Mary on balcony -> BALCONY"
+ },
+ {
+  "cat": "dates+number",
+  "turns": [
+   "my lease runs from 3 March 2027 to 19 May 2027",
+   "the landlord wants to charge per day for the gap, which is a bit cheeky",
+   "how many days is that? and is the number even or odd?"
+  ],
+  "expect": [
+   [
+    "77",
+    "odd"
+   ],
+   [
+    "seventy-seven",
+    "odd"
+   ],
+   [
+    "seventy seven",
+    "odd"
+   ]
+  ],
+  "work": "77 days"
+ },
+ {
+  "cat": "logic+text",
+  "turns": [
+   "knights and knaves, kind of. each person is always honest or always lying. Heidi claims Ivan and Carol both lie.",
+   "According to Ivan, Heidi is lying.",
+   "oh and I forgot two lines: Carol always lies. Carol claims Ivan is honest.",
+   "who's the honest one here? spell their name backwards"
+  ],
+  "expect": [
+   "idieH"
+  ],
+  "work": "honest=['Heidi']"
+ },
+ {
+  "cat": "tools+math",
+  "turns": [
+   "pull up my fitness numbers",
+   "@tool fitness_tracker {\"steps\": 8412, \"floors\": 17, \"active_minutes\": 64}",
+   "not bad for a Tuesday honestly",
+   "what's the difference between the floors and the active minutes? and half of the active minutes?"
+  ],
+  "expect": [
+   [
+    "47",
+    "32"
+   ],
+   [
+    "47",
+    "thirty-two"
+   ],
+   [
+    "47",
+    "thirty two"
+   ],
+   [
+    "forty-seven",
+    "32"
+   ],
+   [
+    "forty-seven",
+    "thirty-two"
+   ],
+   [
+    "forty-seven",
+    "thirty two"
+   ],
+   [
+    "forty seven",
+    "32"
+   ],
+   [
+    "forty seven",
+    "thirty-two"
+   ],
+   [
+    "forty seven",
+    "thirty two"
+   ]
+  ],
+  "work": "64-17=47; 64/2=32"
+ },
+ {
+  "cat": "memory+synonyms",
+  "turns": [
+   "my favourite word is 'tidy'. I'm a librarian so maybe that tracks",
+   "also I grew up in Bergen, if you were wondering",
+   "which of these is a synonym for my favourite word: neat, ladder, violin, cabbage?"
+  ],
+  "expect": [
+   "neat"
+  ],
+  "work": "tidy=neat"
+ },
+ {
+  "cat": "tools+dates",
+  "turns": [
+   "find me a flight from Lisbon to Krakow",
+   "@tool search_flights {\"from\": \"Lisbon\", \"to\": \"Krakow\", \"price_eur\": 142, \"stops\": 1, \"departure\": \"2027-10-22\"}",
+   "one stop is fine",
+   "my conference starts 2 November 2027. how many days between the flight and that?"
+  ],
+  "expect": [
+   "11",
+   "eleven"
+  ],
+  "work": "11 days"
+ },
+ {
+  "cat": "memory+story",
+  "turns": [
+   "hi, I'm Anouk, I teach second grade",
+   "we do these little stories in class. John wandered over to the garden. John picked up the umbrella. Sandra moved to the office.",
+   "John ran to the office. John handed the umbrella to Sandra. John popped into the pantry.",
+   "what did I say my name was? and who has the umbrella at the end?"
+  ],
+  "expect": [
+   [
+    "Anouk",
+    "Sandra"
+   ]
+  ],
+  "work": "Sandra got the umbrella"
+ },
+ {
+  "cat": "tools+text",
+  "turns": [
+   "weather check please",
+   "@tool get_weather {\"city\": \"Tampere\", \"temp_c\": -4, \"condition\": \"snow\"}",
+   "brr",
+   "how many vowels are in the city name? and what's the condition written in all caps"
+  ],
+  "expect": [
+   [
+    "3",
+    "SNOW"
+   ],
+   [
+    "three",
+    "SNOW"
+   ]
+  ],
+  "work": "Tampere vowels a,e,e=3"
+ },
+ {
+  "cat": "logic+synonyms",
+  "turns": [
+   "Doing a puzzle book on the train. Three people, each is either a truth-teller or a liar, no in-between.",
+   "Tara claims Grace lies. Grace swears Petra is a liar.",
+   "Last clue: According to Petra, Tara and Grace both lie.",
+   "Also there's a vocab page next to it asking which word means 'hurry': rush, carpet, or melon.",
+   "So two things: who's the one telling the truth, and what's the answer to the vocab one?"
+  ],
+  "expect": [
+   [
+    "Grace",
+    "rush"
+   ]
+  ],
+  "work": "Grace honest (Tara, Petra liars); hurry=rush"
+ },
+ {
+  "cat": "tools+lists",
+  "turns": [
+   "check the North warehouse for me",
+   "@tool inventory {\"warehouse\": {\"name\": \"North\", \"boxes\": 84}, \"updated\": \"today\"}",
+   "ok good. separate thing, my coworker showed me this: [4, 9, 2] => [9, 2], [10, 3, 7, 8] => [3, 7, 8], [5, 1] => [1]",
+   "she says it's obvious",
+   "how many numbers come out if you feed it [12, 6, 14, 3]? and remind me how many boxes that warehouse had"
+  ],
+  "expect": [
+   [
+    "3",
+    "84"
+   ],
+   [
+    "3",
+    "eighty-four"
+   ],
+   [
+    "3",
+    "eighty four"
+   ],
+   [
+    "three",
+    "84"
+   ],
+   [
+    "three",
+    "eighty-four"
+   ],
+   [
+    "three",
+    "eighty four"
+   ]
+  ],
+  "work": "drop first -> [6,14,3], length 3; boxes 84"
+ },
+ {
+  "cat": "story+number",
+  "turns": [
+   "ok here's the setup for the game. Bill walked to the hallway. Bill picked up the notebook. Bill picked up the candle.",
+   "Next round: Bill made it to the library. Bill dropped the candle. Jeff ducked into the library. Jeff snatched the candle.",
+   "Final round: Bill went back to the bedroom. Bill took the wallet.",
+   "how many things does Bill have now? is that a prime number?"
+  ],
+  "expect": [
+   [
+    "2",
+    "yes"
+   ],
+   [
+    "two",
+    "yes"
+   ]
+  ],
+  "work": "Bill: notebook, wallet =2; 2 is prime"
+ },
+ {
+  "cat": "dates+math",
+  "turns": [
+   "Our project kicked off on 11 January 2027.",
+   "The deadline is 5 April 2027, which feels very far and very close at the same time.",
+   "How many days are there between those two dates? And if we split that evenly over 7 weeks... actually just divide it by 7 for me."
+  ],
+  "expect": [
+   [
+    "84",
+    "12"
+   ],
+   [
+    "84",
+    "twelve"
+   ],
+   [
+    "eighty-four",
+    "12"
+   ],
+   [
+    "eighty-four",
+    "twelve"
+   ],
+   [
+    "eighty four",
+    "12"
+   ],
+   [
+    "eighty four",
+    "twelve"
+   ]
+  ],
+  "work": "84 days; /7=12"
+ },
+ {
+  "cat": "memory+lists+math",
+  "turns": [
+   "My favourite number is 9. My kids think that's a weird favourite.",
+   "Anyway, they made a number machine: [5, 2, 9] turns into [10, 4, 18], [3, 7] turns into [6, 14], [1, 8, 4, 6] turns into [2, 16, 8, 12]",
+   "If you put in [11, 6, 4], what's the biggest number that comes out? Then take away my favourite number from it."
+  ],
+  "expect": [
+   "13",
+   "thirteen"
+  ],
+  "work": "double; max of [22,12,8]=22; minus 9=13"
+ },
+ {
+  "cat": "memory+tools+text",
+  "turns": [
+   "My name's Esperanza by the way.",
+   "Can you check the status of order 55120?",
+   "@tool order_status {\"order_id\": 55120, \"items\": 6, \"status\": \"shipped\", \"carrier\": \"Swiftpost\"}",
+   "Good, it's on its way.",
+   "Which carrier has it, and how many letters are in my name?"
+  ],
+  "expect": [
+   [
+    "Swiftpost",
+    "9"
+   ],
+   [
+    "Swiftpost",
+    "nine"
+   ]
+  ],
+  "work": "carrier Swiftpost; Esperanza=9 letters"
+ },
+ {
+  "cat": "logic+math",
+  "turns": [
+   "This one's from my D&D group. Four NPCs: Quinn, Lena, Oscar, Erin. Every one of them is either completely honest or a complete liar.",
+   "Quinn swears Lena is a liar. According to Lena, exactly one of Oscar and Erin is honest.",
+   "According to Oscar, Quinn is honest. Erin claims Quinn and Oscar both lie.",
+   "The party wants to know how many liars there are. Multiply that by 15, that's the gold reward lol"
+  ],
+  "expect": [
+   "30",
+   "thirty"
+  ],
+  "work": "liars=['Quinn', 'Oscar']; x15=30"
+ },
+ {
+  "cat": "tools+dates+number",
+  "turns": [
+   "Look up the user profile for kestrel",
+   "@tool user_profile {\"username\": \"kestrel\", \"followers\": 412, \"joined\": \"2028-01-28\"}",
+   "Huh, I thought they'd been around longer.",
+   "What day of the week did they join? And add up the digits of their follower count."
+  ],
+  "expect": [
+   [
+    "Friday",
+    "7"
+   ],
+   [
+    "Friday",
+    "seven"
+   ]
+  ],
+  "work": "2028-01-28 Friday; 4+1+2=7"
+ },
+ {
+  "cat": "story+lists",
+  "turns": [
+   "two quick puzzles from my niece. first one: Sandra went back to the studio. Sandra took the guitar. Mary made it to the studio. Sandra handed the guitar to Mary. Sandra made it to the porch. Mary popped into the cellar.",
+   "second one: [6, 1, 8] -> [8, 1, 6], [2, 9, 4, 7] -> [7, 4, 9, 2]",
+   "she wants to know where the guitar ended up, and what the first number is if you do the same thing to [3, 10, 5, 12]"
+  ],
+  "expect": [
+   [
+    "cellar",
+    "12"
+   ],
+   [
+    "cellar",
+    "twelve"
+   ]
+  ],
+  "work": "guitar with Mary in cellar; reverse -> first 12"
+ },
+ {
+  "cat": "memory+dates+text",
+  "turns": [
+   "I was born on 2 November. Scorpio, if you care about that stuff.",
+   "I don't, but my sister does.",
+   "Which day of the week does my birthday fall on in 2029? Write the day backwards, it's for a silly card."
+  ],
+  "expect": [
+   "yadirF"
+  ],
+  "work": "2029-11-02 Friday reversed"
+ },
+ {
+  "cat": "lists+text",
+  "turns": [
+   "check this rule: [8, 3, 11] becomes [11, 8, 3], [2, 14, 6, 9] becomes [14, 9, 6, 2]",
+   "ok now apply it to [5, 13, 1]",
+   "what's the first number you'd get? write it as a word and count its letters"
+  ],
+  "expect": [
+   "8",
+   "eight"
+  ],
+  "work": "sort desc -> first 13=thirteen -> 8 letters"
+ },
+ {
+  "cat": "memory+story+text",
+  "turns": [
+   "My favourite food is risotto and I make it every Sunday.",
+   "My little one is learning to read with these: Daniel went back to the garage. Daniel took the lamp.",
+   "Daniel made it to the kitchen. Daniel put down the lamp. Daniel popped into the office.",
+   "Where's the lamp? And how many vowels are in my favourite food?"
+  ],
+  "expect": [
+   [
+    "kitchen",
+    "3"
+   ],
+   [
+    "kitchen",
+    "three"
+   ]
+  ],
+  "work": "lamp dropped in kitchen; risotto vowels i,o,o=3"
+ },
+ {
+  "cat": "dates+synonyms",
+  "turns": [
+   "Quick one: what weekday was 15 July 2026?",
+   "I'm filling in an old timesheet.",
+   "Also, which of these means 'tired': sleepy, pencil, or tulip? And ok, now the weekday question again but for 15 July 2027."
+  ],
+  "expect": [
+   [
+    "Thursday",
+    "sleepy"
+   ]
+  ],
+  "work": "2027-07-15 Thursday; tired=sleepy"
+ },
+ {
+  "cat": "logic+tools",
+  "turns": [
+   "Pull up the library entry for The Long Orchard.",
+   "@tool library_lookup {\"title\": \"The Long Orchard\", \"pages\": 388, \"copies\": 3}",
+   "Thanks. There's a riddle printed on the back cover. According to Judy, Erin is honest. Erin says Judy and Ivan are both liars.",
+   "And the last line says: Ivan always tells the truth. Everyone in it either always lies or always tells the truth.",
+   "So who's the only truth-teller? And how many copies did the library have?"
+  ],
+  "expect": [
+   [
+    "Ivan",
+    "3"
+   ],
+   [
+    "Ivan",
+    "three"
+   ]
+  ],
+  "work": "Ivan honest; Judy and Erin liars; copies 3"
+ },
+ {
+  "cat": "math+text",
+  "turns": [
+   "I'm doing a number puzzle with my daughter. The starting number is 18.",
+   "She says multiply it by 3.",
+   "Then subtract 17 from whatever that gives. What's the result, and how many letters are in it when you write it as a word?"
+  ],
+  "expect": [
+   [
+    "37",
+    "11"
+   ],
+   [
+    "37",
+    "eleven"
+   ],
+   [
+    "thirty-seven",
+    "11"
+   ],
+   [
+    "thirty-seven",
+    "eleven"
+   ],
+   [
+    "thirty seven",
+    "11"
+   ],
+   [
+    "thirty seven",
+    "eleven"
+   ]
+  ],
+  "work": "18*3=54-17=37; thirty-seven=11 letters"
+ },
+ {
+  "cat": "tools+synonyms+text",
+  "turns": [
+   "what's the word of the day",
+   "@tool word_of_the_day {\"word\": \"quick\", \"lang\": \"en\"}",
+   "that's a short one",
+   "pick the word that means the same as it from: rapid, button, garlic. then put it in capitals"
+  ],
+  "expect": [
+   "RAPID"
+  ],
+  "work": "quick=rapid -> RAPID"
+ },
+ {
+  "cat": "story+math",
+  "turns": [
+   "keep track of this for me pls. Jeff popped into the pantry. Jeff took the milk. Jeff snatched the apple. Julie went to the pantry.",
+   "then Jeff handed the apple to Julie. Julie popped into the bathroom. Jeff ducked into the garden. Jeff got the football.",
+   "kind of a weird game but whatever",
+   "how many things is Jeff carrying, how many is Julie carrying, and what's the total of the two?"
+  ],
+  "expect": [
+   [
+    "2",
+    "1",
+    "3"
+   ],
+   [
+    "2",
+    "1",
+    "three"
+   ],
+   [
+    "2",
+    "one",
+    "3"
+   ],
+   [
+    "2",
+    "one",
+    "three"
+   ],
+   [
+    "two",
+    "1",
+    "3"
+   ],
+   [
+    "two",
+    "1",
+    "three"
+   ],
+   [
+    "two",
+    "one",
+    "3"
+   ],
+   [
+    "two",
+    "one",
+    "three"
+   ]
+  ],
+  "work": "Jeff milk+football=2; Julie apple=1; total 3"
+ },
+ {
+  "cat": "memory+number",
+  "turns": [
+   "I'm Kofi, 41 years old, live in Accra.",
+   "Wait, I moved to Durban last year. Still getting used to saying that.",
+   "Where do I live, and is my age a prime number?"
+  ],
+  "expect": [
+   [
+    "Durban",
+    "yes"
+   ]
+  ],
+  "work": "latest city Durban; 41 is prime"
+ },
+ {
+  "cat": "lists+dates",
+  "turns": [
+   "first: [7, 2, 9] gives [9]; [3, 11, 4, 1] gives [11]; [6, 5] gives [6]. got it?",
+   "second, totally unrelated, I need the number of days from 1 September 2026 to 9 October 2026",
+   "ok answer both. what does [8, 15, 12, 4] give, and how many days was the second one?"
+  ],
+  "expect": [
+   [
+    "15",
+    "38"
+   ],
+   [
+    "15",
+    "thirty-eight"
+   ],
+   [
+    "15",
+    "thirty eight"
+   ],
+   [
+    "fifteen",
+    "38"
+   ],
+   [
+    "fifteen",
+    "thirty-eight"
+   ],
+   [
+    "fifteen",
+    "thirty eight"
+   ]
+  ],
+  "work": "max -> 15; 38 days"
+ },
+ {
+  "cat": "story+tools",
+  "turns": [
+   "what's the weather in Bergen",
+   "@tool get_weather {\"city\": \"Bergen\", \"temp_c\": 7, \"condition\": \"drizzle\"}",
+   "of course it's raining. anyway, a puzzle: Fred headed to the office. Fred picked up the wallet. John walked to the office. Fred handed the wallet to John. John popped into the attic.",
+   "two things: where's the wallet now, and what temperature did the weather check say?"
+  ],
+  "expect": [
+   [
+    "attic",
+    "7"
+   ],
+   [
+    "attic",
+    "seven"
+   ]
+  ],
+  "work": "wallet with John in attic; 7C"
+ },
+ {
+  "cat": "memory+logic",
+  "turns": [
+   "I'm Ingrid, I run a puzzle night at the pub on Thursdays.",
+   "Tonight's opener: Nadia, Bob and Carol each either always tell the truth or always lie. Nadia says Bob and Carol are the same kind.",
+   "According to Bob, Nadia is lying. Carol claims Bob is honest.",
+   "People always get this one wrong.",
+   "Who's the truth-teller, and can you remind me what my name was? Long day."
+  ],
+  "expect": [
+   [
+    "Nadia",
+    "Ingrid"
+   ]
+  ],
+  "work": "Nadia honest; Bob, Carol liars; name Ingrid"
+ },
+ {
+  "cat": "lists+synonyms",
+  "turns": [
+   "help me with my son's homework. part A: [1, 4, 7] → [4, 7, 10], [9, 2] → [12, 5], [5, 5, 0] → [8, 8, 3]",
+   "part B asks which word means the same as 'shout': yell, kitten, or bucket",
+   "he did part B already, he's pretty sure of it",
+   "for part A, what do the numbers add up to if you put [6, 10, 3] through it? and just confirm the answer to B"
+  ],
+  "expect": [
+   [
+    "28",
+    "yell"
+   ],
+   [
+    "twenty-eight",
+    "yell"
+   ],
+   [
+    "twenty eight",
+    "yell"
+   ]
+  ],
+  "work": "add 3 -> [9,13,6] sum 28; shout=yell"
+ },
+ {
+  "cat": "tools+math",
+  "turns": [
+   "how did I do on steps?",
+   "@tool fitness_tracker {\"steps\": 6250, \"floors\": 9, \"active_minutes\": 41}",
+   "meh. my goal is 10000",
+   "how many more steps do I need to hit the goal? and how many floors would I have if I did triple what I did?"
+  ],
+  "expect": [
+   [
+    "3750",
+    "27"
+   ],
+   [
+    "3750",
+    "twenty-seven"
+   ],
+   [
+    "3750",
+    "twenty seven"
+   ],
+   [
+    "three thousand seven hundred fifty",
+    "27"
+   ],
+   [
+    "three thousand seven hundred fifty",
+    "twenty-seven"
+   ],
+   [
+    "three thousand seven hundred fifty",
+    "twenty seven"
+   ],
+   [
+    "three thousand seven hundred and fifty",
+    "27"
+   ],
+   [
+    "three thousand seven hundred and fifty",
+    "twenty-seven"
+   ],
+   [
+    "three thousand seven hundred and fifty",
+    "twenty seven"
+   ]
+  ],
+  "work": "10000-6250=3750; 9*3=27"
+ },
+ {
+  "cat": "story+dates",
+  "turns": [
+   "my class story for this week: Mary headed to the library. Mary snatched the notebook. Bill went to the garage.",
+   "Mary made it to the bedroom. Mary ditched the notebook. Bill popped into the bedroom. Bill got the notebook. Bill wandered over to the kitchen.",
+   "unrelated but I also need to know what day of the week 21 March 2027 is",
+   "ok so where's the notebook at the end of the story, and what day was that date I gave you?"
+  ],
+  "expect": [
+   [
+    "kitchen",
+    "Sunday"
+   ]
+  ],
+  "work": "notebook with Bill in kitchen; 2027-03-21 Sunday"
+ },
+ {
+  "cat": "memory+math",
+  "turns": [
+   "Hey, I'm Priya. I'm 29.",
+   "I'm planning my 30th already, it's a bit much I know",
+   "My dad is exactly twice my age plus 4. How old is he? And how old will I be in 12 years?"
+  ],
+  "expect": [
+   [
+    "62",
+    "41"
+   ],
+   [
+    "62",
+    "forty-one"
+   ],
+   [
+    "62",
+    "forty one"
+   ],
+   [
+    "sixty-two",
+    "41"
+   ],
+   [
+    "sixty-two",
+    "forty-one"
+   ],
+   [
+    "sixty-two",
+    "forty one"
+   ],
+   [
+    "sixty two",
+    "41"
+   ],
+   [
+    "sixty two",
+    "forty-one"
+   ],
+   [
+    "sixty two",
+    "forty one"
+   ]
+  ],
+  "work": "29*2+4=62; 29+12=41"
+ },
+ {
+  "cat": "tools+lists+math",
+  "turns": [
+   "what does the calendar say is next?",
+   "@tool calendar_next_event {\"title\": \"recital\", \"date\": \"2027-05-16\", \"attendees\": 18}",
+   "oh right, the recital. anyway my kid made up a number trick: [2, 6, 3] to [3, 6, 2], [10, 1, 5, 8] to [8, 5, 1, 10]",
+   "if you do it to [4, 9, 12], what's the first number? add that to the number of attendees from the calendar"
+  ],
+  "expect": [
+   "30",
+   "thirty"
+  ],
+  "work": "reverse -> [12,9,4] first 12; +18=30"
+ },
+ {
+  "cat": "logic+lists",
+  "turns": [
+   "two brain teasers. teaser one: Frank, Judy and Oscar are each honest or a liar, never both. Frank claims Judy and Oscar both lie.",
+   "According to Judy, Oscar is honest. Also, Oscar always lies.",
+   "teaser two: [3, 12, 5, 8] -> [12, 8]; [6, 1, 4] -> [6, 4]; [11, 2, 9] -> [2]",
+   "so how many truth-tellers are in teaser one, and how many numbers do you get from [14, 7, 10, 3, 8] in teaser two?"
+  ],
+  "expect": [
+   [
+    "1",
+    "3"
+   ],
+   [
+    "1",
+    "three"
+   ],
+   [
+    "one",
+    "3"
+   ],
+   [
+    "one",
+    "three"
+   ]
+  ],
+  "work": "Frank only honest=1; evens -> [14,10,8] len 3"
+ },
+ {
+  "cat": "memory+text",
+  "turns": [
+   "my favourite animal is the axolotl, they look like they're always smiling",
+   "also my name is Delphine",
+   "I keep a pet one actually, it's called Pip",
+   "how many letters are in my favourite animal? and how many vowels are in my name?"
+  ],
+  "expect": [
+   [
+    "7",
+    "3"
+   ],
+   [
+    "7",
+    "three"
+   ],
+   [
+    "seven",
+    "3"
+   ],
+   [
+    "seven",
+    "three"
+   ]
+  ],
+  "work": "axolotl=7 letters; Delphine vowels e,i,e=3"
+ },
+ {
+  "cat": "dates+text",
+  "turns": [
+   "My grandmother was born on 30 April 1948.",
+   "She still remembers what day it was because her mum told her it was laundry day.",
+   "What day of the week was it? Write it in capital letters."
+  ],
+  "expect": [
+   "FRIDAY"
+  ],
+  "work": "1948-04-30 Friday"
+ },
+ {
+  "cat": "tools+number+text",
+  "turns": [
+   "check order 70314",
+   "@tool order_status {\"order_id\": 70314, \"items\": 13, \"status\": \"packed\", \"carrier\": \"Parcelnet\"}",
+   "13 items, wow, I don't remember ordering that much",
+   "is the number of items prime? and write the status backwards for me, it's an inside joke"
+  ],
+  "expect": [
+   [
+    "yes",
+    "dekcap"
+   ]
+  ],
+  "work": "13 prime; packed reversed dekcap"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "picture this. Sandra wandered over to the balcony. Julie moved to the hallway. Sandra got the kite.",
+   "after that, Julie walked to the pantry. Sandra moved to the garden.",
+   "where is Julie? and how many letters does that room have?"
+  ],
+  "expect": [
+   [
+    "pantry",
+    "6"
+   ],
+   [
+    "pantry",
+    "six"
+   ]
+  ],
+  "work": "Julie in pantry; 6 letters"
+ },
+ {
+  "cat": "memory+dates+math",
+  "turns": [
+   "my birthday is 9 December, I'm a Sagittarius",
+   "I'm counting down because I want the new phone",
+   "if I start counting on 20 October 2027, how many days until my birthday in 2027? double that, it's how many coins I'll save"
+  ],
+  "expect": [
+   "100",
+   "one hundred"
+  ],
+  "work": "50 days x2"
+ },
+ {
+  "cat": "tools+dates+math",
+  "turns": [
+   "find flights Toronto to Savannah",
+   "@tool search_flights {\"from\": \"Toronto\", \"to\": \"Savannah\", \"price_eur\": 286, \"stops\": 0, \"departure\": \"2028-03-03\"}",
+   "nonstop, perfect",
+   "I'm coming back 17 March 2028. how many days is the trip, counting from the departure? and what would two tickets cost"
+  ],
+  "expect": [
+   [
+    "14",
+    "572"
+   ],
+   [
+    "14",
+    "five hundred seventy-two"
+   ],
+   [
+    "14",
+    "five hundred seventy two"
+   ],
+   [
+    "14",
+    "five hundred and seventy-two"
+   ],
+   [
+    "14",
+    "five hundred and seventy two"
+   ],
+   [
+    "fourteen",
+    "572"
+   ],
+   [
+    "fourteen",
+    "five hundred seventy-two"
+   ],
+   [
+    "fourteen",
+    "five hundred seventy two"
+   ],
+   [
+    "fourteen",
+    "five hundred and seventy-two"
+   ],
+   [
+    "fourteen",
+    "five hundred and seventy two"
+   ]
+  ],
+  "work": "14 days; 286*2=572"
+ },
+ {
+  "cat": "memory+synonyms+text",
+  "turns": [
+   "fun fact, my favourite word is 'begin'",
+   "I'm Rafael btw",
+   "which of these means the same as my favourite word: start, napkin, or giraffe? write it in caps please"
+  ],
+  "expect": [
+   "START"
+  ],
+  "work": "begin=start -> START"
+ },
+ {
+  "cat": "story+logic",
+  "turns": [
+   "I'm making a quiz. question one: John walked to the cellar. John took the football. Fred made it to the cellar. John handed the football to Fred. Fred walked to the studio.",
+   "question two: Alice, Marco and Nadia each always lie or always tell the truth. According to Alice, Marco is lying. According to Marco, Nadia is lying. According to Nadia, Alice and Marco are the same kind.",
+   "do you think that's too hard for 10 year olds?",
+   "ok, answers please: who has the football at the end, and who's the honest one in question two?"
+  ],
+  "expect": [
+   [
+    "Fred",
+    "Marco"
+   ]
+  ],
+  "work": "Fred has football; Marco honest"
+ },
+ {
+  "cat": "tools+math",
+  "turns": [
+   "weather in Krakow?",
+   "@tool get_weather {\"city\": \"Krakow\", \"temp_c\": 3, \"condition\": \"cloudy\"}",
+   "and Lisbon?",
+   "@tool get_weather {\"city\": \"Lisbon\", \"temp_c\": 17, \"condition\": \"overcast\"}",
+   "how much warmer is the second one than the first? and what's the sum of the two temperatures?"
+  ],
+  "expect": [
+   [
+    "14",
+    "20"
+   ],
+   [
+    "14",
+    "twenty"
+   ],
+   [
+    "fourteen",
+    "20"
+   ],
+   [
+    "fourteen",
+    "twenty"
+   ]
+  ],
+  "work": "17-3=14; 17+3=20"
+ },
+ {
+  "cat": "logic+dates",
+  "turns": [
+   "how many days from 14 February 2026 to 1 May 2026?",
+   "ok and a logic one, Marco and Ivan are each a truth-teller or a liar. Ivan swears Marco is a liar. Marco always tells the truth.",
+   "answer both again for me: who's lying, and the number of days from the first question"
+  ],
+  "expect": [
+   [
+    "Ivan",
+    "76"
+   ],
+   [
+    "Ivan",
+    "seventy-six"
+   ],
+   [
+    "Ivan",
+    "seventy six"
+   ]
+  ],
+  "work": "Ivan liar; 76 days"
+ },
+ {
+  "cat": "tools+synonyms+number",
+  "turns": [
+   "word of the day?",
+   "@tool word_of_the_day {\"word\": \"huge\", \"lang\": \"en\"}",
+   "I like that one",
+   "which of these is a synonym of it: large, spoon, kettle? and is the number of letters in that synonym odd or even"
+  ],
+  "expect": [
+   [
+    "large",
+    "odd"
+   ]
+  ],
+  "work": "huge=large; 5 letters odd"
+ },
+ {
+  "cat": "logic+number",
+  "turns": [
+   "okay this one is from an escape room we did last weekend",
+   "four statues, Petra, Oscar, Alice and Quinn. each statue either always tells the truth or always lies. Petra swears Oscar is a liar. Oscar claims Alice and Quinn are both honest.",
+   "and the other two: According to Alice, Petra is honest. Quinn claims Alice lies.",
+   "we got out with 2 minutes left lol",
+   "so which ones are honest, and is the number of honest statues even or odd?"
+  ],
+  "expect": [
+   [
+    "Petra",
+    "Alice",
+    "even"
+   ]
+  ],
+  "work": "Petra and Alice honest (2, even); Oscar and Quinn liars"
+ },
+ {
+  "cat": "logic+math",
+  "turns": [
+   "my teacher gave us a hard one. Heidi, Tara and Ivan, each always lies or always tells the truth.",
+   "Heidi says exactly one of Tara and Ivan is honest.",
+   "According to Tara, Heidi is honest. Ivan claims Heidi and Tara are both honest.",
+   "I think it's a trick question",
+   "how many of them tell the truth? and how many lie, times 4?"
+  ],
+  "expect": [
+   [
+    "0",
+    "12"
+   ],
+   [
+    "0",
+    "twelve"
+   ],
+   [
+    "zero",
+    "12"
+   ],
+   [
+    "zero",
+    "twelve"
+   ]
+  ],
+  "work": "all three liars: 0 honest; 3 liars x4=12"
+ },
+ {
+  "cat": "story+lists",
+  "turns": [
+   "warm-up for my tutoring session. Bill moved to the studio. Bill got the guitar. Bill picked up the lamp.",
+   "Bill made it to the hallway. Bill ditched the lamp. Sandra popped into the hallway. Sandra snatched the lamp. Sandra moved to the balcony.",
+   "and then a pattern: [5, 9, 2, 6] -> [5], [8, 3, 1] -> [8], [4, 11] -> [4]",
+   "what does [7, 2, 10] give? and how many things is Bill holding at the end? multiply those two together too"
+  ],
+  "expect": [
+   [
+    "7",
+    "1",
+    "7"
+   ],
+   [
+    "7",
+    "1",
+    "seven"
+   ],
+   [
+    "7",
+    "one",
+    "7"
+   ],
+   [
+    "7",
+    "one",
+    "seven"
+   ],
+   [
+    "seven",
+    "1",
+    "7"
+   ],
+   [
+    "seven",
+    "1",
+    "seven"
+   ],
+   [
+    "seven",
+    "one",
+    "7"
+   ],
+   [
+    "seven",
+    "one",
+    "seven"
+   ]
+  ],
+  "work": "keep first -> 7; Bill holds guitar=1; 7*1=7"
+ },
+ {
+  "cat": "memory+story+math",
+  "turns": [
+   "My favourite number is 12, always has been.",
+   "Here's a little story from my kid's reading book. Jeff went to the garden. Jeff picked up the apple. Jeff grabbed the kite.",
+   "Jeff headed to the bathroom. Julie made it to the bathroom. Jeff gave the kite to Julie. Jeff took the candle.",
+   "How many things does Jeff have now? Multiply that by my favourite number."
+  ],
+  "expect": [
+   "24",
+   "twenty-four",
+   "twenty four"
+  ],
+  "work": "Jeff: apple, candle = 2; 2*12=24"
+ },
+ {
+  "cat": "story+tools+dates",
+  "turns": [
+   "what's next on my calendar?",
+   "@tool calendar_next_event {\"title\": \"wedding\", \"date\": \"2027-09-18\", \"attendees\": 140}",
+   "oh god, the wedding. I need a gift. ok distraction: Fred headed to the bedroom. Fred took the milk. John moved to the pantry. Fred moved to the pantry. Fred set down the milk. Fred ran to the balcony.",
+   "where's the milk, and what weekday is that event on?"
+  ],
+  "expect": [
+   [
+    "pantry",
+    "Saturday"
+   ]
+  ],
+  "work": "milk dropped in pantry; 2027-09-18 Saturday"
+ },
+ {
+  "cat": "story+logic+text",
+  "turns": [
+   "two quick ones for my study group. the first: Sandra ran to the library. Daniel went back to the garage. Sandra got the wallet. Sandra went to the garage. Sandra gave the wallet to Daniel.",
+   "the second: each of Nadia, Erin and Frank always lies or always tells the truth. According to Nadia, Erin is lying. According to Erin, Nadia and Frank are the same kind. Frank says Nadia tells the truth.",
+   "we argued about the second one for ages",
+   "who ended up with the wallet, and who's the honest one in the second? write both names backwards"
+  ],
+  "expect": [
+   [
+    "leinaD",
+    "nirE"
+   ]
+  ],
+  "work": "Daniel has wallet -> leinaD; Erin honest -> nirE"
+ },
+ {
+  "cat": "synonyms+math",
+  "turns": [
+   "my students had to find the word that means 'angry' from these: furious, window, banana",
+   "half of them picked window somehow",
+   "anyway, how many letters does the right answer have? multiply that by 6 and add 5"
+  ],
+  "expect": [
+   "47",
+   "forty-seven",
+   "forty seven"
+  ],
+  "work": "angry=furious 7 letters; 7*6+5=47"
+ },
+ {
+  "cat": "memory+dates+synonyms",
+  "turns": [
+   "my birthday's on 5 June and my favourite word is 'fast'",
+   "my husband says that's the most me favourite word possible",
+   "two things: which of these means the same as my favourite word: quick, tulip, or mirror? and what weekday is my birthday in 2027?"
+  ],
+  "expect": [
+   [
+    "quick",
+    "Saturday"
+   ]
+  ],
+  "work": "fast=quick; 2027-06-05 Saturday"
+ },
+ {
+  "cat": "lists+synonyms",
+  "turns": [
+   "Here's what my puzzle app showed: [3, 6, 9] to [9, 6, 3]; [1, 4] to [4, 1]; [7, 2, 8, 5] to [5, 8, 2, 7]",
+   "Next screen asked for a synonym of 'correct' from: right, saucer, puddle.",
+   "Got both I think, just checking. What's the last number for [2, 11, 6, 9], and which word did the synonym one want?"
+  ],
+  "expect": [
+   [
+    "2",
+    "right"
+   ],
+   [
+    "two",
+    "right"
+   ]
+  ],
+  "work": "reverse -> last 2; correct=right"
+ },
+ {
+  "cat": "logic+synonyms",
+  "turns": [
+   "brain teaser from the newspaper: Judy, Petra, Bob, each one always lies or always tells the truth. Judy swears Petra is a liar.",
+   "Petra vouches for Bob and says Bob is honest. Bob claims Judy and Petra are both honest.",
+   "the crossword next to it had a clue, 'stone', and the choices were rock, pillow, lemon",
+   "who's the truth-teller, and what's the crossword answer?"
+  ],
+  "expect": [
+   [
+    "Judy",
+    "rock"
+   ]
+  ],
+  "work": "Judy honest; stone=rock"
+ },
+ {
+  "cat": "tools+lists+number",
+  "turns": [
+   "how many copies of The Long Orchard does the library have?",
+   "@tool library_lookup {\"title\": \"The Long Orchard\", \"pages\": 412, \"copies\": 5}",
+   "only five. ok here's a puzzle while I wait: [4, 13, 9] -> [13, 9], [15, 2, 11, 6] -> [15, 11], [8, 10, 12] -> [10, 12]",
+   "how many numbers come out for [14, 3, 10, 16, 7]? and is the page count of that book divisible by 4?"
+  ],
+  "expect": [
+   [
+    "3",
+    "yes"
+   ],
+   [
+    "three",
+    "yes"
+   ]
+  ],
+  "work": "keep >8 -> [14,10,16] len 3; 412/4=103 yes"
+ },
+ {
+  "cat": "logic+dates",
+  "turns": [
+   "Grace, Dave and Rosa are each a truth-teller or a liar. Grace says Dave and Rosa are the same kind.",
+   "Dave vouches for Rosa and says Rosa is honest. According to Rosa, Grace is lying.",
+   "oh and separately, my exam is on 8 January 2027, what weekday is that?",
+   "ok so who's telling the truth in the riddle, and what weekday is the exam?"
+  ],
+  "expect": [
+   [
+    "Grace",
+    "Friday"
+   ]
+  ],
+  "work": "Grace honest; 2027-01-08 Friday"
+ },
+ {
+  "cat": "memory+logic+text",
+  "turns": [
+   "I'm Wilhelmina, I go by Mina.",
+   "Riddle: Oscar and Heidi each always lie or always tell the truth. According to Oscar, Heidi is lying. Heidi always tells the truth.",
+   "is Oscar lying? and how many letters are in my full name?"
+  ],
+  "expect": [
+   [
+    "yes",
+    "10"
+   ],
+   [
+    "yes",
+    "ten"
+   ]
+  ],
+  "work": "Oscar calls honest Heidi a liar -> lying; Wilhelmina=10 letters"
+ },
+ {
+  "cat": "tools+synonyms+text",
+  "turns": [
+   "what's the word of the day",
+   "@tool word_of_the_day {\"word\": \"chilly\", \"lang\": \"en\"}",
+   "very fitting for this weather",
+   "which of these means the same thing as that word: cold, apron, or saddle? and spell it backwards"
+  ],
+  "expect": [
+   "dloc"
+  ],
+  "work": "chilly=cold -> dloc"
+ },
+ {
+  "cat": "lists+number+text",
+  "turns": [
+   "ok rule time: [5, 9, 3] gives [15, 27, 9] and [2, 8] gives [6, 24]",
+   "now I give it [4, 7]",
+   "what's the biggest number that comes out? write it in words, and tell me how many letters that is"
+  ],
+  "expect": [
+   [
+    "twenty-one",
+    "9"
+   ],
+   [
+    "twenty-one",
+    "nine"
+   ],
+   [
+    "twenty one",
+    "9"
+   ],
+   [
+    "twenty one",
+    "nine"
+   ]
+  ],
+  "work": "x3 -> [12,21] max 21; twenty-one=9 letters"
+ },
+ {
+  "cat": "story+math+number",
+  "turns": [
+   "kitchen chaos story: John popped into the kitchen. John got the apple. John picked up the milk. Bill ran to the kitchen.",
+   "then John handed the milk to Bill. Bill grabbed the notebook. Bill moved to the garden.",
+   "add up how many things John has and how many Bill has, then multiply by 9. what do the digits of that come to when you add them?"
+  ],
+  "expect": [
+   [
+    "27",
+    "9"
+   ],
+   [
+    "27",
+    "nine"
+   ],
+   [
+    "twenty-seven",
+    "9"
+   ],
+   [
+    "twenty-seven",
+    "nine"
+   ],
+   [
+    "twenty seven",
+    "9"
+   ],
+   [
+    "twenty seven",
+    "nine"
+   ]
+  ],
+  "work": "John apple=1; Bill milk+notebook=2; 3*9=27; 2+7=9"
+ }
+]

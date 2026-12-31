@@ -1,0 +1,109 @@
+[
+ {
+  "cat": "dates+synonyms",
+  "turns": [
+   "Sorry to disturb. Please teach me how many days there are between August 20, 2026 and September 2, 2026. Also I study English vocabulary: 'sick' is same meaning as which one — ill, orange, bucket, saddle?"
+  ],
+  "expect": [
+   [
+    "13",
+    "ill"
+   ],
+   [
+    "thirteen",
+    "ill"
+   ]
+  ],
+  "work": "days=13; sick=ill",
+  "reason": "expected \"ill\" is a risky substring (will, still)"
+ },
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "Please which word mean same of 'rich': lemon, wealthy, blanket, spoon? And how much vowels inside this word?"
+  ],
+  "expect": [
+   [
+    "wealthy",
+    "2"
+   ],
+   [
+    "wealthy",
+    "two"
+   ]
+  ],
+  "work": "rich=wealthy; vowels e,a = 2",
+  "reason": "ambiguous: vowels in \"wealthy\" is 2 or 3 depending on whether y counts"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "Please do the needful: 6 multiplied by 14, then add 39. Is the answer a prime number or not? Kindly confirm the answer also."
+  ],
+  "expect": [
+   [
+    "123",
+    "no"
+   ],
+   [
+    "one hundred twenty-three",
+    "no"
+   ],
+   [
+    "one hundred twenty three",
+    "no"
+   ],
+   [
+    "one hundred and twenty-three",
+    "no"
+   ],
+   [
+    "one hundred and twenty three",
+    "no"
+   ]
+  ],
+  "work": "6*14+39=123; prime=False",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "memory+number",
+  "turns": [
+   "Myself Priya, I am 29 years of age and I am belonging to Pune. My favourite number is 91.",
+   "Kindly tell me, my favourite number is prime or not? And please write my age in words only."
+  ],
+  "expect": [
+   [
+    "no",
+    "twenty-nine"
+   ],
+   [
+    "no",
+    "twenty nine"
+   ]
+  ],
+  "work": "91=7*13 not prime; 29 -> twenty-nine",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "dates+math+number",
+  "turns": [
+   "September 9 2027 to November 20 2027 have how many day? Then this number minus 2, result is prime number or not?"
+  ],
+  "expect": [
+   [
+    "72",
+    "no"
+   ],
+   [
+    "seventy-two",
+    "no"
+   ],
+   [
+    "seventy two",
+    "no"
+   ]
+  ],
+  "work": "days=72; 72-2=70 prime=False",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ }
+]

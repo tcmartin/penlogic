@@ -1,0 +1,2385 @@
+[
+ {
+  "cat": "memory+synonyms",
+  "turns": [
+   "Hi! Okay, first some stuff about me, because my friend swears you work better when you know who you're talking to (not sure that's true, but whatever). My name's Priyanka, I'm a pharmacist, mostly night shifts lately, which is why I'm typing at such a weird hour, and my favourite word, weirdly, has always been 'brave'. Don't ask why. It's a long story involving a kids' book and a very dramatic aunt who used to read it to us with voices.",
+   "Okay so the thing I actually wanted to ask, and sorry, I keep getting distracted, the kettle just clicked off and I nearly forgot what I was doing. My nephew has this vocab worksheet and one of the questions is basically which of these means the same as my favourite word: bold, spoon, ladder or carrot. He swears it's carrot, which, no. (He also thinks carrots let you see in the dark, so you can see what I'm dealing with here.) Oh, and while you're at it, can you remind me what I said I do for work? I want to check you were actually listening, ha. So yeah: my job, and which of bold / spoon / ladder / carrot matches my favourite word."
+  ],
+  "expect": [
+   [
+    "pharmacist",
+    "bold"
+   ]
+  ],
+  "work": "job=pharmacist; fav word brave -> bold"
+ },
+ {
+  "cat": "story+math",
+  "turns": [
+   "Okay so my daughter has this puzzle book (the one with the coffee stain on the cover, long story, not my coffee) and she's stuck, and honestly so am I, I've read it about four times now. It goes like this: Daniel went to the kitchen. Daniel picked up the apple. And then Sandra made a beeline for the garage. Next, Daniel wandered over to the garden. Daniel snatched the football. After that, Sandra headed to the garden. After that, Daniel handed the football to Sandra. Then Daniel wandered over to the office. That's the whole thing. Underneath, it asks you to add up how many things Daniel is holding and how many Sandra is holding at the very end, and then multiply that by six. She wrote down eighteen, which I'm pretty sure is wrong, but I couldn't tell you why, and I'm too tired to draw the little map they suggest. Sorry, the dog is barking at a leaf again. Anyway: Daniel's stuff plus Sandra's stuff, times six. What's the real answer?"
+  ],
+  "expect": [
+   "12",
+   "twelve"
+  ],
+  "work": "Daniel 1 + Sandra 1 = 2, x6 = 12"
+ },
+ {
+  "cat": "logic+lists",
+  "turns": [
+   "Right, so I'm doing a puzzle night with my book club (we gave up on books a while back, it's mostly puzzles and wine now, nobody's complaining) and I got stuck on two of them, which is embarrassing because I'm supposedly the 'clever one'. First one is the classic island thing where everybody either always tells the truth or always lies, no in-between. Heidi claims Marco lies. Marco says Heidi and Rosa both tell the truth. Rosa swears Marco is honest. The question is how many of the three are truth-tellers. Second one is a number thing: [3, 8, 1] became [1, 8, 3]; [5, 2, 9, 4] became [4, 9, 2, 5]. Same rule, and they want the first number you'd get from [7, 1, 6, 2]. Wait, sorry, I mean the first number of the result, not the input, obviously. Okay so, recap, because I've rambled: how many truth-tellers among Heidi, Marco and Rosa, and the first number after the rule is applied to [7, 1, 6, 2]?"
+  ],
+  "expect": [
+   [
+    "1",
+    "2"
+   ],
+   [
+    "1",
+    "two"
+   ],
+   [
+    "one",
+    "2"
+   ],
+   [
+    "one",
+    "two"
+   ]
+  ],
+  "work": "honest=['Heidi']; reverse -> [2, 6, 1, 7]"
+ },
+ {
+  "cat": "tools+dates",
+  "turns": [
+   "Can you check my calendar and see what's next? I have a feeling it's the dentist but I genuinely can't remember, my brain is mush, I spent the whole afternoon assembling a bookshelf that came with instructions in what I think was eleven languages and zero words.",
+   "@tool calendar_next_event {\"title\": \"dentist\", \"date\": \"2027-09-14\", \"attendees\": 2}",
+   "Ugh, called it, it IS the dentist. Okay, I hate the dentist, not because of the dentist herself, she's lovely, but because of the little suction tube thing. Anyway, two things I need, and then I'll leave you alone. What day of the week is that appointment? I'm asking because my sister might be able to drive me if it's not a busy day for her. And also, how many days is it from June 30, 2027 until the appointment? That's when my insurance switches over, and I want to know how long I'll have been on the new plan. So: weekday of the dentist thing, and the number of days from June 30th to it. Thanks, you're a lifesaver."
+  ],
+  "expect": [
+   [
+    "Tuesday",
+    "76"
+   ],
+   [
+    "Tuesday",
+    "seventy-six"
+   ],
+   [
+    "Tuesday",
+    "seventy six"
+   ]
+  ],
+  "work": "2027-09-14 is Tuesday; days 2027-06-30->2027-09-14 = 76"
+ },
+ {
+  "cat": "dates+text",
+  "turns": [
+   "Okay this is a weird one, but bear with me. My grandmother's ninetieth is coming up (well, not soon soon, a few years off, but my family plans EVERYTHING ridiculously early, we booked a restaurant for a christening once before the baby was even born) and the party is set for 11 February 2029. My cousin wants to put the weekday on the invitations in that fancy all-capitals lettering, and I'm the designated 'person who checks things'. So what I need is the day of the week for that date, and then how many letters are in the name of that weekday, because the little banner thing only fits so many letters. Oh, and actually write the weekday out in capitals too, so I can just copy it. So: the weekday for 11 February 2029, in capitals, and its letter count."
+  ],
+  "expect": [
+   [
+    "SUNDAY",
+    "6"
+   ],
+   [
+    "SUNDAY",
+    "six"
+   ]
+  ],
+  "work": "2029-02-11 is Sunday; 6 letters"
+ },
+ {
+  "cat": "memory+story",
+  "turns": [
+   "So, background, because I'll need it later: I grew up in Bristol, my favourite animal is the hedgehog (I had one called Mr Prickles as a kid and I'm not ashamed), and I'm 41. My partner says I overshare with chatbots. My partner is probably right.",
+   "Anyway, here's the actual reason I'm here. We're writing a little mystery for my niece's birthday party, the kind where the kids follow clues around the house, and I want to double-check the logic before we print it. The bit that matters goes: Mary popped into the library. And then John drifted into the cellar. Mary snatched the notebook. Mary went to the hallway. And then John drifted into the hallway. Mary passed the notebook over to John. And then John made a beeline for the attic. Mary went to the balcony. That's the end of that section. So who ends up holding the notebook, and which room is that person in? Oh, and random one, because my partner bet me I'd forget I told you: where did I say I grew up? So it's three things really: who has the notebook, where they are, and my home town."
+  ],
+  "expect": [
+   [
+    "John",
+    "attic",
+    "Bristol"
+   ]
+  ],
+  "work": "notebook -> John in attic; home Bristol"
+ },
+ {
+  "cat": "logic+number",
+  "turns": [
+   "Morning brain is not working, so forgive the mess. I've got this knights-and-knaves thing from a logic newsletter I subscribe to (I keep meaning to unsubscribe, then they send something fun like this). Everyone in it is either a knight who always tells the truth or a knave who always lies. Oscar insists Petra and Ivan both lie. Petra claims Oscar lies. Ivan swears Oscar is honest. I spent my whole train ride on it and got two different answers, which obviously can't be right. What I want to know is how many of them are knaves. And then, because the newsletter always has a silly follow-up, is that number prime? I keep forgetting whether one counts as prime, by the way, which is maybe my whole problem with this. So, number of knaves, and is it prime or not?"
+  ],
+  "expect": [
+   [
+    "2",
+    "yes"
+   ],
+   [
+    "two",
+    "yes"
+   ]
+  ],
+  "work": "liars=['Oscar', 'Ivan'] -> 2; prime=True"
+ },
+ {
+  "cat": "tools+synonyms",
+  "turns": [
+   "Can you pull the word of the day for me? I do this little thing every morning with my class where we use the word in a sentence, and the kids have started competing over who can make the silliest one. Once someone managed to get a goat, a spaceship and the headteacher into one sentence and I genuinely laughed out loud.",
+   "@tool word_of_the_day {\"word\": \"tired\", \"lang\": \"en\"}",
+   "Ha, fitting, because I am. Okay so here's my plan, tell me if it's dumb. I want to give them a little multiple choice where they pick the word that means the same thing as the word of the day, and the options I've got are exhausted, umbrella, piano and pebble. I just want to be sure there's only one correct choice, because last time I did this a kid argued for ten minutes that 'pebble' could mean anything if you believe hard enough. Which of exhausted, umbrella, piano and pebble matches the word of the day? And just say the word of the day back to me too, so I know I'm reading it right."
+  ],
+  "expect": [
+   [
+    "tired",
+    "exhausted"
+   ]
+  ],
+  "work": "word=tired -> exhausted"
+ },
+ {
+  "cat": "lists+math",
+  "turns": [
+   "Hiya. My son's maths homework has one of those 'spot the rule' boxes, and he's decided I'm the expert, which is very flattering and very wrong. The examples are putting in [2, 5] gave [6, 15], and putting in [1, 6, 3] gave [3, 18, 9], and putting in [7, 4] gave [21, 12]. (Also, why do they print these in that tiny grey font? I needed my reading glasses AND a lamp.) Then the question is: use the same rule on [4, 9, 2], add up everything in the answer, and take away ten. He says it's fifty but he also told me the sky is green to see if I was paying attention, so. What's the sum of the new list minus ten? Just the number is fine, he wants to check his working against it."
+  ],
+  "expect": [
+   "35",
+   "thirty-five",
+   "thirty five"
+  ],
+  "work": "x3 -> [12, 27, 6], sum 45 - 10 = 35"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "Hi, okay, this is for a word game my flatmates and I play on Sunday nights. Someone reads out a little story and you have to answer questions about it, loser does the washing up, so the stakes are VERY high. Here's the one I'm stuck on: Bill went to the pantry. Then Julie ran to the studio. Bill got the milk. Then Bill headed to the porch. And then Julie drifted into the bathroom. Next, Bill dropped the milk. Bill wandered over to the kitchen. Then Julie moved to the garage. The question card says: where is the milk now? And then, for a bonus point, spell that room backwards. My flatmate Tom (he's a menace) says you can't do the bonus without a pen, which is rubbish. Oh, and wait, there's a second bonus: how many letters does that room have? So, the room the milk is in, that room written backwards, and its letter count."
+  ],
+  "expect": [
+   [
+    "porch",
+    "hcrop",
+    "5"
+   ],
+   [
+    "porch",
+    "hcrop",
+    "five"
+   ]
+  ],
+  "work": "milk dropped in porch; reversed hcrop; 5 letters"
+ },
+ {
+  "cat": "memory+dates",
+  "turns": [
+   "Some facts for you, because I'm about to ask something that depends on them. My birthday is the 3rd of November. My favourite colour is teal, which is relevant to nothing, I just like saying it. I live in Leeds now but I'm originally from Cork. My name's Siobhan, by the way, hello.",
+   "Okay, so, my friends are trying to organise a trip and the debate is whether to go before or after my birthday in 2028. One of them is very organised (spreadsheet person, colour-coded) and wants the exact gap. If we leave on August 19th, 2028, how many days is that before my birthday that year? Also, and this is the bit I actually care about, what day of the week does my birthday land on in 2028? If it's a weekend, I'm doing a party, and if it's a weekday, I'm doing takeaway on the sofa and nobody can stop me. So: days from August 19, 2028 to my 2028 birthday, and which weekday that birthday is."
+  ],
+  "expect": [
+   [
+    "76",
+    "Friday"
+   ],
+   [
+    "seventy-six",
+    "Friday"
+   ],
+   [
+    "seventy six",
+    "Friday"
+   ]
+  ],
+  "work": "2028-08-19 -> 2028-11-03 = 76; Friday"
+ },
+ {
+  "cat": "logic+tools",
+  "turns": [
+   "Could you check the stock price for VLTA? My uncle keeps going on about it at family dinners and I want to have the actual number ready next time, so I can nod knowingly instead of just nodding.",
+   "@tool stock_quote {\"symbol\": \"VLTA\", \"price\": 212, \"currency\": \"USD\"}",
+   "Thanks. Okay, he's going to be insufferable about that. Unrelated, but I'm also stuck on a riddle my other uncle (different uncle, the puzzle one, not the stocks one, we have a lot of uncles) sent to the family group chat. Each person is either always honest or always a liar. Grace reckons Kofi is a liar. Kofi insists Grace and Lena both lie. According to Lena, Grace is a truth-teller. Lena, for the record, is a liar. He wants to know which of them is honest, and he says there's only one. So two things: who's the honest one in the riddle, and what was the VLTA price again? Sorry, I scrolled up and lost it."
+  ],
+  "expect": [
+   [
+    "Kofi",
+    "212"
+   ],
+   [
+    "Kofi",
+    "two hundred twelve"
+   ],
+   [
+    "Kofi",
+    "two hundred and twelve"
+   ]
+  ],
+  "work": "honest=['Kofi']; price 212"
+ },
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "Hey! So I'm making a crossword for my mum's retirement card (she's a crossword fanatic, does the cryptic one every single day with a pen, she's terrifying) and I need help with one clue. The clue is meant to be a word that means 'quiet', and I narrowed it down from a list I wrote at work, very professional, I know. The candidates are silent, orange, bucket and violin. Obviously it's not orange, I just put that in as a joke. Anyway, the grid space only fits a certain number of letters, so I need to know how many letters the right answer has, and also how many vowels are in it, because my mum likes the clues to have a little hint like 'two vowels'. So: which word means quiet out of those four, how many letters, and how many vowels?"
+  ],
+  "expect": [
+   [
+    "silent",
+    "6",
+    "2"
+   ],
+   [
+    "silent",
+    "6",
+    "two"
+   ],
+   [
+    "silent",
+    "six",
+    "2"
+   ],
+   [
+    "silent",
+    "six",
+    "two"
+   ]
+  ],
+  "work": "quiet -> silent; 6 letters, 2 vowels (i,e)"
+ },
+ {
+  "cat": "story+lists",
+  "turns": [
+   "So I'm putting together a little quiz for my youth group, half stories, half number puzzles, and I've confused myself, which is a bad sign since I wrote it. Story part: Fred popped into the bedroom. Next, Fred got the lamp. Jeff moved to the balcony. Next, Fred walked over to the studio. Fred snatched the guitar. Next, Jeff popped into the studio. Fred drifted into the cellar. Number part: [8, 2, 5] gives [2, 5, 8], [11, 4, 7, 1] gives [1, 4, 7, 11], [6, 10, 3] gives [3, 6, 10]. (Fun fact: the kids in my last session insisted that the 'rule' was 'make it look nicer', which, okay, fair.) Right, the questions I have to put on the answer sheet are: how many things is Fred carrying at the end, and what's the largest number in the result when you apply the rule to [9, 3, 12, 5]? Hmm, wait, no, scratch the largest, they did that in the last quiz. Make it the second number in the result. So: Fred's count and the second number of the result for [9, 3, 12, 5]."
+  ],
+  "expect": [
+   [
+    "2",
+    "5"
+   ],
+   [
+    "2",
+    "five"
+   ],
+   [
+    "two",
+    "5"
+   ],
+   [
+    "two",
+    "five"
+   ]
+  ],
+  "work": "Fred carries 2; sorted -> [3, 5, 9, 12], second 5"
+ },
+ {
+  "cat": "tools+math",
+  "turns": [
+   "Hey, can you check my fitness tracker numbers? My watch strap broke, so I've been carrying it around in my pocket like a weirdo, and I want to see whether that even counts.",
+   "@tool fitness_tracker {\"steps\": 8420, \"floors\": 9, \"active_minutes\": 74}",
+   "Okay, so it does count, good, the pocket method lives on. I was half convinced the thing only works when it can feel my pulse or something, but apparently it just counts wobbles. Science! My running club has this silly challenge where you take your steps, subtract your active minutes, and whoever gets the biggest number wins a muffin. I'm not even making this up, the prize is a muffin, it's usually blueberry. So what do I get if I take the steps and subtract the active minutes? And separately, how many floors did I do? Someone at club claims I never take the stairs and I want receipts. So: steps minus active minutes, and the floors."
+  ],
+  "expect": [
+   [
+    "8346",
+    "9"
+   ],
+   [
+    "8346",
+    "nine"
+   ],
+   [
+    "8,346",
+    "9"
+   ],
+   [
+    "8,346",
+    "nine"
+   ],
+   [
+    "eight thousand three hundred forty-six",
+    "9"
+   ],
+   [
+    "eight thousand three hundred forty-six",
+    "nine"
+   ],
+   [
+    "eight thousand three hundred and forty-six",
+    "9"
+   ],
+   [
+    "eight thousand three hundred and forty-six",
+    "nine"
+   ],
+   [
+    "eight thousand three hundred forty six",
+    "9"
+   ],
+   [
+    "eight thousand three hundred forty six",
+    "nine"
+   ],
+   [
+    "eight thousand three hundred and forty six",
+    "9"
+   ],
+   [
+    "eight thousand three hundred and forty six",
+    "nine"
+   ]
+  ],
+  "work": "8420-74=8346; floors 9"
+ },
+ {
+  "cat": "memory+logic",
+  "turns": [
+   "Hi again. Quick context about me, you'll see why: I'm Tomasz, I'm 29 (wait no, I had a birthday a few weeks back, I keep forgetting, I'm 30), and I work as a sound engineer. My favourite food is pierogi, obviously, my grandmother would haunt me otherwise.",
+   "Okay, so my colleague left a riddle on the whiteboard at the studio and nobody has solved it yet, and I want to be the hero. Everyone in it either always tells the truth or always lies. According to Bob, Alice is lying. Alice reckons Dave is a liar. Dave claims Bob and Alice are both honest. The board asks how many of the three are liars. And then underneath, someone else wrote 'bonus: what's the solver's age?' as a joke, meaning mine, since I'm the one solving it. So what's my age, and how many liars are there? Ha, sorry, this is a strange way to spend a lunch break."
+  ],
+  "expect": [
+   [
+    "30",
+    "2"
+   ],
+   [
+    "30",
+    "two"
+   ],
+   [
+    "thirty",
+    "2"
+   ],
+   [
+    "thirty",
+    "two"
+   ]
+  ],
+  "work": "age corrected to 30; liars=['Bob', 'Dave']"
+ },
+ {
+  "cat": "dates+number",
+  "turns": [
+   "Okay, I'm trying to figure out a gardening thing, so bear with me. I planted tomato seeds on March 9, 2026, and the packet says they're usually ready to transplant after a certain number of days, but the packet is half destroyed because I left it out in the rain (classic me). My plan is to move them on the 21st of May, 2026. Can you work out how many days that is from planting to moving? And then, because my neighbour is weirdly into numbers and always asks, is that number even or odd? She also asks whether it's divisible by three, so I might as well know. So: the number of days, even or odd, and divisible by three or not."
+  ],
+  "expect": [
+   [
+    "73",
+    "odd",
+    "no"
+   ],
+   [
+    "seventy-three",
+    "odd",
+    "no"
+   ],
+   [
+    "seventy three",
+    "odd",
+    "no"
+   ]
+  ],
+  "work": "2026-03-09->2026-05-21 = 73; parity, div3=False"
+ },
+ {
+  "cat": "lists+synonyms",
+  "turns": [
+   "Two quick-ish things for my tutoring session later, and then I'll stop bugging you, promise. My student is eleven and very sharp and loves catching me out. First is a vocab one: which of these means the same as 'shut': close, parrot, mirror, or sandwich? (She added 'sandwich' herself, she thinks she's hilarious, and to be fair she is.) Second is one of those list puzzles: [1, 4, 7, 10] -> [4, 10], [2, 9, 12] -> [2, 12], [5, 6, 3, 8] -> [6, 8]. With the same rule, what do the numbers in the result for [3, 8, 14, 5, 6] add up to? So: the word that means shut, and the total for that last list."
+  ],
+  "expect": [
+   [
+    "close",
+    "28"
+   ],
+   [
+    "close",
+    "twenty-eight"
+   ],
+   [
+    "close",
+    "twenty eight"
+   ]
+  ],
+  "work": "shut->close; keep evens -> [8, 14, 6], sum 28"
+ },
+ {
+  "cat": "story+tools",
+  "turns": [
+   "Can you check the weather in Dublin for me? We're thinking of flying the kite at some point, but Irish weather is a coin toss at the best of times, and my son will be devastated if we get rained off again.",
+   "@tool get_weather {\"city\": \"Dublin\", \"temp_c\": 11, \"condition\": \"drizzle\"}",
+   "Drizzle. Of course it is. Okay, he'll live. While I've got you, he's also been making up stories with his toys, and he asked me a question about one I genuinely couldn't answer because I wasn't listening properly (parent of the year). Here's what he said happened: Sandra went to the garden. Sandra got the kite. John moved to the library. Sandra ran to the library. After that, Sandra dropped the kite. After that, Sandra wandered over to the bedroom. John walked over to the pantry. He wants to know where the kite is now. I said 'in the sky', and apparently that's the wrong answer. So: where's the kite in his story, and what was the temperature you just found? I want to know whether to bother with the big coats."
+  ],
+  "expect": [
+   [
+    "library",
+    "11"
+   ],
+   [
+    "library",
+    "eleven"
+   ]
+  ],
+  "work": "kite dropped in library; temp 11"
+ },
+ {
+  "cat": "logic+text",
+  "turns": [
+   "Hi, okay, so I run a small escape room (well, I help run it, the owner is my cousin and she does the real work) and we're building a new puzzle where the answer to a logic riddle unlocks a letter padlock. The riddle: each character either always tells the truth or always lies. Erin says Nadia and Quinn are both liars. Nadia swears Erin is honest. Quinn says Nadia is a liar. There's exactly one honest person, and the padlock code is their name. So what I need from you is who the honest one is, how many letters their name has (because the padlock has a fixed number of wheels and I need to check it fits), and the name written backwards, since we're thinking of making players enter it backwards to be extra mean. So: the honest one, the letter count, and the name reversed."
+  ],
+  "expect": [
+   [
+    "Quinn",
+    "5",
+    "nniuQ"
+   ],
+   [
+    "Quinn",
+    "five",
+    "nniuQ"
+   ]
+  ],
+  "work": "honest=['Quinn']; 5 letters; nniuQ"
+ },
+ {
+  "cat": "memory+number",
+  "turns": [
+   "Right, some info first. My lucky number is 47, I've had it since I was a kid because it was the number on my first football shirt. I'm a nurse, I live in Glasgow, and my favourite colour is green, though my whole flat is grey because the landlord won't let me paint.",
+   "So, a friend of mine is getting really into numerology, which I think is total nonsense, but I'm humouring her. She wants to know some things about my lucky number. Is it a prime? What do its digits add up to? And can you write it out in words, because she's making me a little card with it on and she can never remember how to spell the tens. Wait, actually, she said she doesn't need the digit sum after all, she's got that one. So just: is my lucky number prime, and how do you write it in words? Thanks, and sorry for dragging you into numerology."
+  ],
+  "expect": [
+   [
+    "yes",
+    "forty-seven"
+   ],
+   [
+    "yes",
+    "forty seven"
+   ]
+  ],
+  "work": "47 prime yes; forty-seven"
+ },
+ {
+  "cat": "tools+lists",
+  "turns": [
+   "Could you look up the warehouse inventory? My boss asked how many boxes we've got, but our system is down and I am NOT walking over there in this cold.",
+   "@tool inventory {\"warehouse\": {\"name\": \"Harbor\", \"boxes\": 384}, \"updated\": \"today\"}",
+   "Perfect, thank you, you saved my toes. Unrelated, but my boss also left me a puzzle on a sticky note (he does this, he thinks it keeps morale up; it kind of does, annoyingly). The note says [4, 8, 1] → [8, 1], [10, 3, 7, 5] → [3, 7, 5], [2, 12] → [12]. Then it asks how many numbers you'd end up with if you used the same rule on [6, 13, 2, 9], and what the biggest of them is. So, three things total, sorry: how many boxes are in the warehouse, how many numbers are left from [6, 13, 2, 9], and the biggest one left?"
+  ],
+  "expect": [
+   [
+    "384",
+    "3",
+    "13"
+   ],
+   [
+    "384",
+    "3",
+    "thirteen"
+   ],
+   [
+    "384",
+    "three",
+    "13"
+   ],
+   [
+    "384",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty-four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred eighty-four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty-four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred eighty-four",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty-four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred and eighty-four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty-four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred and eighty-four",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred eighty four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred eighty four",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred and eighty four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred and eighty four",
+    "three",
+    "thirteen"
+   ]
+  ],
+  "work": "boxes 384; drop first -> [13, 2, 9]"
+ },
+ {
+  "cat": "dates+math",
+  "turns": [
+   "Okay, so I've started this habit tracker thing (my therapist suggested it, and honestly it's been nice) and I'm trying to set a goal. I started on Jan 15th 2027 and the goal is to keep going until April 2, 2027. I want two glasses of water for every day in that stretch, which sounds simple, but I'm terrible at mental maths, especially after work. So I need the number of days from the start date to the end date, and then double it, so I know how many glasses I'm aiming for in total. My cat just walked across the keyboard, so if there's a random letter somewhere, that's her. Anyway: how many days between those two dates, and how many glasses is that if it's two a day?"
+  ],
+  "expect": [
+   [
+    "77",
+    "154"
+   ],
+   [
+    "77",
+    "one hundred fifty-four"
+   ],
+   [
+    "77",
+    "one hundred and fifty-four"
+   ],
+   [
+    "77",
+    "one hundred fifty four"
+   ],
+   [
+    "77",
+    "one hundred and fifty four"
+   ],
+   [
+    "seventy-seven",
+    "154"
+   ],
+   [
+    "seventy-seven",
+    "one hundred fifty-four"
+   ],
+   [
+    "seventy-seven",
+    "one hundred and fifty-four"
+   ],
+   [
+    "seventy-seven",
+    "one hundred fifty four"
+   ],
+   [
+    "seventy-seven",
+    "one hundred and fifty four"
+   ],
+   [
+    "seventy seven",
+    "154"
+   ],
+   [
+    "seventy seven",
+    "one hundred fifty-four"
+   ],
+   [
+    "seventy seven",
+    "one hundred and fifty-four"
+   ],
+   [
+    "seventy seven",
+    "one hundred fifty four"
+   ],
+   [
+    "seventy seven",
+    "one hundred and fifty four"
+   ]
+  ],
+  "work": "2027-01-15->2027-04-02 = 77; x2 = 154"
+ },
+ {
+  "cat": "story+synonyms",
+  "turns": [
+   "So my partner and I play this game on long car journeys where one person narrates a really boring story and the other has to answer questions about it. It started as a joke and now it's genuinely competitive. Last one went like: Julie ran to the kitchen. Julie got the wallet. Daniel headed to the kitchen. Julie handed the wallet to Daniel. Next, Daniel popped into the porch. And then Julie wandered over to the attic. Then she asked me where the wallet ended up, and I said the kitchen, and she said no, and now we're not speaking (we are, but barely). Also, completely separate thing, she asked me which word means the same as 'rich' out of wealthy, curtain, pumpkin and ladder, and I got that one, obviously, but I want you to confirm so I can rub it in. So: where's the wallet, and which word means rich?"
+  ],
+  "expect": [
+   [
+    "porch",
+    "wealthy"
+   ]
+  ],
+  "work": "wallet given to Daniel -> porch; rich->wealthy"
+ },
+ {
+  "cat": "logic+math",
+  "turns": [
+   "Good evening, if it is evening where you are, I never know with you. My dad sends me a puzzle every week by text and I always pretend I solved it on my own (please don't tell him). The latest one: everybody always tells the truth or always lies. I happen to know Carol is honest. Carol says Tara is a liar. Judy says Tara and Frank are the same kind. According to Frank, Judy is lying. According to Tara, Frank is a truth-teller. He wants the number of truth-tellers, and then, being my dad, he's added an extra step: multiply that by nine and then add fourteen. Why? No idea, he says it 'builds character'. Oh, and he wants both numbers, the count and the final result, so he can check where I went wrong if I did. So: how many truth-tellers, and what do you get after times nine plus fourteen?"
+  ],
+  "expect": [
+   [
+    "2",
+    "32"
+   ],
+   [
+    "2",
+    "thirty-two"
+   ],
+   [
+    "2",
+    "thirty two"
+   ],
+   [
+    "two",
+    "32"
+   ],
+   [
+    "two",
+    "thirty-two"
+   ],
+   [
+    "two",
+    "thirty two"
+   ]
+  ],
+  "work": "honest=['Carol', 'Judy'] -> 2; 2*9+14=32"
+ },
+ {
+  "cat": "memory+text",
+  "turns": [
+   "Hi! Long-time listener, first-time caller, ha. A bit about me before I ask my question: I'm Esperanza, I teach Spanish at a secondary school, I'm originally from Valencia, and my favourite food is paella, but I know, I know, that's very predictable for someone from Valencia.",
+   "So I'm making name badges for a staff training day and I've gone a bit overboard with the design. I want my own badge to have my name in full capitals, and then on the back (it's a two-sided badge, I told you I went overboard) my home town written backwards as a little in-joke with my department, long story, involves a karaoke night. Can you give me both of those? And also, how many vowels are in my name? The font I'm using makes the vowels look funny and I want to know how many I'm dealing with. So: my name in capitals, my home town backwards, and the vowel count of my name."
+  ],
+  "expect": [
+   [
+    "ESPERANZA",
+    "aicnelaV",
+    "4"
+   ],
+   [
+    "ESPERANZA",
+    "aicnelaV",
+    "four"
+   ]
+  ],
+  "work": "ESPERANZA; Valencia reversed aicnelaV; vowels 4"
+ },
+ {
+  "cat": "tools+number",
+  "turns": [
+   "Can you check the status of my order? It's the one with the new kettle, the old one died in a very dramatic way, lots of sparks, very exciting, would not recommend.",
+   "@tool order_status {\"order_id\": 58213, \"items\": 3, \"status\": \"shipped\", \"carrier\": \"Boxline\"}",
+   "Okay, shipped, good, I can survive on the microwave for a bit longer. Microwaved tea is a crime, I know, please don't report me, my mother already gave me the look over video call. Weird question, but my kid is obsessed with order numbers at the moment (he's going through a 'numbers are cool' phase, I'm encouraging it before it turns into a dinosaur phase again). He wants to know if the order number is even or odd, and what all its digits add up to. Oh, and who's delivering it, so I know whose van to look out for. So: even or odd, the digit sum, and the carrier."
+  ],
+  "expect": [
+   [
+    "odd",
+    "19",
+    "Boxline"
+   ],
+   [
+    "odd",
+    "nineteen",
+    "Boxline"
+   ]
+  ],
+  "work": "58213 odd; digit sum 19; Boxline"
+ },
+ {
+  "cat": "lists+number",
+  "turns": [
+   "Hey, so I'm trying to get better at these pattern puzzles because my nephew keeps beating me at them, and he's nine, and it's getting humiliating. Here's one he gave me the other day: [1, 3, 5] turned into [5, 7, 9], and [10, 2] turned into [14, 6], and [6, 6, 0] turned into [10, 10, 4]. Okay, now apply that to [7, 2, 9] and add up the results. He also asked whether the total is divisible by five, and then (he's relentless) to write the total in words. Can you do all that? I'm writing it down so I can pretend I did it in my head next time. So: the total for [7, 2, 9] after the rule, is it divisible by five, and the total in words."
+  ],
+  "expect": [
+   [
+    "30",
+    "yes",
+    "thirty"
+   ]
+  ],
+  "work": "+4 -> [11, 6, 13], sum 30; div5=True"
+ },
+ {
+  "cat": "story+dates",
+  "turns": [
+   "So I'm writing a tiny murder mystery play for my am-dram group (no actual murder, just a missing umbrella, we're very low budget) and the first scene goes like this: Mary moved to the office. Bill popped into the garage. And then Bill got the umbrella. Mary walked over to the hallway. Bill moved to the hallway. Then Bill put the umbrella down. Bill went to the kitchen. I want to make sure the clues make sense before rehearsal. Where's the umbrella at the end of that scene? And where's Bill? Also, the performance date is July 4, 2030 and the director wants to know what day of the week that is, because if it's a Friday half the cast will be at the pub quiz instead. So: where the umbrella is, where Bill is, and the weekday for the show."
+  ],
+  "expect": [
+   [
+    "hallway",
+    "kitchen",
+    "Thursday"
+   ]
+  ],
+  "work": "umbrella hallway; Bill kitchen; 2030-07-04 Thursday"
+ },
+ {
+  "cat": "logic+synonyms",
+  "turns": [
+   "Hello! I'm putting together a quiz sheet for a charity evening at my church and I've got a logic question and a word question that I need to double-check, because one year someone printed an answer key with three mistakes and the vicar has never let it go. Logic one: every person either always lies or always tells the truth. According to Marco, Heidi is lying. Heidi says Ivan is a liar. Ivan says Marco and Heidi are both liars. The answer is meant to be the number of truth-tellers. Word one: which of these means the same as 'angry': furious, saucepan, tulip, or window? Sorry, I know the word one is easy, it's for the kids' table. So: how many truth-tellers, and the word for angry?"
+  ],
+  "expect": [
+   [
+    "1",
+    "furious"
+   ],
+   [
+    "one",
+    "furious"
+   ]
+  ],
+  "work": "honest=['Heidi']; angry->furious"
+ },
+ {
+  "cat": "memory+lists",
+  "turns": [
+   "Hello, hello. Stuff about me first, my friend said to always do this: I'm Ines, I'm a vet (small animals, mostly cats who hate me), and my favourite number is 8. I've liked eight since primary school, because it looked like a snowman, which is a perfectly good reason.",
+   "Okay, now the actual question. I'm helping my little brother with a puzzle book and there's this rule thing: [2, 9, 4, 7] became [9, 7], [6, 1, 8] became [6, 8], [3, 5, 10] became [10]. He wants to try it on a list he made himself, which is 12, then my favourite number (he put it in to be sweet, aww), then 4, then 7. So [12, my number, 4, 7]. After the rule, how many numbers are left, and what's the smallest one? Also, he's asking what my name is because he wants to see if 'the computer remembers', so humour him, please. So: my name, how many numbers are left, and the smallest one."
+  ],
+  "expect": [
+   [
+    "Ines",
+    "3",
+    "7"
+   ],
+   [
+    "Ines",
+    "3",
+    "seven"
+   ],
+   [
+    "Ines",
+    "three",
+    "7"
+   ],
+   [
+    "Ines",
+    "three",
+    "seven"
+   ]
+  ],
+  "work": "fav 8; keep >5 on [12,8,4,7] -> [12, 8, 7]"
+ },
+ {
+  "cat": "tools+text",
+  "turns": [
+   "Can you look up a book for me at the library? It's called Winter Lanterns, I think. A coworker recommended it while we were stuck in a very long meeting about printer paper (yes, really, an hour on printer paper), and I want to see if they've got it.",
+   "@tool library_lookup {\"title\": \"Winter Lanterns\", \"pages\": 342, \"copies\": 7}",
+   "Oh nice, plenty of copies, so no waiting list. Okay, this is going to sound strange, but my daughter is learning to spell number words and she's turned everything into a game. She saw me looking at this and now wants to know how many copies there are, then how many letters that number has when you write it as a word. And she wants the first letter of the book's title, because she's collecting letters for some project I don't fully understand, something about a paper chain. So: number of copies, letters in that number as a word, and the title's first letter."
+  ],
+  "expect": [
+   [
+    "7",
+    "5",
+    "W"
+   ],
+   [
+    "7",
+    "five",
+    "W"
+   ],
+   [
+    "seven",
+    "5",
+    "W"
+   ],
+   [
+    "seven",
+    "five",
+    "W"
+   ]
+  ],
+  "work": "copies 7 -> seven = 5 letters; title starts with W"
+ },
+ {
+  "cat": "synonyms+number",
+  "turns": [
+   "Hi, I'm a teaching assistant and I'm covering a lesson I was given about five minutes' notice for, so I'm panicking a little, but in a calm, professional way (I'm eating biscuits). Two things on the worksheet I want to check before the kids get here. One is a maths question: is 91 a prime number? I genuinely can't remember, and I don't want to tell thirty children the wrong thing. My gut says yes, but my gut also said the biscuits were a good idea. The other is a word one: which of these means the same as 'big': large, kettle, feather or button? So, is 91 prime, and which word means big? Thank you, honestly."
+  ],
+  "expect": [
+   [
+    "no",
+    "large"
+   ]
+  ],
+  "work": "91=7x13 not prime; big->large"
+ },
+ {
+  "cat": "story+number",
+  "turns": [
+   "Hey. So I do bedtime stories with my twins and they've started demanding 'quiz stories', where I tell a really boring story and then they get asked questions about it. It's a great way to get them to sleep, because honestly the stories are SO boring. The latest one (which I'm now being quizzed on myself, which is not how this is supposed to work): Jeff moved to the garage. After that, Jeff snatched the candle. And then Mary went to the garage. Jeff grabbed the kite. Jeff gave the kite to Mary. Then Jeff popped into the attic. Mary walked over to the kitchen. After that, Mary picked up the apple. One twin asked how many things Mary has at the end. The other one asked whether that number is even or odd. And then they both wanted it written out in words, for reasons known only to six-year-olds. Help a tired parent out: how many things does Mary have, even or odd, and in words?"
+  ],
+  "expect": [
+   [
+    "2",
+    "even",
+    "two"
+   ]
+  ],
+  "work": "Mary carries 2 (kite, apple)"
+ },
+ {
+  "cat": "logic+dates",
+  "turns": [
+   "So I'm going to a quiz night and the organisers posted a warm-up round online, and I'm trying to cheat, I mean prepare. First question is one of those truth-teller and liar things, where each person is always one or the other. Bob claims Lena and Kofi are the same type, both honest or both liars. Lena claims Bob lies. According to Kofi, Lena is a truth-teller. Kofi, for the record, is a liar. They want the name of the one person who tells the truth. I had a go and got it, I think, but then I second-guessed myself on the bus and now I'm not sure of anything. Second question: what day of the week is October 17, 2031? (Apparently that's the date of the grand final, so it's a sneaky way of telling us.) So: the truth-teller's name, and the weekday for that date."
+  ],
+  "expect": [
+   [
+    "Bob",
+    "Friday"
+   ]
+  ],
+  "work": "honest=['Bob']; 2031-10-17 Friday"
+ },
+ {
+  "cat": "memory+tools",
+  "turns": [
+   "Hey, so my username on that photo site is copperfox, and my favourite animal is the red panda, which is why my profile picture is a red panda wearing a tiny hat (I drew the hat on myself, it took ages). Could you pull up the profile for copperfox? I want to see how it looks from the outside.",
+   "@tool user_profile {\"username\": \"copperfox\", \"followers\": 512, \"joined\": \"2023-03-11\"}",
+   "Okay, so that is definitely mine. Funny seeing it from the outside, it looks way more professional than it feels when I'm posting blurry photos of pigeons at midnight. I recognise the join date, that was right after I got my first proper camera. My friend keeps claiming I have fewer followers than her, which I suspect is a lie. How many followers have I got? And also, random, but my friend wants to make me a birthday cake shaped like my favourite animal and she's forgotten which one it is, so can you remind me what I told you? So: the follower count on my profile, and my favourite animal."
+  ],
+  "expect": [
+   [
+    "512",
+    "red panda"
+   ],
+   [
+    "five hundred twelve",
+    "red panda"
+   ],
+   [
+    "five hundred and twelve",
+    "red panda"
+   ]
+  ],
+  "work": "followers 512; fav animal red panda"
+ },
+ {
+  "cat": "lists+text",
+  "turns": [
+   "Right, I've got one of those number rule puzzles here from my niece's homework, and she's just gone to bed, so I'm checking her answers in secret like a spy. The rule examples are [3, 9, 1] gives [9, 3, 1], [5, 2, 8, 6] gives [8, 6, 5, 2], [10, 12] gives [12, 10]. Then the homework asks you to use it on [4, 11, 7] and write down the first number of what you get. She put four, which I think is wrong. And then there's an extra question in the margin (her teacher is very thorough): how many letters are in that number when it's written as a word? So: the first number of the result for [4, 11, 7], and the number of letters in its English word."
+  ],
+  "expect": [
+   [
+    "11",
+    "6"
+   ],
+   [
+    "11",
+    "six"
+   ],
+   [
+    "eleven",
+    "6"
+   ],
+   [
+    "eleven",
+    "six"
+   ]
+  ],
+  "work": "sort desc -> [11, 7, 4]; eleven 6 letters"
+ },
+ {
+  "cat": "dates+synonyms",
+  "turns": [
+   "I'm planning a garden party, which, if you knew me, is a bold move, because I've killed every plant I've ever owned, including a cactus. The invitations go out on 3 April 2029 and the party is on 18 June 2029, and I want to know how many days of notice that gives people. Also, unrelated but related, I'm writing a little line on the invitation that says 'it'll be easy, just bring yourself', and my friend says 'easy' sounds lazy and I should swap it for a word that means the same. She gave me a list: simple, bucket, giraffe and lantern. Which one actually means easy? So: the number of days, and which word means easy."
+  ],
+  "expect": [
+   [
+    "76",
+    "simple"
+   ],
+   [
+    "seventy-six",
+    "simple"
+   ],
+   [
+    "seventy six",
+    "simple"
+   ]
+  ],
+  "work": "2029-04-03->2029-06-18 = 76; easy->simple"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "So my book club is splitting the cost of a holiday cottage, and I've been put in charge of money, which is a terrible idea, because I once tipped a waiter forty percent by accident. The cottage is 348 pounds, and there are two of us paying for the first bit (the others are paying for food, it's complicated). So first, what's half of 348? And then, the second thing, because we might end up with six people sharing instead: is that half divisible by six with nothing left over? I want to avoid pennies, pennies make everyone grumpy. So: half of 348, and whether that's divisible by six."
+  ],
+  "expect": [
+   [
+    "174",
+    "yes"
+   ],
+   [
+    "one hundred seventy-four",
+    "yes"
+   ],
+   [
+    "one hundred and seventy-four",
+    "yes"
+   ],
+   [
+    "one hundred seventy four",
+    "yes"
+   ],
+   [
+    "one hundred and seventy four",
+    "yes"
+   ]
+  ],
+  "work": "348/2=174; 174/6=29 yes"
+ },
+ {
+  "cat": "memory+math",
+  "turns": [
+   "Hi there. Couple of facts about me: I'm 34, my favourite colour is mustard yellow (I know, I know), and I'm a plumber. Wait, I'm not 34, what am I saying, I'm 36, I always mix it up with my brother, we're two years apart. Yeah, 36.",
+   "Anyway, here's the silly thing. My kid is doing a maths game where you take a grown-up's age, multiply it by three, and then subtract twenty, and the answer is supposed to be your 'secret agent number'. He's very serious about it. He has a clipboard. I don't know where he got a clipboard, we don't own a clipboard, but he has one and he carries it everywhere like a tiny inspector. What's mine? And he also wants to know my favourite colour so he can draw my agent badge in it. I told him and he said 'that's not a real colour', so I want you to back me up. So: my secret agent number (my age times three, minus twenty), and my favourite colour."
+  ],
+  "expect": [
+   [
+    "88",
+    "mustard"
+   ],
+   [
+    "eighty-eight",
+    "mustard"
+   ],
+   [
+    "eighty eight",
+    "mustard"
+   ]
+  ],
+  "work": "age 36 -> 36*3-20 = 88; mustard yellow"
+ },
+ {
+  "cat": "story+logic",
+  "turns": [
+   "Okay so my friends and I have a group chat that's basically just puzzles now, I don't know how it happened, it used to be memes. Two recent ones. The first is a little story: Daniel ran to the garden. Daniel snatched the football. Then Sandra wandered over to the garden. Next, Daniel passed the football over to Sandra. After that, Sandra walked over to the cellar. Then Daniel walked over to the studio. The question is who has the football at the end. The second is a liars puzzle, where everybody either always lies or always tells the truth: Frank swears Rosa is honest. Rosa insists Frank and Alice both lie. Alice claims Frank lies. That one asks how many liars there are. I think I've got the first and I'm completely lost on the second, so let's just do both and see whether my first answer survives. So: who has the football, and how many liars are among Frank, Rosa and Alice?"
+  ],
+  "expect": [
+   [
+    "Sandra",
+    "2"
+   ],
+   [
+    "Sandra",
+    "two"
+   ]
+  ],
+  "work": "football -> Sandra; liars=['Frank', 'Rosa']"
+ },
+ {
+  "cat": "memory+story+dates",
+  "turns": [
+   "Hi. Things to know about me: my birthday's on the 9th of August, I'm from Lisbon, and I'm a chef. Not a fancy one, a school canteen one, but it counts.",
+   "So my nephew writes these little stories and quizzes me on them over video calls. His latest: Sandra popped into the bedroom. Next, Fred went to the pantry. Sandra snatched the guitar. Sandra headed to the balcony. Next, Fred popped into the office. Sandra moved to the library. He wants to know where Sandra is at the end. Easy enough, I think. Then my sister jumped in (she's planning something, I can tell) and asked me how many days it is from May 30, 2027 to my birthday that same year, in 2027. She's trying to be subtle, but she's not. So: where Sandra ends up, and the number of days from May 30th 2027 to my birthday in 2027."
+  ],
+  "expect": [
+   [
+    "library",
+    "71"
+   ],
+   [
+    "library",
+    "seventy-one"
+   ],
+   [
+    "library",
+    "seventy one"
+   ]
+  ],
+  "work": "Sandra in library; 2027-05-30->2027-08-09 = 71"
+ },
+ {
+  "cat": "logic+lists+math",
+  "turns": [
+   "Right, I need to settle an argument with my brother, and we've agreed that whatever you say is final (no pressure). He set me a two-parter. Part one: everybody here either always tells the truth or always lies. Petra says Ivan and Judy both tell the truth. According to Ivan, Judy is lying. Judy claims Petra lies. Part two: [7, 2, 9] -> [7, 2], [1, 6, 4, 10] -> [1, 6, 4], [12, 3] -> [12]. And the final question combines them, because he's evil: take the number of honest people and multiply it by the biggest number you get when the rule is applied to [5, 14, 3, 8]. He says the answer's 28 and I say it isn't. Oh wait, hang on, he's changed it, it's the number of honest people times the biggest number, PLUS five. Sorry. So what's honest count times the biggest number in the result, plus five?"
+  ],
+  "expect": [
+   "19",
+   "nineteen"
+  ],
+  "work": "honest=['Judy'] -> 1; drop last -> [5, 14, 3]; 1*14+5=19"
+ },
+ {
+  "cat": "tools+dates+number",
+  "turns": [
+   "Could you search for flights from Toronto to Lisbon? I'm going to visit my best friend, who moved there for a job and now sends me photos of custard tarts every single day just to torture me.",
+   "@tool search_flights {\"from\": \"Toronto\", \"to\": \"Lisbon\", \"price_eur\": 488, \"stops\": 1, \"departure\": \"2028-03-02\"}",
+   "Okay, that price isn't terrible. So I've got a bit of a countdown thing going, I'm that kind of person. My last day at my current job is January 15, 2028, and I want to know how many days there are from then until the flight leaves. And then, purely for fun (I have a weird thing about sevens, they're lucky in my family), is that number of days divisible by seven? Oh, and remind me how many stops it has, because if it's more than one I'll need snacks. So: the number of days, divisible by seven or not, and the number of stops."
+  ],
+  "expect": [
+   [
+    "47",
+    "no",
+    "1"
+   ],
+   [
+    "47",
+    "no",
+    "one"
+   ],
+   [
+    "forty-seven",
+    "no",
+    "1"
+   ],
+   [
+    "forty-seven",
+    "no",
+    "one"
+   ],
+   [
+    "forty seven",
+    "no",
+    "1"
+   ],
+   [
+    "forty seven",
+    "no",
+    "one"
+   ]
+  ],
+  "work": "2028-01-15->2028-03-02 = 47; div7=False; stops 1"
+ },
+ {
+  "cat": "story+tools+math",
+  "turns": [
+   "Can you check the stock price for ACME? I bought a few shares a long time back on a whim (my horoscope said 'take a risk', I'm not proud of it) and I keep forgetting to look.",
+   "@tool stock_quote {\"symbol\": \"ACME\", \"price\": 48, \"currency\": \"USD\"}",
+   "Huh, okay. Not bad, not great. So here's my silly game. I'm reading a kids' puzzle while I wait for the kettle: Bill walked over to the hallway. Then Bill took the umbrella. Bill walked over to the kitchen. Bill snatched the apple. Bill picked up the milk. John drifted into the kitchen. Bill handed the milk to John. Bill popped into the garden. I want to know how many things Bill is carrying at the end, and then, because I'm curious what it'd cost if I had that many shares, multiply the ACME price by that number. So: how many things Bill has, and the price times that number."
+  ],
+  "expect": [
+   [
+    "2",
+    "96"
+   ],
+   [
+    "2",
+    "ninety-six"
+   ],
+   [
+    "2",
+    "ninety six"
+   ],
+   [
+    "two",
+    "96"
+   ],
+   [
+    "two",
+    "ninety-six"
+   ],
+   [
+    "two",
+    "ninety six"
+   ]
+  ],
+  "work": "Bill carries 2; 48*2=96"
+ },
+ {
+  "cat": "memory+synonyms+text",
+  "turns": [
+   "Some things about me before I forget: my favourite word is 'fast' (I'm a runner, it's a whole identity thing), I live in Nairobi, and my favourite food is chapati. My coach says I'm the slowest fast person she knows, which I'm choosing to take as a compliment.",
+   "So my running club is making T-shirts and we each get a word printed on the back. I want something that means the same as my favourite word, because 'fast' on its own sounds a bit boastful, according to literally everyone. The options the printer gave are rapid, blanket, cushion and pepper. Which one is it? And then, because the design is a bit artsy, they're printing it backwards so it reads properly in a mirror (don't ask me, the designer is very passionate). So: which word means the same as my favourite word, and how is it spelled backwards?"
+  ],
+  "expect": [
+   [
+    "rapid",
+    "dipar"
+   ]
+  ],
+  "work": "fast -> rapid -> dipar"
+ },
+ {
+  "cat": "logic+synonyms+number",
+  "turns": [
+   "Hello! I'm on a long train journey and my phone is at forty percent, so I'm rationing it on puzzles, which is the most important use of battery. My cousin sent me this: on this island everyone is either a knight, who always tells the truth, or a knave, who always lies. According to Oscar, Nadia is lying. Nadia says Heidi is a liar. Heidi claims Oscar and Carol are both honest. Carol reckons Nadia is a liar. I happen to know Carol is honest. How many knaves are there? And can you write that number out as a word, because she's weirdly strict about that. Also there was a vocab bit tacked on the end: which of these means the same as 'stone': rock, mitten, carpet, or pigeon? So: the number of knaves as a word, and the word that means stone."
+  ],
+  "expect": [
+   [
+    "one",
+    "rock"
+   ]
+  ],
+  "work": "liars=['Nadia'] -> 1; stone->rock"
+ },
+ {
+  "cat": "tools+lists+dates",
+  "turns": [
+   "What's next on my calendar? My phone wiped all my notifications after an update and now I'm living in fear of missing something.",
+   "@tool calendar_next_event {\"title\": \"recital\", \"date\": \"2027-12-03\", \"attendees\": 40}",
+   "Oh, the recital! My daughter's playing the cello, well, 'playing' is generous, she's been practising the same four bars since the summer and the neighbours have opinions. Okay, two things. What day of the week is the recital on? I need to know whether I have to take time off work. And then, she also gave me a number puzzle to keep me busy in the audience (she's nine and already thinks I'm bored): [5, 8, 3] turned into [3, 6, 1], [10, 2, 7] turned into [8, 0, 5], [6, 12] turned into [4, 10]. What's the sum of the result for [9, 15, 4]? Oh, and wait, sorry, she's also asking how many days there are from October 20, 2027 to the recital, because that's when she started the new piece. So: weekday of the recital, the sum, and the days."
+  ],
+  "expect": [
+   [
+    "Friday",
+    "22",
+    "44"
+   ],
+   [
+    "Friday",
+    "22",
+    "forty-four"
+   ],
+   [
+    "Friday",
+    "22",
+    "forty four"
+   ],
+   [
+    "Friday",
+    "twenty-two",
+    "44"
+   ],
+   [
+    "Friday",
+    "twenty-two",
+    "forty-four"
+   ],
+   [
+    "Friday",
+    "twenty-two",
+    "forty four"
+   ],
+   [
+    "Friday",
+    "twenty two",
+    "44"
+   ],
+   [
+    "Friday",
+    "twenty two",
+    "forty-four"
+   ],
+   [
+    "Friday",
+    "twenty two",
+    "forty four"
+   ]
+  ],
+  "work": "2027-12-03 Friday; -2 -> [7, 13, 2] sum 22; days 44"
+ },
+ {
+  "cat": "story+lists+text",
+  "turns": [
+   "So I'm on a night shift with nothing to do (security guard, very glamorous, I mostly watch a car park) and I've brought a puzzle book. Story first: Julie popped into the cellar. Then Julie snatched the lamp. Julie popped into the bathroom. After that, Fred moved to the office. Next, Julie put down the lamp. And then Julie went to the studio. Fred walked over to the pantry. The question is which room the lamp is in now, and then, for some reason, they want the number of letters in that room's name. Then the next page has a rule thing: [2, 7, 4, 9] → [7, 9], [1, 6, 3] → [1, 3], [8, 13, 5, 12] → [13, 5]. How many numbers do you get for [5, 10, 3, 8, 11]? So: the lamp's room, the letters in it, and how many numbers come out of [5, 10, 3, 8, 11]."
+  ],
+  "expect": [
+   [
+    "bathroom",
+    "8",
+    "3"
+   ],
+   [
+    "bathroom",
+    "8",
+    "three"
+   ],
+   [
+    "bathroom",
+    "eight",
+    "3"
+   ],
+   [
+    "bathroom",
+    "eight",
+    "three"
+   ]
+  ],
+  "work": "lamp in bathroom (8 letters); odds -> [5, 3, 11]"
+ },
+ {
+  "cat": "memory+logic+math",
+  "turns": [
+   "Hi! Some background: I'm Mateus, I'm 52 years old, I'm a bus driver, and I live in Porto. I'll explain why the age matters in a second.",
+   "So my grandson is obsessed with logic puzzles and he made up one for me, and then a maths question that uses my age, because he thinks I'm ancient and he likes to point it out. The puzzle: everybody either always tells the truth or always lies. Quinn claims that exactly one of Marco and Erin tells the truth. According to Marco, Quinn is lying. Erin swears Marco is honest. How many of them are honest? And then his maths question: take my age and add the number of honest people. He says that's how old I'll feel after solving his puzzles. Cheeky. So: how many honest people, and my age plus that number?"
+  ],
+  "expect": [
+   [
+    "2",
+    "54"
+   ],
+   [
+    "2",
+    "fifty-four"
+   ],
+   [
+    "2",
+    "fifty four"
+   ],
+   [
+    "two",
+    "54"
+   ],
+   [
+    "two",
+    "fifty-four"
+   ],
+   [
+    "two",
+    "fifty four"
+   ]
+  ],
+  "work": "honest=['Marco', 'Erin'] -> 2; 52+2=54"
+ },
+ {
+  "cat": "dates+synonyms+text",
+  "turns": [
+   "Okay, this is for my wedding stationery, which has become a whole saga, my fiancé and I have argued more about fonts than about anything else in our whole relationship. The wedding is on the 29th of August, 2026, and we want the weekday on the invitations in capital letters, very classy. So what day of the week is that, in capitals? Also, my fiancé wants to put a line on the back saying we're 'sick of planning', but in a nicer word, and the options from the thesaurus app were ill, carrot, saddle and violin. Which one means the same as sick? He also wants to know how many letters it has, because he's designing a little box for it. So: the weekday in capitals, the word that means sick, and its letter count."
+  ],
+  "expect": [
+   [
+    "SATURDAY",
+    "ill",
+    "3"
+   ],
+   [
+    "SATURDAY",
+    "ill",
+    "three"
+   ]
+  ],
+  "work": "2026-08-29 Saturday; sick->ill, 3 letters"
+ },
+ {
+  "cat": "story+logic+number",
+  "turns": [
+   "Hiya. Long day, I spent most of it on hold with the electricity company, listening to the same jazz loop. So I'm doing puzzles to recover. Here are two from a magazine. Story: John walked over to the porch. Next, John picked up the notebook. Then Mary moved to the porch. Then Mary snatched the candle. John went to the garden. And then John grabbed the kite. And then Mary ran to the attic. Liars puzzle (everyone either always tells the truth or always lies): Grace insists Tara and Dave both lie. Tara says Grace tells the truth. Dave reckons Tara is a liar. The magazine then does this thing where you add the answers together: the number of things John is carrying plus the number of truth-tellers. Then it asks whether that total is even or odd, and whether it's prime. So: John's count plus the truth-teller count, even or odd, and prime or not?"
+  ],
+  "expect": [
+   [
+    "odd",
+    "yes"
+   ]
+  ],
+  "work": "John 2 + honest ['Dave'] = 3"
+ },
+ {
+  "cat": "memory+tools+dates",
+  "turns": [
+   "Things you should know: my birthday is the 14th of September, I'm from Krakow, and my favourite animal is the otter. Can you look up flights from Krakow to Geneva? I'm thinking of a little trip.",
+   "@tool search_flights {\"from\": \"Krakow\", \"to\": \"Geneva\", \"price_eur\": 129, \"stops\": 0, \"departure\": \"2027-10-25\"}",
+   "Ooh, direct, nice, I hate layovers, I always end up buying an overpriced sandwich and then eating it sadly at a gate that changes three times. Anyway, back to the point, sorry, I've had a lot of coffee. So here's the thing: I want the trip to be a sort of belated birthday present to myself. How many days after my birthday in 2027 does that flight leave? And how much does it cost, so I can work out if I can afford the fancy hotel or just the sensible one. So: days from my 2027 birthday to the flight, and the price."
+  ],
+  "expect": [
+   [
+    "41",
+    "129"
+   ],
+   [
+    "41",
+    "one hundred twenty-nine"
+   ],
+   [
+    "41",
+    "one hundred and twenty-nine"
+   ],
+   [
+    "41",
+    "one hundred twenty nine"
+   ],
+   [
+    "41",
+    "one hundred and twenty nine"
+   ],
+   [
+    "forty-one",
+    "129"
+   ],
+   [
+    "forty-one",
+    "one hundred twenty-nine"
+   ],
+   [
+    "forty-one",
+    "one hundred and twenty-nine"
+   ],
+   [
+    "forty-one",
+    "one hundred twenty nine"
+   ],
+   [
+    "forty-one",
+    "one hundred and twenty nine"
+   ],
+   [
+    "forty one",
+    "129"
+   ],
+   [
+    "forty one",
+    "one hundred twenty-nine"
+   ],
+   [
+    "forty one",
+    "one hundred and twenty-nine"
+   ],
+   [
+    "forty one",
+    "one hundred twenty nine"
+   ],
+   [
+    "forty one",
+    "one hundred and twenty nine"
+   ]
+  ],
+  "work": "2027-09-14->2027-10-25 = 41; 129 EUR"
+ },
+ {
+  "cat": "lists+synonyms+math",
+  "turns": [
+   "Hello! I'm a substitute teacher and I've been handed a lesson plan that's just a list of puzzles with no answers, which is the opposite of helpful. Puzzle one: [3, 4] became [6, 8], [5, 1, 9] became [10, 2, 18], [7, 2, 6] became [14, 4, 12]. Find the result for [6, 11, 3], add the numbers up, then subtract seven. Puzzle two is a word one, which of these means the same as 'buy': purchase, giraffe, compass or pillow? There's a puzzle three, but somebody spilled tea on it, so it's lost to history. So: the sum for [6, 11, 3] minus seven, and the word that means buy."
+  ],
+  "expect": [
+   [
+    "33",
+    "purchase"
+   ],
+   [
+    "thirty-three",
+    "purchase"
+   ],
+   [
+    "thirty three",
+    "purchase"
+   ]
+  ],
+  "work": "x2 -> [12, 22, 6] sum 40 - 7 = 33; buy->purchase"
+ },
+ {
+  "cat": "tools+synonyms+text",
+  "turns": [
+   "What's the word of the day? I've started a little thing at work where I write it on the whiteboard in the break room, and people have started to actually look forward to it, which is the nicest thing that's happened at this job in ages.",
+   "@tool word_of_the_day {\"word\": \"small\", \"lang\": \"en\"}",
+   "Ah, nice and easy. Some of the words have been brutal, one of them had me reaching for a dictionary, and the guy from accounts still brings it up. So the twist I do is that I write a word that means the same thing, and people have to guess the original. The options I'm choosing between are tiny, saucepan, umbrella and lighthouse. Which one actually means the same as the word of the day? And I write it in capitals, because the whiteboard markers are all dying and capitals are easier to read. Also, how many letters does it have? The space on the board is tiny. Ha, see what I did there. So: the matching word, in capitals, and its letter count."
+  ],
+  "expect": [
+   [
+    "TINY",
+    "4"
+   ],
+   [
+    "TINY",
+    "four"
+   ]
+  ],
+  "work": "small -> tiny -> TINY, 4 letters"
+ },
+ {
+  "cat": "memory+lists+number",
+  "turns": [
+   "Quick intro: I'm Haruto, I'm a graphic designer, and my favourite number is 12. I live in Osaka, and I really like cats (not relevant, I just like to mention it).",
+   "So, my friend sent me a little challenge. Here's the rule: [3, 7] -> [4, 8], [10, 1, 4] -> [11, 2, 5], [8, 8, 2] -> [9, 9, 3]. Apply it to a list with just my favourite number and 4 in it, like [my favourite number, 4], and add up what you get. Then is that total prime? My friend says it is, but she also says a hot dog is a sandwich, so I don't trust her. Oh, and write the total in words as well, please, I'm making a poster. So: the total, is it prime, and the total in words."
+  ],
+  "expect": [
+   [
+    "18",
+    "no",
+    "eighteen"
+   ]
+  ],
+  "work": "fav 12: [12,4]+1 -> [13,5], sum 18; not prime"
+ },
+ {
+  "cat": "story+dates+math",
+  "turns": [
+   "So I teach a little evening class for adults learning English, and I like to mix in puzzles to keep everybody awake (it's a long day for them, bless them). Here's the story for my next class: Daniel went to the attic. After that, Daniel snatched the candle. Daniel got the notebook. After that, Julie headed to the attic. Then Daniel made a beeline for the library. Then Daniel dropped the candle. Julie ran to the pantry. One question is how many things Daniel is holding at the end. Then there's a calendar question: how many days are there from November 2, 2026 to November 30, 2026? And the last one multiplies them: the number of days times what Daniel's holding. Somebody always asks why, and I always say 'because maths'. So: Daniel's count, the days, and the product."
+  ],
+  "expect": [
+   [
+    "1",
+    "28",
+    "28"
+   ],
+   [
+    "1",
+    "28",
+    "twenty-eight"
+   ],
+   [
+    "1",
+    "28",
+    "twenty eight"
+   ],
+   [
+    "1",
+    "twenty-eight",
+    "28"
+   ],
+   [
+    "1",
+    "twenty-eight",
+    "twenty-eight"
+   ],
+   [
+    "1",
+    "twenty-eight",
+    "twenty eight"
+   ],
+   [
+    "1",
+    "twenty eight",
+    "28"
+   ],
+   [
+    "1",
+    "twenty eight",
+    "twenty-eight"
+   ],
+   [
+    "1",
+    "twenty eight",
+    "twenty eight"
+   ],
+   [
+    "one",
+    "28",
+    "28"
+   ],
+   [
+    "one",
+    "28",
+    "twenty-eight"
+   ],
+   [
+    "one",
+    "28",
+    "twenty eight"
+   ],
+   [
+    "one",
+    "twenty-eight",
+    "28"
+   ],
+   [
+    "one",
+    "twenty-eight",
+    "twenty-eight"
+   ],
+   [
+    "one",
+    "twenty-eight",
+    "twenty eight"
+   ],
+   [
+    "one",
+    "twenty eight",
+    "28"
+   ],
+   [
+    "one",
+    "twenty eight",
+    "twenty-eight"
+   ],
+   [
+    "one",
+    "twenty eight",
+    "twenty eight"
+   ]
+  ],
+  "work": "Daniel 1; days 28; product 28"
+ },
+ {
+  "cat": "logic+tools+text",
+  "turns": [
+   "Can you check the weather in Tucson? My sister lives there and she keeps telling me it's 'not that hot', which I suspect is a lie.",
+   "@tool get_weather {\"city\": \"Tucson\", \"temp_c\": 34, \"condition\": \"sunny\"}",
+   "Not that hot, my foot. Okay, completely different thing, but my sister also sent me a riddle (we have a running riddle battle, it's been going for three years, I'm losing). Each person either always tells the truth or always lies: Alice claims Frank lies. Frank says Alice and Nadia are the same kind. According to Nadia, Alice is a truth-teller. Which of them are honest, and which are lying? I want the names. And can you also write the weather condition you just got in capitals? I'm going to send it to her in shouty letters as revenge. So: the riddle's honest people, and the condition in capitals."
+  ],
+  "expect": [
+   [
+    "Frank",
+    "SUNNY"
+   ]
+  ],
+  "work": "honest=['Frank']; SUNNY"
+ },
+ {
+  "cat": "memory+story+synonyms",
+  "turns": [
+   "Hello! I'm Delphine, I'm a librarian (which is funny given the puzzle I'm about to show you), and my favourite colour is lilac.",
+   "So we run a kids' club at the library on Saturdays and I'm planning the activities. One is a mini mystery: Bill headed to the library. Next, Bill picked up the notebook. Sandra drifted into the library. And then Bill wandered over to the bedroom. Next, Bill dropped the notebook. Next, Sandra went to the garden. The question is where the notebook is now. And then there's a word round: which of these means the same as 'gift': present, ladder, onion, or pebble? I like to throw in an easy one so nobody goes home sad. Then my colleague, who's a joker, added a question at the bottom saying 'what's the librarian's name?' as a test for you, because I told her I'd been chatting to you. So: where's the notebook, which word means gift, and my name."
+  ],
+  "expect": [
+   [
+    "bedroom",
+    "present",
+    "Delphine"
+   ]
+  ],
+  "work": "notebook dropped in bedroom; gift->present"
+ },
+ {
+  "cat": "lists+dates+number",
+  "turns": [
+   "Hi, so I'm studying for a general aptitude test (for a job I'm not sure I even want, but my mum is very keen), and the practice paper has a mix of stuff. I'm going to give you three bits I'm not sure about. Number pattern: putting in [1, 2, 3] gave [5, 10, 15], and putting in [4, 6] gave [20, 30], and putting in [7, 0, 2] gave [35, 0, 10]. What's the biggest number you get for [3, 9, 4]? And is it even or odd? Then there's a date one: what day of the week is 16 March 2030? I always get those wrong, because I try to count on my fingers. So: biggest number for [3, 9, 4], even or odd, and the weekday."
+  ],
+  "expect": [
+   [
+    "45",
+    "odd",
+    "Saturday"
+   ],
+   [
+    "forty-five",
+    "odd",
+    "Saturday"
+   ],
+   [
+    "forty five",
+    "odd",
+    "Saturday"
+   ]
+  ],
+  "work": "x5 -> [15, 45, 20]; max 45; 2030-03-16 Saturday"
+ },
+ {
+  "cat": "tools+math+number",
+  "turns": [
+   "Hey, can you check on my order? It's a load of craft supplies for my daughter's school project, which is due soon and is, of course, mostly my project now, as these things always end up being.",
+   "@tool order_status {\"order_id\": 62301, \"items\": 14, \"status\": \"delivered\", \"carrier\": \"Swiftpost\"}",
+   "Delivered? Then where is it? Oh, hang on, it's probably behind the bins again, our delivery driver has a real thing for the bins. Okay. I'll go and rescue it in a minute, once I've found my shoes, which have also gone missing, this house eats things. So the plan is that she and her project partner split the items evenly between them. How many items does each of them get, so half of the total? And then she's asking (she's in a maths mood, which I fully encourage) whether that number is prime. So: half the items, and is it prime?"
+  ],
+  "expect": [
+   [
+    "7",
+    "yes"
+   ],
+   [
+    "seven",
+    "yes"
+   ]
+  ],
+  "work": "items 14 -> 7; prime yes"
+ },
+ {
+  "cat": "story+synonyms+text",
+  "turns": [
+   "Okay, weird request, but I'm making a treasure-hunt-style game for my office's team-building day (I volunteered, I regret it, the budget is basically two packets of crisps). One clue card has this little story: John wandered over to the bathroom. And then Fred popped into the kitchen. Then John headed to the office. Next, Fred snatched the apple. Fred made a beeline for the office. John moved to the balcony. Fred set the apple down. Players have to say where John is, and the answer goes on a sign in big capital letters, so I need it in capitals. There's also a 'word clue' that says find the word that means 'tidy' among neat, hammer, cabbage and blanket. My manager added 'blanket' because she says blankets are tidy, and I said that's not what a synonym is, and now we're in a cold war. So: where's John, in capitals, and which word means tidy?"
+  ],
+  "expect": [
+   [
+    "BALCONY",
+    "neat"
+   ]
+  ],
+  "work": "John in balcony; tidy->neat"
+ },
+ {
+  "cat": "logic+dates+math",
+  "turns": [
+   "I'm doing an online puzzle course (yes, they exist, and yes, I paid for it, don't judge) and week three is about 'combined reasoning', which apparently means they glue two puzzles together and make you do arithmetic at the end. Puzzle A: everyone is either always truthful or always lying. Heidi claims that exactly one of Bob and Petra tells the truth. Bob reckons Heidi is a liar. According to Heidi, Petra is lying. Count the liars. Puzzle B: how many days are there from February 20, 2028 to March 5, 2028? (I think 2028 is a leap year, which is probably the trap.) Then the final answer is the number of days times the number of liars. So: the liars, the days, and the final product."
+  ],
+  "expect": [
+   [
+    "1",
+    "14",
+    "14"
+   ],
+   [
+    "1",
+    "14",
+    "fourteen"
+   ],
+   [
+    "1",
+    "fourteen",
+    "14"
+   ],
+   [
+    "1",
+    "fourteen",
+    "fourteen"
+   ],
+   [
+    "one",
+    "14",
+    "14"
+   ],
+   [
+    "one",
+    "14",
+    "fourteen"
+   ],
+   [
+    "one",
+    "fourteen",
+    "14"
+   ],
+   [
+    "one",
+    "fourteen",
+    "fourteen"
+   ]
+  ],
+  "work": "liars=['Heidi'] -> 1; days 14 (leap); 14*1=14"
+ },
+ {
+  "cat": "memory+dates+text",
+  "turns": [
+   "Hi! So, my birthday is January 22nd, I'm a dental hygienist, and I live in Calgary, where it is currently freezing, as it always is around my birthday. Snow cake every year. One year the candles wouldn't even stay lit because of the wind, we just gave up and ate it in the car.",
+   "Okay, so, fun story, my friends want to do a joint party for me and a friend whose birthday is close to mine, but only if mine falls on a weekend in 2030. What day of the week is my birthday in 2030? I'm crossing my fingers, but I'm not holding my breath, the universe loves putting my birthday on a dull weekday. And, totally random, but my friend is making a banner with that weekday spelled out in individual letters (she bought the letter balloons already, before checking, classic her), so how many letters does it have? So: weekday of my 2030 birthday, and its number of letters."
+  ],
+  "expect": [
+   [
+    "Tuesday",
+    "7"
+   ],
+   [
+    "Tuesday",
+    "seven"
+   ]
+  ],
+  "work": "2030-01-22 Tuesday, 7 letters"
+ },
+ {
+  "cat": "story+tools+lists",
+  "turns": [
+   "Could you check the inventory for me? My manager wants a number for the stock-take and I am trying very hard to look busy and competent.",
+   "@tool inventory {\"warehouse\": {\"name\": \"Delta\", \"boxes\": 267}, \"updated\": \"today\"}",
+   "Lovely, thank you. Okay, so now I'm on my break and I've got two little puzzles from the break-room puzzle book (someone circles the answers in pen, which is criminal). First: Mary ran to the pantry. Mary snatched the apple. And then Daniel moved to the pantry. Then Mary handed the apple to Daniel. After that, Mary drifted into the garage. After that, Daniel drifted into the hallway. Who has the apple? Second: [4, 9, 1] became [1], [7, 2, 11, 5] became [5], [12, 6] became [6]. What do you get for [8, 3, 15, 6]? And can you remind me of the box count, so I can text it to my manager before I forget. So: who has the apple, the result for [8, 3, 15, 6], and the number of boxes."
+  ],
+  "expect": [
+   [
+    "Daniel",
+    "6",
+    "267"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred sixty-seven"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred and sixty-seven"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred sixty seven"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred and sixty seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "267"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred sixty-seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred and sixty-seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred sixty seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred and sixty seven"
+   ]
+  ],
+  "work": "apple -> Daniel; keep last -> [6]; boxes 267"
+ },
+ {
+  "cat": "memory+logic+synonyms",
+  "turns": [
+   "Hi. A few things about me: I'm a carpenter, my favourite word is 'strange' (it's a long story involving a song I was obsessed with as a teenager), and my favourite food is goulash.",
+   "So I'm doing a puzzle with my son and he set me two questions. One is a truth-and-lies puzzle, where everybody either always tells the truth or always lies: Kofi says Rosa is a liar. Rosa claims Kofi and Lena are the same type, both honest or both liars. Lena reckons Kofi is a liar. He asks how many of them are liars. The other one, he wants me to pick which of these means the same as my favourite word: weird, cushion, bicycle, or cloud. And he wants to know what I do for a living, because he's doing a school form about parents' jobs and he's forgotten (thanks, kid). So: the number of liars, which word means the same as my favourite word, and my job."
+  ],
+  "expect": [
+   [
+    "2",
+    "weird",
+    "carpenter"
+   ],
+   [
+    "two",
+    "weird",
+    "carpenter"
+   ]
+  ],
+  "work": "liars=['Rosa', 'Lena']; strange->weird; carpenter"
+ },
+ {
+  "cat": "lists+math+text",
+  "turns": [
+   "So I've been doing these little brain-training puzzles on my lunch break, because a podcast told me it would stop my brain going soft (no idea if that's true, but it's better than scrolling). One goes: [5, 2, 9] gives [5], [8, 1] gives [8], [3, 7, 4, 6] gives [3]. Use the rule on [6, 2, 10], take what's left, and multiply it by four. Then, the funny part, it asks how many letters there are in that number when you write it as an English word, not counting any hyphen. So: the number after multiplying by four, and the letter count of its word."
+  ],
+  "expect": [
+   [
+    "24",
+    "10"
+   ],
+   [
+    "24",
+    "ten"
+   ],
+   [
+    "twenty-four",
+    "10"
+   ],
+   [
+    "twenty-four",
+    "ten"
+   ],
+   [
+    "twenty four",
+    "10"
+   ],
+   [
+    "twenty four",
+    "ten"
+   ]
+  ],
+  "work": "keep first -> [6]; x4 = 24; twenty-four -> 10 letters"
+ },
+ {
+  "cat": "tools+dates+synonyms",
+  "turns": [
+   "Can you pull up the user profile for nimbus? It's my friend's account, she's trying to become an influencer, which mostly means taking photos of her coffee from very high angles.",
+   "@tool user_profile {\"username\": \"nimbus\", \"followers\": 881, \"joined\": \"2024-11-07\"}",
+   "Ha, she's doing better than I thought. Don't tell her I said that, she'll become unbearable, she already practises her 'acceptance speech' in the shower, I can hear it through the wall. Okay, she wants to know what day of the week she joined, because she has this theory that her 'lucky day' is the same weekday, and she's going to post on that day from now on. Also, she's writing a caption and wants a different word for 'shout', because 'shout out to my followers' sounds stale. Her options are yell, teapot, lizard and shoe. Which one means shout? (Obviously not shoe, she just likes shoes.) So: the weekday she joined, and the word that means shout."
+  ],
+  "expect": [
+   [
+    "Thursday",
+    "yell"
+   ]
+  ],
+  "work": "2024-11-07 Thursday; shout->yell"
+ },
+ {
+  "cat": "story+math+number",
+  "turns": [
+   "Hi, so I'm a primary school teacher, and I like to make my own maths stories because the textbook ones are so dull (no offence to textbook writers, I'm sure you're lovely). Here's one I'm testing out: Julie went to the library. And then Julie picked up the notebook. Jeff wandered over to the library. Jeff got the lamp. And then Julie made a beeline for the kitchen. Then Julie got the milk. And then Julie took the apple. After that, Jeff ran to the porch. Then the children have to add up how many things Julie and Jeff are carrying between them, and multiply by thirteen. Thirteen because it's my lucky number, don't ask. Then they need to say whether the answer is even or odd, and what its digits add up to. Can you do it, so I've got an answer key? So: the product, even or odd, and the digit sum."
+  ],
+  "expect": [
+   [
+    "52",
+    "even",
+    "7"
+   ],
+   [
+    "52",
+    "even",
+    "seven"
+   ],
+   [
+    "fifty-two",
+    "even",
+    "7"
+   ],
+   [
+    "fifty-two",
+    "even",
+    "seven"
+   ],
+   [
+    "fifty two",
+    "even",
+    "7"
+   ],
+   [
+    "fifty two",
+    "even",
+    "seven"
+   ]
+  ],
+  "work": "Julie 3 + Jeff 1 = 4, x13 = 52, digit sum 7"
+ },
+ {
+  "cat": "logic+lists+number",
+  "turns": [
+   "Hello, I'm back, I couldn't stay away. My flatmate and I have a puzzle book we pass back and forth, and we leave the hardest ones for each other out of spite. Here's one: everyone either always lies or always tells the truth. Dave says Grace tells the truth. According to Grace, Marco is lying. Marco insists Dave and Tara both lie. I happen to know Tara is honest. How many of them tell the truth? Write it in words, because that's the house rule (we made it up, it's a long story). And the other one: [3, 8, 10, 1] -> [8, 10], [12, 5, 6] -> [12], [7, 2, 9] -> [7, 9]. What's the smallest number you get for [9, 4, 13, 7, 2], and is it odd or even? So: the truth-tellers in words, the smallest number, and odd or even."
+  ],
+  "expect": [
+   [
+    "three",
+    "7",
+    "odd"
+   ],
+   [
+    "three",
+    "seven",
+    "odd"
+   ]
+  ],
+  "work": "honest=['Dave', 'Grace', 'Tara']; keep >6 -> [9, 13, 7]"
+ },
+ {
+  "cat": "memory+tools+math",
+  "turns": [
+   "A bit of background: I'm 27, I'm a barista, and my favourite animal is the flamingo. Could you check the stock price for KPLR? My flatmate keeps saying it's going to the moon, and I want to see how far it has to go.",
+   "@tool stock_quote {\"symbol\": \"KPLR\", \"price\": 117, \"currency\": \"USD\"}",
+   "Okay, so it's still very much on the ground. Not even a little hop. I'm going to enjoy telling him that, I've been waiting for this moment the way some people wait for holidays. My flatmate and I have a stupid running joke where we subtract my age from whatever the price is and call that the 'barista index'. Don't ask, it was a long night shift, and things that are funny at the end of a night shift are not always funny in daylight. This one still is, though. So what's the price minus my age? And can you just say the price again, so I have it? So: the price, and the price minus my age."
+  ],
+  "expect": [
+   [
+    "117",
+    "90"
+   ],
+   [
+    "117",
+    "ninety"
+   ],
+   [
+    "one hundred seventeen",
+    "90"
+   ],
+   [
+    "one hundred seventeen",
+    "ninety"
+   ],
+   [
+    "one hundred and seventeen",
+    "90"
+   ],
+   [
+    "one hundred and seventeen",
+    "ninety"
+   ]
+  ],
+  "work": "117-27=90"
+ },
+ {
+  "cat": "dates+math+text",
+  "turns": [
+   "Okay, so my sister is pregnant and she's doing this thing where she wants to 'nest' for a certain number of days before the baby shower, and she's put me in charge of the schedule, because I'm the organised sibling (I am not, I just own a planner). She wants to start on May 5th, 2031 and the shower is on June 4th, 2031. How many days is that? Then she only wants to spend half of those days actually doing stuff, the other half resting, which is very sensible. So what's half of it? And she wants the half written on a little card in words, and she's asked how many letters that word has, because the card is tiny. So: the days, half of the days, and the number of letters in that half as a word."
+  ],
+  "expect": [
+   [
+    "30",
+    "15",
+    "7"
+   ],
+   [
+    "30",
+    "15",
+    "seven"
+   ],
+   [
+    "30",
+    "fifteen",
+    "7"
+   ],
+   [
+    "30",
+    "fifteen",
+    "seven"
+   ],
+   [
+    "thirty",
+    "15",
+    "7"
+   ],
+   [
+    "thirty",
+    "15",
+    "seven"
+   ],
+   [
+    "thirty",
+    "fifteen",
+    "7"
+   ],
+   [
+    "thirty",
+    "fifteen",
+    "seven"
+   ]
+  ],
+  "work": "2031-05-05->2031-06-04 = 30; half 15; fifteen 7 letters"
+ },
+ {
+  "cat": "story+logic+text",
+  "turns": [
+   "So I volunteer at a youth centre and the kids love puzzles, and I've been asked to make a 'puzzle passport' with stamps for each one solved. Two of the pages: a story page, which says Sandra walked over to the studio. After that, Sandra picked up the guitar. After that, Bill drifted into the studio. Then Sandra handed the guitar to Bill. After that, Sandra walked over to the garden. Then Bill popped into the bedroom. And the question there is who's holding the guitar, written in capitals for the stamp. And a liars page: everyone either always tells the truth or always lies. Ivan claims that exactly one of Judy and Oscar tells the truth. Judy says Oscar tells the truth. Oscar reckons Ivan is a liar. That page asks for the name of the only liar. So: who has the guitar, in capitals, and who's the liar?"
+  ],
+  "expect": [
+   [
+    "BILL",
+    "Ivan"
+   ]
+  ],
+  "work": "guitar -> Bill; liars=['Ivan']"
+ },
+ {
+  "cat": "memory+lists+synonyms",
+  "turns": [
+   "Hi again! Okay, about me, quickly: my name's Kwame, my favourite number is 3 (always has been, I'm the third of three brothers), and my favourite word is 'correct', which my brothers think is very nerdy.",
+   "So my brothers have set me a challenge in our group chat, because that's what we do instead of talking about feelings. The first part is a list rule: putting in [1, 5] gave [4, 8], putting in [4, 0, 7] gave [7, 3, 10], putting in [9, 2] gave [12, 5]. They want me to use it on [my favourite number, 10] and tell them the total of what comes out. The second part is picking the word that means the same as my favourite word, from right, saddle, clock, and pepper. So: the total for [my number, 10] after the rule, and the word that means the same as my favourite word."
+  ],
+  "expect": [
+   [
+    "19",
+    "right"
+   ],
+   [
+    "nineteen",
+    "right"
+   ]
+  ],
+  "work": "fav 3: [3,10]+3 -> [6, 13] sum 19; correct->right"
+ },
+ {
+  "cat": "tools+lists+number",
+  "turns": [
+   "Could you check my fitness tracker? My doctor told me to get more active minutes, and I want to see whether the walk to the shop counted or whether I need to go round the block again.",
+   "@tool fitness_tracker {\"steps\": 6993, \"floors\": 7, \"active_minutes\": 149}",
+   "Oh good, I can sit down. I was dreading going back out, it's grey and windy and the neighbour's dog has decided I'm its enemy, it barks at me like I owe it money. Okay so, while I'm sitting, my niece sent me a puzzle: [1, 5, 2] turned into [2, 5, 1], [7, 3, 9, 4] turned into [4, 9, 3, 7], [8, 6] turned into [6, 8]. What's the last number you get for [14, 3, 9, 6], and what do its digits add up to? And how many active minutes did I do again? I want to tell my doctor. So: the last number for [14, 3, 9, 6], its digit sum, and my active minutes."
+  ],
+  "expect": [
+   [
+    "14",
+    "5",
+    "149"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred forty-nine"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred and forty-nine"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred forty nine"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred and forty nine"
+   ],
+   [
+    "14",
+    "five",
+    "149"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred forty-nine"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred and forty-nine"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred forty nine"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred and forty nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "149"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred forty-nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred and forty-nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred forty nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred and forty nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "149"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred forty-nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred and forty-nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred forty nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred and forty nine"
+   ]
+  ],
+  "work": "reverse -> [6, 9, 3, 14]; last 14 digit sum 5; 149"
+ },
+ {
+  "cat": "logic+synonyms+text",
+  "turns": [
+   "Morning! Well, it might not be morning for you. I'm writing clues for a pub quiz I'm hosting (my first one, I'm nervous, I've been practising my 'quiz voice' in the mirror). Round three is called Brain Teasers. Question: each person either always lies or always tells the truth. According to Alice, Erin is lying. Erin insists Alice and Frank both lie. Alice reckons Frank is a liar. Who's the one person telling the truth? And the follow-up: how many letters are in their name? Round four is words: which of these means the same as 'loud': noisy, kettle, pebble, or scarf? So: the truth-teller, their name's letter count, and the word that means loud."
+  ],
+  "expect": [
+   [
+    "Alice",
+    "5",
+    "noisy"
+   ],
+   [
+    "Alice",
+    "five",
+    "noisy"
+   ]
+  ],
+  "work": "honest=['Alice']; 5 letters; loud->noisy"
+ },
+ {
+  "cat": "memory+story+math",
+  "turns": [
+   "Right, a few facts, because I'll use them in a second: I'm 42, I'm from Cardiff, and I'm an electrician. My favourite food is cawl, which is a Welsh stew, if you didn't know.",
+   "So my kids made me a 'dad puzzle' for my birthday card, which was very sweet, and also very hard. There's a story: Fred walked over to the kitchen. Fred snatched the milk. Fred grabbed the apple. Fred popped into the garage. After that, Fred took the football. Mary headed to the garage. Next, Fred moved to the attic. Then it says take Dad's age, divide it by the number of things Fred is carrying, and that's how many hugs Dad gets. They obviously worked it out backwards from a number of hugs they liked, ha. How many things is Fred carrying, and how many hugs do I get? So: Fred's count, and my age divided by it."
+  ],
+  "expect": [
+   [
+    "3",
+    "14"
+   ],
+   [
+    "3",
+    "fourteen"
+   ],
+   [
+    "three",
+    "14"
+   ],
+   [
+    "three",
+    "fourteen"
+   ]
+  ],
+  "work": "Fred carries 3; 42/3=14"
+ },
+ {
+  "cat": "story+lists+dates",
+  "turns": [
+   "Hello! I'm doing a three-part quiz for my family's Christmas Eve thing (we're very competitive, someone once cried over charades, I won't say who, it was me). Part one, a story: John headed to the cellar. John picked up the wallet. Next, John walked over to the balcony. Julie ran to the balcony. John passed the wallet over to Julie. And then Julie ran to the office. Next, Julie set the wallet down. Then Julie drifted into the bathroom. Where's the wallet now? Part two, a list: [9, 1, 6] → [1, 6, 9], [4, 12, 3, 7] → [3, 4, 7, 12], [10, 5] → [5, 10]. What's the last number you get for [11, 2, 8, 5]? Part three: what day of the week is September 30, 2029? That's my parents' anniversary, so it's a sneaky one. So: where the wallet is, the last number of the result, and the weekday."
+  ],
+  "expect": [
+   [
+    "office",
+    "11",
+    "Sunday"
+   ],
+   [
+    "office",
+    "eleven",
+    "Sunday"
+   ]
+  ],
+  "work": "wallet dropped in office; sorted -> [2, 5, 8, 11]; 2029-09-30 Sunday"
+ },
+ {
+  "cat": "tools+synonyms+math",
+  "turns": [
+   "Could you check the stock price for ORBT? My grandad has some shares and he asked me to look it up because he 'doesn't trust the internet', which is very funny, given that I'm using the internet to do it.",
+   "@tool stock_quote {\"symbol\": \"ORBT\", \"price\": 156, \"currency\": \"USD\"}",
+   "Thanks. He'll be pleased, or he'll grumble, honestly it's hard to tell with him, his happy face and his grumpy face are the same face. He has this habit of dividing the price by four, because he says that's what it was worth 'in his day'. I don't think that's how economics works, but I love him. So what's the price divided by four? Also, he's doing a crossword and is stuck on a clue that wants a word meaning 'correct', and his options are right, sponge, comet and walnut. He insists it's comet, for some reason. So: the price divided by four, and which word means correct."
+  ],
+  "expect": [
+   [
+    "39",
+    "right"
+   ],
+   [
+    "thirty-nine",
+    "right"
+   ],
+   [
+    "thirty nine",
+    "right"
+   ]
+  ],
+  "work": "156/4=39; correct->right"
+ },
+ {
+  "cat": "memory+dates+number",
+  "turns": [
+   "Things about me: my birthday's on the 1st of December, I'm an accountant (yes, I'm good with numbers, but only at work, apparently), and I live in Edinburgh.",
+   "So I'm counting down to my birthday in 2029 (yes, I'm one of those people who counts down, my colleagues mock me, but they also eat the cake, so who's really winning), because I'm planning a big trip for it, my first proper holiday in years. Anyway, I'm drifting. If I start counting from 10 October 2029, how many days until my birthday? And, since I'm an accountant and I like things tidy, is that number divisible by four? Also, write the number in words, I'm putting it on a countdown poster. So: the days from 10 October 2029 to my 2029 birthday, divisible by four or not, and in words."
+  ],
+  "expect": [
+   [
+    "52",
+    "yes",
+    "fifty-two"
+   ]
+  ],
+  "work": "2029-10-10->2029-12-01 = 52; div4=True"
+ },
+ {
+  "cat": "logic+tools+lists",
+  "turns": [
+   "Can you search for a flight from Geneva to Krakow? I'm visiting a friend, and I've promised to bring her the chocolate she likes, which I'm sure the airline will be thrilled about.",
+   "@tool search_flights {\"from\": \"Geneva\", \"to\": \"Krakow\", \"price_eur\": 59, \"stops\": 0, \"departure\": \"2026-07-09\"}",
+   "Cheap! Brilliant. Okay, and since I'll be on a plane for a while, I've got a couple of puzzles to sort out first, so I don't spend the whole flight confused. One: everybody always lies or always tells the truth. According to Carol, Quinn is a truth-teller. Quinn reckons Nadia is a liar. Carol claims Quinn and Nadia are the same type, both honest or both liars. How many of the three are honest? Two: [3, 8, 5, 2] became [8, 2], [6, 1, 11] became [6], [4, 10, 7] became [4, 10]. What's the sum for [7, 12, 4, 9, 10]? And what was the price again? So: honest count, the sum, and the flight price."
+  ],
+  "expect": [
+   [
+    "1",
+    "26",
+    "59"
+   ],
+   [
+    "1",
+    "26",
+    "fifty-nine"
+   ],
+   [
+    "1",
+    "26",
+    "fifty nine"
+   ],
+   [
+    "1",
+    "twenty-six",
+    "59"
+   ],
+   [
+    "1",
+    "twenty-six",
+    "fifty-nine"
+   ],
+   [
+    "1",
+    "twenty-six",
+    "fifty nine"
+   ],
+   [
+    "1",
+    "twenty six",
+    "59"
+   ],
+   [
+    "1",
+    "twenty six",
+    "fifty-nine"
+   ],
+   [
+    "1",
+    "twenty six",
+    "fifty nine"
+   ],
+   [
+    "one",
+    "26",
+    "59"
+   ],
+   [
+    "one",
+    "26",
+    "fifty-nine"
+   ],
+   [
+    "one",
+    "26",
+    "fifty nine"
+   ],
+   [
+    "one",
+    "twenty-six",
+    "59"
+   ],
+   [
+    "one",
+    "twenty-six",
+    "fifty-nine"
+   ],
+   [
+    "one",
+    "twenty-six",
+    "fifty nine"
+   ],
+   [
+    "one",
+    "twenty six",
+    "59"
+   ],
+   [
+    "one",
+    "twenty six",
+    "fifty-nine"
+   ],
+   [
+    "one",
+    "twenty six",
+    "fifty nine"
+   ]
+  ],
+  "work": "honest=['Nadia']; evens -> [12, 4, 10] sum 26; 59"
+ },
+ {
+  "cat": "synonyms+math+number",
+  "turns": [
+   "Hello! I'm a dad trying to help with homework, and I'm out of my depth, so I've made a cup of tea and come to you. There are two questions on the sheet I want to check. The first is a word question: which word means the same as 'hurry'? The options are rush, lemon, castle and blanket. Easy, but he's put blanket, so I want to be sure. The second one is: what's the difference between 205 and 87? And then, is that answer even or odd? He's written the difference down already, but his handwriting is so bad I can't tell whether he's written an eight or a three at the end. So: the word that means hurry, the difference, and even or odd."
+  ],
+  "expect": [
+   [
+    "rush",
+    "118",
+    "even"
+   ],
+   [
+    "rush",
+    "one hundred eighteen",
+    "even"
+   ],
+   [
+    "rush",
+    "one hundred and eighteen",
+    "even"
+   ]
+  ],
+  "work": "hurry->rush; 205-87=118"
+ },
+ {
+  "cat": "memory+story+tools+text",
+  "turns": [
+   "Hi! So, I'm Rafael, I'm a postman (I walk a lot, so I'm a weather obsessive), and I live in Krakow. Could you check the weather in Krakow for me?",
+   "@tool get_weather {\"city\": \"Krakow\", \"temp_c\": 29, \"condition\": \"drizzle\"}",
+   "Drizzle, at 29 degrees? That's strange weather, but okay, I'll bring a light jacket. So, my niece is playing a game with me over the phone where she tells me a story and asks a question. Hers: Daniel drifted into the porch. Daniel took the kite. Then Sandra wandered over to the porch. Daniel handed the kite to Sandra. Daniel headed to the kitchen. Sandra wandered over to the garden. She wants to know who has the kite. Then she wants me to say my own name backwards, because she thinks it sounds like a wizard's name. And the weather condition, so she knows whether to bring her umbrella when she visits. So: who has the kite, my name backwards, and the weather condition."
+  ],
+  "expect": [
+   [
+    "Sandra",
+    "leafaR",
+    "drizzle"
+   ]
+  ],
+  "work": "kite -> Sandra; Rafael -> leafaR; drizzle"
+ },
+ {
+  "cat": "story+logic+dates",
+  "turns": [
+   "Hey. I'm stuck at the airport with a delayed flight, so I'm doing puzzles from an app, and the app has decided I'm a genius, which is a lot of pressure. Here's the first: Jeff walked over to the hallway. Then Mary went to the attic. After that, Jeff went to the library. And then Mary made a beeline for the kitchen. Then Jeff headed to the cellar. Where's Jeff? Next one: every person is either a truth-teller or a liar. According to Rosa, Tara is lying. Tara says Ivan is a liar. Rosa insists Tara and Ivan both lie. Who's the truth-teller here? There's only one. Last one: how many days are there from 20 December 2027 to 10 January 2028? (I think it's a trick one because of the new year, but maybe I'm overthinking.) So: where Jeff is, the truth-teller's name, and the days."
+  ],
+  "expect": [
+   [
+    "cellar",
+    "Tara",
+    "21"
+   ],
+   [
+    "cellar",
+    "Tara",
+    "twenty-one"
+   ],
+   [
+    "cellar",
+    "Tara",
+    "twenty one"
+   ]
+  ],
+  "work": "Jeff cellar; honest=['Tara']; days 21"
+ },
+ {
+  "cat": "memory+tools+lists+math",
+  "turns": [
+   "So, about me: I'm Marta, I run a little shop, and my favourite number is 5. Can you check the inventory? I need to know how many boxes we've got in the back before a big order comes in.",
+   "@tool inventory {\"warehouse\": {\"name\": \"North\", \"boxes\": 115}, \"updated\": \"today\"}",
+   "Okay, good, that's more than I feared. So my assistant made me a puzzle (she's bored, it's a slow week): [3, 7] -> [6, 14], [5, 2, 8] -> [10, 4, 16], [6, 1] -> [12, 2]. Apply it to [4, 9, 1], take the biggest number you get, and multiply it by my favourite number. Then take that away from the number of boxes. She says that's how many boxes we'll have left after the order, which I'm fairly sure is a coincidence, but okay. So: the biggest number from [4, 9, 1], and the boxes minus that number times my favourite number."
+  ],
+  "expect": [
+   [
+    "18",
+    "25"
+   ],
+   [
+    "18",
+    "twenty-five"
+   ],
+   [
+    "18",
+    "twenty five"
+   ],
+   [
+    "eighteen",
+    "25"
+   ],
+   [
+    "eighteen",
+    "twenty-five"
+   ],
+   [
+    "eighteen",
+    "twenty five"
+   ]
+  ],
+  "work": "x2 -> [8, 18, 2]; max 18; 115-18*5=25"
+ }
+]

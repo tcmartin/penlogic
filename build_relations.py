@@ -112,4 +112,5 @@ if __name__ == "__main__":
     A, PL, PT = antonyms(za), irregular("pl", 5), irregular("past", 5)
     out = ["=ant"] + lines(A) + ["=pl"] + [f"{a} {b}" for a, b in PL] + ["=past"] + [f"{a} {b}" for a, b in PT]
     (HERE / "relations.txt").write_text("\n".join(out) + "\n")
+    (HERE / "relations.z").write_bytes(__import__("zlib").compress(("\n".join(out) + "\n").encode(), 9))   # what PenLogic reads
     print(len(A), "antonym pairs,", len(PL), "irregular plurals,", len(PT), "irregular past tenses,", (HERE / "relations.txt").stat().st_size, "bytes")

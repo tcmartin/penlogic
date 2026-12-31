@@ -170,3 +170,48 @@ Notes:
   marked as opposites at z >= 5.5 (at z >= 5 "bad/terrible" slips in, which is why the cut is 5.5).
 - Not found by the heads: go -> went, eat -> ate, think -> thought, man -> men, mouse -> mice, person -> people.
 - "Is 'tiny' a synonym of 'big'?" still says yes: tiny and big are not word-neighbours, so the pair is filtered out.
+
+## 6. Varied phrasing: multi-style dev set and refusal taxonomy (Dec 31, before code changes)
+
+**Data.** dev/dev_cases.json: 670 multi-skill cases written by eight separate writers, one style each
+(casual texting, formal business, non-native English, long rambling, terse commands, questions inside a
+story, multi-turn chats, voice dictation), same skills and expected-answer format as mixed_train.py.
+A separate checker recomputed every answer and dropped 13 ambiguous cases (dev/checked/*.dropped.json).
+Cases dropped only because an expected string was a risky substring ("no", "1" inside "14") were put back:
+dev_eval.py matches whole words on disjoint spans, so those risks are gone. Split: the non-native style is
+held out entirely (84, "heldout"); the other seven split 80/20 by hash: dev-train 451, dev-check 135.
+dev-check and heldout are scored for totals only (dev_eval.py prints nothing else for them).
+
+**Start (freeze-5):** dev-train 20/451 pass, 46 wrong, 385 refused; dev-check 4/135 (11 wrong);
+heldout 2/84 (1 wrong). Per style on dev-train: casual 5/66, formal 3/65, multiturn 9/64, narrative 1/63,
+rambling 0/68, spoken 0/60, terse 2/65.
+
+**Refusal taxonomy on dev-train** (431 non-passes; tagged by the first failing clause flow reports, plus a
+check of the setup readers; a case can have several causes, the first-cause count is in brackets):
+
+| Cause | Cases (first) | What fails |
+|---|---|---|
+| Framing and politeness around the request | 120 (95) | "Dear assistant,", "I would be grateful if you could", "Kindly", "lol ok", "so um", "Then I asked them to"; the anchor retry only starts at a short list of verbs and needs the rest of the clause to parse |
+| Setup: puzzle claims not read | 58 (58) | the puzzle solver gets no unique answer: "has stated that", "swore that", "oscar's a liar", "her n oscar are the same type", "him and Rosa", "Sven is a liar we know that much", lowercase run-ons. Every logic question then fails |
+| Back-references | 57 (15) | "how many days is that", "the resulting figure", "whatever that gives", "the second one", "do that to my fav number" |
+| Setup: story events not read | 42 (38) | dictated run-ons ("so then Julie went... okay and Julie took..."), "n" for "and", "went there too", "gave sandra the apple", unfamiliar verbs ("popped into", "marched into", "snatched") |
+| Texting abbreviations | 40 (16) | n, u, r, ur, ppl, rn, whos, wheres, bday, fav, tbh, pls |
+| Request verbs the grammar does not know | 35 (7) | advise, confirm, identify, establish, determine, provide, indicate, inform me of, remind me |
+| Indirect and embedded requests, chatter sentences | ~40 (in "other") | "I want to know ...", "He asks how many ...", "The question is which room ...", "One question is ...", asides that are not requests ("which is a lot of pressure.") but contain request words |
+| Final reply wrong or partial while flow parsed | 30 (30) | a clause silently dropped ("..., and confirm whether ...", "You're welcome." from small talk on "Thank you. Please ..."), corrections not applied ("no wait, mine is 3 May"), story counts wrong |
+| List-rule application phrases | 27 (9) | "how many numbers come out for", "if you feed it", "do the same thing to", "obtained when the rule is applied to", "is converted to", "results in" |
+| Terse ellipsis | 27 (27) | "# liars", "kite where?", "syn 'sick': ...", "dow 1 jan 2029", "honest count x 7" |
+| Two requests in one clause | 17 | "X, and advise whether Y", "X n Y", "and um" |
+| List examples not read | 14 (14) | "is converted to", "results in", "is transformed into", spoken lists ("two comma nine", "4 9 1 goes to 4 9") |
+| Prime test missing | 13 (6) | "is it prime" (the number skill had no prime check at all) |
+| Ordinal positions | 8 | "the second number you get from", "the middle" |
+| Synonym-choice forms | ~15 (in "other") | "which one means the same as angry?" with options in another sentence, "which word means sad", options "is it ladder right or spoon" |
+| Memory statements not read | 2 | |
+
+Most refusals are not about skills: the grammar insists that every clause match one of its own forms
+exactly, and the training generator only ever used those forms. The plan, largest causes first:
+1. a learned word-rewrite table (texting abbreviations, request verbs, fillers) learned from dev-train by
+   counterfactual replay, instead of more regex alternatives;
+2. a general framing strip: retry the clause from any later word when the dropped prefix asks for nothing;
+3. puzzle and story readers that accept more claim and event shapes (verb-agnostic, pronouns, run-ons);
+4. a prime check, more list-rule application shapes, and indirect requests ("I want to know X" is X).

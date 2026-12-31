@@ -1,0 +1,266 @@
+[
+ {
+  "cat": "lists+number",
+  "turns": [
+   "ok so [3,8,1] becomes [1,8,3]",
+   "[6,2,9,4] becomes [4,9,2,6]",
+   "whats the first number u get from [7,5,12]? is it prime"
+  ],
+  "expect": [
+   [
+    "12",
+    "no"
+   ],
+   [
+    "twelve",
+    "no"
+   ]
+  ],
+  "work": "reverse -> [12,5,7], first 12, not prime",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "logic+synonyms",
+  "turns": [
+   "ok so heidi ivan n grace. each one either always tells the truth or always lies",
+   "grace is honest, thats a given",
+   "heidi says grace is a liar. ivan says heidi n grace are different types",
+   "is ivan lying? also which word means the same as quiet: silent, orange, ladder"
+  ],
+  "expect": [
+   [
+    "no",
+    "silent"
+   ]
+  ],
+  "work": "{'heidi': False, 'ivan': True, 'grace': True}",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "math help",
+   "144 divided by 6, whats that? n is it prime or nah"
+  ],
+  "expect": [
+   [
+    "24",
+    "no"
+   ],
+   [
+    "twenty-four",
+    "no"
+   ],
+   [
+    "twenty four",
+    "no"
+   ]
+  ],
+  "work": "144/6=24 not prime",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "memory+number",
+  "turns": [
+   "fav number is 91",
+   "lol ok is my fav number prime?? my friend says it is"
+  ],
+  "expect": [
+   "no"
+  ],
+  "work": "91=7*13",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "tools+dates+number",
+  "turns": [
+   "find me flights",
+   "@tool search_flights {\"from\": \"Lisbon\", \"to\": \"Oslo\", \"price_eur\": 214, \"stops\": 1, \"departure\": \"2027-06-18\"}",
+   "ok how many days from may 30 2027 to when it leaves? is that divisible by 4"
+  ],
+  "expect": [
+   [
+    "19",
+    "no"
+   ],
+   [
+    "nineteen",
+    "no"
+   ]
+  ],
+  "work": "19 days, no",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "tools+lists+number",
+  "turns": [
+   "how many followers does lantern have",
+   "@tool user_profile {\"username\": \"lantern\", \"followers\": 509, \"joined\": \"2025-02-14\"}",
+   "ok and pattern: [4,15,12,2] gives [15,12], [20,9,11] gives [20,11], [1,13] gives [13]",
+   "follower count, is it divisible by 7? and how many numbers do u get from [5,18,8,30,7]"
+  ],
+  "expect": [
+   [
+    "no",
+    "2"
+   ],
+   [
+    "no",
+    "two"
+   ]
+  ],
+  "work": "509 = 7*72+5 no; keep >10 -> [18,30] = 2",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "dates+synonyms+number",
+  "turns": [
+   "jan 20 2028 to march 2 2028",
+   "how many days is that tbh i cant count. is it prime? also which means the same as simple: easy, planet, button"
+  ],
+  "expect": [
+   [
+    "42",
+    "no",
+    "easy"
+   ],
+   [
+    "forty-two",
+    "no",
+    "easy"
+   ],
+   [
+    "forty two",
+    "no",
+    "easy"
+   ]
+  ],
+  "work": "42 days (2028 leap)",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "memory+lists+number",
+  "turns": [
+   "fav number 6",
+   "[1,3] → [10,30], [4,2,5] → [40,20,50]",
+   "what do u get when u do that to my fav number? digit sum of it?"
+  ],
+  "expect": [
+   [
+    "60",
+    "6"
+   ],
+   [
+    "60",
+    "six"
+   ],
+   [
+    "sixty",
+    "6"
+   ],
+   [
+    "sixty",
+    "six"
+   ]
+  ],
+  "work": "6*10=60, digit sum 6",
+  "reason": "expected \"6\" is inside \"60\" and \"six\" inside \"sixty\" in the same alternative"
+ },
+ {
+  "cat": "story+number+text",
+  "turns": [
+   "john went to the bathroom",
+   "daniel went to the studio",
+   "then john wandered over to the hallway",
+   "daniel took the guitar n went to the porch",
+   "where is john now? how many letters in that room, n is that number even"
+  ],
+  "expect": [
+   [
+    "hallway",
+    "7",
+    "no"
+   ],
+   [
+    "hallway",
+    "seven",
+    "no"
+   ]
+  ],
+  "work": "john in hallway, 7 letters, odd",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "tools+math+number",
+  "turns": [
+   "how many copies of the long orchard r there",
+   "@tool library_lookup {\"title\": \"The Long Orchard\", \"pages\": 418, \"copies\": 9}",
+   "ngl i dont need this but multiply the copies by the pages, whats that n is it even or odd"
+  ],
+  "expect": [
+   [
+    "3762",
+    "even"
+   ],
+   [
+    "three thousand seven hundred sixty-two",
+    "even"
+   ],
+   [
+    "three thousand seven hundred and sixty-two",
+    "even"
+   ],
+   [
+    "three thousand seven hundred sixty two",
+    "even"
+   ],
+   [
+    "three thousand seven hundred and sixty two",
+    "even"
+   ]
+  ],
+  "work": "9*418=3762 even",
+  "reason": "word alternatives: expected \"even\" is inside \"three thousand seven hundred...\""
+ },
+ {
+  "cat": "dates+synonyms+text",
+  "turns": [
+   "sept 10 2029 to dec 1 2029",
+   "how many days is that? and whats the synonym for strange out of: weird, carrot, blanket. how many vowels in it"
+  ],
+  "expect": [
+   [
+    "82",
+    "weird",
+    "2"
+   ],
+   [
+    "82",
+    "weird",
+    "two"
+   ],
+   [
+    "eighty-two",
+    "weird",
+    "2"
+   ],
+   [
+    "eighty-two",
+    "weird",
+    "two"
+   ],
+   [
+    "eighty two",
+    "weird",
+    "2"
+   ],
+   [
+    "eighty two",
+    "weird",
+    "two"
+   ]
+  ],
+  "work": "82 days; weird vowels e,i=2",
+  "reason": "expected \"2\" is inside \"82\" and \"two\" inside \"eighty-two\" in the same alternative"
+ }
+]
