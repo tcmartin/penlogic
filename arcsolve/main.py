@@ -36,13 +36,50 @@ def palette_perm(a):
     return {v: i for i, v in enumerate(order)}
 
 
+def task_bucket(tin, tout):
+    """Coarse task features for conditional search-order priors."""
+    rel = "same" if all(shape(a) == shape(b) for a, b in zip(tin, tout)) else (
+        "smaller" if all(len(b) * len(b[0]) < len(a) * len(a[0]) for a, b in zip(tin, tout)) else "larger")
+    ncol = max(len({v for r in a for v in r}) for a in tin)
+    area = max(len(a) * len(a[0]) for a in tin)
+    return (rel, min(ncol, 5), 0 if area < 100 else 1 if area < 400 else 2)
+
+
+def _load_cond():
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "order_cond.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+ORDER_COND = _load_cond()
+
+
+def task_order(tin, tout, TRANSFORMS):
+    """The learned global order, with transforms that solved verified tasks of the same kind moved to the
+    front (by count in the task's bucket; back-off to buckets with the same shape relation)."""
+    if not ORDER_COND:
+        return TRANSFORMS
+    b = task_bucket(tin, tout)
+    c = dict(ORDER_COND.get(repr(b), {}))
+    if sum(c.values()) < 5:
+        for k, v in ORDER_COND.items():
+            if k.startswith("('%s'" % b[0]):
+                for n, x in v.items():
+                    c[n] = c.get(n, 0) + 0.3 * x
+    if not c:
+        return TRANSFORMS
+    rank = {n: i for i, (n, f) in enumerate(TRANSFORMS)}
+    return sorted(TRANSFORMS, key=lambda t: (-c.get(t[0], 0), rank[t[0]]))
+
+
 def core(tin, tout, qs, t0, budget, add, tag=""):
     from . import families
     for pri, method, preds in families.run_all(tin, tout, qs, t0, budget):
         add(pri, tag + method, preds)
     TIMES.append(round(time.process_time() - t0, 2))
     # staged search: frequent transforms deeper first, then everything at depth 2
-    from .transforms import TRANSFORMS
+    from .transforms import TRANSFORMS as _TF
+    TRANSFORMS = task_order(tin, tout, _TF)
     stages = [(TRANSFORMS[:45], 2, 0.25), (TRANSFORMS[:20], 3, 0.25), (TRANSFORMS, 2, 0.7), (TRANSFORMS[:70], 3, 1.0)]
     found = False
     collected = []
