@@ -150,6 +150,30 @@ make a wrong program right, only push it below a consistent one.
 The outputs of the first transforms in the learned order (macros included) become per-cell colour
 features, and the fitted tree chooses cell by cell between the input and those programs' outputs.
 
+## ARC-AGI-2: what the failures share (round 5 study)
+
+Read as a whole, a random sample of 14 of the 170 failing ARC-AGI-2-only development tasks (d8) needs
+these abilities (several per task):
+
+| Ability | Examples | Share of the sample |
+|---|---|---:|
+| Contextual rule selection: an indicator (a marker's colour, position or orientation, a key object) decides which rule applies, per task or per object | fc10701f, 470c91de, c9680e90, 760b3cac (AGI-1 analogue) | about half |
+| Correspondence and fitting: pieces matched to slots, keys matched to targets, patterns carried across panels | 18447a8d, 963c33f8, 9841fdad | about a third |
+| Counting-driven layout: counts of objects per colour/shape rendered as the output layout or ordering | afe3afe9, 33067df9, b1986d4b, f18ec8cc | about a third |
+| Layering / occlusion order and other symbol semantics | 22425bda, f3e14006 | a few |
+
+Built for the top two (general mechanisms, not per-task transforms):
+
+- `switch.py`: contextual rule selection. Generic indicators computed from the input alone (each colour
+  present, rarest colour, colour of the single-cell object, orientation, axis of the longest line, corner
+  colour, object-count parity, and the lean of the smallest / largest object or of the rarest colour). For
+  each indicator the demonstrations are split by its value, a program is searched per group, and each test
+  input uses its group's program. Example: 760b3cac is solved by "lean of the rarest colour" choosing
+  between two adjacent mirrored copies.
+- Marker-keyed moves (`mmove_*`): objects move where their marker cell points, by one step, by their own
+  extent or to the wall. Earlier: pointer lines and sweeps; relation colours (nearest, twin, enclosing,
+  legend key) for the correspondence group.
+
 ## Building blocks
 
 | Layer | File | What it provides |
