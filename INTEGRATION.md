@@ -1,5 +1,12 @@
 # Using gpud from an agent
 
+**Round 2 (Jan 1, afternoon):** gpud is a standing, on-demand user service (`tools/gpud_service.sh start`:
+systemd socket activation, launched through gpu_run.sh 600, restart with backoff, notifications), with a fair
+per-client queue, admission control (free memory re-read before every job; queue, then refuse, never grow)
+and per-client accounting (`python -m gpud.client clients`). Calls that can't be served within their timeout
+run the caller's CPU path and are logged. The three heaviest consumers have adapters: see "Consumers" and
+docs/PATCH-NOTES.md.
+
 ```python
 import sys; sys.path.insert(0, "/home/trevor/Projects/Research/nonneural-gpu")
 from gpud.client import GPU
@@ -149,3 +156,45 @@ the cap (the cap held). Since then every kernel chunks from measured peaks with 
 kernel was rehearsed at full size on the CPU device with a simulated 278 MB pool before the second run
 (`results/rehearsal_cpu_sim278.jsonl`, peaks 11-188 MB). The games kernel failed its first GPU attempt
 (CUDA-graph capture rejected a host scalar) and passed after a fix at 14:04.
+
+
+## Consumers: adapters and end-to-end results (round 2)
+
+Whole jobs of each consumer's own workload, after warm-up, CPU path vs gpud path, outputs compared
+(`tools/e2e.py`, records in `results/e2e.jsonl`). The machine ran at load 38-48 throughout; every process ran at
+nice 10, so wall times carry a lot of scheduling noise. Process time (CPU seconds the agent spends) is the
+steadier number; for the GPU path it is the client's own CPU time plus the service's run time.
+
+| consumer | workload (theirs) | outputs | CPU path | gpud path | whole-job wall | agent CPU freed |
+|---|---|---|---|---|---|---|
+| ARC (grids.search) | 500 tasks from gen.make.stream("train"), depth 3 over the 46 ops | identical 500/500 | 1,691 s wall, 264.6 CPU-s | 185.7 s wall (service 176 s, client 0.9 CPU-s) | **9.1x** | 264.6 → 0.9 CPU-s |
+| ICL (typed.search states) | compose_bench number/list templates, 1,744 tasks, ComposeSolver dp2 over the 38 base int/list ops | identical 1,744/1,744 | 192.3 s wall, 24.8 CPU-s | 164.4 s wall (service 17.3 s, client 4.9 CPU-s) | 1.2x | 24.8 → 4.9 CPU-s (5.1x) |
+| continual (scatter, adapter) | bench.weights_stream part A (whole job) | CONTINUAL_OUT | CONTINUAL_CPU | CONTINUAL_GPU | CONTINUAL_WALL | CONTINUAL_FREED |
+
+Notes:
+- ARC: the whole job is the search; the agent's process does almost nothing while the service works.
+- ICL: the service does the DP in 17 s; what's left is the solver's own CPU work after the states (fitters,
+  leave-one-out, ranking), which stays on the CPU. The production solver (`compose_solver(pool=True)`) is
+  not covered (mined string ops, learned costs, depth-3 beam); `GpuStates.why_not` says so and it runs on
+  the CPU.
+- continual: on the CPU, the adapter's eigh (about 110 s each at d=1792) and the scatter updates are most of
+  the cost; classify() per test episode stays on the CPU.
+
+### Launch-bound searches: what was tried
+
+grids.search now has a CUDA-graph path (`graph=True`): all 46 ops with their hashes and checks for a chunk
+captured once and replayed (one launch per chunk instead of ~4,000), rows padded into fixed buckets, fill_enclosed
+with a fixed-step flood (chunks where it hasn't converged are redone eagerly). Identical results on all four
+workloads. It is not faster, so it is off by default:
+
+| workload | eager (first-demonstration filter) | graph, 512-1,024-row chunks | graph, up to 8,192 rows | graph for inner depths only |
+|---|---|---|---|---|
+| 60 ARC training tasks, depth 3 | 18.3 s (11.6 s in round 1) | 31.1 s | 31.0 s | 23.8 s |
+| 200 generated tasks, depth 3 | 47.0 s (49.8 s) | 60.7 s | 46.6 s | |
+| 399 ARC training tasks, depth 2 | 9.7 s (round 1) | 15.0 s | 13.6 s | |
+
+Chunk count stopped mattering (148 → 39 chunks, same time): the search is bound by GPU memory traffic in the
+int64 hashing and colour-map histograms (about 300,000 grid evaluations per second ≈ 280 M cells/s with ~80
+full passes each), and the graph path must evaluate every child in full where the eager path first drops
+children that fail the first demonstration (3.6x fewer evaluations at the last depth). The next real gain needs
+a fused kernel (one pass per op computing output, hash and histogram, e.g. in Triton), not fewer launches.

@@ -28,3 +28,5 @@ icl: identical 1744/1744
 groups per domain {'noun.artifact': 40, 'noun.person': 37, 'noun.act': 37}
 frozen {'noun.artifact': 0.504, 'noun.person': 0.6048888888888889, 'noun.act': 0.4524444444444444}
 gate {'stage': 'noun.artifact', 'old_dev': {'noun.artifact': 0.5383333333333333}, 'chosen': 'adapter', 'cand': {'noun.artifact': 0.5683333333333334}}
+0 noun.artifact {'mix': [0.506, 0.617, 0.439], 'adapter': [0.512, 0.613, 0.457], 'both': [0.523, 0.622, 0.442], 'latest': [0.523, 0.622, 0.442], 'gated': [0.512, 0.613, 0.457]} 1804
+gate {'stage': 'noun.person', 'old_dev': {'noun.artifact': 0.5683333333333334, 'noun.person': 0.47}, 'chosen': 'adapter', 'cand': None}
