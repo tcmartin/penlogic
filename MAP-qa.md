@@ -375,3 +375,18 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   article was missing from the old index.
 - **qa-freeze-6** (dd72ed1): main index + supplement v1 (/srv/ai/projects/nonneural-qa-index2/idx, keep it
   unchanged: the tag depends on it), protocol 3 binary (bin/qaidx-p3), structure-freeze-3 export.
+- 17:10 — **Blind set 5** (305 fresh questions; 144 of 273 answerable ones rely only on supplement
+  articles), scored once each: **qa-freeze-6 103/113 (0.912), accuracy 0.338, 32/32 unanswerable refused;
+  about 105/113 (0.93) by hand**. qa-freeze-5 58/74 (0.784), accuracy 0.190 (about 0.85 by hand). By type
+  (6 vs 5): factoid 36/42 vs 25/32, definition 40/42 vs 23/31, compute 14/14 vs 2/2, yes/no 8/10 vs 5/5,
+  how-to 2/2 vs 2/2, multiple choice 2/2 vs 1/1. Supplement-only questions: freeze-6 answered 69 of 144
+  (0.93 precision); old-shard questions: 42 of 114 (0.93). freeze-5 on supplement questions: 30 answered,
+  21 right.
+- Confident false answers of freeze-6 (8): right sentence but wrong phrase (3), a related entity (other
+  spouse, later prime minister, neighbouring range) (3), yes/no ("sometimes inaccurately called X" read as
+  "is X"; a "no" from an irrelevant passage) (2). Refused factoids (62): 46 reverse lookups where the
+  question paraphrases the first paragraph (superlatives, "first X to", "bordered by / between A and B"),
+  16 forward questions (14 answered in the subject's first paragraph).
+- Cirrus stream: after 2 h 50 min, 1.39 M of ~7 M documents read, 120 k articles kept (8.6% of pages are
+  missing from the HF dump; the share falls with page id). At this rate it finishes in ~11 h; supplement v2
+  (all of it) is left for the next round. qa-freeze-6 stays pinned to v1.

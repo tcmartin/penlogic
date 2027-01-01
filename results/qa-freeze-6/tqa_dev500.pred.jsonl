@@ -1,0 +1,29 @@
+{"id": "tv00764", "refused": true, "short": "", "conf": 0.03621097497384967, "route": "factoid", "em": false, "secs": 15.8}
+{"id": "tv00731", "refused": false, "short": "Dan Brown", "conf": 0.6584, "route": "factoid", "em": false, "secs": 4.3}
+{"id": "tv00210", "refused": false, "short": "Bill Haley", "conf": 0.9692, "route": "factoid", "em": false, "secs": 8.6}
+{"id": "tv00142", "refused": true, "short": "", "conf": 0.06492073966674489, "route": "factoid", "em": false, "secs": 4.3}
+{"id": "tv00527", "refused": true, "short": "", "conf": 0.13255213072080055, "route": "factoid", "em": false, "secs": 9.6}
+{"id": "tv00807", "refused": true, "short": "", "conf": 0.10158319375290326, "route": "factoid", "em": false, "secs": 11.4}
+{"id": "tv00769", "refused": false, "short": "Stephen Hawking", "conf": 0.7851, "route": "factoid", "em": true, "secs": 9.2}
+{"id": "tv00289", "refused": true, "short": "", "conf": 0.11569129869220653, "route": "factoid", "em": false, "secs": 19.2}
+{"id": "tv00008", "refused": true, "short": "", "conf": 0.051064280484614, "route": "factoid", "em": false, "secs": 2.5}
+{"id": "tv00658", "refused": true, "short": "", "conf": 0.13271379018301707, "route": "factoid", "em": false, "secs": 5.5}
+{"id": "tv00720", "refused": true, "short": "", "conf": 0.06968953136354568, "route": "factoid", "em": false, "secs": 4.2}
+{"id": "tv00112", "refused": true, "short": "", "conf": 0.1539850948381372, "route": "factoid", "em": false, "secs": 12.3}
+{"id": "tv00955", "refused": true, "short": "", "conf": 0.1832859656345498, "route": "factoid", "em": false, "secs": 6.2}
+{"id": "tv00127", "refused": true, "short": "", "conf": 0.12762205378235095, "route": "factoid", "em": false, "secs": 7.6}
+{"id": "tv00304", "refused": true, "short": "", "conf": 0.05464063418340776, "route": "factoid", "em": false, "secs": 7.9}
+{"id": "tv00553", "refused": true, "short": "", "conf": 0.3, "route": "factoid", "em": false, "secs": 15.6}
+{"id": "tv00980", "refused": true, "short": "", "conf": 0.10562839621015735, "route": "factoid", "em": false, "secs": 4.0}
+{"id": "tv00664", "refused": true, "short": "", "conf": 0.2533610555480643, "route": "factoid", "em": false, "secs": 10.4}
+{"id": "tv00647", "refused": true, "short": "", "conf": 0.0, "route": "compute", "em": false, "secs": 0.0}
+{"id": "tv00595", "refused": true, "short": "", "conf": 0.06469848864733399, "route": "factoid", "em": false, "secs": 11.7}
+{"id": "tv00632", "refused": true, "short": "", "conf": 0.07160051261881452, "route": "factoid", "em": false, "secs": 7.5}
+{"id": "tv00024", "refused": false, "short": "Cornell University", "conf": 0.6321, "route": "factoid", "em": true, "secs": 19.7}
+{"id": "tv00854", "refused": true, "short": "", "conf": 0.12550964093831365, "route": "factoid", "em": false, "secs": 9.3}
+{"id": "tv00412", "refused": true, "short": "", "conf": 0.06351507566607488, "route": "factoid", "em": false, "secs": 5.1}
+{"id": "tv00347", "refused": true, "short": "", "conf": 0.36573949293748986, "route": "factoid", "em": false, "secs": 5.5}
+{"id": "tv00418", "refused": true, "short": "", "conf": 0.20513586662643943, "route": "factoid", "em": false, "secs": 11.5}
+{"id": "tv00730", "refused": true, "short": "", "conf": 0.12156882335104426, "route": "factoid", "em": false, "secs": 13.9}
+{"id": "tv00928", "refused": true, "short": "", "conf": 0.4711766421249327, "route": "factoid", "em": false, "secs": 20.7}
+{"id": "tv00855", "refused": true, "short": "", "conf": 0.10138258082191204, "route": "factoid", "em": false, "secs": 6.7}
