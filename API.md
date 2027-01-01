@@ -14,6 +14,8 @@ The first-class path for any request that carries examples.
 - Values: `str`, `int`, `float`, list/tuple of scalars (list functions, "code"), grid = list of lists of ints.
   Tuples of numbers with a number output are treated as feature vectors (regression / boolean concepts).
 - `skill`: optional hint, unused by version 1.0 (types decide).
+- No examples and a list/tuple query of 3+ elements: the query is treated as a sequence and continued
+  (`predict_next`), `kind = "sequence"`.
 - `depth`: longest chain of operations the search composes (2 = two known operations, or one known operation
   plus one fitted step).
 

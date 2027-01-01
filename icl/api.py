@@ -66,6 +66,11 @@ def solve(examples, query, skill=None, depth=2):
     """
     ex = [(x, y) for x, y in examples]
     if not ex:
+        # a bare sequence carries its own examples: continue it
+        if isinstance(query, (list, tuple)) and len(query) >= 3:
+            r = predict_next(list(query))
+            return Answer(answer=r.answer, confidence=r.confidence, program=r.method, kind="sequence", loo=r.loo,
+                          refused=r.refused, candidates=r.ranking)
         return Answer(refused=True)
     xs = [freeze(x) for x, _ in ex]
     words_in = all(isinstance(x, str) for x in xs) and isinstance(query, str)

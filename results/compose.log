@@ -323,3 +323,8 @@ grids grid:rot90 . grid:rot180 815s
 grids grid:flip_lr . grid:rot180 832s
 grids grid:flip_ud . grid:rot180 1363s
 grids grid:transpose . grid:rot180 1430s
+grids grid:crop . grid:rot180 1467s
+grids grid:upscale2 . grid:rot180 1552s
+grids grid:mirror_h . grid:rot180 1653s
+grids colormap . grid:rot180 1760s
+grids grid:rot180 . colormap 1863s

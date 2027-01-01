@@ -121,6 +121,23 @@ designed with them in mind; the blind ones were not (diagonal rays 0%, largest o
 Leave-one-pair-out with only 3 pairs filters weakly: requiring all 3 held-out pairs right gives blind 15.4%
 right / 3.3% wrong.
 
+### Round 2 (heuristic-learning loop, done honestly)
+I then read the round-1 blind failures and added features for them (diagonal rays, "between two same-colour
+cells", largest/smallest object, 4-neighbour count), froze the features again, and wrote six new blind
+families (blind-2: a colour-specific downward ray, interior of filled rectangles, fill rows holding two or more
+pixels, nearest-pixel (Voronoi) fill, rotate 90 degrees, thicken to the right).
+
+| Families | Right | Wrong |
+|---|---|---|
+| TUNE | 96.5% | 3.5% |
+| HELD | 91.4% | 5.4% |
+| blind round 1 (now seen: features were added for them) | 85.8% | 14.2% |
+| **blind round 2 (new)** | **45.0%** | **7.5%** |
+
+Same pattern twice: families I can see get to 86-97%, new ones land at 45-58%. Per blind-2 family: interior
+fill 92.5%, thicken right 92.5%, colour-specific rays 85%, rotate 90 / Voronoi 0% (not cell-wise from these
+features), row counts 0% right / 15% wrong. Rotation is a known op in the composition solver (below).
+
 ## 6. Byte LM: online in-document adaptation (`bytelm/`, WikiText-103 validation only)
 
 `bytesdump` (a copy of bytes3 with one change) dumps the mixer's inputs for all 1,144,248 bytes of the
