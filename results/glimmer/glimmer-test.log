@@ -1,0 +1,9 @@
+train 8305 test 2082
+lexical 616 29.59
+coverage 614 29.49
+output 746 35.83
+all metrics 745 35.78
+metrics + bank 837 40.2
+bank gains 285 losses 193
+permuted metrics + bank 842 40.44
+real wins 282 permuted wins 287

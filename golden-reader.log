@@ -8,7 +8,7 @@ no_tool       2/2
 knowledge     4/6
 writing       1/4
 total        36/44
-golden: 159/168 pass, 2 wrong, 7 refused  (8s)
+golden: 159/168 pass, 2 wrong, 7 refused  (11s)
 sizes: flow.py 49998 B (budget 50000), pipeline.py 23875 B (budget 24000)
 baseline: 155 pass, 2 wrong. now +4 new passes, 0 regressions
 GATE: PASS
