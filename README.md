@@ -2,9 +2,110 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+**Round 2 (tag `code-freeze-2`, below):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
-## Results
+**Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 2 (tag `code-freeze-2`)
+
+Round 2 added checking, statement sketches and self-training around the freeze-1 system. Everything below ran without any neural network.
+
+**Short answer:** held-out MBPP 33/109 (30.3%) and HumanEval 11/74 (14.9%), against 32/109 and 10/74 at freeze-1: one more task each, which is within noise. The checks find wrong answers well, but with one example per MBPP task the correct program is usually not among the candidates, so better ranking gains little. On generated tasks with whole families held out, the learned verifier ranker carries over clearly (35 against 23 of 107). Self-training for one round changed almost nothing.
+
+| | MBPP dev | MBPP held-out | HumanEval dev | HumanEval held-out |
+|---|---:|---:|---:|---:|
+| freeze-1 (commit `177248f`) | 60/148 | 32/109 | 17/90 | 10/74 |
+| freeze-2 (tag `code-freeze-2`) | @@DMBPP@@ | **33/109** | @@DHE@@ | **11/74** |
+| freeze-2 abstained | @@DMBPPAB@@ | 9 | @@DHEAB@@ | 23 |
+
+The frozen benchmark system does not use the round-1 self-training outputs (learned prior documents, TD operation costs, TD sketch order): one round moved nothing measurable, and adding them would have needed a new dev run. It does use everything else above.
+
+Held-out was scored once, with the code at tag `code-freeze-2` (`results/heldout2-*.jsonl`). The tag was moved once before any held-out task ran: a numpy import crashed workers under the memory limit, and the fix is the last commit. Dev numbers: the frozen ranker applied to the candidate pools the dev run dumped (the same first choice the frozen code makes), and the tasks whose first choice failed the hard checks re-run end to end with the second pass (`dev_final.py`). The ranker was fitted on MBPP training tasks only, not on dev. The search design was developed while looking at dev, as in round 1.
+
+### What was built
+
+1. **Typed input generator** (`gen.py`). It infers a schema from the example arguments (ints with sign and range, floats, strings by character class or words, lists, tuples, matrices, dicts) and keeps simple relations (an int equal to a list's length, an index, an element of the list, sorted lists). It also enumerates small domains exhaustively (ints 0-6, int lists of length at most 2 over {0, 1, 2}, short strings) for bounded checks.
+2. **Behaviour runner** (`behave_run.py`, `verify.py`). All candidates run on about 36 generated inputs plus shuffled copies (order invariance), scaled copies (homogeneity), one-element changes (does the output depend on every position?) and f(f(x)) (idempotence), in one sandboxed process per task.
+3. **Specifications from the description** (`specs.py`). 50 properties: permutation of an argument, sorted, same length, subset, member, substring, non-negative, integer, count bounds, within the argument's range, greater or less than the argument, idempotent, order-invariant, homogeneous of degree 1-3, monotone, non-constant, output type. We ran the 687 reference solutions of the MBPP train/validation/prompt splits and the dev splits on generated inputs, recorded which properties each satisfies, and fitted a naive-Bayes table from description words to properties. Leave-one-out AUC: homogeneous degree 2 ("area") 0.96, degree 3 0.93, member 0.91, monotone 0.88, permutation 0.87, idempotent 0.84, subset 0.83. A logistic regression was not better (mean AUC 0.69 against 0.71, `spec_lr.py`).
+4. **Differential testing and clustering.** Candidates with the same outputs on the generated inputs form a cluster; cluster size counts distinct origins (AlphaCode-style).
+5. **SMT checks** (`smt.py`, z3 in the project venv). Integer search programs are translated to z3 with Python's floor division and modulo; z3 looks for a counterexample to a predicted property (non-negative, monotone, greater than the argument ...) in the box 0..10^4, or proves it there.
+6. **Verifier ranker** (`rank.py`, `rank_fit.py`). A listwise softmax over each task's candidates, with the freeze-1 score as a fixed offset, fitted on candidate pools of the 473 MBPP training tasks labelled by their hidden asserts. Features: source, crash rate, constant output, output type, property log-likelihood ratio against the property's base rate, confident property violations, SMT results, cluster size, position sensitivity, and the shape of the program (literal subscripts such as `arg0[2]`, numbers the description does not mention).
+7. **Statement sketches** (`sketch.py`): `k = n + 1; while not P(k): k += 1` (and the downward version), first match (`for i, x in enumerate(a): if P: return x`), fold and scan with an accumulator, longest run, and structural recursion over nested lists and dicts. Holes are filled by the expression search, and where possible the examples are turned into examples for the hole (P(out) is true and P(v) false for every v the loop passes before it).
+8. **Search changes** (`solve.py`, `checks.py`, `fit.py`). Numbers at the end of a sentence ("divisible by 11.") are now read as constants (a freeze-1 bug), and constants the description names win ties. Half the search's probe inputs are now drawn fresh from the example types: freeze-1's probes only reordered or nudged the input, so a correct count or sum often gave the same output on every probe and was thrown away as "constant". Solutions that look like coincidences (literal subscripts, unexplained numbers) no longer stop the search.
+9. **Second pass** (`solve2.py`). When the chosen answer fails a hard check (crashes, constant, wrong type, a confidently predicted property violated, an SMT counterexample), the search runs again with the higher-order phase always on and does not stop until a solution fits the predicted properties; then the best candidate that passes the checks is chosen.
+10. **In-context fitting.** (a) `fit.py`: the search accepts a solution only if it also fits the properties predicted for the task on the probe inputs (used in the second pass). (b) `icl_fit.py`: for tasks with at least three numeric examples, the code-only ICL library in `../nonneural-icl` (used read-only) fits ridge, polynomial, tree and other learners by leave-one-out; if the fit is exact its predictions on the generated inputs are a second opinion (feature `icl_agree`).
+11. **Generated training tasks** (`synth_tasks.py`, 484 tasks): 399 compositions in 20 families that need loops, filters, state or several statements (count the numbers that are P, sum of f(x) over x with P, smallest number above n that is P, longest run, first match, pair counts, digit loops, running folds, word transforms ...); 50 stdlib functions described by their docstrings; 35 variants of MBPP training tasks with antonyms or numbers changed in the description and the code together. Each has 1 or 3 visible examples and 40 hidden input/output pairs from the reference.
+12. **Self-training** (`pool.py`, `learn.py`, `td.py`, `selftrain.py`). Search, check, keep the verified programs, retrain, search again. A program counts as verified when it passes the hidden checks; for MBPP training tasks a DSL program must also match the reference on 30 generated inputs (differential testing). Verified programs become documents for the word-to-operation prior. A value for partial programs and sketches is learned by TD(0) (below) and reorders the search. Nine families were held out completely.
+13. **Dynamic programming over programs.** The expression search was already bottom-up with observational equivalence: it keeps one program per distinct behaviour on the examples and probe inputs, and every kept term stores its output values, so larger programs are evaluated from memoised sub-expression values, never re-run. On 8 dev tasks, up to cost 5, it built 99,447 well-typed programs and kept 27,332 distinct behaviours (3.6 times fewer; with fresh probes 111,355 and 32,915, 3.4 times). The saving compounds with depth, because only kept terms are combined further.
+14. **TD values** (`td.py`). Every search or sketch candidate in a labelled pool is a derivation tree; the reward (1 if verified) arrives at the root and TD(0) with sample-average steps and discount 0.9 backs it up to each sub-expression state (operation, parent operation). Sketch families get a value too. Operations whose value is at least twice the mean get cheaper in the search, those under a third dearer; sketch families get budget in order of value. Over 7,464 derivations: sorting by a key, tuples and joins came out valuable; bit shifts, `&`, floor division, subtraction and `ceil` came out poor (they are what coincidental fits are made of).
+
+### Which checks catch wrong candidates
+
+On the dev MBPP candidate pools of the final search (2,027 candidates, 1,763 wrong, so a check that flags at random has precision 0.87):
+
+| check | wrong flagged | right flagged | precision |
+|---|---:|---:|---:|
+| output type differs from the example | 282 | 11 | 0.96 |
+| same output for every generated input | 103 | 3 | 0.97 |
+| crashes on over 20% more inputs than the best candidate | 118 | 8 | 0.94 |
+| violates a property the words predict with p >= 0.85 | 640 | 60 | 0.91 |
+| yes/no task, always the same answer | 18 | 3 | 0.86 |
+| fails to load or run | 66 | 5 | 0.93 |
+| SMT counterexample | 0 | 0 | — |
+| any hard check | 942 | 75 | 0.93 |
+| not in the largest behaviour cluster | 989 | 86 | 0.92 |
+
+SMT translated and checked 677 integer candidates across dev. It found no counterexample the random inputs had missed, and proved at least one predicted property (on the box) for 85 of them. For programs this small, dense testing already does the job.
+
+**Precision of the verifier.** On dev MBPP, the chosen answer is right 38% of the time. The hard checks flag 36 chosen answers, 24 of them wrong. Abstaining on flagged answers would raise precision from 0.38 to 0.40 and cost 12 correct answers, so we do not abstain; the flag triggers the second pass instead. Across dev MBPP and HumanEval the checks flagged 68 chosen answers, 53 wrong, but picking the next unflagged candidate instead changed nothing: the replacement was wrong too. The verifier knows the answer is wrong; the pool just does not contain a right one.
+
+### What the search changes and sketches added
+
+- Oracle (some candidate passes the hidden tests) on dev MBPP: 78/148 with freeze-1's search and retrieval, 82 with sketches. Sketches found the real answer for next smallest palindrome, dictionary depth, flattening a nested list and HumanEval's max element; the other sketch passes were coincidences.
+- The second pass, on the 52 dev MBPP tasks whose first answer was flagged, raised the oracle from 20 to 25. Real fixes: length of the longest word (`max(len(x) for x in arg0)`), number of divisors, "word containing z"; two were coincidences. On 16 flagged HumanEval tasks it found nothing new.
+- On the generated tasks the fresh probes matter most: freeze-1's search could not produce `sum(1 for x in arg0 if x > 6)` for "count the numbers greater than 6", because reordering probes made it look constant.
+
+### Ranking: learned verifier against the freeze-1 score
+
+| data | freeze-1 score | verifier ranker | oracle |
+|---|---:|---:|---:|
+| MBPP training tasks, 5-fold CV (473) | 176 | 180 | 261 |
+| dev MBPP pools (141 with candidates) | 55 | 54 | 82 |
+| dev HumanEval pools | 17 | 17 | 20 |
+| generated tasks, 9 held-out families (107), ranker fitted on the other families | 23 | **35** | 46 |
+
+On MBPP the learned ranker is level with the freeze-1 score (whose weights were fitted on dev, which favours it there). On generated tasks, where sketches and multi-statement programs matter and there are 1-3 examples, it carries over to families it never saw: +12 of 107.
+
+### What self-training added
+
+| | oracle | top-1 |
+|---|---:|---:|
+| held-out families, round 0 | 46/107 | 23 |
+| held-out families, round 1 (learned prior + TD costs + TD sketch order) | 48/107 | 24 |
+| held-out families, round 1 + verifier ranker | 48/107 | 35 |
+| 85 MBPP training tasks, round 0 | 46 | 29 |
+| 85 MBPP training tasks, round 1 (leave-one-out) | 47 | 29 |
+
+Round 0 verified programs for 275 of 528 training tasks. The differential check threw out 79 MBPP search programs that passed all three asserts but disagreed with the reference on generated inputs, which shows how loose MBPP's tests are. One round of self-training moved held-out results by one or two tasks, within noise, and cut search CPU on the MBPP tasks by 11%. Only one round was run: at a load average near 50 on 4 cores, each round of pools took hours.
+
+### What failed or did not help
+
+- **Reranking on MBPP.** With one example and three hidden asserts, many "correct" candidates are coincidences themselves, and the right program is usually missing. Property predictions from words are uncertain (p >= 0.9 holds only 92% of the time), so they cannot be hard filters.
+- **The verifier as a hard filter inside the search** (accept only programs that fit predicted properties at p >= 0.9): no change on 22 test tasks; the property predictions are rarely that confident.
+- **Skipping the cheap phase when a higher-order form is likely**: the word prior rarely predicts higher-order forms, because MBPP references are written as loops. Self-training was meant to fix this; one round did not.
+- **The final search on dev with the freeze-1 score** scored 55/148 against 58 with the freeze-1 search, because fresh probes changed which equivalent program is kept and its rank. The learned ranker did not win this back on dev.
+- **ICL library**: only 5 dev tasks fit its input shape (numbers in, a number out, at least three examples); one gave an exact fit (sum to n). With three or four points, polynomial fits often pass leave-one-out by accident, so only exact fits are used.
+- **GPU**: no checking step fits it. The candidates are arbitrary Python over strings, lists and dicts, run in a sandbox; the TD and ranker fits take seconds on the CPU.
+- **Compute**: 4 cores at a load average of 45-57 throughout. We got about one core. That limited self-training to one round on 253 generated and 473 MBPP tasks, not the thousands planned.
+
+### Round 2 files
+
+`gen.py` input generator · `behave_run.py`, `verify.py` behaviour, properties, clusters · `specs.py`, `spec_lr.py` property prediction · `rank.py`, `rank_fit.py`, `verifier_precision.py` ranker and check statistics · `smt.py` z3 checks · `sketch.py` statement sketches · `fit.py` property-fitting and coincidence-shape search control · `icl_fit.py` ICL library bridge · `synth_tasks.py` generated tasks · `pool.py`, `merge_pools.py` candidate pools · `learn.py`, `td.py`, `selftrain.py`, `round1.sh` self-training · `solve2.py`, `run_eval2.py`, `dev_final.py` round-2 solver and evaluation · `data/spec_mined.jsonl`, `data/synth_tasks.jsonl`, `data/rank_weights.json`, `data/learned_docs_r1.jsonl`, `data/td_values_r1.json`, `data/op_costs_r1.json` learned data. Pools and behaviour caches are in `results/pools/` (not committed).
+
+Reproduce the held-out run: `.venv/bin/python run_eval2.py mbpp heldout OUT.jsonl --budget 10 --sketch 4 --second` (the venv adds z3 and numpy; with the system python those two checks are skipped).
+
+## Round 1 results (code-freeze-1)
+
 
 pass@1 means the first and only answer passes all of the benchmark's hidden tests. Abstaining counts as a failure.
 
