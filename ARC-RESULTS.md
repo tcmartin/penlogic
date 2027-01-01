@@ -4,6 +4,32 @@ The solver in `arcsolve/` is plain Python (standard library only). No neural net
 point. It sees the demonstration pairs and the test inputs, never the test outputs. How the parts fit
 together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC-MAP.md).
 
+## Scores at freeze-4 (tag `arc-freeze-4`, commit b4a6300)
+
+Sealed result of freeze-2 (scored once by the main session): ARC-AGI-1 evaluation 117/400 = 29.25% pass@2
+(first attempt 27.88%), against 25.6% for freeze-1; the proxy (34.2%) over-predicted by 5 points.
+
+Round 4 added: objects moved into matching holes, reflection across the nearest mirror segment, a template
+scaled into a corner-marked frame, sequence extrapolation into a bigger output (motif vector, nested
+corners). A fresh blind set (29 generators, 11 families, written by another agent that never read the
+solver, 348 tasks) was scored once per candidate.
+
+| 6 CPU-s per task unless noted | freeze-3 | freeze-4 |
+|---|---:|---:|
+| ARC-AGI-1 development (309), pass@2 | 226.0 | 228.5 (gate +3 −0) |
+| ARC-AGI-2-only development (186) | 15.5 | 15.5 |
+| ARC-AGI-1 holdout (90), pass@2 / first | 47 / 43.5 | 48 / 44.5 |
+| ARC-AGI-2-only holdout (47) | 3 / 2 | 3 / 2 |
+| ARC-AGI-1 proxy | 34.9% | 36.8% |
+| ARC-AGI-2-only proxy | 2.1% | 2.1% |
+| Blind set 2 (348 tasks, 2 CPU-s) | 35.9% | 37.1% |
+
+Blind set 2 family rates, freeze-3 -> freeze-4: reflect 50 -> 68%; unchanged: odd panel 97%, count layout 80%,
+gap completion 46%, multi-step 38%, interleaved 24%, distance 19%, frame fit 14%, key parameter 13%,
+sequence extension 0%, align/orient 0%. The fitter's learned split preference (statistics from 1,230
+generated same-shape tasks) raised holdout first attempts (49.4 -> 51.7%) but lowered the proxy
+(36.8 -> 36.1%) and left the blind set unchanged, so it stays off.
+
 ## Scores at freeze-3 (tag `arc-freeze-3`)
 
 Round 3 added general operation families found by reading development tasks where nothing right was

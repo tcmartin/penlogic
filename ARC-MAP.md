@@ -282,6 +282,7 @@ Round 2 (self-training, fitting, verification, DP/TD search):
 |---|---:|---:|---|
 | d3 | 218.0 | 14.0 | learned order, macros, family prior; repair, count-dependent size, frames, recolour to majority |
 | d5 | 218.0 (+3 −2) | 14.5 | fitting (cell / object / nearest neighbour / shape-changing / with program outputs), post-transforms, slides, specification checks, DP search, TD value |
+| d8 (freeze-4) | 228.5 | 15.5 | round 4: into holes, reflection across mirror segments, scale into frame, sequence extrapolation |
 | d7 (freeze-3) | 226.0 | 15.5 | round 3: shoot to contact, pointer lines/sweeps, cut through, template completion, staircase, largest objects as columns, object relation colours |
 | F2 (freeze-2) | 220.0 estimated (no losses against d2 on the 89 tasks with fitted candidates; the rest as d5) | 14.5 | fits failing leave-one-demo-out ranked below legacy programs |
 
