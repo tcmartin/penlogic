@@ -174,11 +174,16 @@ class Ctx:
         body must not keep results of a chunk that raised. Returns the measured bytes per item."""
         per = float(max(1, est))
         s = 0
-        last = None
+        last = None                 # size of the last chunk (successful or not)
+        ok_size, ok_room = None, None   # the last size that fitted, and the room it had
         while s < n:
             self.checkpoint()
             room = self.headroom() * safety - fixed
             size = int(room // per) if room > 0 else 1
+            if ok_size is not None and room > 0:
+                # a size that just fitted still fits if the room hasn't shrunk (guards against fixed costs
+                # the kernel didn't declare being counted per item, which would shrink chunks to nothing)
+                size = max(size, int(ok_size * min(1.0, room / max(1.0, ok_room))))
             if last is not None:
                 size = min(size, int(last * grow) + 1)
             size = max(lo, size)
@@ -198,11 +203,13 @@ class Ctx:
                     raise
                 per = max(per, (self.headroom() * safety) / max(1, size // 2))
                 last = max(1, size // 2)
+                ok_size = None
                 continue
             pk = self.mem.peak() - base
             self.job_peak = max(self.job_peak, self.mem.peak())
             if pk > fixed:     # per-item bytes from the measured peak, the kernel's fixed per-chunk cost taken out
                 per = max((pk - fixed) / size, 1.0)
+            ok_size, ok_room = size, max(1.0, room)
             last = size
             s += size
         return per

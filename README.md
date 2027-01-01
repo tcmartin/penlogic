@@ -32,9 +32,20 @@ agents (any Python with numpy)                         gpud (one process, one CU
 * **Memory beside Glimmer.** The work allowance is `min(pool, held + free_on_card - 600 MB - 64 MB) × scale`,
   so the service only grows into memory that leaves 600 MB free. A watchdog reads free memory twice a second:
   below 600 MB it empties the cache and halves `scale`; if the allowance falls under 16 MB, kernels pause at
-  their next chunk boundary until memory returns; `scale` recovers slowly with hysteresis. Every kernel sizes
-  its chunks from the allowance. After 5 s idle the cache is released (only the context stays); after 10 min
-  idle the process exits.
+  their next chunk boundary until memory returns; `scale` recovers slowly with hysteresis. The allocator uses
+  expandable segments (less fragmentation under a small cap). After 5 s idle the cache is released (only the
+  context stays); after 10 min idle the process exits.
+* **Chunking (every kernel).** `Ctx.run_chunks` sizes each chunk as half of (allowance − what the job already
+  holds − the kernel's fixed per-chunk cost) divided by the bytes per item. The bytes per item start from the
+  kernel's estimate and are then measured (peak allocated during the chunk, fixed cost taken out), growing at
+  most 2× per chunk. A chunk that runs out of memory is undone (kernels with state roll it back: seen sets,
+  solutions, frontier pieces, perceptron weights), the cache is released and it is retried at half the size;
+  only a single item that doesn't fit fails the job. Chunk outputs and search frontiers are kept on the host,
+  not the GPU. The job's `oom_retries` and `peak_mb` are in its metrics.
+* **Rehearsal without a GPU window.** `python -m gpud.server --device cpu --sim-pool-mb 278` runs the same
+  kernels on the CPU with every tensor's memory counted (a dispatch-mode tracker, `registry.SimCap`) and an
+  out-of-memory error past 278 MB, exactly where the card's capped allocator would raise it. Every kernel was
+  run this way at full workload size before the GPU run (peaks and results below).
 * **Jobs.** Each request names a kernel, its params and its input arrays (raw bytes, no pickle). Kernels are
   pure functions of their inputs, so a request can be resent after a restart; state (XᵀX, RLS P, weights) stays
   with the client. Large inputs used repeatedly can be kept on the GPU by content hash (`gpu.ref`).

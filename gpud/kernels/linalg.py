@@ -88,19 +88,22 @@ def scatter(ctx, p, X, labels, groups=None):
         means = torch.zeros(ncls, d, dtype=dt, device=ctx.device).index_add_(0, ci, Xt) / cnt.unsqueeze(1)
         Xt -= means[ci]
         Xt *= (cnt[ci] >= 2).to(dt).unsqueeze(1)
-        tw = Xt.T @ Xt
+        tw = Xt.T @ Xt                            # one d x d temporary; the between part goes straight into Sb
         del Xt
         # Σ_{i<j}(m_i - m_j)(m_i - m_j)ᵀ = C Σ m mᵀ - (Σ m)(Σ m)ᵀ within each episode
         _, ep_idx, c_per_ep = np.unique(uniq // L, return_inverse=True, return_counts=True)
         ei = ctx.t(ep_idx.astype(np.int64))
         C = ctx.t(c_per_ep.astype(np.float64), dt)
         Msum = torch.zeros(len(c_per_ep), d, dtype=dt, device=ctx.device).index_add_(0, ei, means)
-        tb = (means * C[ei].unsqueeze(1)).T @ means - Msum.T @ Msum
-        Sw.add_(tw); Sb.add_(tb)
+        MC = (means * C[ei].unsqueeze(1)).T
+        Sw.add_(tw)
+        del tw
+        Sb.addmm_(MC, means)
+        Sb.addmm_(Msum.T, Msum, alpha=-1.0)
         tot["nw"] += int(np.sum(cntn[cntn >= 2] - 1))
         tot["nb"] += int(np.sum(c_per_ep * (c_per_ep - 1) // 2))
     rows_per_ep = max(1, n // max(1, len(eps)))
-    ctx.run_chunks(len(eps), body, est=rows_per_ep * d * (X.itemsize + 3 * isz), fixed=2 * d * d * isz)
+    ctx.run_chunks(len(eps), body, est=rows_per_ep * d * (X.itemsize + 3 * isz), fixed=d * d * isz)
     ctx.items += n
     return {"nw": tot["nw"], "nb": tot["nb"]}, [Sw, Sb]
 

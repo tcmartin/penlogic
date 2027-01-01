@@ -326,6 +326,8 @@ class Server:
                 "connections": self.active, "free_mb": g.free // MB, "free_min_mb": g.free_min // MB,
                 "reserved_mb": g.reserved() // MB, "allowance_mb": g.allowance() // MB, "scale": g.scale,
                 "paused": g.paused, "shrinks": g.shrinks, "context_mb": self.context_mb,
+                "sim_live_mb": (self.simcap.cur >> 20) if self.simcap is not None else None,
+                "allocated_mb": (torch.cuda.memory_allocated(self.device) >> 20) if self.device.type == "cuda" else None,
                 "cache_keys": len(self.cache), "cache_mb": sum(t.numel() * t.element_size()
                                                               for t in self.cache.values()) // MB}
 
@@ -419,7 +421,8 @@ class Server:
                 else:
                     results = k.run_batch(ctx, [(j.params, j.inputs) for j in group])
                 ctx.sync()
-                results = [(h, [a.detach().cpu().numpy() if isinstance(a, torch.Tensor) else a for a in arrs])
+                # np.array(copy) so a CPU-device reply doesn't keep the kernel's tensor (and its memory count) alive
+                results = [(h, [np.array(a.detach().cpu().numpy()) if isinstance(a, torch.Tensor) else a for a in arrs])
                            for h, arrs in results]
             status, err = "ok", None
         except Cancelled as e:
@@ -433,6 +436,10 @@ class Server:
             else:
                 results, status, err = None, "error", repr(e)
                 self.log("job_error", kernel=k.name, error=repr(e), trace=traceback.format_exc()[-2000:])
+        results_ok = results is not None
+        if ctx.mem.used() > (16 << 20):
+            import gc
+            gc.collect()           # tensors held only by reference cycles of a finished job
         t_end = time.time()
         run_s = t_end - t_start
         peak = max(ctx.job_peak, ctx.mem.peak()) // MB
