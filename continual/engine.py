@@ -47,8 +47,10 @@ def base_registry():
 class Engine:
     """Builds and caches a solver per (version id, words)."""
 
-    def __init__(self, budget_s=BUDGET_S):
+    def __init__(self, budget_s=BUDGET_S, max_states=None, beam=None):
+        """max_states / beam: None keeps icl's settings; the sleep's deep engine raises them (discovery during sleep)."""
         self.budget_s = budget_s
+        self.max_states, self.beam = max_states, beam
         self._cache = {}
 
     def solver(self, version, words, extra=None, extra_key=None):
@@ -60,6 +62,11 @@ class Engine:
             S.fitters = dict(B.fitters)
             S.cost_overrides = {}
             S.budget_s = self.budget_s
+            if self.max_states:
+                S.max_states = self.max_states
+            if self.beam:
+                S.beam = self.beam
+                S.grid_beam = max(S.grid_beam, self.beam // 3)
             if version is not None:
                 ops, fitters = version.ops_and_fitters()
                 # freeze-2: library ops go first. icl's DP expands states in insertion order and stops adding

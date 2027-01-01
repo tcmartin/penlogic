@@ -34,6 +34,9 @@ class ContinualSystem:
         self.sleeps = AppendOnlyLog(os.path.join(workdir, "sleeps.jsonl"))
         self.lib = Library(os.path.join(workdir, "library"))
         self.engine = Engine(budget_s=budget_s or float(os.environ.get("CONTINUAL_BUDGET", "40")))
+        # freeze-3: the slow system spends more compute than wake on the episodes wake refused (3x the time, 3x the
+        # state table, a wider beam). Wake stays fast; what sleep finds is verified by leave-one-out like any episode.
+        self.deep = Engine(budget_s=3 * self.engine.budget_s, max_states=12000, beam=150)
         self.rewake = rewake
         self.verbose = verbose
         self.version = self.lib.head()
@@ -274,7 +277,7 @@ class ContinualSystem:
                 if r.get("source") != "stream" or r.get("stage") != stage or r.get("verified") or K.held_back(r):
                     continue
                 ex = [tuple(p) for p in r["examples"]]
-                a, sec = self.engine.solve(v, ex, r["query"])
+                a, sec = self.deep.solve(v, ex, r["query"])
                 row = self.store.add(ex, r["query"], a, domain=r.get("domain"), source="rewake", stage=stage,
                                      lib_version=v.vid, seconds=round(sec, 3))
                 n_new += bool(row["verified"])
