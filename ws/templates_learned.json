@@ -1,0 +1,165 @@
+[
+ {
+  "kind": "un",
+  "prefix": [],
+  "sep": [],
+  "suffix": [
+   "english",
+   "spelled",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u53"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [],
+  "sep": [],
+  "suffix": [
+   "english",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u53"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "apply"
+  ],
+  "sep": [],
+  "suffix": [
+   "english",
+   "number",
+   "spelled",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u53"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "apply"
+  ],
+  "sep": [],
+  "suffix": [
+   "english",
+   "spelled",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u53"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "apply"
+  ],
+  "sep": [],
+  "suffix": [
+   "english",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u53"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "apply",
+   "audio"
+  ],
+  "sep": [],
+  "suffix": [
+   "english",
+   "spelled",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u53"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "2",
+   "power"
+  ],
+  "sep": [],
+  "suffix": [],
+  "op": "digitsum",
+  "from": [
+   "u77"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [],
+  "sep": [],
+  "suffix": [
+   "3",
+   "cell",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u89"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "number"
+  ],
+  "sep": [],
+  "suffix": [
+   "3",
+   "cell",
+   "word"
+  ],
+  "op": "digitsum",
+  "from": [
+   "u89"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [],
+  "sep": [],
+  "suffix": [
+   "cell",
+   "word"
+  ],
+  "op": "inc",
+  "from": [
+   "u89"
+  ]
+ },
+ {
+  "kind": "un",
+  "prefix": [
+   "number"
+  ],
+  "sep": [],
+  "suffix": [
+   "cell",
+   "word"
+  ],
+  "op": "inc",
+  "from": [
+   "u89"
+  ]
+ }
+]

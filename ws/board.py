@@ -21,7 +21,7 @@ FILLER = set("""the a an of in on at to for is are was were be been it its this 
 do does did i my me you your here there please from which one ones given shown see can could would will tell give
 say me we us our value exactly just all any some has have had with by as into inside out shown currently now then
 also so right actually contained contains contain containing appear appears appearing present
-she he they them his her their him someone person every each per""".split())
+she he they them his her their him someone person every each per after before once when""".split())
 
 SYN = {}
 for canon, ws in {
@@ -58,7 +58,14 @@ def stem(w):
     w = w.lower().replace("'s", "")
     if w in SYN:
         return SYN[w]
-    if len(w) > 4 and w.endswith("ies"):
+    if len(w) > 5 and w.endswith("ing"):
+        w = w[:-3]
+        w = w[:-1] if len(w) > 3 and w[-1] == w[-2] else w      # running -> run
+    elif len(w) > 4 and w.endswith("ied"):
+        w = w[:-3] + "y"
+    elif len(w) > 4 and w.endswith("ed") and not w.endswith("eed"):
+        w = w[:-2]
+    elif len(w) > 4 and w.endswith("ies"):
         w = w[:-3] + "y"
     elif len(w) > 4 and w.endswith("es") and w[:-2].endswith(("s", "x", "ch", "sh")):
         w = w[:-2]
