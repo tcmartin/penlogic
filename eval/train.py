@@ -61,6 +61,7 @@ def collect(out, files):
             rows.append({"id": it["id"], "src": fn, "atype": q.atype, "cands": cands})
             if len(rows) % 25 == 0:
                 print(len(rows), "questions", file=sys.stderr, flush=True)
+                pickle.dump(rows, open(out, "wb"))  # partial results survive a stop
     pickle.dump(rows, open(out, "wb"))
     rec = sum(1 for r in rows if any(c[1] for c in r["cands"])) / max(1, len(rows))
     print(f"{len(rows)} questions, candidate recall {rec:.3f}")
