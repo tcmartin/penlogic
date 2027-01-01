@@ -49,7 +49,7 @@ def collect(out, files):
             it = json.loads(l)
             if it["type"] not in ("factoid",) or not it["answers"]:
                 continue
-            q = classify(it["question"])
+            q = classify(api.truecase(it["question"]))
             try:
                 cl, why = api.factoid_core(q)
             except Exception as e:
