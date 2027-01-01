@@ -333,7 +333,7 @@ def tokens(f, s, text):
 				ws = {w.rstrip("s") for w in re.findall(r"[a-z]+", low[a:b])} - {"the", "of", "in", "my", "it", "from", "count", "number", "value"}
 				v = next((x for k, x in flat(f.tool) if ws and ws == {w.rstrip("s") for w in k[-len(ws):]}), None)
 				one = [x for k, x in flat(f.tool) if ws and ws <= {w.rstrip("s") for w in k}]
-				v = one[0] if v is None and len(one) == 1 else v  # "the registrar" -> domain.registrar.name
+				v = one[0] if v is None and len(one) == 1 else v
 			if kind(v) and not (j == i + 1 and s[a:b][0] == "["):
 				got = (a, b, "v", v, "lit" if (re.fullmatch(r"[-\d.,\s]+|['\"].*['\"]", s[a:b]) or asks.wnum(s[a:b]) is not None) else "np")
 				break
@@ -511,10 +511,10 @@ def parse(f, cl, text, ctx=()):
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
 		dt = dropped(toks, wop)
 		dw, drop = [t[0] for t in dt], len(dt)
-		if IGNORE is not None and F.MODE["hard"] and F.MODE["multi"] and any(t[3].lower() not in IGNORE for t in dt):
-			raise F.Fail("a word not covered")  # several turns or a tool result: every word must be covered
-		if IGNORE is not None:  # coverage: an unexplained word not learned ignorable costs COST["uncov"]
-			drop += COST["uncov"] / COST["drop"] * sum(t[3].lower() not in IGNORE for t in dt)
+		unc = sum(IGNORE is not None and t[3].lower() not in IGNORE and not re.fullmatch(RN, t[3].lower()) for t in dt)
+		if unc and F.MODE["hard"] and F.MODE["multi"]:
+			raise F.Fail("a word not covered")
+		drop += COST["uncov"] / COST["drop"] * unc
 		if any(t[2] == "w" and t[3].lower() in BLOCK for t in toks):
 			raise F.Fail("an operation we do not know")
 		toks = [t for k, t in enumerate(toks) if t[2] != "w" or any(abs(k - q) == 1 for q in wop)]

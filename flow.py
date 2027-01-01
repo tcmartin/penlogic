@@ -364,12 +364,11 @@ LAST_FAIL = [None, False]
 LAST_VALUES, LAST_PARTS = [], [0]
 
 
-MODE = {"multi": False, "partial": bool(__import__("os").environ.get("PARTIAL")), "hard": bool(__import__("os").environ.get("HARDCOV"))}  # multi: several turns or a tool result
+MODE = {"multi": False, "hard": bool(__import__("os").environ.get("HARDCOV"))}
 
 
 def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), prev=()):
 	LAST_FAIL[0] = None
-	failed = []
 	fl = Flow(state, story, tool, demos, text)
 	fl.hist = list(prev)
 	outs = []
@@ -387,9 +386,6 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 			if not spot.asks_for(cl, fl) and (asks.filler(cl) or marks):
 				continue
 			LAST_FAIL[0] = f"{cl!r}: {type(e).__name__} {e}"
-			if MODE["partial"] and MODE["multi"]:
-				failed.append(cl.strip())  # answer the rest, and name what was not understood
-				continue
 			return None
 		for v, is_out, verdict in res:
 			if v is not None:
@@ -410,7 +406,4 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 			nxt = outs[k + 1][2] if k + 1 < len(outs) else None
 			if v is not None and v not in parts and not (nxt and nxt.startswith(v + " ")):
 				parts.append(v)
-	if failed:
-		LAST_PARTS[0] += len(failed)
-		return "; ".join(parts) + ". I answered that much, but I couldn't work out " + " or ".join(f'"{c}"' for c in failed) + "." if parts else None
 	return "; ".join(parts) + "." if parts else None
