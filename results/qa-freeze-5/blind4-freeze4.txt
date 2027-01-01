@@ -1,0 +1,26 @@
+Blind QA score, set 4  (310 questions; 0 predictions missing, 0 unknown ids, 0 unparseable lines)
+precision = correct / answered; accuracy = correct / n; unanswerable questions can only be
+got right by refusing (counted under correct_refusals, never under correct).
+
+type                            n         answered          correct        precision         accuracy     refusal_rate correct_refusals      cited_share
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ALL                           310               78               61            0.782            0.197            0.748               31            1.000
+answerable                    278               77               61            0.792            0.219            0.723              -              1.000
+factoid                       108               16               13            0.812            0.120            0.852              -              1.000
+definition                     45               39               30            0.769            0.667            0.133              -              1.000
+explanation                    40                0                0              -              0.000            1.000              -                -  
+howto                          22                5                2            0.400            0.091            0.773              -              1.000
+yesno                          28                5                4            0.800            0.143            0.821              -              1.000
+compute                        24                8                8            1.000            0.333            0.667              -              1.000
+multiple_choice                11                4                4            1.000            0.364            0.636              -              1.000
+unanswerable                   32                1                0            0.000            0.000            0.969               31            1.000
+
+If answers below a confidence threshold were treated as refusals:
+threshold     answered   correct   precision unanswerable answered
+0.0                 78        61       0.782                     1
+0.3                 78        61       0.782                     1
+0.5                 78        61       0.782                     1
+0.7                 78        61       0.782                     1
+0.9                 53        44       0.830                     1
+
+Per-question grades saved to /home/trevor/Projects/Research/nonneural-qa-blind/runs/20270101-133917-set4-qa-freeze-4.jsonl (for the test author's review only).

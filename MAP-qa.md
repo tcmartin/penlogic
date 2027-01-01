@@ -314,3 +314,10 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   structure repo's work in progress doesn't change answers.
 - Set 3 (now dev; compute, yes/no and how-to were developed partly on it), official scorer: **99/108
   (0.917), coverage 0.351** vs freeze-4's 77/89 (0.865, 0.289). Frozen as **qa-freeze-5** (d83207a).
+- 14:05 — **Blind set 4** (310 fresh questions: mostly animals, plants, food, music and art, sport, plus
+  lifespans and founding dates), scored once each: **qa-freeze-5 63/77 (0.818), accuracy 0.203**, 31/32
+  unanswerable refused; **qa-freeze-4 61/78 (0.782), accuracy 0.197**, 31/32. By type (5 vs 4): compute
+  13/13 vs 8/8, how-to 1/2 vs 2/5, factoid 11/14 vs 13/16, definition 30/38 vs 30/39, yes/no 4/5 both,
+  multiple choice 4/4 both. So round 5 helps compute and how-to precision, but factoid coverage on this
+  set is very low for both freezes (about 14 of 108 answered): its answers are mostly "things" (animals,
+  plants, foods, instruments), where candidate generation and typing are weakest.
