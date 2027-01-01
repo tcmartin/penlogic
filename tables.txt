@@ -323,3 +323,38 @@ own-100.1|agent|theme	Who has {theme}?
 pocket-9.10|goal|agent,time	Which weekday does it land on in {time}?
 run-51.3.2|goal|amount,theme	Where does {theme} fly {amount}?
 transfer_mesg-37.1.1|agent|theme	How many of them tell {theme}?
+=RQ
+b	-4.08
+f:	-2.49
+f:good	-2.78
+f:he	-3.85
+f:hi	-1.21
+f:how	-0.3
+f:i	3.35
+f:is	-4.24
+f:kindly	5.69
+f:multiply	-5.46
+f:my	5.1
+f:the	-1.85
+f:what	-3.8
+f:what's	1.17
+f:with	1.62
+f:yours	-0.99
+i	-1.53
+l:0	0.68
+l:1	-0.35
+l:2	-2.05
+l:3	-0.51
+n	0.91
+op	6.06
+p:0False	-2.15
+p:1False	-1.44
+p:1True	3.04
+p:2False	-1.92
+p:2True	-1.61
+q	1.79
+qt	-1.98
+t	2
+wh	1.45
+x	2.07
+you	1.3

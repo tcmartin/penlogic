@@ -1,6 +1,3 @@
-"""Value readers (Flow.np: memory, tool fields, story, puzzle, list rule, dates, references) and run(),
-which parses each clause with spot.py and declines the request if any asking clause fails."""
-
 import re
 from datetime import date
 
@@ -19,7 +16,6 @@ class Fail(Exception):
 
 
 ERRS = (Fail, TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError)
-
 
 
 REFTYPE = {
@@ -60,13 +56,12 @@ def letters(v):
 
 class Flow:
 	def pieces(self, raw):
-		"""One clause: a list of (value, is_output, verdict), one per request in it."""
 		import spot
 		if not hasattr(self, "ctx"):
 			self.ctx = spot.context_values(self.text or "")
 		return spot.parse(self, raw, self.text, self.ctx)
 
-	def clause(self, raw):  # the workspace's contract (ws/plan.py): one (value, is_output, verdict)
+	def clause(self, raw):
 		self.xv, w = None, getattr(self, "ws", 0)
 		try:
 			r = self.pieces(raw)
@@ -77,17 +72,17 @@ class Flow:
 				v = None
 			if v is None:
 				raise
-			return v, True, None  # a question no reading covers, answered from the host's board
+			return v, True, None
 		for v, *_ in r[:-1]:
 			self.hist += [v] if v is not None else []
-		if not r and w and self.xd != raw and re.search(r"\w", raw):  # nothing to ask here: let a host operation read the clause
+		if not r and w and self.xd != raw and re.search(r"\w", raw):
 			self.xd = raw
 			try:
 				return w.route(raw, "clause", self.no)
 			except Fail:
 				if self.xv is None:
 					raise
-				return self.xv, False, None  # a host value of its own kind (a program, a picture) named here
+				return self.xv, False, None
 			finally:
 				self.xd = None
 		return r[-1] if r else (None, False, "__skip__")
@@ -97,7 +92,7 @@ class Flow:
 	def no(self):
 		raise Fail("host only")
 
-	def ext(self, s, whole=0):  # a host's own operations read a span (the workspace: board, perception, modules)
+	def ext(self, s, whole=0):
 		w = getattr(self, "ws", 0)
 		if not w or s.strip().lower() in self.inp:
 			return
@@ -106,7 +101,7 @@ class Flow:
 		except ERRS:
 			return w.fallback_np(s) if whole else None
 
-	def word_np(self, t):  # workspace compatibility
+	def word_np(self, t):
 		try:
 			return self.np(t)
 		except Fail:
@@ -123,7 +118,7 @@ class Flow:
 		self.used = set()
 		self.text = text
 
-	# --- references
+
 	def last(self, kind=None):
 		for i in range(len(self.hist) - 1, -1, -1):
 			v = self.hist[i]
@@ -145,7 +140,7 @@ class Flow:
 		noun = s.split()[-1]
 		return self.last(REFTYPE.get(noun) if noun in REFTYPE else None)
 
-	# --- noun phrases
+
 	def np(self, s):
 		s = s.strip().strip("?.!,;:").strip()
 		s = re.sub(S["Q193"], "", s, flags=re.I)
@@ -207,7 +202,7 @@ class Flow:
 			return self.sub(s, low)
 		raise Fail(f"unknown phrase: {s}")
 
-	def sub(self, s, low):  # in a host, a phrase nothing above reads is parsed as an expression by spot
+	def sub(self, s, low):
 		import spot
 		try:
 			if s[0] in "[(":
@@ -333,7 +328,7 @@ class Flow:
 		d = self.derived(low, keys)
 		if d is not None:
 			return d
-		# field names by stem or word neighbours (two hops)
+
 		flat = {" ".join(k): v for k, v in __import__("spot").flat(self.tool)}
 		ns = neighbors()
 		S1 = lambda x: {x[:4]} | {y[:4] for y in ns.get(x, [])}
@@ -368,7 +363,7 @@ class Flow:
 			return (b - a).days
 		return None
 
-	# --- truth-teller puzzles (asks.py)
+
 	def logicref(self, s, low):
 		if not hasattr(self, "_puzzle"):
 			self._puzzle = asks.puzzle(self.text, self.facts.get("name", "Me"), self.tool)
@@ -395,7 +390,7 @@ class Flow:
 		return best
 
 
-CONTEXT = [x[0] for x in TAB["CONTEXT"]]  # setup sentences, for the workspace (ws/plan.py)
+CONTEXT = [x[0] for x in TAB["CONTEXT"]]
 
 
 def split_clauses(q):
@@ -450,7 +445,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 			outs.append((show(v) if v is not None else None, is_out, verdict, len(fl.hist) - 1 if v is not None else None))
 	if not outs:
 		return None
-	# report: every verdict, the answers to questions along the way, and the final value
+
 	parts = []
 	LAST_VALUES[:] = fl.hist[len(prev):]
 	LAST_PARTS[0] = 0

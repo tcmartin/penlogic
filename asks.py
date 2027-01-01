@@ -1,4 +1,3 @@
-"""Message-level readers: story events, truth-teller puzzles, memory statements, setup detection, spelling."""
 import re
 
 from pipeline import TAB
@@ -169,7 +168,7 @@ FR = dict(TAB.get("FR", []))
 DO = {"move": "{a} went to the {goal}", "take": "{a} took the {theme}", "drop": "{a} dropped the {theme}", "give": "{a} gave the {theme} to {recipient}"}
 
 
-def fr(s):  # story events read from frames (learn_frames.py): None if no person acts, UNKNOWN where no learned key fits
+def fr(s):
 	out = []
 	for f in [__import__("pipeline").st(s)] if s.count(" ") < 20 else []:
 		if not f:
@@ -186,13 +185,24 @@ def fr(s):  # story events read from frames (learn_frames.py): None if no person
 	return out or None
 
 
-FQ = dict(TAB.get("FQ", []))
+FQ, RQ = dict(TAB.get("FQ", [])), {k: float(v) for k, v in TAB.get("RQ", [])}
 
 
-def fq(s):  # a question through the template its frame key learned (learn_frames.py), else unchanged
+def rqf(s, i, n):
+	w = re.findall(r"[a-z']+", s.lower().split(":")[-1]) or [""]
+	w = [x for x in w if x not in ("so", "and", "then", "okay", "ok", "please", "also", "oh", "but", "now")] or w
+	return ["b", "f:" + w[0], "p:" + str(min(i, 2)) + str(i == n - 1), "l:" + str(min(len(w) // 8, 4))] + [k for k, p in (("q", r"\?"), ("wh", r"(?i)\b(?:what|which|who|where|how|when|whether)\b"), ("you", r"(?i)\byou"), ("i", r"(?i)\b(?:i|my|me)\b"), ("n", r"\d|(?i)\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b"), ("x", r":"), ("qt", "['\"]")) if re.search(p, s)] + ["op"] * bool(__import__("spot").ANY.search(s))
+
+
+def pick(keep):
+	k = [r for i, r in enumerate(keep) if sum(RQ.get(f, 0) for f in rqf(r, i, len(keep))) > -RQ.get("t", 0)]
+	return k or keep
+
+
+def fq(s):
 	f = s.endswith("?") and __import__("pipeline").st(s)
 	w = f and [r for r, v in f["roles"].items() if v.get("wh")]
-	T = w and FQ.get(("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"]) + "|" + w[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])))
+	T = w and f.get("confidence", 1) >= float(FQ.get("conf", 0)) and FQ.get(("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"] + ":" + f["pred"]) + "|" + w[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])))
 	try:
 		return T.format(**{r: v["text"] for r, v in f["roles"].items()}) if T else s
 	except KeyError:
@@ -328,7 +338,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 		if tc:
 			state["last_tool"] = tc[0].get("function", {}).get("name", "")
 			break
-	# values from the previous user turn, so "it" can refer back across turns
+
 	prev, flow.LAST_VALUES[:] = [], []
 	idx = [i for i, m in enumerate(messages) if m.get("role") == "user"]
 	if len(idx) > 1 and depth < 6:
@@ -343,10 +353,11 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	if not keep:
 		return None
 	out, tried = None, []
-	for ks in (keep, [fq(r) for r in keep]):  # then questions reworded through their frames
+	for ks in (keep, [fq(r) for r in keep], pick(keep) if len(keep) > 3 else keep):
 		if out or ks in tried:
 			continue
 		tried.append(ks)
+		q = sum("?" in r for r in keep) * (len(tried) > 2)  # the requests alone must still answer every question asked
 		try:
 			flow.LAST_VALUES[:] = []
 			flow.MODE["multi"] = len(users) > 1 or tool is not None
@@ -356,13 +367,12 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	if not out:
 		return None
 	req = " ".join(keep)
-	want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(S["Q126"], req, re.I)))
+	want = max(q, len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(S["Q126"], req, re.I)))
 	if out and flow.LAST_PARTS[0] < want:
 		return None
 	return out
 
 
-# --- memory: statements about the user
 from pipeline import NUMW as NUM, TENS
 
 
@@ -433,7 +443,6 @@ def canon_memory(s):
 	return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")
 
 
-# --- spelling: map typos onto the grammar's own words
 def vocab():
 	if not hasattr(vocab, "v"):
 		import pathlib

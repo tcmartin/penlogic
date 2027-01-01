@@ -884,3 +884,43 @@ total to 89,054 of 90,000.
 * `flow.py`, at `self.hist = []`: values produced so far, newest last
 * `flow.py`, at `self.used = set()`: indices of values a later clause consumed
 * `flow.py`, at `LAST_PARTS[0] = 0`: how many answers were given, for the caller's completeness check
+
+### Comments and docstrings moved out of the core files (Jan 1, night, to fit the request classifier)
+
+* flow.py, `def clause(self, raw):`: the workspace's contract (ws/plan.py): one (value, is_output, verdict)
+* flow.py, `return v, True, None`: a question no reading covers, answered from the host's board
+* flow.py, `if not r and w and self.xd != raw and re.search(r"\w", raw):`: nothing to ask here: let a host operation read the clause
+* flow.py, `return self.xv, False, None`: a host value of its own kind (a program, a picture) named here
+* flow.py, `def ext(self, s, whole=0):`: a host's own operations read a span (the workspace: board, perception, modules)
+* flow.py, `def word_np(self, t):`: workspace compatibility
+* flow.py, `(own line)`: --- references
+* flow.py, `(own line)`: --- noun phrases
+* flow.py, `def sub(self, s, low):`: in a host, a phrase nothing above reads is parsed as an expression by spot
+* flow.py, `(own line)`: field names by stem or word neighbours (two hops)
+* flow.py, `(own line)`: --- truth-teller puzzles (asks.py)
+* flow.py, `CONTEXT = [x[0] for x in TAB["CONTEXT"]]`: setup sentences, for the workspace (ws/plan.py)
+* flow.py, `(own line)`: report: every verdict, the answers to questions along the way, and the final value
+* flow.py, module: Value readers (Flow.np: memory, tool fields, story, puzzle, list rule, dates, references) and run(), which parses each clause with spot.py and declines the request if any asking clause fails.
+* flow.py, pieces: One clause: a list of (value, is_output, verdict), one per request in it.
+* pipeline.py, `TAB = tables()`: tables.z: regex and word tables (tables.txt, build_tables.py)
+* pipeline.py, `(own line)`: --- argument sources
+* pipeline.py, `(own line)`: several one-piece rules fit the examples but disagree here: choose by the learned value of
+* pipeline.py, `(own line)`: each rule shape (learn_rules.py, TD(lambda) on training outcomes); else keep the search order
+* pipeline.py, `def st(t, op="main"):`: the structure layer's frames (nnstruct, a separate process; its models are data outside the budget)
+* pipeline.py, `if os.getpid() not in SP:`: one server per process (the evaluators fork)
+* pipeline.py, module: Helpers: number words, dates, word neighbours, list-rule induction, arithmetic, open synonyms.
+* asks.py, `def fr(s):`: story events read from frames (learn_frames.py): None if no person acts, UNKNOWN where no learned key fits
+* asks.py, `def rqf(s, i, n):`: cheap features of a sentence in a long message, for the request classifier (learn_requests.py)
+* asks.py, `def pick(keep):`: the sentences the classifier scores as needed; all of them if it keeps none
+* asks.py, `def fq(s):`: a question through the template its frame key learned (learn_frames.py), else unchanged
+* asks.py, `(own line)`: values from the previous user turn, so "it" can refer back across turns
+* asks.py, `for ks in (keep, [fq(r) for r in keep], pick(keep)):`: then questions reworded through their frames; then the requests alone
+* asks.py, `(own line)`: --- memory: statements about the user
+* asks.py, `(own line)`: --- spelling: map typos onto the grammar's own words
+* asks.py, module: Message-level readers: story events, truth-teller puzzles, memory statements, setup detection, spelling.
+* spot.py, `(own line)`: --- message normalisation
+* spot.py, `(own line)`: --- operations
+* spot.py, `(own line)`: (cue, "args:out", function)
+* spot.py, `(own line)`: --- tokens
+* spot.py, `(own line)`: --- typed search
+* spot.py, module: Value spotting and typed search (SYSTEM-MAP section 7): find operation cues and typed values anywhere in a clause, drop other words, and search for compositions that use them all; refuse when near plans disagree.

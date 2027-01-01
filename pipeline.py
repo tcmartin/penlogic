@@ -1,5 +1,3 @@
-"""Helpers: number words, dates, word neighbours, list-rule induction, arithmetic, open synonyms."""
-
 import json, re
 from datetime import date
 from functools import lru_cache
@@ -83,7 +81,7 @@ def tables():
 	return t
 
 
-TAB = tables()  # tables.z: regex and word tables (tables.txt, build_tables.py)
+TAB = tables()
 J = dict(TAB.get("J", []))
 RULES = json.loads(J.get("learned_rules.json", "{}"))
 CHOOSE, TRACE = None, []
@@ -122,8 +120,6 @@ def relword(k, w):
 	return (R["ant"].get(w) or [a for a, v in R["ant"].items() if w in v] or [None])[0]
 
 
-# --- argument sources
-
 class Ctx:
 	def __init__(self, state, story, tool, demos, text):
 		self.facts = state.get("facts", {})
@@ -143,8 +139,8 @@ class Ctx:
 		from induction import run, pieces
 		q = tuple(int(t) for t in re.findall(r"-?\d+", m.group(1)))
 		prog = fragmented(tuple(self.demos), TEMPLATES, 6)
-		# several one-piece rules fit the examples but disagree here: choose by the learned value of
-		# each rule shape (learn_rules.py, TD(lambda) on training outcomes); else keep the search order
+
+
 		fits = [(p,) for p in pieces(self.demos) if all(run((p,), x) == y for x, y in self.demos)]
 		if len({run(f, q) for f in fits}) > 1:
 			prog = max(fits, key=lambda f: RULES.get(shape(f), 0)) if not CHOOSE else CHOOSE(fits)
@@ -182,11 +178,11 @@ class Ctx:
 SC, SP = {}, {}
 
 
-def st(t, op="main"):  # the structure layer's frames (nnstruct, a separate process; its models are data outside the budget)
+def st(t, op="main"):
 	import os, subprocess, sys
 	if (op, t) not in SC:
 		try:
-			if os.getpid() not in SP:  # one server per process (the evaluators fork)
+			if os.getpid() not in SP:
 				SP[os.getpid()] = (subprocess.Popen([sys.executable, "-B", "-m", "nnstruct", "serve"], cwd=os.environ.get("NNSTRUCT", str(HERE.parent.parent / "penlogic-data/nnstruct-freeze2")), stdin=-1, stdout=-1, stderr=-3, text=True))
 			p = SP[os.getpid()]
 			p.stdin.write(json.dumps({"op": op, "text": t}) + "\n")

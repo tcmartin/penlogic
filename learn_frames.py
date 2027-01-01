@@ -79,7 +79,7 @@ WH = r"(?i)\b(?:who|whom|what|which|where|how many|how much)\b"
 
 def qkey(f):
     wh = [r for r, v in f["roles"].items() if v.get("wh")]
-    vn = "-".join((f.get("vn") or "").split("-")[:2]) or "e:" + f["event"]
+    vn = "-".join((f.get("vn") or "").split("-")[:2]) or "e:" + f["event"] + ":" + f["pred"]
     return wh and vn + "|" + wh[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != wh[0]))
 
 
