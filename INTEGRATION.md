@@ -56,8 +56,9 @@ python3 -m nnstruct parse < text.txt                         # CoNLL-U
 python3 -m nnstruct serve   # one JSON request per line: {"op": "frames"|"parse"|"main", "text": "..."}
 ```
 
-`serve` keeps the models loaded (loading takes a few seconds; parsing runs at about 10,000
-words a second of CPU and frames at about 3 ms a sentence; memory is about 420 MB).
+`serve` keeps the models loaded (loading takes a few seconds; parsing runs at about 3,400 words
+a second of CPU with the beam parser and frames at a few milliseconds a sentence; memory is about
+420 MB).
 Any Python 3.9+ works: `python3 -m nnstruct serve` from the repo folder.
 
 ## What each consumer should do with it
@@ -93,8 +94,10 @@ descriptions if any appear.
 
 ## Limits to know about
 
-- Parser accuracy is about 86% of words attached correctly on EWT/GUM dev (83% with the right
-  label). Simple declarative sentences do better, but one wrong attachment changes a role.
+- Parser accuracy on held-out UD test: 86.9% (EWT) and 87.3% (GUM) of words attached correctly,
+  84.1% / 84.8% with the right label. Simple declarative sentences do better, but one wrong
+  attachment changes a role. On the blind role set, 72% of single wordings come out exactly right
+  and 45% of groups give one identical frame for every wording.
   Check `frame["voice"]` and the role set before trusting a frame for a computation.
 - Only verbs make frames. Nominal predicates ("Tim's payment was $300") give no frame; light verbs
   ("made a payment", "gave Kim a call") are mapped to their verb.
