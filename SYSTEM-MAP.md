@@ -416,6 +416,29 @@ What the measurements showed (400 held-out-family cases):
   check precision 0.941 -> 0.946. Round 3 learned "weekday will it" -> "the digit sum of" (wrong 15 -> 17,
   precision 0.939) because the kind check read the rewritten question; it now reads the question as written.
 
+### Results, Dec 31 night (commit before learn_td; strict: pass / wrong / refused)
+
+| Set | learn-freeze-6 | now |
+|---|---|---|
+| train (488) | 442 / 5 / 41 | 454 / 4 / 30 |
+| check split (112), scored once | 92 / 5 / 15 | 91 / 4 / 17 |
+| dev-train (451, 7 styles) | 55 / 27 / 369 | 168 / 48 / 235 |
+| dev-check (135), totals once | 9 / 12 / 114 | 46 / 14 / 75 |
+| style-held-out (84), totals once | 2 / 1 / 81 | 20 / 9 / 55 |
+| golden (168) | 156 / 1 / 11 | 154 / 1 / 13, gate FAILS: sealed 47, 49, 59 pass -> refuse |
+| blind probe set 1 (220, written blind by another agent; used for fixes) | 87 / 17 / 116 | 116 / 35 / 69 |
+| blind probe set 3 (300, same style as the golden examples; used for fixes) | 246 / 12 / 42 | 269 / 2 / 29 |
+
+Bytes: 89,711 of 90,000. Per dev style (dev-train): casual 44/66, formal 31/65, multiturn 29/64, narrative 9/63,
+rambling 4/68, spoken 19/60, terse 32/65.
+
+**Search as dynamic programming.** spot.parse_tokens is already a CKY chart: each cell holds, per (kind,
+value), the cheapest reading of that token span; cells are built once per span from smaller cells (prefix,
+postfix and infix operations) and pruned to the 8 cheapest. pieces() memoises by (start token, values added so
+far), so a suffix is re-charted only when the running history differs (references and implicit arguments read
+the history). learn_td.py adds a learned value per operation (TD(lambda) over the derivation of each checked
+reading) as a cost bias in the chart.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `chunks`: 'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028].

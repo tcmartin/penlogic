@@ -13,6 +13,7 @@ re._MAXCACHE = max(re._MAXCACHE, 4096)
 COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
+OPB = {int(k): v for k, v in COST.get("op", {}).items()}  # learned value of each operation (learn_td.py)
 
 
 # --- message normalisation
@@ -310,9 +311,9 @@ def tokens(f, s, text):
 	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
 	tw = {w for k, _ in flat(f.tool) for w in k} - CONN - ENDBAN
 	ops = []
-	for p, sig, fn in OPS:
+	for k, (p, sig, fn) in enumerate(OPS):
 		for m in filter(None, (p.match(low, q.start()) for q in re.finditer(r"(?<![\w'])\S", low))):
-			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn)))
+			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn, k)))
 	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
 	cut = lambda a, b: any(x <= a and b <= y and y - x > b - a and re.search(r"\d|\b(?:two|three|four|five)\b", low[x:y]) for x, y in cues) or any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
@@ -408,7 +409,7 @@ def parse_tokens(f, toks, hist, ctx):
 				if all(fits(v, t) for (_, v), t in zip(combo, sig)):
 					r = apply(f, e, [unv(v) for _, v in combo])
 					if r is not None:
-						add(i, j, r, c + sum(x for x, _ in combo))
+						add(i, j, r, c + sum(x for x, _ in combo) + OPB.get(e[2], 0))
 
 	for i, (a, b, k, p, *_) in enumerate(toks):
 		if k in "vw":

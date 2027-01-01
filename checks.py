@@ -33,7 +33,7 @@ def literals(text):
         t = m.group(0)
         if re.fullmatch(r"-?\d", t):
             continue  # a one-digit number often comes back by coincidence
-        out.append(t.strip("'\"").lower() if t[0] in "'\"" else re.sub(r"\s+", "", t))
+        out.append(t.strip("'\"") if t[0] in "'\"" else re.sub(r"\s+", "", t))  # case kept: 'KETTLE' used 'kettle'
     return out
 
 
@@ -60,7 +60,7 @@ def check(case):
     if not kind_ok(case.get("asked", case["turns"][-1]), text):  # the question as the user wrote it, before any rewrite
         return "kind", text
     lits = set(literals(case["turns"][-1]))
-    shown = {re.sub(r"\s+", "", str(v)).lower() for v in flow.LAST_VALUES}
+    shown = {re.sub(r"\s+", "", str(v)) for v in flow.LAST_VALUES}
     return ("unused" if lits & shown else "ok"), text
 
 
