@@ -59,6 +59,31 @@ agents (any Python with numpy)                         gpud (one process, one CU
   peak allocated memory, the card's free-memory minimum, and the governor's scale. The numbers in
   INTEGRATION.md come from these records (`results/qualify.jsonl` holds the CPU side of each comparison).
 
+## Standing service (round 2)
+
+* `tools/gpud_service.sh start` creates transient user units: `gpud.socket` listens on
+  `/run/user/1001/nonneural-gpu/gpud.sock`; the first connection starts `gpud.service`, which runs
+  `gpu_run.sh 600 … -m gpud.server` (so the launcher's wait-for-room gate and reservation apply to every start).
+  gpud exits after 10 idle minutes (the context is freed) and the socket starts it again on demand.
+  `Restart=on-failure` with backoff 15 s → 15 min; gpu_run giving up after 2 h (exit 75) is not a failure.
+  A stop that isn't clean runs `tools/gpud_stopped.sh` (desktop notification + `var/notifications.log`).
+  The units are transient (nothing written to ~/.config; gone at reboot); making them permanent is a
+  one-line `systemctl --user` unit file, left for Trevor to decide.
+* Fair queue: one FIFO per client; the next job comes from the waiting client with the least GPU time in the
+  last minute or so (exponential decay, half-life 60 s). Per-client accounting (jobs, GPU seconds, queue wait,
+  refusals) in `var/accounting.json`; clients log their CPU fallbacks to `var/fallbacks.jsonl`;
+  `python -m gpud.client clients` prints both, with the fallback rate.
+* Admission: before each job the card's free memory is read again; the job starts only if the allowance
+  (which keeps 600 MB free) has room for its declared minimum (`min_mb`); otherwise it waits, and is refused
+  at its deadline (`timeout`, default 60 s); the client then runs its CPU path. A refusal is logged and sends
+  at most one notification per 10 minutes.
+* Clients don't wait for a service that isn't up: they poke the socket (starting it) and run the CPU path at
+  once (`wait=0` default), using the GPU from the next call on.
+* Coexistence: with the distill teacher running (~440 MB), free memory is ~1.3 GB, below gpu_run's gate for
+  gpud (600 + 1024 MB), so gpud doesn't start and every client runs on the CPU, logged. Once running, gpud
+  never takes memory below the 600 MB floor; the teacher's own gate (460 + 1024 MB) then fails while gpud
+  holds its context, until gpud's 10-minute idle exit.
+
 ## Kernels
 
 | | kernel | what it does |
