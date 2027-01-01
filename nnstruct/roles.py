@@ -280,6 +280,11 @@ def mention(T, i, antecedents=None):
     elif hw.upos == "PROPN":
         tt = [c for c in T.children(head) if c.deprel == "compound" and c.form.lower().rstrip(".") in TITLES]
         # "Dr. Lopez" parsed with the title as a compound of the name: head is already the name
+    # "the word banana", "the name Olga": the apposed item is what is meant
+    if hw.upos == "NOUN" and hw.lemma.lower() in ("word", "name", "term", "phrase", "letter", "number", "string", "sentence"):
+        ap = [c for c in T.children(head) if c.deprel in ("appos", "compound", "flat", "dep") and c.i > head]
+        if ap:
+            head, hw = ap[0].i, ap[0]
     # "her friend, Nelly," -> the name
     if hw.upos == "NOUN":
         ap = [c for c in T.children(head) if c.deprel == "appos" and c.upos == "PROPN"]
@@ -1284,9 +1289,16 @@ def frames_from_trees(trees):
         if not res:
             root = [w for w in T.w if w.deprel == "root"]
             if root:
-                nf = nominal_frame(T, root[0], ants) or copula_frame(T, root[0], ants)
+                nf = nominal_frame(T, root[0], ants)
                 if nf is not None:
                     res.append((root[0].i, nf))
+        # copulas, existentials, relational and operation nouns (predication.py)
+        from .predication import predication_frames
+        have = {i for i, _ in res}
+        for pf in predication_frames(T, ants):
+            if pf["event"] == "be" and pf["i"] in have:
+                continue
+            res.append((pf["i"], pf))
         out.extend(fr for i, fr in res if i not in covered or fr.get("via"))
     from .answer import asks as _asks
     tree_of = {T.w[0].sent: T for T in trees}
@@ -1294,6 +1306,11 @@ def frames_from_trees(trees):
         a = _asks(fr, tree_of.get(fr["sent"]))
         if a:
             fr["asks"] = a
+        else:
+            T_ = tree_of.get(fr["sent"])
+            if T_ is not None and T_.w[-1].form == "?" and T_.w[0].lemma.lower() in ("be", "do", "have", "can", "will", "would",
+                                                                                   "should", "could", "may", "must", "shall"):
+                fr["asks"] = {"role": None, "type": "YESNO", "lat": None, "unit": None}
     # "there" refers back to the last place mentioned
     last_place = None
     for fr in out:
@@ -1554,6 +1571,34 @@ def main_frame(frames, trees):
 
 
 def _main_frame(frames, trees):
+    if not frames:
+        return None
+    last = trees[-1].w[0].sent
+    fs = [f for f in frames if f["sent"] == last] or frames
+    whs = [f for f in fs if any(r.get("wh") for r in f["roles"].values())]
+    if whs:
+        # a question: the most specific frame that holds the wh-phrase (operation > relation > verb > be)
+        rank = {"operation": 0, "relation": 1}
+        whs.sort(key=lambda f: (rank.get(f["event"], 2 if f.get("kind") != "predication" else 3),
+                                -len(f["roles"])))
+        best = whs[0]
+        if best.get("kind") == "predication" and best["event"] in ("be", "exist"):
+            verb = [f for f in whs if f.get("kind") != "predication"]
+            if verb:
+                return verb[0]
+        return best
+    nonpred = [f for f in frames if f.get("kind") != "predication"]
+    fr = _main_frame_verbs(nonpred, trees) if nonpred else None
+    if fr is not None and fr["sent"] == last:
+        return fr
+    preds = [f for f in fs if f.get("kind") == "predication"]
+    if preds:
+        rank = {"operation": 0, "relation": 1, "exist": 2, "be": 3}
+        return sorted(preds, key=lambda f: rank.get(f["event"], 4))[0]
+    return fr
+
+
+def _main_frame_verbs(frames, trees):
     if not frames:
         return None
     last = trees[-1].w[0].sent

@@ -69,6 +69,20 @@ def filler_type(T, f):
     return "THING"
 
 
+REL_TYPE = {}
+for _w in ("capital", "birthplace", "location", "headquarters", "home", "origin", "source"):
+    REL_TYPE[_w] = "PLACE"
+for _w in ("author", "writer", "president", "leader", "king", "queen", "mother", "father", "son", "daughter", "wife",
+           "husband", "brother", "sister", "owner", "founder", "inventor", "director", "composer", "painter", "creator",
+           "head", "mayor", "ceo", "chairman", "winner", "champion", "member"):
+    REL_TYPE[_w] = "PERSON"
+for _w in ("population", "height", "length", "width", "age", "weight", "size", "area", "speed", "distance", "depth",
+           "temperature", "number", "total", "sum", "value", "square", "answer", "result"):
+    REL_TYPE[_w] = "NUMBER"
+for _w in ("price", "cost"):
+    REL_TYPE[_w] = "MONEY"
+for _w in ("date", "year"):
+    REL_TYPE[_w] = "DATE"
 WH_TYPE = {"who": "PERSON", "whom": "PERSON", "whose": "PERSON", "where": "PLACE", "when": "DATE", "why": "REASON",
            "how": "MANNER", "what": "THING", "which": "THING"}
 
@@ -87,6 +101,11 @@ def asks(fr, T=None):
             out["type"] = "DURATION"
         elif h in ("how far",):
             out["type"] = "MEASURE"
+        elif h.startswith("how "):
+            adj = h[4:]
+            out["type"] = "NUMBER"
+            out["lat"] = {"old": "age", "tall": "height", "high": "height", "long": "length", "big": "size", "heavy": "weight",
+                          "far": "distance", "deep": "depth", "wide": "width", "fast": "speed", "often": "frequency"}.get(adj, adj)
         elif h in WH_TYPE:
             out["type"] = WH_TYPE[h]
             if h in ("what", "which") and r in ("time",):
@@ -104,6 +123,13 @@ def asks(fr, T=None):
                 out["type"] = "DATE"
             else:
                 out["type"] = t if t not in ("THING",) or r not in ("location", "goal") else "PLACE"
+        if fr.get("event") == "operation" and r == "value":
+            out["type"] = "NUMBER"; out["lat"] = fr["pred"]
+            return out
+        if fr.get("event") == "relation" and r == "attribute":
+            out["lat"] = fr["pred"]
+            out["type"] = REL_TYPE.get(fr["pred"]) or _lex_type(fr["pred"], False)
+            return out
         if fr.get("event") == "be" and r == "attribute" and "theme" in fr["roles"]:
             # "What is the capital of France?": the subject names what is asked for
             lat = str(fr["roles"]["theme"].get("head") or "").lower()
