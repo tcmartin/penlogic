@@ -36,6 +36,72 @@ shipped models carry its non-commercial condition; EWT alone is CC BY-SA.
 
 ## Results
 
+### Round 4: passages, held-out test at `structure-freeze-4` (each scored once)
+
+Full output: [results/structure-freeze-4.txt](results/structure-freeze-4.txt). Blind set 4 was written
+for this round by a separate agent: 240 passages of 3–5 sentences plus a question (80 dev / 160
+test; two thirds with changing quantities, one third object tracking), each annotated with every
+mention, the entity it refers to, the state of every (owner, thing) pair after each sentence, the
+events, and the question's target. Plus 150 new role groups (50 / 100).
+
+**What changed:** `passage_state(text)` (entities, events in order, states, the question's owner,
+thing and time, and a checked answer); a mention-ranking coreference model trained on GUM's
+entity annotation (non-commercial; the EWT-only set keeps the pronoun rules); passage rules for
+"the rest", "3 of them", repeated nouns and kinds told apart by adjectives; a cheaper runner-up-tree
+check; confidence refitted as two models (statements and questions) with isotonic maps.
+
+| | dev half (built on) | test half (once) |
+|---|---|---|
+| anaphoric mentions linked to an earlier mention of the same entity | 77.2% | **81.0%** (1353/1671) |
+| of which pronouns / definite NPs / names | 79% / 81% / 94% | 84.6% / 85.4% / 93.3% |
+| of which "the rest", "each of them", subsets | 42% | 53.1% |
+| states with a known quantity reproduced exactly | 28.2% | **31.6%** (304/961) |
+| events found in the right sentence for the right thing | 68.6% | 70.6% |
+| question target read right (kind / owner / thing) | 93% / 95% / 80% | 92.5% / 91.3% / 72.5% |
+| questions answered | 18 of 80 | **56 of 160** |
+| answered and right | 6 | **13** (23% of answered) |
+
+With the EWT-only model set (rule coreference) on the test half: 68.8% of anaphoric mentions
+linked (repeated names weren't linked on that path; fixed after the freeze), 27.5% of states exact,
+61 answered, 15 right.
+
+This is weak. The question is usually read right, but states go wrong early and the error
+carries forward: of the wrong later states, 91 had an earlier state already wrong and 49 had no
+event for that owner and thing in the sentence where the gold state changes (a missed
+recipient, a pronoun resolved to the other person of the same gender, or an event credited to
+the wrong holder). The refusal check (every stated number used, whole non-negative counts) cut
+wrong answers but not enough: 43 of the 56 test answers are wrong. On my own 42 development
+passages it answers 40, all right, so the blind set is much harder than the passages I wrote.
+
+**Coreference on GUM test** (predicted trees, 12-sentence windows): 78.1% of anaphoric pronouns,
+64.5% of repeated names and 52.7% of definite descriptions linked to a right antecedent; 92% of
+first mentions of names and descriptions correctly left new. The old rules get 21.8% of GUM
+pronouns, mostly because they don't handle I/you/we.
+
+**Confidence.** Statements (blind-4 roles test, label "every gold role right"): AUC 0.784, mean
+confidence 0.76 against 0.68 right, expected calibration error 0.077. By bin: 0.9–1.0 was right
+87%, 0.8–0.9 83%, 0.7–0.8 71%, 0.6–0.7 60%, 0.5–0.6 25%, below 0.5 3%. Still somewhat
+overconfident in the middle. Questions (PenLogic's frame pairs, the fifth held out by canonical
+question, label "reads back to the canonical frame"): AUC 0.828, calibration error 0.036; by bin
+0.0–0.1 right 5%, 0.2–0.3 30%, 0.4–0.5 44%, 0.6–0.7 77%, 0.8–0.9 80%.
+
+**Roles on blind-4 test:** 47.2% of wordings exactly right, 68.0% with every gold role right,
+57% of groups invariant, distractors told apart 95%. Numbers right only 65.9%: this set counts
+money handed over as the theme's number and doesn't count "a", which differs from our `numbers`.
+
+**Speed:** the runner-up-tree check now re-reads only sentences whose runner-up tree differs near
+a frame. On 300 EWT dev sentences: 9.7 ms CPU per sentence before, 8.6 after, 7.5 with no check
+(the check's cost halved); 744 of 764 frames got the same stability value and confidence as the
+full re-read.
+
+**Downstream, the 420 reworded GSM8K problems (counts only):** `passage_state` answers 23 and gets
+6 right. Chained after math-freeze-4 and the role formaliser it adds 21 answers, 6 of them right:
+the chain goes from 15 right of 28 answered to 20 right of 47. So it adds right answers but at low
+precision; use its answer as a candidate for a checker, not as final.
+
+UD test is unchanged from freeze-3 (the parser wasn't retrained): EWT 87.21 / 84.49, GUM
+87.27 / 84.58, EWT-only 86.48 / 83.64.
+
 ### Round 3: held-out test at `structure-freeze-3` (each scored once)
 
 Full output: [results/structure-freeze-3.txt](results/structure-freeze-3.txt). Blind set 3 was written

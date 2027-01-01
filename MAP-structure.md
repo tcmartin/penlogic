@@ -106,6 +106,27 @@ roles.py ── quantity.py: rates (per), durations, proportions, units, each; r
 - Joint tags come out slightly below the tagger's own (EWT UPOS 95.3 vs 95.5), so output POS stays
   the tagger's; the joint model's gain is in the trees.
 
+## structure-freeze-4 (held-out, once): passages
+
+Blind set 4 test (160 passages): 81.0% of anaphoric mentions linked right (pronouns 84.6%), 31.6% of
+known-quantity states reproduced exactly, 70.6% of events found, question target read right
+about 90%, but only 13 right of 56 answered. GUM test coreference: pronouns 78.1%, names 64.5%.
+Confidence refit: statements AUC 0.78 / ECE 0.077 on blind-4 test; questions AUC 0.83 / ECE 0.036
+on held-out PenLogic frame pairs. Reworded GSM8K chain: 20 right of 47 answered (was 15 of 28).
+
+Round 4 pieces: `corefmodel.py` (mention ranking on GUM Entity annotation, binding and possessor
+constraints, passage links for "the rest", partitives, repeated nouns; rules on the EWT-only set),
+`passage.py` (`passage_state`: entity table, events from frames, exact replay with unknowns as
+variables and later statements as equations, question pointer, refusal check), two-model
+`confidence.py` with isotonic maps, selective runner-up check in `roles.alt_signatures`.
+
+What fails now: early state errors carry forward (most wrong later states had an earlier one
+wrong); events credited to the wrong holder when two people share a gender; recipients missed in
+"gave 3 of her neighbours 5 each"-type parses; "the rest"/"each of them" links only about half
+right; location questions in object stories 7 of 22 answered right. The refusal check alone
+doesn't stop wrong answers; a per-passage confidence (frame confidence didn't separate right from
+wrong answers on dev) is the next thing to build.
+
 ## structure-freeze-3 (held-out, once)
 
 Blind set 3 test: 53.0% of wordings exactly right (dev 59.5%), 63.3% with every gold role right,

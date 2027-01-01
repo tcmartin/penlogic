@@ -267,6 +267,7 @@ def passage_state(text):
             E.last_thing = thing
         val, vkind = _amount(qty_f, T, None, None)
         akind = vkind if qty_f is not None else ("item" if th is not None else "unknown")
+        factor_used = None
         ell = re.match(r"^(twice|half|(\w+) times) as (many|much)\b", _low((th or {}).get("text")))
         if ell and E.last_thing is not None:
             fac = {"twice": Fraction(2), "half": Fraction(1, 2)}.get(ell.group(1))
@@ -278,6 +279,7 @@ def passage_state(text):
             prev = last_amount.get(fr["sent"]) or (last_amount[max(last_amount)] if last_amount else None)
             if fac is not None and prev is not None:
                 thing, val, akind = prev[0], prev[1] * fac, "number"
+                factor_used = fac
         if th is not None and th.get("num") is None and th.get("proportion") is None and (_low(th.get("head")) in ("they", "it") or _low(th.get("text")) in ("them", "it", "all of them", "all of it")) and base in ("share", "divide", "split", "distribute",
                                                                                  "give", "sell", "eat", "lose", "donate"):
             akind = "rest"           # "shared them among", "gave it away": all of it
@@ -290,7 +292,7 @@ def passage_state(text):
             elif tw.upos == "PRON" and tw.form.lower() in ("it", "him", "her"):
                 val, akind = Fraction(1), "number"
         ev = {"conf": fr.get("confidence"), "sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
-              "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None}
+              "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None, "factor": factor_used}
         if fr["event"] == "exist":
             loc = ro.get("location")
             ev["type"] = "has"; ev["agent"] = E.of_filler(loc, "place") if loc else None
@@ -616,6 +618,8 @@ def passage_state(text):
         if ev.get("amount") is not None and ev.get("amount_kind") == "proportion":
             p_ = Fraction(str(ev["amount"])).limit_denominator(1000)
             used += [p_ * 100, p_.numerator, p_.denominator, Fraction(1) / p_ if p_ else 0]
+        if ev.get("factor"):
+            used.append(Fraction(ev["factor"]))
         for k in ("per_member", "share_among"):
             if ev.get(k):
                 used.append(Fraction(ev[k]))
