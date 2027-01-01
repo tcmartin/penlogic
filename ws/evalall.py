@@ -42,7 +42,9 @@ def main():
             st = getattr(w, "stats", {}) if w else {}
             for k, v in st.items():
                 calls[k] += v
-            rows.append({"id": c.id, "grade": g, "answer": text, "expect": c.expect, "seconds": round(dt, 2),
+            raw = getattr(w, "withheld", None) if w else None
+            rows.append({"id": c.id, "grade": g, "grade_raw": grade(c, raw) if raw else g,
+                         "answer": text, "expect": c.expect, "seconds": round(dt, 2),
                          "trace": [list(map(str, t)) for t in (w.trace if w else [])][-12:], "stats": st})
         (out / f"{tag}-{split}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         summary[split] = [res["pass"], res["wrong"], res["refuse"], round(time.time() - t0)]

@@ -668,6 +668,7 @@ def answer(text, image=None, audio=None, pre=(), router=None, force=None, explor
             bad = arbiter.vetoed(w.stats)
             if bad:
                 w.stats["arbiter_veto"] = 1
+                w.withheld = text                     # kept for calibration: the answer the arbiter refused
                 w.trace.append(("arbiter", "low-precision paths: " + ", ".join(bad), text[:80]))
                 return REFUSAL, w
         return text, w
