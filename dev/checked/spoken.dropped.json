@@ -1,0 +1,296 @@
+[
+ {
+  "cat": "memory+number",
+  "turns": [
+   "so my favorite number is like eighty seven",
+   "is my favorite number a prime number yes or no and um what do its digits add up to"
+  ],
+  "expect": [
+   [
+    "no",
+    "15"
+   ],
+   [
+    "no",
+    "fifteen"
+   ]
+  ],
+  "work": "87=3*29 not prime; 8+7=15",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "Sandra went over to the cellar okay and Bill went off to the studio and like Sandra headed to the bedroom no i mean the balcony so then Bill got the guitar and like Bill popped into the library so where's Sandra now and um can you write that room in all caps and tell me how many vowels it has"
+  ],
+  "expect": [
+   [
+    "BALCONY",
+    "2"
+   ],
+   [
+    "BALCONY",
+    "two"
+   ]
+  ],
+  "work": "Sandra in balcony; vowels 2",
+  "reason": "vowel count depends on whether 'y' counts as a vowel; two reasonable answers (balcony: 2 or 3)"
+ },
+ {
+  "cat": "logic+text",
+  "turns": [
+   "um knights and knaves thing so each of them always lies or always tells the truth Carol says Petra is a truth teller and Grace is honest by the way and Carol says Petra and Grace are both liars so who's the one telling the truth and um spell their name backwards for me"
+  ],
+  "expect": [
+   "ecarg"
+  ],
+  "work": "{'Carol': False, 'Grace': True, 'Petra': False}; reverse Grace",
+  "reason": "ambiguous claim: 'Grace is honest by the way' can be read as Carol's claim, which gives a puzzle with no consistent assignment"
+ },
+ {
+  "cat": "logic+lists",
+  "turns": [
+   "so first thing 8 2 5 goes to 2 5 8 and 11 4 7 1 turns into 1 4 7 11 got it",
+   "and second thing Erin says Judy and Bob are both honest and Erin goes Judy is lying and Judy goes Erin and Bob are the same type and each of them either always lies or always tells the truth so um is Judy lying yes or no and what's the second number if you do that list thing to fourteen three nine six"
+  ],
+  "expect": [
+   [
+    "no",
+    "6"
+   ],
+   [
+    "no",
+    "six"
+   ]
+  ],
+  "work": "{'Erin': False, 'Judy': True, 'Bob': False}; sort [14,3,9,6]->[3, 6, 9, 14]",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "okay so um scared which word means the same as that is it afraid orange or saddle and how many vowels are in that word and like what's its last letter in capitals"
+  ],
+  "expect": [
+   [
+    "afraid",
+    "3",
+    "D"
+   ],
+   [
+    "afraid",
+    "three",
+    "D"
+   ]
+  ],
+  "work": "scared=afraid, vowels a,a,i = 3, last letter D",
+  "reason": "risky substring: expected single letter 'D' (also inside 'afraid')"
+ },
+ {
+  "cat": "memory+logic+number",
+  "turns": [
+   "my favorite number is thirty one by the way",
+   "so like each person here is either a truth teller or a liar no in between Petra says Tara tells the truth and Grace goes Tara is lying oh and Grace always tells the truth",
+   "so um add the number of honest people to my favorite number and tell me is that a prime number yes or no and what is it"
+  ],
+  "expect": [
+   [
+    "no",
+    "32"
+   ],
+   [
+    "no",
+    "thirty-two"
+   ],
+   [
+    "no",
+    "thirty two"
+   ]
+  ],
+  "work": "{'Tara': False, 'Petra': False, 'Grace': True}; 31+1=32 prime=False",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+synonyms+text",
+  "turns": [
+   "my favorite word is answer um yeah answer",
+   "which one of these means the same thing as my favorite word is it reply anchor or blanket and can you write it in all caps and tell me how many vowels it has"
+  ],
+  "expect": [
+   [
+    "REPLY",
+    "1"
+   ],
+   [
+    "REPLY",
+    "one"
+   ]
+  ],
+  "work": "answer=reply; REPLY; vowels e = 1",
+  "reason": "vowel count depends on whether 'y' counts as a vowel; two reasonable answers (reply: 1 or 2)"
+ },
+ {
+  "cat": "logic+lists+number",
+  "turns": [
+   "okay so everybody in this one either always tells the truth or always lies Rosa is a liar by the way and Heidi goes Rosa is lying and Nadia says Heidi and Rosa are the same kind",
+   "and then one comma five comma two goes to eleven comma fifteen comma twelve and twelve comma four goes to twenty two comma fourteen so what's the sum when you do that to three comma eight comma fifteen and um is Heidi telling the truth and is that sum divisible by three"
+  ],
+  "expect": [
+   [
+    "56",
+    "yes",
+    "no"
+   ],
+   [
+    "fifty-six",
+    "yes",
+    "no"
+   ],
+   [
+    "fifty six",
+    "yes",
+    "no"
+   ]
+  ],
+  "work": "+10 -> [13, 18, 25] sum 56; {'Nadia': False, 'Heidi': True, 'Rosa': False}",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+math+number",
+  "turns": [
+   "what's the weather in Oslo",
+   "@tool get_weather {\"city\": \"Oslo\", \"temp_c\": 7, \"condition\": \"rain\"}",
+   "okay so like multiply the temperature by thirteen and is that number prime and what's the answer"
+  ],
+  "expect": [
+   [
+    "no",
+    "91"
+   ],
+   [
+    "no",
+    "ninety-one"
+   ],
+   [
+    "no",
+    "ninety one"
+   ]
+  ],
+  "work": "7*13=91=7*13 not prime",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+number+text",
+  "turns": [
+   "i'm Siobhan and my favorite number is sixty four no wait it's sixty nine",
+   "so write my favorite number out in words and um how many letters is that and is my favorite number odd"
+  ],
+  "expect": [
+   [
+    "sixty-nine",
+    "9",
+    "yes"
+   ],
+   [
+    "sixty-nine",
+    "nine",
+    "yes"
+   ],
+   [
+    "sixty nine",
+    "9",
+    "yes"
+   ],
+   [
+    "sixty nine",
+    "nine",
+    "yes"
+   ]
+  ],
+  "work": "69 sixty-nine 9 letters; odd yes",
+  "reason": "risky substring: expected 'nine' appears inside expected 'sixty-nine' in the same alternative"
+ },
+ {
+  "cat": "story+number+math",
+  "turns": [
+   "John ran to the studio and then John got the guitar and Bill walked into the studio after that Bill grabbed the notebook so then John wandered over to the hallway so then John put down the guitar and then Bill went off to the kitchen um Bill got the apple okay so how many things is Bill carrying plus twenty three and is that number prime"
+  ],
+  "expect": [
+   [
+    "25",
+    "no"
+   ],
+   [
+    "twenty-five",
+    "no"
+   ],
+   [
+    "twenty five",
+    "no"
+   ]
+  ],
+  "work": "Bill notebook+apple=2; 25 prime=False",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "dates+synonyms+number",
+  "turns": [
+   "how many days between february tenth two thousand thirty and march seventh two thousand thirty and um is that a prime number and also which word means the same as begin is it start kettle or pencil"
+  ],
+  "expect": [
+   [
+    "25",
+    "no",
+    "start"
+   ],
+   [
+    "twenty-five",
+    "no",
+    "start"
+   ],
+   [
+    "twenty five",
+    "no",
+    "start"
+   ]
+  ],
+  "work": "25 days prime=False; begin=start",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+logic+dates",
+  "turns": [
+   "my birthday's the twenty third of november",
+   "so this is one of those puzzles where everyone either always lies or always tells the truth you know Marco is honest by the way and Heidi goes Carol and Marco both lie and Heidi says Carol is a truth teller",
+   "so how many of them tell the truth and how many days is it from november second twenty twenty nine to my birthday that year"
+  ],
+  "expect": [
+   [
+    "1",
+    "21"
+   ],
+   [
+    "1",
+    "twenty-one"
+   ],
+   [
+    "1",
+    "twenty one"
+   ],
+   [
+    "one",
+    "21"
+   ],
+   [
+    "one",
+    "twenty-one"
+   ],
+   [
+    "one",
+    "twenty one"
+   ]
+  ],
+  "work": "{'Carol': False, 'Heidi': False, 'Marco': True}; Nov 2 -> Nov 23 2029 = 21",
+  "reason": "risky substring: expected '1' appears inside expected '21' in the same alternative (and 'one' inside 'twenty-one')"
+ }
+]

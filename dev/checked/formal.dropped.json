@@ -1,0 +1,196 @@
+[
+ {
+  "cat": "logic+number",
+  "turns": [
+   "Good morning,\n\nPlease note that each person in the following matter is either invariably truthful or invariably dishonest. Rosa has stated that Frank is a liar. Frank maintains that Rosa and Ivan are both truthful. Ivan asserts that Frank tells the truth.\n\nKindly determine how many of the three are truthful, and confirm whether that figure is a prime number.\n\nWith thanks,\nOlufemi"
+  ],
+  "expect": [
+   [
+    "1",
+    "no"
+   ],
+   [
+    "one",
+    "no"
+   ]
+  ],
+  "work": "{'Rosa': True, 'Frank': False, 'Ivan': False}; honest=1, prime=False",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "dates+number",
+  "turns": [
+   "Dear assistant,\n\nI should be grateful if you could establish the number of days from 23 November 2026 to 8 January 2027, and further confirm whether that number is divisible by 6.\n\nThank you in advance,\nHarold"
+  ],
+  "expect": [
+   [
+    "46",
+    "no"
+   ],
+   [
+    "forty-six",
+    "no"
+   ],
+   [
+    "forty six",
+    "no"
+   ]
+  ],
+  "work": "46 days, %6=4",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "tools+lists",
+  "turns": [
+   "Good afternoon. Please obtain the current quote for HLMR.",
+   "@tool stock_quote {\"symbol\": \"HLMR\", \"price\": 238, \"currency\": \"USD\"}",
+   "Many thanks. Separately, a colleague has supplied these examples of a rule: [4, 9, 2] yields [2, 9, 4]; [7, 1, 8, 3] yields [3, 8, 1, 7]; [5, 6] yields [6, 5]. Kindly advise (i) the quoted share price and (ii) the second entry obtained when the rule is applied to [11, 3, 8, 6]. Best regards, Ines"
+  ],
+  "expect": [
+   [
+    "238",
+    "8"
+   ],
+   [
+    "238",
+    "eight"
+   ],
+   [
+    "two hundred thirty-eight",
+    "8"
+   ],
+   [
+    "two hundred thirty-eight",
+    "eight"
+   ],
+   [
+    "two hundred thirty eight",
+    "8"
+   ],
+   [
+    "two hundred thirty eight",
+    "eight"
+   ],
+   [
+    "two hundred and thirty-eight",
+    "8"
+   ],
+   [
+    "two hundred and thirty-eight",
+    "eight"
+   ],
+   [
+    "two hundred and thirty eight",
+    "8"
+   ],
+   [
+    "two hundred and thirty eight",
+    "eight"
+   ]
+  ],
+  "work": "price 238; reverse [6, 8, 3, 11] second 8",
+  "reason": "expected \"8\" is inside \"238\" and \"eight\" inside \"thirty-eight\" in the same alternative"
+ },
+ {
+  "cat": "synonyms+math+number",
+  "turns": [
+   "Good afternoon,\n\nOf the words orange, wealthy, tunnel and spoon, one is synonymous with 'rich'. I would be grateful if you could take the number of letters in that word, multiply it by six, and confirm whether the product is an even or odd number.\n\nKind regards,\nBeatrix"
+  ],
+  "expect": [
+   "even"
+  ],
+  "work": "wealthy 7*6=42",
+  "reason": "only expected string is \"even\", which any reply saying \"seven letters\" (wealthy) contains"
+ },
+ {
+  "cat": "logic+dates",
+  "turns": [
+   "Dear Sir or Madam,\n\nAll parties mentioned here are either knights, who are always truthful, or knaves, who always lie. Grace has declared that Grace and Oscar are both liars. Oscar maintains that Grace is a liar.\n\nPlease advise whether Oscar is lying. I should also appreciate confirmation of the number of days between 12 February 2028 and 4 March 2028.\n\nRespectfully,\nDr. Adeyemi"
+  ],
+  "expect": [
+   [
+    "no",
+    "21"
+   ],
+   [
+    "no",
+    "twenty-one"
+   ],
+   [
+    "no",
+    "twenty one"
+   ]
+  ],
+  "work": "{'Grace': False, 'Oscar': True}; days 21",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "memory+number",
+  "turns": [
+   "Good morning. For your records, I am 63 years old and I was born in Antwerp.",
+   "Could you please confirm my age as stated, and advise whether it is a prime number? Kind regards, Willem"
+  ],
+  "expect": [
+   [
+    "63",
+    "no"
+   ],
+   [
+    "sixty-three",
+    "no"
+   ],
+   [
+    "sixty three",
+    "no"
+   ]
+  ],
+  "work": "63 = 7*9 not prime",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "logic+tools+math+number",
+  "turns": [
+   "Good morning. Kindly obtain the current weather report for Krakow.",
+   "@tool get_weather {\"city\": \"Krakow\", \"temp_c\": 21, \"condition\": \"sunny\"}",
+   "Thank you. I should also like to put a short puzzle to you. Bob, Judy and Sven are each either always truthful or always untruthful. Bob states that Judy is a liar. Judy asserts that Bob and Sven are both honest. Sven maintains that Judy is honest.\nPlease add the number of truthful individuals to the temperature in degrees Celsius, and confirm whether the resulting figure is prime. Best regards, Ottilie"
+  ],
+  "expect": [
+   [
+    "22",
+    "no"
+   ],
+   [
+    "twenty-two",
+    "no"
+   ],
+   [
+    "twenty two",
+    "no"
+   ]
+  ],
+  "work": "{'Bob': True, 'Judy': False, 'Sven': False} honest 1; 21+1=22",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "Dear assistant,\n\nI would be grateful if you could multiply 17 by 6, subtract 9 from the product, and confirm whether the result is a prime number.\n\nRegards,\nPriya"
+  ],
+  "expect": [
+   [
+    "93",
+    "no"
+   ],
+   [
+    "ninety-three",
+    "no"
+   ],
+   [
+    "ninety three",
+    "no"
+   ]
+  ],
+  "work": "17*6-9=93 = 3*31",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ }
+]

@@ -1,0 +1,420 @@
+[
+ {
+  "cat": "synonyms+text",
+  "turns": [
+   "word game time. which of these means the same as 'rich': kettle, wealthy, pebble",
+   "my sister said pebble just to annoy me",
+   "haha. ok and how many letters does it have? write it backwards too please"
+  ],
+  "expect": [
+   [
+    "7",
+    "yhtlaew"
+   ],
+   [
+    "seven",
+    "yhtlaew"
+   ]
+  ],
+  "work": "rich=wealthy; 7 letters; reversed yhtlaew",
+  "reason": "ambiguous: \"how many letters does it have\" comes right after the user mentions \"pebble\", so \"it\" could mean pebble or wealthy"
+ },
+ {
+  "cat": "lists+number",
+  "turns": [
+   "I give a machine some numbers and it spits out others: [2, 5, 8, 3] gives [5, 3]; [7, 10, 1] gives [7, 1]; [4, 9, 6] gives [9]",
+   "took me a while to see it",
+   "what would it give for [13, 6, 11, 2, 15]? add those up and tell me if the total is prime"
+  ],
+  "expect": [
+   [
+    "39",
+    "no"
+   ],
+   [
+    "thirty-nine",
+    "no"
+   ],
+   [
+    "thirty nine",
+    "no"
+   ]
+  ],
+  "work": "keep odds -> [13,11,15] sum=39 prime=False",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "math+number+text",
+  "turns": [
+   "my grocery bill was 47 and my roommate's was 29",
+   "we always split everything weirdly",
+   "add them together. is that number even? and how many letters does it take to write it out in words?"
+  ],
+  "expect": [
+   [
+    "76",
+    "even",
+    "10"
+   ],
+   [
+    "76",
+    "even",
+    "ten"
+   ],
+   [
+    "seventy-six",
+    "even",
+    "10"
+   ],
+   [
+    "seventy-six",
+    "even",
+    "ten"
+   ],
+   [
+    "seventy six",
+    "even",
+    "10"
+   ],
+   [
+    "seventy six",
+    "even",
+    "ten"
+   ]
+  ],
+  "work": "76 even; seventy-six=10 letters",
+  "reason": "word alternatives: expected \"even\" is inside \"seventy-six\""
+ },
+ {
+  "cat": "synonyms+number+text",
+  "turns": [
+   "Which of these is closest in meaning to 'small': tiny, saddle, or orange?",
+   "My kid circled saddle. I have questions.",
+   "Ok, how many letters does the right one have, and is that count odd?"
+  ],
+  "expect": [
+   [
+    "4",
+    "no"
+   ],
+   [
+    "four",
+    "no"
+   ]
+  ],
+  "work": "small=tiny; 4 letters; odd? no",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "tools+math+number",
+  "turns": [
+   "check stock ACME",
+   "@tool stock_quote {\"symbol\": \"ACME\", \"price\": 61, \"currency\": \"USD\"}",
+   "and VLTA",
+   "@tool stock_quote {\"symbol\": \"VLTA\", \"price\": 94, \"currency\": \"USD\"}",
+   "what's the gap between the two? is that gap divisible by 5?"
+  ],
+  "expect": [
+   [
+    "33",
+    "no"
+   ],
+   [
+    "thirty-three",
+    "no"
+   ],
+   [
+    "thirty three",
+    "no"
+   ]
+  ],
+  "work": "94-61=33; not divisible by 5",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "synonyms+number",
+  "turns": [
+   "random vocab question. what's another word for 'gift': present, candle, or tractor?",
+   "I always forget that one",
+   "ok count the letters in it. is that number divisible by 3?"
+  ],
+  "expect": [
+   [
+    "7",
+    "no"
+   ],
+   [
+    "seven",
+    "no"
+   ]
+  ],
+  "work": "gift=present; 7 letters; not divisible by 3",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "logic+tools+number",
+  "turns": [
+   "Look up the profile for marigold.",
+   "@tool user_profile {\"username\": \"marigold\", \"followers\": 245, \"joined\": \"2025-02-11\"}",
+   "They posted a logic riddle. Erin, Grace and Quinn: each is always truthful or always lying. Erin says Grace is a liar. Grace swears Quinn is a liar.",
+   "And the last clue: According to Quinn, Erin and Grace are both honest.",
+   "How many liars are there? Then add that to their follower count. Is the result even?"
+  ],
+  "expect": [
+   [
+    "2",
+    "247",
+    "no"
+   ],
+   [
+    "2",
+    "two hundred forty-seven",
+    "no"
+   ],
+   [
+    "2",
+    "two hundred forty seven",
+    "no"
+   ],
+   [
+    "2",
+    "two hundred and forty-seven",
+    "no"
+   ],
+   [
+    "2",
+    "two hundred and forty seven",
+    "no"
+   ],
+   [
+    "two",
+    "247",
+    "no"
+   ],
+   [
+    "two",
+    "two hundred forty-seven",
+    "no"
+   ],
+   [
+    "two",
+    "two hundred forty seven",
+    "no"
+   ],
+   [
+    "two",
+    "two hundred and forty-seven",
+    "no"
+   ],
+   [
+    "two",
+    "two hundred and forty seven",
+    "no"
+   ]
+  ],
+  "work": "liars Erin, Quinn=2; 245+2=247 odd",
+  "reason": "expected \"no\"; also \"two\" is inside \"two hundred forty-seven\" in the same alternative"
+ },
+ {
+  "cat": "lists+math",
+  "turns": [
+   "So I have this rule: [4, 7, 1] becomes [12, 21, 3] and [2, 5] becomes [6, 15]",
+   "pretty sure it's times something",
+   "what does [8, 3, 6] become? give me the middle number and then the difference between the biggest and the smallest"
+  ],
+  "expect": [
+   [
+    "9",
+    "15"
+   ],
+   [
+    "9",
+    "fifteen"
+   ],
+   [
+    "nine",
+    "15"
+   ],
+   [
+    "nine",
+    "fifteen"
+   ]
+  ],
+  "work": "x3 -> [24,9,18]; middle 9; 24-9=15",
+  "reason": "ambiguous: \"the middle number\" of [24, 9, 18] could be the middle position (9) or the median (18)"
+ },
+ {
+  "cat": "memory+number+text",
+  "turns": [
+   "my lucky number is 57",
+   "people think it's random but it was my grandad's house number",
+   "is it prime? and how would you write it in words?"
+  ],
+  "expect": [
+   [
+    "no",
+    "fifty-seven"
+   ],
+   [
+    "no",
+    "fifty seven"
+   ]
+  ],
+  "work": "57=3*19 not prime; fifty-seven",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "story+synonyms",
+  "turns": [
+   "bedtime story attempt #2. Daniel headed to the porch. Daniel picked up the umbrella. Mary ducked into the attic.",
+   "Daniel moved to the attic. Daniel left the umbrella there. Mary took the umbrella. Daniel made it to the office.",
+   "my daughter also asked what 'sick' means and I gave her three options: ill, ladder, peach",
+   "who's holding the umbrella at the end, and which of those three options was the right one?"
+  ],
+  "expect": [
+   [
+    "Mary",
+    "ill"
+   ]
+  ],
+  "work": "Mary picked up umbrella in attic; sick=ill",
+  "reason": "expected \"ill\" is a risky substring (will, still)"
+ },
+ {
+  "cat": "lists+dates+number",
+  "turns": [
+   "pattern: [10, 3, 8] => [3, 8, 10], [7, 1, 5, 2] => [1, 2, 5, 7]",
+   "also my visa runs from 12 August 2026 to 30 November 2026",
+   "what's the second number if you apply the pattern to [9, 4, 13, 6]? and how many days does the visa cover from start to end? is that even?"
+  ],
+  "expect": [
+   [
+    "6",
+    "110",
+    "even"
+   ],
+   [
+    "6",
+    "one hundred ten",
+    "even"
+   ],
+   [
+    "6",
+    "one hundred and ten",
+    "even"
+   ],
+   [
+    "six",
+    "110",
+    "even"
+   ],
+   [
+    "six",
+    "one hundred ten",
+    "even"
+   ],
+   [
+    "six",
+    "one hundred and ten",
+    "even"
+   ]
+  ],
+  "work": "sort -> [4,6,9,13] second 6; 110 days",
+  "reason": "ambiguous: days the visa \"covers from start to end\" can be counted inclusively (111) or as a difference (110)"
+ },
+ {
+  "cat": "memory+lists+number",
+  "turns": [
+   "I'm Henrik, 45, carpenter.",
+   "My apprentice gave me a riddle: [2, 8, 5] becomes [12, 18, 15], [1, 6] becomes [11, 16], [7, 4, 3] becomes [17, 14, 13]",
+   "Correction, I'm 46. Birthday was last week and I already forgot.",
+   "What do the numbers add up to if you do it to [9, 17]? Is that total bigger than my age? And what are the digits of the total added together?"
+  ],
+  "expect": [
+   [
+    "46",
+    "no",
+    "10"
+   ],
+   [
+    "46",
+    "no",
+    "ten"
+   ],
+   [
+    "forty-six",
+    "no",
+    "10"
+   ],
+   [
+    "forty-six",
+    "no",
+    "ten"
+   ],
+   [
+    "forty six",
+    "no",
+    "10"
+   ],
+   [
+    "forty six",
+    "no",
+    "ten"
+   ]
+  ],
+  "work": "+10 -> [19,27] sum 46; not bigger than latest age 46; digit sum 10",
+  "reason": "expected \"no\" is risky; answer \"46\" also equals the stated age"
+ },
+ {
+  "cat": "memory+dates+number",
+  "turns": [
+   "my birthday is on 23 March",
+   "no wait, that's my brother's. mine is 3 May, sorry",
+   "how many days are there from 1 January 2027 to my birthday in 2027? is that number divisible by 11?"
+  ],
+  "expect": [
+   [
+    "122",
+    "no"
+   ],
+   [
+    "one hundred twenty-two",
+    "no"
+   ],
+   [
+    "one hundred twenty two",
+    "no"
+   ],
+   [
+    "one hundred and twenty-two",
+    "no"
+   ],
+   [
+    "one hundred and twenty two",
+    "no"
+   ]
+  ],
+  "work": "122 days",
+  "reason": "expected bare \"no\" is a risky substring (matches \"not\", \"know\", \"number\"...)"
+ },
+ {
+  "cat": "story+text",
+  "turns": [
+   "let's do another one. Julie wandered over to the cellar. Julie snatched the candle. Mary went back to the cellar.",
+   "Julie gave the candle to Mary. Julie wandered over to the attic. Mary wandered over to the kitchen.",
+   "who's got the candle now? how many vowels in that name?"
+  ],
+  "expect": [
+   [
+    "Mary",
+    "1"
+   ],
+   [
+    "Mary",
+    "one"
+   ]
+  ],
+  "work": "Mary has candle; Mary vowels a=1",
+  "reason": "ambiguous: vowels in \"Mary\" is 1 or 2 depending on whether y counts"
+ }
+]

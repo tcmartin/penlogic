@@ -60,7 +60,9 @@ ASK = [
 
 
 def remember(state, text):
+    import asks
     said = []
+    text = " ".join(x for x in asks.sentences(re.sub(r";\s*", ". ", text)) if not re.search(r"(?i)\b(?:whether|if)\b|^\W*(?:(?:please|kindly)\s+)?(?:what|how|which|who|where|is|are|does|do|can|could|would|state|tell|give|say|show)\b", x))     # facts, not requests
     for pat, key in FACTS:
         for m in re.finditer(pat, text, 0 if key in ("name", "home", "origin") else re.I):
             if key == "favorite":
@@ -78,6 +80,7 @@ def remember(state, text):
                 state["facts"][key] = v
                 said.append({"name": f"your name is {v}", "home": f"you live in {v}", "origin": f"you're from {v}",
                              "work": f"you work {v}", "age": f"you're {v}", "birthday": f"your birthday is {v}"}[key])
+    asks.remember(state, text)
     return said
 
 
@@ -157,7 +160,7 @@ def list_rule(state, text):
         import recurrence
         rule = recurrence.learn(demos)
         if not rule:
-            return "I couldn't find a rule that fits all of those examples."
+            return "I can't tell what the rule is: none I know fits all of those examples."
         desc = "output[i] = " + recurrence.describe(rule)
         if not queries:
             return f"The rule I found is {desc}."
@@ -228,16 +231,33 @@ def synonym(text):
     if not m:
         return None
     w = m.group(1).lower()
+    if w in ("that", "this", "it", "which", "these", "those", "them"):
+        return None
     import json as _j
     raw = _j.loads((HERE / "weights-neighbors.json").read_text())
     ns = [v for v, _ in raw.get(w, [])]
     if not ns:
         return f"I don't have \"{w}\" in my word list."
-    good = [v for v in ns if v[:4] != w[:4] and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v)]
+    from pipeline import anto
+    good = [v for v in ns if not v.startswith(w[:4]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
     if not good:
         return f"I couldn't find a clear synonym for \"{w}\"."
     many = re.search(r"synonyms|words", text, re.I)
     return (f"Some words close to \"{w}\": " + ", ".join(good[:4]) + ".") if many else f"A synonym for \"{w}\" is \"{good[0]}\"."
+
+
+# The one-skill guard (moved from asks.py on Dec 31: it routes chat modules and is not part of the grammar)
+SKILLS = [r"synonym|another word|\bmeans?\b|same as|closest in meaning|opposite|antonym|plural|past tense", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
+          r"\bdays\b|weekday|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b \d|\d{4}-\d\d", r"truth|liars?\b|honest|knights?|knaves?",
+          r"\b(?:add|subtract|multiply|divide|plus|minus|times|sum|product|difference|even|odd|divisible|multiple|digit)", r"letters?\b|vowels?|backwards|reverse|capitals|in words|spell|caps\b"]
+
+
+def many(text, skills=1):
+    """Does the message ask several things or need several skills? Then no one-skill module answers."""
+    import asks
+    req = " ".join(x for x in asks.sentences(text) if not asks.context(x))
+    n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
+    return n > 1 or skills and sum(bool(re.search(p, req, re.I)) for p in SKILLS) > 1
 
 
 # ------------------------------------------------------------------ small talk
@@ -293,6 +313,8 @@ def new_state():
 
 def respond(messages, tools_spec=None, state=None):
     """Return (text, tool_calls). tool_calls is a list of {"name", "arguments"}."""
+    import spot
+    messages = [dict(m, content=spot.norm(m["content"])) if m.get("role") == "user" and isinstance(m.get("content"), str) else m for m in messages]
     state = state if state is not None else replay(messages[:-1])
     last = messages[-1]
     if last.get("role") == "tool":
@@ -323,16 +345,26 @@ def respond(messages, tools_spec=None, state=None):
     if composed:
         remember(state, text)
         return composed, []
+    import asks
+    if many(text, 0):
+        return "I can't answer all of that, so I won't answer part of it.", []
     if re.search(r"\b(?:then|after that|next|finally)\b|;", text,re.I):
         from combine import respond as learned
         result=learned(text,state,messages,{})
         if result:return result,[]
-    for step in (recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
-                 lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk):
+    guard = many(text)
+    for k, step in enumerate((recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
+                 lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk)):
+        if guard:     # (the list-rule module used to be exempt; on varied phrasing it answered one step of many)
+            continue
+        if k == 7 and (asks.TOPIC.search(text) or len(text.split()) > 8) or k == 0 and sum(not asks.filler(x) for x in __import__("flow").split_clauses(text)) > 1:
+            continue          # small talk and memory recall answer one thing: not when the message asks for more
         out = step(state, text)
         if out:
             noted = remember(state, text)
             return out, []
+    if guard:
+        return "I can't answer all of that, so I won't answer part of it.", []
     noted = remember(state, text)
     if noted:
         return "Got it: " + "; ".join(noted) + ".", []
@@ -361,45 +393,10 @@ def _workspace(messages, text):
 
 
 def cross(messages, state, text):
-    """Questions that need several modules: parse them with the value grammar in flow.py."""
-    ctx = {"story": list(state.get("story", []))}
-    # this turn's own story sentences count too
-    for s in re.split(r"(?<=[.?!])\s+", text.strip()):
-        if EVENT.match(s) and not s.endswith("?"):
-            ctx["story"].append(s)
-    for m in reversed(messages):
-        if m.get("role") == "tool":
-            try:
-                d = json.loads(m.get("content") or "{}")
-                if isinstance(d, dict):
-                    ctx["tool"] = d
-            except (json.JSONDecodeError, TypeError):
-                pass
-            break
-    pairs = re.findall(r"\[([\d,\s]*)\]\s*(?:->|→|=>)\s*\[([\d,\s-]*)\]", text)
-    if pairs:
-        conv = lambda s: tuple(int(x) for x in re.findall(r"-?\d+", s))
-        ctx["list_demos"] = [(conv(a), conv(b)) for a, b in pairs]
-    # ask only the last sentence that is a question or instruction
-    sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
-    keep = [s for s in sents if not (EVENT.match(s) and not s.rstrip().endswith("?")) and not re.search(r"\]\s*(?:->|→|=>)", s) and not re.match(r"[A-Z][a-z]+ (?:tells the truth|lies|is a liar|says )", s)]
-    q = " ".join(keep) if keep else (sents[-1] if sents else text)
+    """Questions that need several modules: parse them with the value grammar in flow.py (via asks.py)."""
+    import asks, flow
     remember(state, text)
-    import flow
-    for m in reversed(messages):
-        for tc in (m.get("tool_calls") or []):
-            state["last_tool"] = tc.get("function", {}).get("name", "")
-            break
-        else:
-            continue
-        break
-    try:
-        f = flow.run(q, state, ctx["story"], ctx.get("tool"), ctx.get("list_demos"), text, EVENT, FACTS)
-    except Exception:
-        f = None
-    if f:
-        return f
-    return None
+    return asks.cross(messages, state, text, flow, EVENT, FACTS)
 
 
 def replay(history):

@@ -1,0 +1,541 @@
+[
+ {
+  "cat": "dates+number",
+  "turns": [
+   "Okay, I'm trying to figure out a gardening thing, so bear with me. I planted tomato seeds on March 9, 2026, and the packet says they're usually ready to transplant after a certain number of days, but the packet is half destroyed because I left it out in the rain (classic me). My plan is to move them on the 21st of May, 2026. Can you work out how many days that is from planting to moving? And then, because my neighbour is weirdly into numbers and always asks, is that number even or odd? She also asks whether it's divisible by three, so I might as well know. So: the number of days, even or odd, and divisible by three or not."
+  ],
+  "expect": [
+   [
+    "73",
+    "odd",
+    "no"
+   ],
+   [
+    "seventy-three",
+    "odd",
+    "no"
+   ],
+   [
+    "seventy three",
+    "odd",
+    "no"
+   ]
+  ],
+  "work": "2026-03-09->2026-05-21 = 73; parity, div3=False",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+lists",
+  "turns": [
+   "Could you look up the warehouse inventory? My boss asked how many boxes we've got, but our system is down and I am NOT walking over there in this cold.",
+   "@tool inventory {\"warehouse\": {\"name\": \"Harbor\", \"boxes\": 384}, \"updated\": \"today\"}",
+   "Perfect, thank you, you saved my toes. Unrelated, but my boss also left me a puzzle on a sticky note (he does this, he thinks it keeps morale up; it kind of does, annoyingly). The note says [4, 8, 1] → [8, 1], [10, 3, 7, 5] → [3, 7, 5], [2, 12] → [12]. Then it asks how many numbers you'd end up with if you used the same rule on [6, 13, 2, 9], and what the biggest of them is. So, three things total, sorry: how many boxes are in the warehouse, how many numbers are left from [6, 13, 2, 9], and the biggest one left?"
+  ],
+  "expect": [
+   [
+    "384",
+    "3",
+    "13"
+   ],
+   [
+    "384",
+    "3",
+    "thirteen"
+   ],
+   [
+    "384",
+    "three",
+    "13"
+   ],
+   [
+    "384",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty-four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred eighty-four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty-four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred eighty-four",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty-four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred and eighty-four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty-four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred and eighty-four",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred eighty four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred eighty four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred eighty four",
+    "three",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty four",
+    "3",
+    "13"
+   ],
+   [
+    "three hundred and eighty four",
+    "3",
+    "thirteen"
+   ],
+   [
+    "three hundred and eighty four",
+    "three",
+    "13"
+   ],
+   [
+    "three hundred and eighty four",
+    "three",
+    "thirteen"
+   ]
+  ],
+  "work": "boxes 384; drop first -> [13, 2, 9]",
+  "reason": "risky substring: expected '3' appears inside expected '13' in the same alternative and inside '384'"
+ },
+ {
+  "cat": "logic+math",
+  "turns": [
+   "Good evening, if it is evening where you are, I never know with you. My dad sends me a puzzle every week by text and I always pretend I solved it on my own (please don't tell him). The latest one: everybody always tells the truth or always lies. I happen to know Carol is honest. Carol says Tara is a liar. Judy says Tara and Frank are the same kind. According to Frank, Judy is lying. According to Tara, Frank is a truth-teller. He wants the number of truth-tellers, and then, being my dad, he's added an extra step: multiply that by nine and then add fourteen. Why? No idea, he says it 'builds character'. Oh, and he wants both numbers, the count and the final result, so he can check where I went wrong if I did. So: how many truth-tellers, and what do you get after times nine plus fourteen?"
+  ],
+  "expect": [
+   [
+    "2",
+    "32"
+   ],
+   [
+    "2",
+    "thirty-two"
+   ],
+   [
+    "2",
+    "thirty two"
+   ],
+   [
+    "two",
+    "32"
+   ],
+   [
+    "two",
+    "thirty-two"
+   ],
+   [
+    "two",
+    "thirty two"
+   ]
+  ],
+  "work": "honest=['Carol', 'Judy'] -> 2; 2*9+14=32",
+  "reason": "risky substring: expected '2' appears inside expected '32' in the same alternative (and 'two' inside 'thirty-two')"
+ },
+ {
+  "cat": "tools+text",
+  "turns": [
+   "Can you look up a book for me at the library? It's called Winter Lanterns, I think. A coworker recommended it while we were stuck in a very long meeting about printer paper (yes, really, an hour on printer paper), and I want to see if they've got it.",
+   "@tool library_lookup {\"title\": \"Winter Lanterns\", \"pages\": 342, \"copies\": 7}",
+   "Oh nice, plenty of copies, so no waiting list. Okay, this is going to sound strange, but my daughter is learning to spell number words and she's turned everything into a game. She saw me looking at this and now wants to know how many copies there are, then how many letters that number has when you write it as a word. And she wants the first letter of the book's title, because she's collecting letters for some project I don't fully understand, something about a paper chain. So: number of copies, letters in that number as a word, and the title's first letter."
+  ],
+  "expect": [
+   [
+    "7",
+    "5",
+    "W"
+   ],
+   [
+    "7",
+    "five",
+    "W"
+   ],
+   [
+    "seven",
+    "5",
+    "W"
+   ],
+   [
+    "seven",
+    "five",
+    "W"
+   ]
+  ],
+  "work": "copies 7 -> seven = 5 letters; title starts with W",
+  "reason": "risky substring: expected single letter 'W' matches almost any reply"
+ },
+ {
+  "cat": "synonyms+number",
+  "turns": [
+   "Hi, I'm a teaching assistant and I'm covering a lesson I was given about five minutes' notice for, so I'm panicking a little, but in a calm, professional way (I'm eating biscuits). Two things on the worksheet I want to check before the kids get here. One is a maths question: is 91 a prime number? I genuinely can't remember, and I don't want to tell thirty children the wrong thing. My gut says yes, but my gut also said the biscuits were a good idea. The other is a word one: which of these means the same as 'big': large, kettle, feather or button? So, is 91 prime, and which word means big? Thank you, honestly."
+  ],
+  "expect": [
+   [
+    "no",
+    "large"
+   ]
+  ],
+  "work": "91=7x13 not prime; big->large",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+dates+number",
+  "turns": [
+   "Could you search for flights from Toronto to Lisbon? I'm going to visit my best friend, who moved there for a job and now sends me photos of custard tarts every single day just to torture me.",
+   "@tool search_flights {\"from\": \"Toronto\", \"to\": \"Lisbon\", \"price_eur\": 488, \"stops\": 1, \"departure\": \"2028-03-02\"}",
+   "Okay, that price isn't terrible. So I've got a bit of a countdown thing going, I'm that kind of person. My last day at my current job is January 15, 2028, and I want to know how many days there are from then until the flight leaves. And then, purely for fun (I have a weird thing about sevens, they're lucky in my family), is that number of days divisible by seven? Oh, and remind me how many stops it has, because if it's more than one I'll need snacks. So: the number of days, divisible by seven or not, and the number of stops."
+  ],
+  "expect": [
+   [
+    "47",
+    "no",
+    "1"
+   ],
+   [
+    "47",
+    "no",
+    "one"
+   ],
+   [
+    "forty-seven",
+    "no",
+    "1"
+   ],
+   [
+    "forty-seven",
+    "no",
+    "one"
+   ],
+   [
+    "forty seven",
+    "no",
+    "1"
+   ],
+   [
+    "forty seven",
+    "no",
+    "one"
+   ]
+  ],
+  "work": "2028-01-15->2028-03-02 = 47; div7=False; stops 1",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+lists+number",
+  "turns": [
+   "Quick intro: I'm Haruto, I'm a graphic designer, and my favourite number is 12. I live in Osaka, and I really like cats (not relevant, I just like to mention it).",
+   "So, my friend sent me a little challenge. Here's the rule: [3, 7] -> [4, 8], [10, 1, 4] -> [11, 2, 5], [8, 8, 2] -> [9, 9, 3]. Apply it to a list with just my favourite number and 4 in it, like [my favourite number, 4], and add up what you get. Then is that total prime? My friend says it is, but she also says a hot dog is a sandwich, so I don't trust her. Oh, and write the total in words as well, please, I'm making a poster. So: the total, is it prime, and the total in words."
+  ],
+  "expect": [
+   [
+    "18",
+    "no",
+    "eighteen"
+   ]
+  ],
+  "work": "fav 12: [12,4]+1 -> [13,5], sum 18; not prime",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "logic+dates+math",
+  "turns": [
+   "I'm doing an online puzzle course (yes, they exist, and yes, I paid for it, don't judge) and week three is about 'combined reasoning', which apparently means they glue two puzzles together and make you do arithmetic at the end. Puzzle A: everyone is either always truthful or always lying. Heidi claims that exactly one of Bob and Petra tells the truth. Bob reckons Heidi is a liar. According to Heidi, Petra is lying. Count the liars. Puzzle B: how many days are there from February 20, 2028 to March 5, 2028? (I think 2028 is a leap year, which is probably the trap.) Then the final answer is the number of days times the number of liars. So: the liars, the days, and the final product."
+  ],
+  "expect": [
+   [
+    "1",
+    "14",
+    "14"
+   ],
+   [
+    "1",
+    "14",
+    "fourteen"
+   ],
+   [
+    "1",
+    "fourteen",
+    "14"
+   ],
+   [
+    "1",
+    "fourteen",
+    "fourteen"
+   ],
+   [
+    "one",
+    "14",
+    "14"
+   ],
+   [
+    "one",
+    "14",
+    "fourteen"
+   ],
+   [
+    "one",
+    "fourteen",
+    "14"
+   ],
+   [
+    "one",
+    "fourteen",
+    "fourteen"
+   ]
+  ],
+  "work": "liars=['Heidi'] -> 1; days 14 (leap); 14*1=14",
+  "reason": "risky substring: expected '1' appears inside expected '14' in the same alternative"
+ },
+ {
+  "cat": "story+tools+lists",
+  "turns": [
+   "Could you check the inventory for me? My manager wants a number for the stock-take and I am trying very hard to look busy and competent.",
+   "@tool inventory {\"warehouse\": {\"name\": \"Delta\", \"boxes\": 267}, \"updated\": \"today\"}",
+   "Lovely, thank you. Okay, so now I'm on my break and I've got two little puzzles from the break-room puzzle book (someone circles the answers in pen, which is criminal). First: Mary ran to the pantry. Mary snatched the apple. And then Daniel moved to the pantry. Then Mary handed the apple to Daniel. After that, Mary drifted into the garage. After that, Daniel drifted into the hallway. Who has the apple? Second: [4, 9, 1] became [1], [7, 2, 11, 5] became [5], [12, 6] became [6]. What do you get for [8, 3, 15, 6]? And can you remind me of the box count, so I can text it to my manager before I forget. So: who has the apple, the result for [8, 3, 15, 6], and the number of boxes."
+  ],
+  "expect": [
+   [
+    "Daniel",
+    "6",
+    "267"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred sixty-seven"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred and sixty-seven"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred sixty seven"
+   ],
+   [
+    "Daniel",
+    "6",
+    "two hundred and sixty seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "267"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred sixty-seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred and sixty-seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred sixty seven"
+   ],
+   [
+    "Daniel",
+    "six",
+    "two hundred and sixty seven"
+   ]
+  ],
+  "work": "apple -> Daniel; keep last -> [6]; boxes 267",
+  "reason": "risky substring: expected '6' appears inside expected '267' in the same alternative (and 'six' inside 'two hundred sixty-seven')"
+ },
+ {
+  "cat": "story+math+number",
+  "turns": [
+   "Hi, so I'm a primary school teacher, and I like to make my own maths stories because the textbook ones are so dull (no offence to textbook writers, I'm sure you're lovely). Here's one I'm testing out: Julie went to the library. And then Julie picked up the notebook. Jeff wandered over to the library. Jeff got the lamp. And then Julie made a beeline for the kitchen. Then Julie got the milk. And then Julie took the apple. After that, Jeff ran to the porch. Then the children have to add up how many things Julie and Jeff are carrying between them, and multiply by thirteen. Thirteen because it's my lucky number, don't ask. Then they need to say whether the answer is even or odd, and what its digits add up to. Can you do it, so I've got an answer key? So: the product, even or odd, and the digit sum."
+  ],
+  "expect": [
+   [
+    "52",
+    "even",
+    "7"
+   ],
+   [
+    "52",
+    "even",
+    "seven"
+   ],
+   [
+    "fifty-two",
+    "even",
+    "7"
+   ],
+   [
+    "fifty-two",
+    "even",
+    "seven"
+   ],
+   [
+    "fifty two",
+    "even",
+    "7"
+   ],
+   [
+    "fifty two",
+    "even",
+    "seven"
+   ]
+  ],
+  "work": "Julie 3 + Jeff 1 = 4, x13 = 52, digit sum 7",
+  "reason": "risky substring: expected 'even' appears inside expected 'seven' in the same alternative"
+ },
+ {
+  "cat": "tools+lists+number",
+  "turns": [
+   "Could you check my fitness tracker? My doctor told me to get more active minutes, and I want to see whether the walk to the shop counted or whether I need to go round the block again.",
+   "@tool fitness_tracker {\"steps\": 6993, \"floors\": 7, \"active_minutes\": 149}",
+   "Oh good, I can sit down. I was dreading going back out, it's grey and windy and the neighbour's dog has decided I'm its enemy, it barks at me like I owe it money. Okay so, while I'm sitting, my niece sent me a puzzle: [1, 5, 2] turned into [2, 5, 1], [7, 3, 9, 4] turned into [4, 9, 3, 7], [8, 6] turned into [6, 8]. What's the last number you get for [14, 3, 9, 6], and what do its digits add up to? And how many active minutes did I do again? I want to tell my doctor. So: the last number for [14, 3, 9, 6], its digit sum, and my active minutes."
+  ],
+  "expect": [
+   [
+    "14",
+    "5",
+    "149"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred forty-nine"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred and forty-nine"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred forty nine"
+   ],
+   [
+    "14",
+    "5",
+    "one hundred and forty nine"
+   ],
+   [
+    "14",
+    "five",
+    "149"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred forty-nine"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred and forty-nine"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred forty nine"
+   ],
+   [
+    "14",
+    "five",
+    "one hundred and forty nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "149"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred forty-nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred and forty-nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred forty nine"
+   ],
+   [
+    "fourteen",
+    "5",
+    "one hundred and forty nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "149"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred forty-nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred and forty-nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred forty nine"
+   ],
+   [
+    "fourteen",
+    "five",
+    "one hundred and forty nine"
+   ]
+  ],
+  "work": "reverse -> [6, 9, 3, 14]; last 14 digit sum 5; 149",
+  "reason": "risky substring: expected '14' appears inside expected '149' in the same alternative"
+ }
+]

@@ -1,0 +1,211 @@
+[
+ {
+  "cat": "memory+number",
+  "turns": [
+   "Funny story. At the pub quiz on Thursday the host asked everyone to write their lucky number on a beer mat. Mine is 91, always has been, ever since I was a kid. My friend Tom laughed and said it can't be lucky because it's prime.",
+   "Was he right? Is my lucky number prime, and what do its digits add up to?"
+  ],
+  "expect": [
+   [
+    "no",
+    "10"
+   ],
+   [
+    "no",
+    "ten"
+   ]
+  ],
+  "work": "91=7*13 not prime; digits 10",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+number",
+  "turns": [
+   "My book club picks a novel each month and I'm the one who has to reserve copies. Can you look up The Glass Harbour?",
+   "@tool library_lookup {\"title\": \"The Glass Harbour\", \"pages\": 384, \"copies\": 3}",
+   "Our oldest member, Gwen, has a habit: she adds up the digits of the page count and refuses to read it if the total is odd. What does she get for this one, and will she read it?"
+  ],
+  "expect": [
+   [
+    "15",
+    "no"
+   ],
+   [
+    "fifteen",
+    "no"
+   ]
+  ],
+  "work": "3+8+4=15 odd -> no",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+dates+number",
+  "turns": [
+   "I'm Tomasz and I fix bicycles for a living. My birthday is November 9th.",
+   "My wife is planning a surprise and she let slip that she's counting down from October 20, 2026. How many days are there from that date to my birthday in 2026? And is that number a prime?"
+  ],
+  "expect": [
+   [
+    "20",
+    "no"
+   ],
+   [
+    "twenty",
+    "no"
+   ]
+  ],
+  "work": "20 days",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+logic",
+  "turns": [
+   "My three flatmates were arguing about whose cat video went viral. Judy said Sven and Carol both lie. Sven said Judy is honest. Carol said Judy is a liar. Funnily enough, each of them is either a total truth-teller or a total liar.",
+   "The video was posted by quokka. Can you look up that profile?",
+   "@tool user_profile {\"username\": \"quokka\", \"followers\": 1450, \"joined\": \"2024-11-30\"}",
+   "So how many followers does that account have, and how many of my flatmates tell the truth?"
+  ],
+  "expect": [
+   [
+    "1450",
+    "1"
+   ],
+   [
+    "1450",
+    "one"
+   ],
+   [
+    "one thousand four hundred fifty",
+    "1"
+   ],
+   [
+    "one thousand four hundred fifty",
+    "one"
+   ],
+   [
+    "one thousand four hundred and fifty",
+    "1"
+   ],
+   [
+    "one thousand four hundred and fifty",
+    "one"
+   ]
+  ],
+  "work": "honest=['Carol']",
+  "reason": "risky substring: expected '1' appears inside expected '1450' in the same alternative (and 'one' inside 'one thousand...')"
+ },
+ {
+  "cat": "logic+lists+number",
+  "turns": [
+   "Puzzle night at the community hall. The first table had a logic card: Rosa says Marco is lying, Marco says Erin is lying, and Erin says Rosa and Marco are both honest; each of them either always tells the truth or always lies. The second table had a number machine: [2, 9, 4] became [4, 18, 8], [5, 1, 7] became [10, 2, 14], [6, 3] became [12, 6]. The final question combined them: add up what the machine makes from [8, 11, 3], add the number of honest people from the first table, and say whether the result is prime. What's the result, and is it prime?"
+  ],
+  "expect": [
+   [
+    "45",
+    "no"
+   ],
+   [
+    "forty-five",
+    "no"
+   ],
+   [
+    "forty five",
+    "no"
+   ]
+  ],
+  "work": "honest=['Marco']; [16, 22, 6] sum 44; total 45",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+story+number",
+  "turns": [
+   "I'm Leilani, I'm 29, and I teach drama.",
+   "Our warm-up game went like this: Daniel went over to the hallway. Daniel collected the lamp. Mary hurried into the bedroom. Daniel picked up the notebook. Mary grabbed the kite. Daniel took the umbrella. Daniel put the notebook down.",
+   "Add the number of things Daniel is holding to my age. Is the result divisible by 4, and what is it?"
+  ],
+  "expect": [
+   [
+    "31",
+    "no"
+   ],
+   [
+    "thirty-one",
+    "no"
+   ],
+   [
+    "thirty one",
+    "no"
+   ]
+  ],
+  "work": "Daniel lamp, umbrella = 2; 31",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+number+math",
+  "turns": [
+   "My dad bought shares for my birthday when I was little and now I'm curious. Can you get the price for GLOBX?",
+   "@tool stock_quote {\"symbol\": \"GLOBX\", \"price\": 137, \"currency\": \"USD\"}",
+   "He bought me 6 shares. What are they worth together, and is that total divisible by 9?"
+  ],
+  "expect": [
+   [
+    "822",
+    "no"
+   ],
+   [
+    "eight hundred twenty-two",
+    "no"
+   ],
+   [
+    "eight hundred and twenty-two",
+    "no"
+   ],
+   [
+    "eight hundred twenty two",
+    "no"
+   ],
+   [
+    "eight hundred and twenty two",
+    "no"
+   ]
+  ],
+  "work": "137*6=822; 8+2+2=12 not div by 9",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "tools+dates+math",
+  "turns": [
+   "My daughter is saving her pocket money for a trip to see her best friend. Can you find the flight from Nairobi?",
+   "@tool search_flights {\"from\": \"Nairobi\", \"to\": \"Durban\", \"price_eur\": 420, \"stops\": 1, \"departure\": \"2028-05-30\"}",
+   "She starts saving on May 9, 2028. How much will she need to save each day, in euros, to have the full ticket price by the departure date? And how many days is that?"
+  ],
+  "expect": [
+   [
+    "20",
+    "21"
+   ],
+   [
+    "20",
+    "twenty-one"
+   ],
+   [
+    "20",
+    "twenty one"
+   ],
+   [
+    "twenty",
+    "21"
+   ],
+   [
+    "twenty",
+    "twenty-one"
+   ],
+   [
+    "twenty",
+    "twenty one"
+   ]
+  ],
+  "work": "21 days; 420/21=20",
+  "reason": "risky substring: expected 'twenty' appears inside expected 'twenty-one' in the same alternative in the word alternatives"
+ }
+]

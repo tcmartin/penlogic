@@ -1,0 +1,187 @@
+[
+ {
+  "cat": "tools+number",
+  "turns": [
+   "quote KPLR",
+   "@tool stock_quote {\"symbol\": \"KPLR\", \"price\": 221, \"currency\": \"USD\"}",
+   "price prime? y/n; digit sum?"
+  ],
+  "expect": [
+   [
+    "no",
+    "5"
+   ],
+   [
+    "no",
+    "five"
+   ]
+  ],
+  "work": "221=13x17; dsum 5",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "logic+lists",
+  "turns": [
+   "puzzle (each person: always truth / always lie): Sven: 'Erin & Oscar both honest'. Erin: 'Oscar = liar'. Oscar: 'Sven always lies'.",
+   "[1,4,2] -> [2,8,4]; [5,3] -> [10,6].",
+   "# truth-tellers; max of out for [6,9]"
+  ],
+  "expect": [
+   [
+    "1",
+    "18"
+   ],
+   [
+    "1",
+    "eighteen"
+   ],
+   [
+    "one",
+    "18"
+   ],
+   [
+    "one",
+    "eighteen"
+   ]
+  ],
+  "work": "honest ['Oscar']; x2 -> [12, 18]",
+  "reason": "risky substring: expected '1' appears inside expected '18' in the same alternative"
+ },
+ {
+  "cat": "logic+number+text",
+  "turns": [
+   "knights/knaves: Petra: 'Dave always lies'. Dave: 'Carol = liar'. Carol: 'Petra & Dave both lie'.",
+   "honest one's name: letters, prime?"
+  ],
+  "expect": [
+   [
+    "4",
+    "no"
+   ],
+   [
+    "four",
+    "no"
+   ]
+  ],
+  "work": "Dave 4",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "math+number",
+  "turns": [
+   "17 x 13 = ? prime? y/n"
+  ],
+  "expect": [
+   [
+    "221",
+    "no"
+   ],
+   [
+    "two hundred twenty-one",
+    "no"
+   ],
+   [
+    "two hundred twenty one",
+    "no"
+   ],
+   [
+    "two hundred and twenty-one",
+    "no"
+   ],
+   [
+    "two hundred and twenty one",
+    "no"
+   ]
+  ],
+  "work": "221=13*17",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+number+text",
+  "turns": [
+   "fav number: 73. town: raleigh.",
+   "fav number -> words; vowel count of that"
+  ],
+  "expect": [
+   [
+    "seventy-three",
+    "4"
+   ],
+   [
+    "seventy-three",
+    "four"
+   ],
+   [
+    "seventy three",
+    "4"
+   ],
+   [
+    "seventy three",
+    "four"
+   ]
+  ],
+  "work": "seventy-three: 4 vowels",
+  "reason": "vowel count depends on whether 'y' counts as a vowel; two reasonable answers (seventy-three: 4 or 5)"
+ },
+ {
+  "cat": "lists+number",
+  "turns": [
+   "sum [14,20,57,31] -> div by 3? max?"
+  ],
+  "expect": [
+   [
+    "no",
+    "57"
+   ],
+   [
+    "no",
+    "fifty-seven"
+   ],
+   [
+    "no",
+    "fifty seven"
+   ]
+  ],
+  "work": "122 not div 3",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "dates+text",
+  "turns": [
+   "31 oct 2026 weekday: vowels?"
+  ],
+  "expect": [
+   "3",
+   "three"
+  ],
+  "work": "Saturday",
+  "reason": "vowel count depends on whether 'y' counts as a vowel; two reasonable answers (Saturday: 3 or 4)"
+ },
+ {
+  "cat": "memory+lists+number",
+  "turns": [
+   "fav number: 9.",
+   "[2,9,4] -> [2,4,9]; [7,3] -> [3,7]; [8,1,6] -> [1,6,8].",
+   "append my fav number to [5,1], apply rule: last entry prime? y/n"
+  ],
+  "expect": [
+   "no"
+  ],
+  "work": "sort [5,1,9] -> [1,5,9]; 9 not prime",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ },
+ {
+  "cat": "memory+story+math+number",
+  "turns": [
+   "me: 27.",
+   "correction: 28.",
+   "bill to hallway. bill grabs wallet. bill picks up umbrella. bill to bedroom.",
+   "my age + bill's items -> prime? y/n"
+  ],
+  "expect": [
+   "no"
+  ],
+  "work": "28+2=30",
+  "reason": "expected answer includes bare 'no' (risky substring that almost any reply contains)"
+ }
+]
