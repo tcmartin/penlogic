@@ -317,6 +317,22 @@ Run `r6b` reproduces the parser agent's clone: 307 / 21 / 81 on the 409 developm
 * Run `r6c` (before the last grid fixes): 330 / 37 / 162 on all 529 development questions incl. held-out 5
   (held-out 4 17 / 5 / 73, held-out 5 21 / 16 / 83).
 
+**Structure layer and QA pipeline** (wired Jan 1, both pinned by tag through read-only `git archive` exports
+in ws/ext/, made by `ws/pin_ext.sh`; untracked models, indexes and binaries are linked from the live repos,
+so those are not pinned):
+* `structure` (ws/worker_struct.py, nonneural-structure at structure-freeze-1): a clause nothing reads is
+  reworded canonically from its frames and read once more; a word problem the strict solver refuses is
+  retried on its canonical wording. Routing on predicate plus role set is not built yet.
+* `qa` (ws/worker_qa.py, the adapter in nnqa/workspace_adapter.py, qa-freeze-2): op `qa.answer` for
+  knowledge questions no other reader takes (the photo's label is put into the question), and option
+  questions go to its `choice` before the co-occurrence chooser. Answers carry the pipeline's citations in
+  the reply ("(Source: Wikipedia: ...)"). On Jan 1 every call returned an error from the index server
+  ("KeyError: 'leads'", "JSONDecodeError") in both the pinned export and the live repo, so the path
+  refuses and falls through; it needs the QA agent to check its server binary (idx/target2 is a link to the
+  live build, which is not pinned).
+* Stated facts ("Remember these: red is 3, ...", "my lucky number is 5", "the code word is 'lantern'") are
+  posted on the board; "which colour has the number said in the clip" looks a value up in reverse.
+
 ## 9. Gaps
 
 After round four (development data; held-out 4 result in section 7):
