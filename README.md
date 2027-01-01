@@ -251,12 +251,13 @@ Scores below are held-out log-mel error against the real decoder (lower is bette
 | + squares of those frames (`audio_decoder2.py`) | 394 k | 2.01 dB |
 | + two tables chosen by a nearest-centroid rule | 787 k | 1.66 dB |
 | same recipe, 5x the training clips (self-training round, `audio_more.py`, `audio_learn.py`) | 787 k | 1.36 dB |
-| recipe found by the heuristic search on a dev split (squares, products of neighbouring frames, hinges, a 4th frame; K = 2) | 1.44 M | **1.26 dB** |
+| recipe found by the heuristic search on a dev split (squares, products of neighbouring frames, hinges, a 4th frame; K = 2) | 1.44 M | 1.26 dB |
+| same recipe, 10x the training clips (246) | 1.44 M | **1.20 dB** |
 
 - The weight-read painting patterns match the data tables' patterns: cosine 0.83 (median over channels and frequency rows; channel 4 only 0.6). So the weights say correctly what each channel paints. As a decoder they are poor (9 dB) because most of the detail comes from the nonlinear branches.
 - The decoder is causal: each mel frame depends on the current latent frame and the two before it (about 100 ms), as the weights say.
 - Storage: float16 (2.9 MB for the best one). 8-bit and 6-bit storage cost 1.5 and 3.7 dB, because the ridge solution relies on cancelling weights.
-- In SNR terms (against the band-average baseline): code 26.7 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
+- In SNR terms (against the band-average baseline): code 27.1 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
 
 Waveforms (`audio_eval.py`, 11 non-silent held-out clips): a code-only vocoder (non-negative least squares from 64 mel bands to 513 STFT bins, then 60 Griffin-Lim iterations). Distance is the RMS log-mel difference of the resulting waveform, after the best time shift.
 
@@ -266,12 +267,46 @@ Waveforms (`audio_eval.py`, 11 non-silent held-out clips): a code-only vocoder (
 | real decoder's mel + Griffin-Lim | 1.27 dB | 1.58 dB |
 | code decoder (round 2) + Griffin-Lim | 1.85 dB | 2.03 dB |
 
-These numbers only measure the spectral envelope. Griffin-Lim's phase sounds rougher than the real vocoder's, and nothing here measures that; a listening test or a recogniser test is needed (see below).
+These numbers only measure the spectral envelope, and Griffin-Lim's phase is rougher than the real vocoder's. So I also checked intelligibility with the project's own code-only speech recogniser (nonneural-speech, frozen tri3 system, unchanged), on 24 LibriSpeech test-clean utterances of 4-9 s (442 words, speakers never used here; `audio_speech_[abc].py`):
+
+| audio given to the recogniser | word error rate |
+|---|---|
+| original | 23.5% |
+| original's own 64-band mel, then Griffin-Lim (no VAE) | 23.1% |
+| real VAE encoder + real decoder's mel, then Griffin-Lim | 25.1% |
+| real VAE encoder + **code-only decoder** (1.20 dB version), then Griffin-Lim | 27.4% |
+
+So speech decoded from LTX-2.5 audio latents entirely by code stays intelligible to a code-only recogniser: 3.9 points worse than the original, against 1.6 points for the real decoder. The sample is small (about +-4 points).
+The 64-band mel and Griffin-Lim cost nothing measurable here; the loss comes from the latent bottleneck and from the decoder approximation.
 
 
 ### Video: what code captures of the motion
 
-VIDEO_RESULTS
+Reference: the 21 held-out clips of the LTX-2 study (cat video, home recording, screen capture; 17 frames, 256 px), decoded by the real 2.5 VAE; 24 training clips decoded the same way, plus 38 more that were only encoded (target: the original video).
+The real 2.5 VAE reproduces the originals at 30.4 dB; LTX-2's VAE reaches 24.8 dB on the same clips.
+
+What the real decoder's motion looks like (`ltx25/video_motion2.py`):
+- A perfect still decoder (each 8-frame block replaced by its mean) scores 25.8 dB against the real decoder. So motion is worth at most about 5 dB here.
+- Inside a block the change is mostly one step: the first half of the block looks like one image, the second half like another, with the switch in frames 3-5. One such temporal profile holds 56% of the change, three hold 85%. The best per-pixel amplitude on the first profile would score 28.4 dB.
+- It is not translation. Warping the block images along block-matching flow gives nothing, even with the real decoder's own images. A cross-fade between neighbouring blocks gives +0.5 dB.
+- This matches the weights: the decoder's time-doubling convolutions write the two halves of each step with nearly unrelated kernels (median cosine 0.04-0.14).
+
+Code-only decoders (latents in, frames out), PSNR / motion SNR against the real decoder on held-out clips (motion SNR: 0 dB means none of the in-block change is reproduced, 3 dB means half):
+
+| decoder | numbers | 24 training clips | 62 training clips |
+|---|---|---|---|
+| still table | 0.79 M | 20.20 / 0.00 | 20.40 / 0.00 |
+| block table (voxel -> 8 frames) | 3.6 M | 20.37 / 0.64 | 20.62 / 0.77 |
+| block table from 3 latent frames | 10.6 M | 20.22 / 1.02 | 20.85 / **1.47** |
+| still table + step-profile amplitude table | 2.0 M | 20.47 / 1.04 | 20.67 / 1.14 |
+| 3x3-neighbour still table + 3 step profiles | 16.5 M | - | **20.91** / 1.19 |
+| block-matching warp, cross-fade, k-means-gated tables | | no gain | no gain |
+| in-sample ceiling of the 3-frame table | | | 22.00 / 2.64 |
+
+- The best code decoder captures about 29% of the motion energy. More training data helped every table (0.2-0.6 dB from 24 to 62 clips) and the ceiling is 1.2 dB higher, so data, not the form of the model, is the current limit. VIDEO_MORE
+- The same tables on LTX-2's latents imitate LTX-2's decoder about 0.2 dB better (20.98 dB for the 3-frame table), but that decoder is 5.6 dB further from the real video.
+- The weights-only straight-through path of the 2.5 decoder is useless as a decoder (12.7 dB): without LTX-2's residual copies, nothing linear runs from latent to pixel.
+
 
 ### The transformer: what is cheap
 

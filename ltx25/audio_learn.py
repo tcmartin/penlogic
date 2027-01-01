@@ -44,7 +44,7 @@ def score(recipe):
 recipe = json.load(open(f"{D}/audio_learn.json"))["final"] if os.path.exists(f"{D}/audio_learn.json") and os.environ.get("RESUME") else dict(kind="sq", K=2, lam=1e-5)
 recipe = {k: recipe[k] for k in ("kind", "K", "lam")}; best = score(recipe); log = [dict(recipe, dev=best)]
 print("start", recipe, round(best, 3), flush=True)
-for rnd in range(8):
+for rnd in range(int(os.environ.get("ROUNDS", 8))):
     cands = []
     have = set(recipe["kind"].split("+"))
     cands += [dict(recipe, kind="+".join(sorted(have | {g}))) for g in GROUPS if g not in have]
