@@ -143,7 +143,9 @@ for g in rows:
         C["roles_all_ok"] += ok_all
         C["exact"] += ok_all and not extra and num_ok
         if fr is not None and fr.get("confidence") is not None:
-            CONF.append((fr["confidence"], int(ok_all and num_ok)))   # label: every gold role right (extras aside)
+            # label: every gold role right (extras aside), the quantity the statement model is trained for;
+            # CONF_LABEL=numbers also requires the numbers to match (the round-3 report used that)
+            CONF.append((fr["confidence"], int(ok_all and (num_ok or os.environ.get("CONF_LABEL") != "numbers"))))
     inv = len(set(sigs)) == 1 and sigs[0] is not None
     from nnstruct.roles import COARSE
     known = set(COARSE.values()) | {"be", "weather"}

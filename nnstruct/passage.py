@@ -288,7 +288,7 @@ def passage_state(text):
                 val, akind = Fraction(1), "number"      # a single item: "the key", "a red ball", "her book"
             elif tw.upos == "PRON" and tw.form.lower() in ("it", "him", "her"):
                 val, akind = Fraction(1), "number"
-        ev = {"sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
+        ev = {"conf": fr.get("confidence"), "sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
               "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None}
         if fr["event"] == "exist":
             loc = ro.get("location")
@@ -631,6 +631,8 @@ def passage_state(text):
     missing = [v for v in stated if v not in used and v * 1 not in [u * 1 for u in used]]
     check = {"numbers_stated": len(stated), "numbers_unused": len(missing)}
     if q is not None:
+        rel_ev = [e.get("conf") for e in events if e["thing"] == q.get("thing") and e.get("conf") is not None]
+        check["min_event_confidence"] = round(min(rel_ev), 3) if rel_ev else None
         q["check"] = check
         a = q.get("answer")
         bad = bool(missing) and q.get("asks") in ("quantity", "amount")

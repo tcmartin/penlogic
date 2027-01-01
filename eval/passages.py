@@ -193,6 +193,8 @@ for p in rows:
         right = (isinstance(g, (int, float)) and isinstance(ans, (int, float)) and abs(float(ans) - float(g)) < 1e-6) or \
                 (isinstance(g, str) and ours_of.get(g) == ans)
         C["q_right"] += right; C["q_right:" + gq["asks"]] += right
+        mc = (q.get("check") or {}).get("min_event_confidence")
+        D["answered %s: min event confidence %s" % ("right" if right else "wrong", "none" if mc is None else "%.1f" % (int(mc * 5) / 5))] += 1
         if gq["asks"] == "quantity" and not right:
             go, gt = ours_of.get(gq.get("owner")), ours_of.get(gq.get("thing"))
             ov = ours_at(go, gt, gq["after_sent"]) if go and gt else "unmapped"

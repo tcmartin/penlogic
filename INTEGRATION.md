@@ -86,15 +86,17 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
   -> count(operand thing, restriction = the relative clause's frame)). In a question the main frame
   is the most specific frame holding the wh-phrase (operation, then relation, then verb, then be).
   Yes/no questions get `asks = {"type": "YESNO"}`.
-- Confidence (round 3): every frame has `confidence`, the estimated probability that every role the
-  event has is found with the right filler (an extra role doesn't count against it), from a logistic model over the parser's beam margin, tag ambiguity, unknown words,
-  sentence length, frame kind, VerbNet coverage, pronoun fillers and how close optional roles were
-  to the attach threshold, and whether the beam's runner-up tree gives the same frame (set
-  NNSTRUCT_NOALT=1 to skip that second pass, which doubles frame time). It is only moderately
-  discriminative (cross-validated AUC 0.65 on blind dev; frames above 0.8 were right 83% of the time,
-  all frames 67%). Trained on the used blind sets plus blind set 3's dev half, Platt-scaled there;
-  held-out calibration is in results/structure-freeze-3.txt. Use it to refuse: keep frames above a
-  threshold you pick from that table.
+- Confidence (refitted at freeze-4): every frame has `confidence`. There are two models. Statements
+  use the label "every gold role right", fitted on the used blind role sets 1-3 with an isotonic map
+  fitted on blind-4 dev. Questions (anything with a wh-filler, a question mark or an asked-for role)
+  use PenLogic's label "the wording reads back to the canonical frame", fitted on
+  penlogic/learn/dev/frame_pairs.jsonl split by canonical question. On the held-out fifth of those
+  pairs the question model has AUC 0.83 and calibration error 0.04. Statement reliability on
+  blind-4 test is in results/structure-freeze-4.txt. Signals: beam margin, tag ambiguity, unknown
+  words, length, frame kind, VerbNet coverage, pronoun fillers, attach margins, whether the beam's
+  runner-up tree gives the same frame (re-read only for sentences where the runner-up differs near
+  the frame; NNSTRUCT_NOALT=1 skips it), and for questions the wh-word, question mark, whether the
+  frame's verb is the root, wrappers and quotes. Use it to refuse: pick a threshold from the table.
 - Optional roles (round 3): place, goal, source, instrument, beneficiary and recipient phrases pass
   through a calibrated attach-or-drop decision (`nnstruct/calibrate.py`): a treebank-trained model
   decides whether the phrase belongs to the verb at all, and a model trained on the used blind sets
@@ -116,6 +118,52 @@ python3 -m nnstruct serve   # one JSON request per line: {"op": "frames"|"parse"
 a second of CPU with the beam parser and frames at a few milliseconds a sentence; memory is about
 420 MB).
 Any Python 3.9+ works: `python3 -m nnstruct serve` from the repo folder.
+
+## Passages: `passage_state(text)`
+
+For a story of several sentences followed by a question (GSM8K style, or bAbI-style object
+tracking), `passage_state` reads every sentence, links the people and things across sentences, and
+replays what happens to them in order.
+
+```python
+from nnstruct import passage_state
+st = passage_state("Maya had 12 marbles. She gave 5 to her brother Leo. Then she found 3 more. "
+                   "How many marbles does Maya have now?")
+st["entities"]   # [{"id": "e1", "name": "Maya", "kind": "person", "mentions": [[0, 1, "Maya"], ...]},
+                 #  {"id": "e2", "name": "marble", "kind": "thing", ...}, {"id": "e3", "name": "Leo", ...}]
+st["events"]     # in story order: {"sent": 1, "type": "gives", "agent": "e1", "recipient": "e3",
+                 #  "thing": "e2", "amount": 5, "amount_kind": "number", "amount_value": 5, "pred": "give", ...}
+st["states"]     # {"after_sent": 1, "owner": "e1", "thing": "e2", "quantity": 7}, ... (-1 = before the story)
+st["question"]   # {"asks": "quantity", "owner": "e1", "thing": "e2", "after_sent": 2, "answer": 10,
+                 #  "check": {"numbers_stated": 3, "numbers_unused": 0}, "frame": {...}}
+```
+
+- **Entities.** People and groups (names, pronouns and descriptions linked by coreference),
+  places and containers, and one entity per kind of counted thing ("apple"; "red pen" and "blue
+  pen" stay apart). Sentence and token numbers in `mentions` are 0-based sentences, 1-based tokens.
+- **Event types.** `has` (a stated stock), `gives` (agent to recipient; "Kim got 3 from Jo" is Jo
+  gives to Kim), `gains`, `loses`, `moves` (an object goes to a person or place and they become its
+  only holder). Amounts can be numbers, a proportion of the current stock ("half of them", "20% of
+  her money"), "the rest", per member ("2 to each of her 3 friends"), a share ("shared them equally
+  among 4 friends" gives `each_value`), or relative to another stock ("5 more than Jo", "twice as
+  many"). "Kept 12 and put the rest in a box", "already had 9", "each box held 8 crayons", "45 of
+  them went on a trip" and "bought a game for $35" are handled.
+- **States** are replayed with exact fractions. A stock that is never stated is an unknown; later
+  statements ("now she has 13 left") become equations, so "at first" questions are solved
+  backwards. `quantity` is None when it can't be worked out.
+- **Question.** `asks` is quantity, amount (how many were given/eaten/bought in an event),
+  location or owner. `after_sent` is the time asked about (-1 for "at first").
+- **Refusals.** The answer is withheld (`answer` None, value kept in `unchecked_answer`) when a
+  number stated in the story was not used by any event, or when a count comes out negative or not
+  whole. On my 42 development passages this keeps 40 answers, all right; see the README for the
+  blind numbers, which are much lower.
+- **Licence.** With the default model set, pronouns and descriptions are linked by a model
+  trained on GUM's coreference annotation (non-commercial). With `NNSTRUCT_MODELS=ewt` the same
+  function runs on the rule-based pronoun resolver plus the passage rules (same noun, "the rest",
+  "3 of them"), with no GUM-derived weights.
+
+Tests: `python3 tests/test_passage.py` (7 passages in the maths agent's style) and
+`python3 dev/run_mypassages.py -a -v` (42 passages with answers).
 
 ## What each consumer should do with it
 
@@ -161,8 +209,10 @@ descriptions if any appear.
   Check `frame["voice"]` and the role set before trusting a frame for a computation.
 - Only verbs make frames. Nominal predicates ("Tim's payment was $300") give no frame; light verbs
   ("made a payment", "gave Kim a call") are mapped to their verb.
-- Coreference is simple: he/she/it/they to the nearest compatible earlier mention, subject first.
-  No gender knowledge for names.
+- Coreference (since freeze-4) is a mention-ranking model trained on GUM: on GUM dev with
+  predicted trees it links 81% of anaphoric pronouns and about half of repeated names and definite
+  descriptions to a right antecedent. It has no gender knowledge for names, so two women in one
+  story are still a common error. The EWT-only set uses the older rules (he/she/it/they only).
 - Comparatives, rates and percentages are not in frames; `roleform.py` reads comparatives from
   the tree itself.
 - Licensing: two model sets ship. The default (`nnstruct/models/`) is trained on EWT+GUM; GUM is
