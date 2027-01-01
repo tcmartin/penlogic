@@ -163,6 +163,9 @@ for g in rows:
         C["extra_roles"] += len(extra)
         for r in extra:
             C["extra:" + r] += 1
+            same = [gr for gr, gv in gold.items() if match(gv, fills.get(r))]
+            slot = next((k for k, (ii, a, b) in (fr or {}).get("_dbg", {}).items() if b == r), "?")
+            C["extraas:%s=gold %s slot=%s" % (r, same[0] if same else "-", slot if not str(slot).startswith("pp:") else "pp")] += 1
         num_ok = all(nums.get(k) == v for k, v in gnum.items())
         C["numbers_ok"] += num_ok
         exact.append(ok_all and not extra and num_ok)
@@ -222,6 +225,7 @@ print("VerbNet classes (numbers only) where an object mapped to Recipient was go
 print("where missing fillers sit:", sorted(((k, v) for k, v in C.items() if k.startswith("other:")), key=lambda x: -x[1])[:15])
 print("event-name conflicts within groups:", sorted(((k[7:], v) for k, v in C.items() if k.startswith("evconf:")), key=lambda x: -x[1])[:25])
 print("extra roles by name:", sorted(((k[6:], v) for k, v in C.items() if k.startswith("extra:")), key=lambda x: -x[1]))
+print("extra roles, and the gold role of the same filler:", sorted(((k[8:], v) for k, v in C.items() if k.startswith("extraas:")), key=lambda x: -x[1])[:20])
 print("frames per wording %.2f" % (C["nframes"] / max(1, C["sent"])))
 print("role            gold  recall  precision  missing (in another frame) wrong_role wrong_filler")
 for r in CORE:

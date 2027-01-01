@@ -633,6 +633,9 @@ PP_THEME = {("look", "at"), ("stare", "at"), ("glance", "at"), ("gaze", "at"), (
             ("speak", "about"), ("argue", "about"), ("play", "with"), ("deal", "with"), ("rely", "on"),
             ("depend", "on"), ("knock", "on"), ("kick", "at"), ("shoot", "at"), ("aim", "at"), ("fire", "at"),
             ("smile", "at"), ("yell", "at"), ("shout", "at"), ("bark", "at")}
+RECIPIENT_OBJ = {"tell", "warn", "show", "offer", "teach", "inform", "notify", "advise", "pay", "tip", "reimburse",
+                 "compensate", "refund", "award", "serve", "supply", "provide", "hand", "mail", "email", "text", "message",
+                 "bribe", "reward", "brief", "update", "alert", "promise", "owe", "grant", "lend", "loan"}
 COMM_ADDRESS = {"call", "phone", "ring", "email", "text", "warn", "remind", "thank", "ask", "tell", "inform",
                 "notify", "advise", "teach", "show", "pay", "tip", "phone", "message", "contact", "greet", "answer"}
 
@@ -828,7 +831,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             r = "beneficiary" if event_name(*verb_lemma(T, v)) == "create" else "recipient"
         if k == "obj" and "iobj" in sl and r in ("recipient", "beneficiary"):
             r = "theme"
-        if k == "obj" and vr in ("Theme",) and is_animate(T, i) and base in COMM_ADDRESS:
+        if k == "obj" and vr in ("Theme",) and is_animate(T, i) and base in RECIPIENT_OBJ:
             r = "recipient"
         if r is None:
             r = generic_role(k, T, i, base)
@@ -927,8 +930,8 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     if ev in ("transfer", "communicate") and slot_of.get("theme") == "obj" and "recipient" not in fill \
             and not (cid and re.search(r"-(39\.7|37\.1\.3|54\.5)", cid)) \
             and "theme" in fill and fill_is_person(T, fill["theme"]) and (
-                base in COMM_ADDRESS | {"feed", "reward", "tip", "thank", "bribe", "fine", "charge", "reimburse", "compensate"}
-                or ev == "communicate" or "amount" in fill or "instrument" in fill):
+                base in RECIPIENT_OBJ or "amount" in fill or "instrument" in fill or
+                any(k in ("pp:about", "pp:with") for k in slot_of.values())):
         fill["recipient"] = fill.pop("theme")
         if "instrument" in fill and slot_of.get("instrument") == "pp:with":
             fill["theme"] = fill.pop("instrument")     # "supplied Kim with food"

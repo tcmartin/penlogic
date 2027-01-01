@@ -147,10 +147,26 @@ def _pred(T, i):
     return k
 
 
-def _subject(T, i, ants):
+def _clause(T, p):
+    out, st = set(), [p]
+    while st:
+        k = st.pop()
+        out.add(k)
+        for c in T.children(k):
+            if c.deprel in ("conj", "advcl", "ccomp", "acl:relcl", "parataxis") and c.upos in ("VERB", "AUX"):
+                continue
+            st.append(c.i)
+    return out
+
+
+def _subject(T, i, ants, poss=False):
     p = _pred(T, i)
     for c in T.children(p):
         if c.deprel in ("nsubj", "nsubj:pass", "nsubj:outer"):
+            if poss and c.upos == "NOUN":
+                o = _owner(T, c.i, ants)
+                if o:
+                    return o, c.i
             return _resolve(T, c.i, ants), c.i
     # subject shared with a coordinated or controlling verb
     h = T[p].head
@@ -257,7 +273,7 @@ def relations_in(T, ants=None, context=None):
                 continue
             if thing is None:
                 thing = {"older": "year", "younger": "year", "taller": "inch", "shorter": "inch"}.get(l)
-            subj, si = _subject(T, w.i, ants)
+            subj, si = _subject(T, w.i, ants, poss=True)
             ref = _after(T, than, ants)
             if not subj or not ref:
                 continue
@@ -294,7 +310,7 @@ def relations_in(T, ants=None, context=None):
                 thing = T[m.head].lemma.lower()
             elif w.i + 2 <= n and T[w.i + 2].upos == "NOUN":
                 thing = T[w.i + 2].lemma.lower()
-            subj, si = _subject(T, w.i, ants)
+            subj, si = _subject(T, w.i, ants, poss=True)
             ref = _after(T, close, ants)
             if subj and ref:
                 out.append({"type": "times", "subject": subj, "than": ref, "thing": thing, "value": fac, "i": w.i, "sent": sent})
@@ -343,6 +359,12 @@ def relations_in(T, ants=None, context=None):
                     of = _resolve(T, c.i, ants)
             if kind == "part":
                 subj = None
+                if of is None:
+                    # fronted "Of the students, 20% are girls"
+                    for k2 in sorted(_clause(T, _pred(T, host.i))):
+                        x = T[k2]
+                        if x.upos in ("NOUN", "PROPN") and any(g.form.lower() == "of" for g in T.children(x.i) if g.deprel == "case") and x.i < host.i:
+                            of = _resolve(T, x.i, ants); break
                 if host.deprel in ("nsubj", "nsubj:pass"):
                     p = _pred(T, host.i)
                     pw = T[p]
@@ -369,6 +391,26 @@ def relations_in(T, ants=None, context=None):
                     for c in T.children(dn.i):
                         if c.deprel.startswith("nmod") and any(g.form.lower() in ("on", "in", "of", "for") for g in T.children(c.i)):
                             of = _resolve(T, c.i, ants)
+                p_ = _pred(T, w.i)
+                if of is None:
+                    # "took 20% off the shirt", "a discount on the shirt" attached to the verb
+                    for k2 in sorted(_clause(T, p_)):
+                        x = T[k2]
+                        cs = [g.form.lower() for g in T.children(x.i) if g.deprel == "case"]
+                        if x.upos in ("NOUN", "PROPN") and cs and cs[0] in ("off", "on", "for") and x.lemma.lower() not in DISCOUNT_W | INCREASE_W:
+                            of = _resolve(T, x.i, ants); break
+                if of is None:
+                    ob = [c for c in T.children(p_) if c.deprel == "obj" and c.lemma.lower() not in DISCOUNT_W | INCREASE_W and not c.form.endswith("%")
+                          and c.lemma.lower() not in ("percent", "%")]
+                    if ob:
+                        o = ob[0]
+                        if o.lemma.lower() in ("price", "cost", "rent", "fee", "salary", "wage", "fare", "bill"):
+                            of_ = [c for c in T.children(o.i) if c.deprel.startswith("nmod")]
+                            of = of_[0].lemma.lower() if of_ and of_[0].lemma.lower() not in ("price",) else o.lemma.lower()
+                            if o.lemma.lower() in ("rent", "fee", "salary", "wage", "fare", "bill"):
+                                of = o.lemma.lower()
+                        else:
+                            of = _resolve(T, o.i, ants)
                 if of is None:
                     s_, si = _subject(T, w.i, ants)
                     if si and T[si].lemma.lower() in ("price", "cost", "rent", "fee", "salary", "wage", "fare", "bill"):
