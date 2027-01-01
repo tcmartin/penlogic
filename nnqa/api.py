@@ -9,6 +9,7 @@ from .analyze import classify, Question
 from .text import content, words, sentences, stem, soft, IDF, STOP
 from . import factoid as F
 from . import qframes as QF
+from . import compute2 as C2
 
 _idf = {}
 
@@ -886,6 +887,12 @@ def compute(q):
         v, expr = r
         return {"answer": f"{v} (computed: {expr.strip()} = {v})", "refused": False, "confidence": 0.99,
                 "citations": ["computation"], "route": "arithmetic"}
+    try:
+        r2 = C2.solve(sys.modules[__name__], q)
+    except Exception as e:
+        r2 = refuse("compute2", f"error: {type(e).__name__}: {e}")
+    if r2 is not None:
+        return r2
     tl = t.lower()
     ents = [e for e in q.entities if e.lower() not in ("who", "which", "was", "did")]
     # pick the event
@@ -1081,7 +1088,16 @@ def answer(question, options=None):
         elif q.qclass == "choice":
             r = choice(q)
         else:
-            r = factoid(q)
+            r = None
+            if re.search(r"\bhow (many years|long|old)\b|\bcame first\b|\bborn first\b", q.stem, re.I):
+                try:
+                    r = C2.solve(sys.modules[__name__], q)
+                except Exception:
+                    r = None
+                if r is not None and r["refused"]:
+                    r = None
+            if r is None:
+                r = factoid(q)
     except Exception as e:  # never crash the caller; a crash is a refusal
         r = refuse(q.qclass, f"error: {type(e).__name__}: {e}")
     for k in [k for k in r if k.startswith("_")]:
