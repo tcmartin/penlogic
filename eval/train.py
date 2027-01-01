@@ -28,6 +28,8 @@ def is_gold(text, answers):
             return True
         if len(gk) == 1 and len(ck) <= 2 and gk[0] in ck:
             return True
+        if len(gk) == 1 and gk[0].isdigit() and gk[0] in ck and len(ck) <= 3:
+            return True
         try:
             if abs(float(ck[0].replace(",", "")) - float(gk[0].replace(",", ""))) < 1e-9:
                 return True
@@ -36,7 +38,7 @@ def is_gold(text, answers):
     return False
 
 FEATS = ["support", "arts", "rel_support", "prox", "win", "adj", "proxwin", "good_sents", "rank", "bm25", "inq", "lead",
-         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q", "gz_match", "gz_clash", "ctx_person", "first_name", "ctx_place"]
+         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q", "gz_match", "gz_clash", "ctx_person", "first_name", "ctx_place", "demonym", "ev_done", "ev_prox", "ev_adj", "ev_n"]
 CONF = ["p1", "margin", "z1", "prox1", "type1", "support1", "win1", "ncand", "gz1", "subj1"]
 
 
@@ -106,6 +108,10 @@ def fit(pkls, tune_frac=0.35, seed=0):
     from sklearn.linear_model import LogisticRegression
     cm = LogisticRegression(C=0.5, max_iter=3000, fit_intercept=False).fit(np.array(X), np.array(y))
     wc = {"bias": 0.0, "w": {k: float(v) for k, v in zip(FEATS, cm.coef_[0])}}
+    F1 = [k for k in FEATS if not k.startswith("ev_")]
+    X1 = [[row[FEATS.index(k)] for k in F1] for row in X]
+    cm1 = LogisticRegression(C=0.5, max_iter=3000, fit_intercept=False).fit(np.array(X1), np.array(y))
+    wc1 = {"bias": 0.0, "w": {k: float(v) for k, v in zip(F1, cm1.coef_[0])}}
 
     def tops(rs):
         out = []
@@ -151,6 +157,7 @@ def fit(pkls, tune_frac=0.35, seed=0):
             break
     model = json.load(open(rank.MODEL)) if os.path.exists(rank.MODEL) else {}
     model["cand"] = wc
+    model["cand1"] = wc1
     model["conf"] = wk
     model.setdefault("thresholds", {})["factoid"] = best
     json.dump(model, open(rank.MODEL, "w"), indent=1)

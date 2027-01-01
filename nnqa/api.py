@@ -72,6 +72,13 @@ def factoid_core(q):
         for c, t in zip(cl, F.lookup_types([c.text for c in cl])):
             c.gz = t
     F.featurize(q, cl, hits, subj, leads)
+    # first pass ranks, then supporting-evidence search for the leaders, then the final rank
+    for c in cl:
+        c.feats["z"] = rank.zscore({k: v for k, v in c.feats.items() if not k.startswith("ev_")}, "cand1" if "cand1" in rank.model() else "cand")
+    cl.sort(key=lambda c: -c.feats["z"])
+    F.evidence(q, cl, F.qweights(q, idf()))
+    for c in cl:
+        c.feats.pop("z", None)
     return cl, ""
 
 
@@ -125,38 +132,94 @@ def lead_sentences(aid, n=2):
     return lead[0], ss[:n]
 
 
+FICTION = re.compile(r"\b(song|album|single|band|film|movie|novel|episode|character|video game|game|wargame|board game|opera|series|TV|television|play|musical|comic|manga|anime|record label|EP|soundtrack|restaurant|brand|racehorse|horse)\b", re.I)
+
+
+def _plural_forms(subj):
+    s = subj.strip()
+    forms = {s}
+    if s.endswith("y") and len(s) > 3:
+        forms.add(s[:-1] + "ies")
+    elif s.endswith(("s", "x", "ch", "sh")):
+        forms.add(s + "es")
+    else:
+        forms.add(s + "s")
+    if s.endswith("ies"):
+        forms.add(s[:-3] + "y")
+    elif s.endswith("s") and len(s) > 4:
+        forms.add(s[:-1])
+    return forms
+
+
 def definition(q):
-    subj = q.subject
+    subj = q.subject.strip(" ?.\"'")
     if not subj:
         return refuse("definition", "no subject")
-    art = find_article(subj)
+    common = subj[:1].islower()
     W = search.wiki()
-    h, ss = (None, [])
+    # 1) the subject's own article
+    art = find_article(subj)
     if art:
         h, ss = lead_sentences(art["aid"], 2)
-    if not ss:
-        # fall back: a lead passage whose first sentence starts with the subject
-        key = F.cand_key(subj)
-        for hh in W.search(" ".join(f"{w}^2" for w in content(subj)), k=15):
-            if hh.get("i") == 0 and (F.cand_key(hh["t"]).startswith(key) or F.cand_key(clean_passage(hh["x"])[:len(subj) + 20]).startswith(key)):
-                h, ss = hh, sentences(clean_passage(hh["x"]))[:2]
-                break
-    if not ss:
-        return refuse("definition", "no article for subject")
-    first = ss[0]
-    if re.search(r"\bmay (also )?refer to\b|\bcan refer to\b|\bmay mean\b", first):
-        return refuse("definition", "ambiguous subject (disambiguation page)")
-    st = set(content(subj))
-    ft = set(content(first)) | set(content(h["t"]))
-    cover = len(st & ft) / max(1, len(st))
-    copula = bool(re.search(r"\b(is|are|was|were|refers to|means|describes|denotes)\b", first))
-    conf = 0.5 + 0.3 * cover + 0.15 * copula
-    if art and F.cand_key(art["t"]) == F.cand_key(subj):
-        conf += 0.05
-    if conf < rank.threshold("definition", 0.75):
-        return refuse("definition", "weak match", conf)
-    text = " ".join(ss)
-    return ok("definition", text, min(conf, 0.99), [h], quote=None) | {"answer": text + f" [{cite(h)}]"}
+        if ss:
+            first = ss[0]
+            ambiguous = re.search(r"\bmay (also )?refer to\b|\bcan refer to\b|\bmay mean\b", first)
+            wrong_kind = (common and FICTION.search(first[:200]) and not FICTION.search(subj)) or \
+                (common and h["t"] not in (subj, subj[:1].upper() + subj[1:]) and h["t"].lower() == subj.lower())
+            if not ambiguous and not wrong_kind:
+                st = set(content(subj))
+                cover = len(st & (set(content(first)) | set(content(h["t"])))) / max(1, len(st))
+                copula = bool(re.search(r"\b(is|are|was|were|refers to|means|describes|denotes)\b", first))
+                conf = 0.55 + 0.25 * cover + 0.15 * copula
+                text = " ".join(ss)
+                if conf >= rank.threshold("definition", 0.75):
+                    return {"answer": text + f" [{cite(h)}]", "refused": False, "confidence": round(min(conf, 0.97), 4),
+                            "citations": [cite(h)], "route": "definition-article"}
+    # 2) definitional sentences anywhere ("A volcano is a rupture in the crust ...")
+    forms = sorted(_plural_forms(subj), key=len, reverse=True)
+    alt = "|".join(re.escape(f) for f in forms)
+    pat = re.compile(r"^(?:(A|An|The)\s+)?(?:" + alt + r")\b(?:\s*\([^)]{0,80}\))?,?\s+(?:is|are|was|were|refers to|describes|denotes|can be defined as|is defined as)\s+((?:a|an|the|any|one|any of)\s+)?(.{8,})", re.I)
+    appos = re.compile(r"\b(?:" + alt + r")\s*,\s+(?:a|an|the)\s+([^,]{8,80}),", re.I)
+    st = content(subj)
+    hits = W.search(" ".join(f"{w}^2" for w in st), k=60, must=" ".join(st))
+    best = None
+    for h in hits:
+        tl = F.cand_key(h["t"])
+        rel = 1.0 if tl == F.cand_key(subj) else (0.6 if F.cand_key(subj) in tl else 0.0)
+        for s_ in sentences(clean_passage(h["x"])):
+            m = pat.match(s_)
+            sc = 0.0
+            if m:
+                det, pdet, pred = m.group(1), m.group(2), m.group(3)
+                if det and det.lower() == "the" and rel < 1.0:
+                    continue  # "The volcano is ..." talks about one particular volcano
+                if not pdet and (re.match(r"(located|situated|found|known|reported|used|within|in|on|at|from|part|also|not|one of the|more|less|most|often|usually|very|sometimes|still|now|being|believed|thought|said|common|rare|frequent)\b", pred) or re.match(r"\w+(ed|ly)\b", pred)):
+                    continue
+                if h["t"].lower() == subj.lower() and h["t"] not in (subj, subj[:1].upper() + subj[1:], subj.title()):
+                    continue
+                qual = re.search(r"\(([^)]+)\)\s*$", h["t"])
+                if qual and not set(content(qual.group(1))) & set(q.terms) and qual.group(1).lower() != "disambiguation":
+                    sc_pen = 0.2
+                else:
+                    sc_pen = 0.0
+                sc = (0.7 if pdet else 0.55) - sc_pen
+            elif appos.search(s_):
+                sc = 0.45
+            else:
+                continue
+            if (FICTION.search(s_[:160]) or FICTION.search(h["t"])) and not FICTION.search(q.text):
+                sc -= 0.4
+            if re.search(r"\b(this|that|these|it|its|first|largest|only|fictional|named)\b", s_[:len(subj) + 25], re.I):
+                sc -= 0.15
+            sc += 0.15 * rel + (0.05 if h.get("i") == 0 else 0.0) - 0.002 * max(0, len(s_) - 250)
+            if best is None or sc > best[0]:
+                best = (sc, s_, h)
+    if best and best[0] >= 0.6:
+        conf = min(0.9, 0.35 + 0.6 * best[0])
+        if conf >= rank.threshold("definition_pattern", 0.7):
+            return {"answer": best[1] + f" [{cite(best[2])}]", "refused": False, "confidence": round(conf, 4),
+                    "citations": [cite(best[2])], "route": "definition-pattern"}
+    return refuse("definition", "no definitional sentence found", best[0] if best else 0.0)
 
 
 # ------------------------------------------------------------------ explanation
@@ -164,71 +227,96 @@ WHY_CUES = re.compile(r"\b(because|due to|caused by|causes|cause|result(s|ed)? (
 HOW_CUES = re.compile(r"\b(by|through|works|work by|process|uses?|using|allows?|enables?|when|which|then|converts?|produces?|mechanism)\b", re.I)
 
 
+EXPL_SKIP = {"work", "explain", "describe", "happen", "reason", "cause", "caused", "make", "made", "way", "happens", "exactly", "actually", "really", "basically"}
+
+
+def topic_terms(q):
+    """The thing the question is about: 'Why is the sky blue' -> sky; 'How do vaccines work' -> vaccine."""
+    ql = q.stem.lower()
+    m = re.match(r"^(?:why|how)\s+(?:do|does|did|is|are|was|were|can|could|would|will)\s+(?:the\s+|a\s+|an\s+|we\s+|people\s+|you\s+)?([a-z][a-z-]*(?:\s+[a-z][a-z-]*)?)", ql)
+    m2 = re.match(r"^what (?:causes|caused|makes|made|leads to|led to|happens (?:when|to))\s+(?:the\s+|a\s+|an\s+)?([a-z][a-z-]*(?:\s+[a-z][a-z-]*)?)", ql)
+    mm = m or m2
+    if not mm:
+        return q.terms[:1]
+    ws = [w for w in mm.group(1).split() if w not in STOP]
+    ts = [stem(w) for w in ws[:1]]
+    return [t for t in ts if t not in EXPL_SKIP] or q.terms[:1]
+
+
 def explanation(q, src="wiki"):
     S = search.wiki() if src == "wiki" else search.docs()
     if S is None:
         return refuse("explanation", "no docs index")
-    terms = [t for t in q.terms if t not in ("work", "explain", "describe", "happen", "reason")]
+    terms = [t for t in q.terms if t not in EXPL_SKIP]
     if not terms:
         return refuse("explanation", "no content terms")
+    topic = [t for t in topic_terms(q) if t in terms] or terms[:1]
     ents = sorted(q.entities, key=len, reverse=True)
-    boost = " ".join(f"{w}^2" for e in ents for w in content(e))
-    hits = S.search(" ".join(terms) + " " + boost, k=30)
-    # subject article: the noun phrase the question is about
+    boost = " ".join(f"{w}^2" for e in ents for w in content(e)) + " " + " ".join(f"{t}^2" for t in topic)
+    hits = S.search(" ".join(terms) + " " + boost, k=40, must=" ".join(topic))
+    if len(hits) < 5:
+        hits += S.search(" ".join(terms) + " " + boost, k=20)
     subj_aid = None
     if src == "wiki":
-        cand_subj = ents[:1] or [" ".join(terms[:2]), terms[0]]
-        for s in cand_subj:
-            art = find_article(s)
+        for s_ in (ents[:1] or []) + [" ".join(topic)]:
+            art = find_article(s_)
             if art:
                 subj_aid = art["aid"]
                 seen = {h["pid"] for h in hits}
-                for h in S.search(" ".join(terms), k=8, lo=art["first"], hi=art["end"]):
+                for h in S.search(" ".join(terms), k=10, lo=art["first"], hi=art["end"]):
                     if h["pid"] not in seen:
                         hits.append(h)
                 break
     if not hits:
         return refuse("explanation", "no passages")
     qw = idf(src)(terms)
-    why = q.wh == "why" or q.text.lower().startswith(("what causes", "what caused", "what is the reason", "what are the reasons", "what are the causes"))
+    why = q.wh == "why" or q.text.lower().startswith(("what causes", "what caused", "what is the reason", "what are the reasons", "what are the causes", "what makes", "what leads"))
     top = max(h["s"] for h in hits) or 1.0
     scored = []
     for hi, h in enumerate(hits):
-        for si, s in enumerate(sentences(clean_passage(h["x"]))):
-            toks = content(s)
-            if len(toks) < 4:
+        fiction = bool(FICTION.search(h["t"])) and not FICTION.search(q.text)
+        tl = set(content(h["t"]))
+        for si, s_ in enumerate(sentences(clean_passage(h["x"]))):
+            toks = content(s_)
+            if len(toks) < 5 or len(toks) > 60:
+                continue
+            if not any(t in toks or any(soft(t, x) >= 0.8 for x in toks) for t in topic):
                 continue
             m = F.match_frac(qw, toks)
-            cue = 1.0 if (WHY_CUES.search(s) if why else HOW_CUES.search(s)) else 0.0
-            sc = m + 0.15 * cue + 0.1 * h["s"] / top + (0.1 if h["aid"] == subj_aid else 0.0) - 0.002 * max(0, len(toks) - 40)
-            scored.append((sc, m, cue, hi, si, s, h))
+            cue = 1.0 if (WHY_CUES.search(s_) if why else HOW_CUES.search(s_)) else 0.0
+            title_rel = 1.0 if tl & set(topic) else (0.5 if tl & set(terms) else 0.0)
+            story = 1.0 if (fiction or FICTION.search(s_)) else 0.0
+            listy = 1.0 if (len(re.findall(r"\(\d{4}\)|\s[-–]\s", s_)) >= 2 or not re.search(r"\b(is|are|was|were|has|have|can|causes?|makes?|uses?|becomes?|appears?|occurs?|forms?|produces?|results?|allows?|\w+s)\b", s_)) else 0.0
+            sc = m * (1 + 0.3 * cue) + 0.1 * cue - 0.4 * listy + 0.15 * title_rel + 0.05 * h["s"] / top + (0.1 if h["aid"] == subj_aid else 0.0) - 0.5 * story
+            scored.append((sc, m, cue, hi, si, s_, h, title_rel, story))
     if not scored:
-        return refuse("explanation", "no sentences")
+        return refuse("explanation", "no sentence about the topic")
     scored.sort(key=lambda x: -x[0])
     best = scored[0]
     chosen = [best]
-    for cand in scored[1:40]:
-        if len(chosen) >= 3:
+    # compress: keep the best sentence, plus its neighbour in the same passage when it continues the point
+    for cand in scored[1:60]:
+        if cand[3] == best[3] and abs(cand[4] - best[4]) == 1 and cand[1] >= 0.3 and not cand[8]:
+            chosen.append(cand)
             break
-        if cand[1] < 0.35 or cand[0] < best[0] - 0.35:
-            continue
-        a = set(content(cand[5]))
-        if any(len(a & set(content(c[5]))) / max(1, len(a)) > 0.5 for c in chosen):
-            continue
-        chosen.append(cand)
-    # keep document order within the same passage
     chosen.sort(key=lambda c: (c[3], c[4]))
-    conf = 0.25 + 0.6 * best[1] + 0.1 * best[2] + 0.05 * (len(chosen) - 1)
-    ent_ok = all(any(soft(t, x) >= 0.6 for c in chosen for x in content(c[5])) for e in ents[:1] for t in content(e)) if ents else True
-    if not ent_ok:
-        conf -= 0.3
-    conf = max(0.0, min(conf, 0.95))
-    if conf < rank.threshold("explanation", 0.6):
-        return refuse("explanation", "weak support", conf)
+    feats = {"m": best[1], "cue": best[2], "title": best[7], "story": best[8], "n": len(chosen),
+             "agree": sum(1 for c in scored[:10] if c[6]["aid"] != best[6]["aid"] and c[1] >= 0.5) / 10}
+    mdl = rank.model().get("explain")
+    if mdl:
+        conf = rank._lr("explain", feats)
+    else:
+        conf = max(0.0, min(0.9, -0.2 + 0.7 * feats["m"] + 0.15 * feats["cue"] + 0.15 * feats["title"] - 0.4 * feats["story"]))
     text = " ".join(c[5] for c in chosen)
     hs = [c[6] for c in chosen]
     r = ok("explanation", text, conf, hs)
     r["answer"] = text + " [" + "; ".join(r["citations"]) + "]"
+    r["_feats"] = feats
+    if conf < rank.threshold("explanation", 0.6):
+        rr = refuse("explanation", "weak support", conf)
+        rr["best_guess"] = r["answer"]
+        rr["_feats"] = feats
+        return rr
     return r
 
 
@@ -365,9 +453,26 @@ def yesno(q):
                 mf -= 0.3
             if best is None or mf > best[0]:
                 best = (mf, snt, h)
-    if best and best[0] >= 0.95:
-        return {"answer": f'Yes. Source: "{best[1]}" [{cite(best[2])}]', "refused": False, "confidence": 0.7 + 0.2 * (best[0] - 0.95) / 0.05,
-                "citations": [cite(best[2])], "route": "yesno-support"}
+    if best and best[0] >= 0.95 and q.entities:
+        snt = best[1]
+        toks = content(snt)
+        st = [t for t in terms]
+        # every statement word present, in order, inside a tight window, and the sentence is about the first entity
+        pos, ok_order = [], True
+        start = 0
+        for t in st:
+            try:
+                i = toks.index(t, start)
+            except ValueError:
+                ok_order = False
+                break
+            pos.append(i)
+            start = i + 1
+        subj0 = content(q.entities[0])
+        lead_ok = bool(subj0) and toks[:len(subj0) + 1].count(subj0[0]) > 0
+        if ok_order and pos and pos[-1] - pos[0] <= len(st) + 3 and lead_ok:
+            return {"answer": f'Yes. Source: "{snt}" [{cite(best[2])}]', "refused": False, "confidence": 0.75,
+                    "citations": [cite(best[2])], "route": "yesno-support"}
     return refuse("yesno", "no decisive evidence", best[0] if best else 0.0)
 
 
@@ -465,9 +570,32 @@ def _pdate(m, base):
     return None
 
 
+def resolve_entity(name):
+    """Article for a named thing: exact title, else a lead passage whose title contains the name."""
+    art = find_article(name)
+    if art:
+        return art
+    W = search.wiki()
+    key = F.cand_key(name)
+    if not key or len(key.split()) < 2:
+        return None  # a bare surname or single word is too ambiguous to resolve by search
+    found = []
+    for h in W.search(" ".join(f"{w}^2" for w in content(name)), k=30, must=" ".join(content(name))):
+        tk = F.cand_key(h["t"])
+        if h.get("i") == 0 and (f" {key} " in f" {tk} ") and not re.search(r"\b(list|discography|bibliography|filmography|works|legacy|family|house|cultural|in popular culture)\b", tk):
+            arts = W.title(h["t"])
+            size = max((a["end"] - a["first"] for a in arts), default=0)
+            if arts and all(f[1]["aid"] != arts[0]["aid"] for f in found):
+                found.append((size, max(arts, key=lambda a: a["end"] - a["first"])))
+    found.sort(key=lambda x: -x[0])
+    if not found or (len(found) > 1 and found[1][0] * 2 > found[0][0]):
+        return None  # ambiguous: several articles could be meant
+    return found[0][1]
+
+
 def life_dates(name):
     """(birth, death, hit, sentence) from the subject article's lead: '(12 March 1879 – 18 April 1955)'."""
-    art = find_article(name)
+    art = resolve_entity(name)
     if not art:
         return None
     h, ss = lead_sentences(art["aid"], 1)
@@ -505,8 +633,10 @@ def event_year(name, ev):
             d = ld[0] if ev == "born" else ld[1]
             if d:
                 return d, 0.9, ld[2], ld[3]
-    art = find_article(name)
+    art = resolve_entity(name)
     W = search.wiki()
+    if not art:
+        return None
     pats = {"founded": r"found|establish|charter|incorporat|form|creat", "built": r"built|construct|complet|erect",
             "opened": r"open|inaugurat", "released": r"releas", "published": r"publish", "began": r"began|start|broke out|outbreak|commenc|began",
             "ended": r"end|conclu", "signed": r"sign|adopt|ratif", "written": r"writ|wrote|compos", "discovered": r"discover",
@@ -523,7 +653,9 @@ def event_year(name, ev):
                 continue
             if not art and nk not in F.cand_key(s):
                 continue
-            m = re.search(r"\b(?:" + pats + r")\w*\b[^.;]{0,60}?\b(?:in|on|of)?\s*" + DATE_FULL, s, re.I)
+            if re.search(r"\((?:" + pats + r")\w* \d{4}\)", s) and not s.lower().startswith(("it ", F.cand_key(name).split()[0])):
+                continue  # "(founded 1546)" about some other thing in the sentence
+            m = re.search(r"\b(?:" + pats + r")\w*\b[^.;()]{0,40}?\b(?:in|on)\s+" + DATE_FULL, s, re.I)
             if m:
                 d = _pdate(m, 0)
                 if d and 500 <= d[0] <= 2030:
@@ -723,10 +855,6 @@ def answer(question, options=None):
                     r = r2
         elif q.qclass == "definition":
             r = definition(q)
-            if r["refused"]:
-                r2 = explanation(q)
-                if not r2["refused"] and r2["confidence"] >= 0.75:
-                    r = r2
         elif q.qclass == "explanation":
             r = explanation(q)
         elif q.qclass == "howto":

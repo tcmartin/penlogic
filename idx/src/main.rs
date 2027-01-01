@@ -853,6 +853,53 @@ fn cmd_serve(dir: &str) {
                 }
                 o.push_str("]}");
             }
+            "C" if f.len() >= 2 => {
+                // co-occurrence counts: pairs "a b" separated by '|': passages containing both stems
+                let mut cache: FxHashMap<u64, Vec<u32>> = FxHashMap::default();
+                fn fill(ix: &Index, cache: &mut FxHashMap<u64, Vec<u32>>, w: &str) -> u64 {
+                    let mut h = 0u64;
+                    tok::tokens(w, |t| h = tok::hash(t.as_bytes()));
+                    if !cache.contains_key(&h) {
+                        let mut v = Vec::new();
+                        if let Some((off, df)) = ix.term(h) {
+                            if df <= 3_000_000 {
+                                v.reserve(df as usize);
+                                ix.decode(off, df, |pid, _| v.push(pid));
+                            }
+                        }
+                        cache.insert(h, v);
+                    }
+                    h
+                }
+                o.push_str("{\"c\":[");
+                for (j, pair) in f[1].split('|').enumerate() {
+                    if j > 0 {
+                        o.push(',');
+                    }
+                    let ws: Vec<&str> = pair.split_whitespace().collect();
+                    if ws.len() != 2 {
+                        o.push_str("0");
+                        continue;
+                    }
+                    let ha = fill(&ix, &mut cache, ws[0]);
+                    let hb = fill(&ix, &mut cache, ws[1]);
+                    let (a, b) = (&cache[&ha], &cache[&hb]);
+                    let (mut i, mut k, mut n) = (0usize, 0usize, 0u32);
+                    while i < a.len() && k < b.len() {
+                        if a[i] < b[k] {
+                            i += 1;
+                        } else if a[i] > b[k] {
+                            k += 1;
+                        } else {
+                            n += 1;
+                            i += 1;
+                            k += 1;
+                        }
+                    }
+                    o.push_str(&n.to_string());
+                }
+                o.push_str("]}");
+            }
             "Y" if f.len() >= 2 => {
                 // batch type lookup by title key: returns a digit per title (0 = unknown)
                 o.push_str("{\"types\":\"");

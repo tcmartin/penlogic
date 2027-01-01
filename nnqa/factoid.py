@@ -177,6 +177,9 @@ def candidates(q, hits, subj, idf):
     atype = q.atype
     for hi, h in enumerate(hits):
         text = h["x"]
+        lines = text.split("\n")
+        if len(lines) > 1 and len(lines[0].strip()) < 90 and not lines[0].strip().endswith((".", ":", "?", "!")):
+            text = "\n".join(lines[1:])  # drop a section header line ("Characters", "Early life")
         for sent in sentences(text):
             stoks = content(sent)
             if not stoks:
@@ -288,6 +291,7 @@ def featurize(q, cl, hits, subj, leads):
         f["ctx_person"] = min(1.0, pc / 2) if q.atype == "PERSON" else 0.0
         f["first_name"] = 1.0 if q.atype == "PERSON" and len(toks) >= 2 and toks[0] in first_names() else 0.0
         f["ctx_place"] = min(1.0, plc / 2) if q.atype == "PLACE" else 0.0
+        f["demonym"] = 1.0 if (len(toks) == 1 and toks[0] in DEMONYMS) or (toks and toks[0] in DEMONYMS and q.atype == "PERSON" and len(toks) <= 2) else 0.0
         f["type"] = tmatch
         f["has_lat"] = 1.0 if lat and any(t[:5] == lat[:5] for t in c.key.split()) else 0.0
         f["unit_q"] = 0.0
@@ -375,3 +379,46 @@ def lookup_leads(keys_surface):
             if ld:
                 out[k] = ld
     return out
+
+
+DEMONYMS = set("""American British English French German Italian Spanish Portuguese Russian Chinese Japanese Korean Indian
+Greek Roman Latin Arab Arabic Persian Turkish Egyptian Dutch Swedish Norwegian Danish Finnish Polish Czech Hungarian
+Austrian Swiss Belgian Irish Scottish Welsh Canadian Mexican Brazilian Argentine Australian African European Asian
+Jewish Christian Muslim Catholic Protestant Islamic Hindu Buddhist Soviet Byzantine Ottoman Mongol Viking Norse Celtic
+Germanic Slavic Ancient Medieval Modern Western Eastern Northern Southern Central Old New Great Royal Imperial National
+International Early Late List Lists Characters Articles Compositions Cultural Province District County Cities Empire
+Military Physics Chemistry Medicine History Music Art Science Works Books Films Career Biography Legacy""".split())
+
+
+def evidence(q, cl, qw, n=10):
+    """Supporting-evidence search (DeepQA): re-query with each top candidate as a required term and
+    measure how well the best sentence containing it aligns with the question."""
+    W = search.wiki()
+    qs = " ".join(q.terms) + " " + " ".join(f"{w}^2" for e in q.entities for w in content(e))
+    for c in cl[:n]:
+        ct = content(c.key if q.atype in ("DATE", "NUMBER") else c.text)
+        f = c.feats
+        f["ev_done"] = 1.0
+        f["ev_prox"] = f["ev_adj"] = f["ev_n"] = 0.0
+        if not ct:
+            continue
+        hits = W.search(qs, k=8, must=" ".join(ct[:3]))
+        good = 0
+        for h in hits:
+            for sent in sentences(h["x"]):
+                stoks = content(sent)
+                if not all(t in stoks for t in ct[:3]):
+                    continue
+                p = match_frac(qw, stoks)
+                if p > f["ev_prox"]:
+                    f["ev_prox"] = p
+                    i = sent.find(c.text.split()[0]) if c.text.split() else -1
+                    if i >= 0:
+                        left = content(sent[max(0, i - 80):i])[-5:]
+                        right = content(sent[i + len(c.text):i + len(c.text) + 80])[:5]
+                        f["ev_adj"] = max(f["ev_adj"], match_frac(qw, left + right))
+                if p >= 0.8:
+                    good += 1
+        f["ev_n"] = math.log1p(good)
+    for c in cl[n:]:
+        c.feats.update({"ev_done": 0.0, "ev_prox": 0.0, "ev_adj": 0.0, "ev_n": 0.0})
