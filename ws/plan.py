@@ -13,8 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import flow  # noqa: E402
-from flow import Fail, show as flow_show  # noqa: E402
+from ws.legacy import flow_v4 as flow  # noqa: E402  (the grammar the workspace was built on; see ws/legacy)
+from flow import Fail  # noqa: E402
+from ws.legacy.flow_v4 import show as flow_show  # noqa: E402
 from ws.core import Image, Audio, Grid, Program, Router, NUMBER_HEAD, kind_of  # noqa: E402
 from ws.settings import on  # noqa: E402
 from ws import board as wboard, chart, consume  # noqa: E402
@@ -162,8 +163,8 @@ def extract_problem(text, ws):
 
 def extract_age(text, ws):
     m = re.search(r"\bI(?:'m| am) (\d{1,3})(?! years)\b(?!\s*(?:[a-z]))|\b[Mm]y age is (\d{1,3})\b", text)
-    if m and "age" not in ws.state["facts"]:
-        ws.state["facts"]["age"] = f"{m.group(1) or m.group(2)} years old"
+    if m:
+        ws.state["facts"].setdefault("age", f"{m.group(1) or m.group(2)} years old")
         text = text[:m.start()] + text[m.end():]
     return text
 

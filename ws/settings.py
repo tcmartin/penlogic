@@ -11,6 +11,7 @@ WS_OFF is a comma-separated list of pieces to turn off:
     knowledge world-knowledge entries about the pictured thing (ws/wiki.py, local Wikipedia text)
     paraphrase  the shared paraphrase normaliser hook (penlogic-math/normalise; inactive until it lands)
     learned_templates  chart operator templates learned from verified development answers (ws/learn_templates.py)
+    spot    the merged value-search parser (learn-freeze-7) as a clause-level candidate (ws/mods/parser.py)
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
