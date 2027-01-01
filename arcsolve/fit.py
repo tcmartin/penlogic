@@ -20,6 +20,8 @@ import time
 from .g import shape, bg_of, counts
 
 MAX_DEPTH = 5
+WEAK = 64       # fits that fail leave-one-demo-out are guesses: ranked below legacy programs (60)
+USE_ICL = False  # the ICL library candidate (not yet measured on held-out material)
 
 
 def _load_pref():
@@ -270,7 +272,7 @@ def fit_cells(tin, tout, qs, deadline):
             loo = False
             break
     size = tree.size()
-    yield (21 + size if loo else 48 + size), ("fit:tree" if loo else "fit:tree-weak") + ":" + tree.describe()[:60], preds
+    yield (21 + size if loo else WEAK + 2 + size), ("fit:tree" if loo else "fit:tree-weak") + ":" + tree.describe()[:60], preds
 
 
 def fit_objects(tin, tout, qs, deadline):
@@ -334,7 +336,7 @@ def fit_objects(tin, tout, qs, deadline):
                 loo = False
                 break
         from .families import OBJ_FEATS
-        yield (18 + tree.size() if loo else 46 + tree.size()), ("fit:objtree" if loo else "fit:objtree-weak") + \
+        yield (18 + tree.size() if loo else WEAK + tree.size()), ("fit:objtree" if loo else "fit:objtree-weak") + \
             f":{diag}{multi}:" + tree.describe(names=OBJ_FEATS)[:50], preds
         return
 
@@ -535,7 +537,7 @@ def fit_resize(tin, tout, qs, deadline):
         if run(tj, tin[j], shape(tout[j])) != tout[j]:
             loo = False
             break
-    yield (20 + tree.size() if loo else 50 + tree.size()), ("fit:resize" if loo else "fit:resize-weak") + ":" + \
+    yield (20 + tree.size() if loo else WEAK + 2 + tree.size()), ("fit:resize" if loo else "fit:resize-weak") + ":" + \
         tree.describe(names=_RES_NAMES)[:50], preds
 
 
@@ -589,7 +591,7 @@ def fit_cells_prog(tin, tout, qs, deadline, n_tf=40, max_tf=12):
             loo = False
             break
     names = _names() + ["T:" + n for n, _ in tl]
-    yield (23 + tree.size() if loo else 52 + tree.size()), ("fit:progtree" if loo else "fit:progtree-weak") + ":" + \
+    yield (23 + tree.size() if loo else WEAK + 4 + tree.size()), ("fit:progtree" if loo else "fit:progtree-weak") + ":" + \
         tree.describe(names=names)[:60], preds
 
 
@@ -616,7 +618,7 @@ def fit_icl(tin, tout, qs, deadline):
     leave-one-pair-out score; offered as one more candidate, ranked by our own rules."""
     if not all(shape(a) == shape(b) for a, b in zip(tin, tout)) or len(tin) < 2:
         return
-    if _numpy() is None:
+    if not USE_ICL or _numpy() is None:
         return
     try:
         from .icl_grids import fit_cellwise
@@ -632,4 +634,4 @@ def fit_icl(tin, tout, qs, deadline):
     except Exception:
         return
     hits, tries = info.get("loo", (0, 0))
-    yield (24 if tries and hits == tries else 55), "fit:icl" + ("" if tries and hits == tries else "-weak"), preds
+    yield (24 if tries and hits == tries else WEAK + 4), "fit:icl" + ("" if tries and hits == tries else "-weak"), preds
