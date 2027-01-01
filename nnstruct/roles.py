@@ -778,6 +778,9 @@ def generic_role(slot, T, i, lemma):
 
 def is_money(T, i):
     w = T[i]
+    if w.lemma.lower() in ("quarter", "quarters") and (any(c.deprel.startswith("nmod") for c in T.children(i)) or
+                                                       any(c.form.lower() in ("a", "one", "three") for c in T.children(i))):
+        return False                     # "a quarter of them" is a fraction, not a coin
     if w.form.startswith("$") or w.lemma.lower() in MONEY_WORDS:
         return True
     return any(c.form in ("$", "£", "€", "¥") or c.lemma.lower() in MONEY_WORDS for c in T.children(i)
@@ -1146,6 +1149,9 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
                     and "location" not in fill and base not in PLACEMENT and (noun_cats(x) & {"location", "structure"} or (
                         x.upos == "PROPN" and x.form[:1].isupper())) and not _timey(x):
                 fill["location"] = mention(T, x.i, antecedents)
+    # money is never a time ("spent 10 dollars" mapped through VerbNet's Duration)
+    if "time" in fill and fill["time"].get("kind") == "money" and "amount" not in fill:
+        fill["amount"] = fill.pop("time")
     # slots that got no role but carry a number of time units: "for 3 hours"
     used_i = {f.get("i") for f in fill.values() if f}
     for k, i in sl.items():

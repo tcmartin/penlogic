@@ -101,7 +101,7 @@ class Entities:
         elif t == "PERSON":
             kind, name = ("group" if head.endswith("s") else "person"), _low(head)
         else:
-            kind, name = kind_hint or "thing", _low(head)
+            kind, name = ("thing" if kind_hint in (None, "person") else kind_hint), _low(head)
         if name in ("$", "dollar", "money", "cash") or name in MONEY_WORDS:
             name = "dollar"
         eid = self.by_name.get(_low(name)) if kind in ("thing", "place") or f.get("upos") == "PROPN" else None
@@ -165,21 +165,26 @@ def passage_state(text):
         goal = ro.get("goal") or (ro.get("location") if base in MOVE else None)
         qty_f = th if (th and (th.get("num") is not None or th.get("proportion") is not None or
                                re.search(r"\b(rest|remaining|all)\b", _low(th.get("text"))))) else None
-        if qty_f is None and am is not None and am.get("kind") == "money":
+        if qty_f is None and am is not None and (am.get("kind") == "money" or am.get("proportion") is not None):
             qty_f = am
         thing = None
-        if qty_f is am and am is not None:
+        if qty_f is am and am is not None and am.get("kind") == "money":
             thing = E.of_filler({"head": "dollar", "sent": None, "i": None})
+        elif qty_f is am and am is not None:
+            thing = E.of_filler(am)
         elif th is not None:
             thing = E.of_filler(th)
         if thing is None:
             continue
         val, vkind = _amount(qty_f, T, None, None)
         ev = {"sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
+              "text": " ".join(w.form.lower() for w in T.w),
               "amount_kind": vkind if qty_f is not None else ("item" if th is not None else "unknown"), "type": None}
         if fr["event"] == "exist":
             loc = ro.get("location")
             ev["type"] = "has"; ev["agent"] = E.of_filler(loc, "place") if loc else None
+        elif goal is not None and base in MOVE and qty_f is None:
+            ev["type"] = "moves"; ev["recipient"] = E.of_filler(goal, "place")
         elif base in HAVE and not rc:
             ev["type"] = "has"
         elif ag and rc and ag != rc and (base in GIVE or fr["event"] in ("transfer", "communicate")):
@@ -194,63 +199,201 @@ def passage_state(text):
             ev["type"] = "gives"
         else:
             continue
-        # "each of her 3 friends got 2": per-member amounts
-        if rc and (ro.get("recipient") or {}).get("num") and re.search(r"\beach\b", " ".join(w.form.lower() for w in T.w)):
-            ev["per_member"] = int(ro["recipient"]["num"])
+        # "4 pencils to each of her 2 cousins": the recipient is the group; amounts are per member
+        rf = ro.get("recipient")
+        if rf and _low(rf.get("head")) in ("each", "every", "all", "both") and rf.get("sent") == fr["sent"] and rf.get("i"):
+            of = [c for c in T.children(rf["i"]) if c.deprel.startswith("nmod")]
+            if of:
+                from .roles import mention
+                gm = mention(T, of[0].i, ants)
+                ev["recipient"] = E.of_filler(gm, "person")
+                size = gm.get("num") or (2 if _low(rf.get("head")) == "both" else None)
+                if size:
+                    ev["per_member"] = int(size)
+                else:
+                    ev["amount_kind"] = "unknown"
+        elif rf and rf.get("num") and re.search(r"\beach\b", ev["text"]):
+            ev["per_member"] = int(rf["num"])
         events.append(ev)
-    # ---- replay
-    states = []
+        # "Priya and her brother Karan had 30 stickers altogether": a group agent with members
+        af = ro.get("agent")
+        if af and af.get("sent") == fr["sent"] and af.get("i"):
+            from .roles import mention
+            cj = [c for c in T.children(af["i"]) if c.deprel == "conj" and c.upos in ("PROPN", "NOUN", "PRON")]
+            if cj:
+                ev["members"] = [ag] + [E.of_filler(mention(T, c.i, ants), "person") for c in cj]
+        # "spent $12 on a hat and $8 on socks": conjoined amounts are events of their own
+        if qty_f is not None and qty_f.get("sent") == fr["sent"] and qty_f.get("i"):
+            from .roles import mention
+            sib = [c for c in T.children(fr["i"]) if c.deprel == "conj" and c.upos in ("SYM", "NUM") and
+                   not any(g.deprel in ("nsubj", "obj") for g in T.children(c.i))] if fr["i"] <= len(T.w) else []
+            for c in list(T.children(qty_f["i"])) + sib:
+                if c.deprel == "conj":
+                    cm = mention(T, c.i, ants)
+                    if cm.get("num") is not None:
+                        e2 = dict(ev); e2["amount"] = Fraction(str(cm["num"])); e2["amount_kind"] = "number"
+                        events.append(e2)
+    # ---- replay with linear expressions: an unknown stock is a variable; later statements give equations
+    states, eqs = [], []
     stock = {}
+    nvar = [0]
 
-    def cur(o, t):
-        return stock.get((o, t))
+    def var(name):
+        nvar[0] += 1
+        return {"%s#%d" % (name, nvar[0]): Fraction(1)}, Fraction(0)
 
-    def setq(o, t, q, when):
-        stock[(o, t)] = q
-        states.append({"after_sent": when, "owner": o, "thing": t, "quantity": _num(q)})
+    def add(x, y, k=1):
+        (cx, bx), (cy, by) = x, y
+        c = dict(cx)
+        for v, a_ in cy.items():
+            c[v] = c.get(v, 0) + k * a_
+        return {v: a_ for v, a_ in c.items() if a_ != 0}, bx + k * by
+
+    def scale(x, p):
+        return {v: a_ * p for v, a_ in x[0].items()}, x[1] * p
+
+    def const(v):
+        return {}, Fraction(v)
+
+    def setq(o, t, expr, when):
+        stock[(o, t)] = expr
+        states.append({"after_sent": when, "owner": o, "thing": t, "_expr": expr})
+
+    def holder(t, exclude):
+        hs = [k[0] for k, e in stock.items() if k[1] == t and k[0] != exclude and e is not None]
+        return hs[-1] if hs else None
 
     for ev in events:
-        o, r, t, a, k = ev["agent"], ev["recipient"], ev["thing"], ev["amount"], ev["amount_kind"]
-        s = ev["sent"]
+        o, r, t, a_, k = ev["agent"], ev["recipient"], ev["thing"], ev["amount"], ev["amount_kind"]
+        s_ = ev["sent"]
+        if ev["type"] == "has" and ev.get("members") and k == "number":
+            parts = []
+            for m_ in ev["members"]:
+                if (m_, t) not in stock:
+                    setq(m_, t, var(m_ + t), s_)
+                parts.append(stock[(m_, t)])
+            tot = const(0)
+            for x in parts:
+                tot = add(tot, x)
+            eqs.append((tot, Fraction(a_)))
+            continue
+        if ev["type"] == "has" and o is not None and k == "number" and E.get(o)["kind"] == "thing" \
+                and re.search(r"\b(each|every|per)\b", ev.get("text", "")):
+            # "Each box held 8 crayons": whoever holds the boxes holds 8 crayons per box
+            for (h, c_), e_ in list(stock.items()):
+                if c_ == o and e_ is not None and E.get(h)["kind"] in ("person", "group", "place"):
+                    setq(h, t, add(stock.get((h, t), const(0)), scale(e_, Fraction(a_))), s_)
+            continue
         if ev["type"] == "has":
-            if o is not None:
-                setq(o, t, a if k == "number" else None, s)
+            if o is None:
+                continue
+            if k == "number":
+                if (o, t) in stock:
+                    eqs.append((stock[(o, t)], Fraction(a_)))
+                setq(o, t, const(a_), s_)
+            elif (o, t) not in stock:
+                setq(o, t, var(o + t), s_)
             continue
         if ev["type"] == "moves":
-            holders = [key for key, q in stock.items() if key[1] == t and q]
-            for key in holders:
-                setq(key[0], t, Fraction(0), s)
+            for key in [key for key in stock if key[1] == t]:
+                setq(key[0], t, const(0), s_)
             if r is not None:
-                setq(r, t, Fraction(1), s)
+                setq(r, t, const(1), s_)
             continue
-        base_owner = o
-        have = cur(base_owner, t) if base_owner else None
-        if k == "proportion":
-            amt = a * have if (a is not None and have is not None) else None
-        elif k == "rest":
+        # whose stock changes: a doer without any stock of the thing acts on its holder's ("her sister ate a quarter")
+        if ev["type"] in ("loses", "gives") and (o is None or (o, t) not in stock):
+            h = holder(t, r)
+            if h is not None:
+                o = ev["agent"] = h if o is None or ev["type"] == "loses" else o
+        if ev["type"] == "gains" and (o, t) not in stock and re.search(r"\bmore\b", ev.get("text", "")):
+            h = holder(t, None)
+            if h is not None:
+                o = ev["agent"] = h
+        if o is not None and (o, t) not in stock:
+            stock[(o, t)] = const(0) if ev["type"] == "gains" else var(o + t)
+        have = stock.get((o, t)) if o is not None else None
+        if k == "proportion" and have is not None:
+            amt = scale(have, Fraction(a_))
+        elif k == "rest" and have is not None:
             amt = have
         elif k == "number":
-            amt = a * ev.get("per_member", 1)
+            amt = const(Fraction(a_) * ev.get("per_member", 1))
         else:
             amt = None
-        ev["amount_value"] = _num(amt)
+        if amt is None:
+            ev["amount_value"] = None
+            if o is not None:
+                setq(o, t, var(o + t), s_)
+            if ev["type"] == "gives" and r is not None:
+                setq(r, t, var(r + t), s_)
+            continue
+        ev["_amt"] = amt
         if ev["type"] == "gives":
             if o is not None:
-                setq(o, t, (have - amt) if (have is not None and amt is not None) else None, s)
+                setq(o, t, add(have, amt, -1), s_)
             if r is not None:
-                rh = cur(r, t)
-                rh = Fraction(0) if rh is None and (r, t) not in stock else rh
-                setq(r, t, (rh + amt) if (rh is not None and amt is not None) else None, s)
-        elif ev["type"] == "gains" and o is not None:
-            if have is None and (o, t) not in stock:
-                have = Fraction(0)          # a stock first met by gaining starts from nothing
-            setq(o, t, (have + amt) if (have is not None and amt is not None) else None, s)
-        elif ev["type"] == "loses" and o is not None:
-            setq(o, t, (have - amt) if (have is not None and amt is not None) else None, s)
+                rh = stock.get((r, t), const(0))
+                setq(r, t, add(rh, amt), s_)
+        elif ev["type"] == "gains":
+            setq(o, t, add(have, amt), s_)
+        elif ev["type"] == "loses":
+            setq(o, t, add(have, amt, -1), s_)
+    sol = _solve(eqs)
+
+    def value(expr):
+        if expr is None:
+            return None
+        c, b_ = expr
+        tot = b_
+        for v, a_ in c.items():
+            if v not in sol:
+                return None
+            tot += a_ * sol[v]
+        return _num(tot)
+
+    for st in states:
+        st["quantity"] = value(st.pop("_expr"))
+    for ev in events:
+        if "_amt" in ev:
+            ev["amount_value"] = value(ev.pop("_amt"))
+    # initial stocks solved backwards ("at first")
+    for (o, t), e in list(stock.items()):
+        first = [st for st in states if st["owner"] == o and st["thing"] == t]
+        for v in (e[0] if e else {}):
+            pass
+    for v, val in sol.items():
+        o_t = v.split("#")[0]
+        for (o, t) in stock:
+            if o + t == o_t and not any(st["owner"] == o and st["thing"] == t and st["after_sent"] == -1 for st in states):
+                states.insert(0, {"after_sent": -1, "owner": o, "thing": t, "quantity": _num(val)})
     for ev in events:
         ev["amount"] = _num(ev["amount"])
     q = _question(question, E, events, states, len(trees)) if question else None
     return {"entities": E.list, "events": events, "states": states, "question": q, "sentences": len(trees)}
+
+
+def _solve(eqs):
+    """Solve linear equations [(expr, value)] exactly; returns {var: value} for determined variables."""
+    vars_ = sorted({v for (c, b), _ in eqs for v in c})
+    rows = [[c.get(v, Fraction(0)) for v in vars_] + [Fraction(val) - b] for (c, b), val in eqs]
+    piv, r0 = [], 0
+    for col in range(len(vars_)):
+        p = next((i for i in range(r0, len(rows)) if rows[i][col] != 0), None)
+        if p is None:
+            continue
+        rows[r0], rows[p] = rows[p], rows[r0]
+        pv = rows[r0][col]
+        rows[r0] = [x / pv for x in rows[r0]]
+        for i in range(len(rows)):
+            if i != r0 and rows[i][col] != 0:
+                f = rows[i][col]
+                rows[i] = [a - f * b for a, b in zip(rows[i], rows[r0])]
+        piv.append(col); r0 += 1
+    out = {}
+    for k, col in enumerate(piv):
+        if all(rows[k][j] == 0 for j in range(len(vars_)) if j != col):
+            out[vars_[col]] = rows[k][-1]
+    return out
 
 
 def _num(q):

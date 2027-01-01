@@ -1,0 +1,172 @@
+"""Score passage states on blind set 4 (passages.jsonl). Prints counts only, never text.
+usage: passages.py [dev|test]"""
+import sys, os, json, re, collections
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+split = sys.argv[1] if len(sys.argv) > 1 else "dev"
+if split == "test" and os.environ.get("NNSTRUCT_TEST") != "1":
+    sys.exit("test half: set NNSTRUCT_TEST=1 only at a frozen tag")
+from nnstruct import passage_state, corefmodel
+from nnstruct.pipeline import parse
+from nnstruct.roles import Tree
+
+rows = [json.loads(l) for l in open("/home/trevor/Projects/Research/nonneural-structure-blind4/passages.jsonl")]
+rows = [r for r in rows if r["split"] == split]
+C = collections.Counter()
+PRON = {"he", "him", "his", "she", "her", "hers", "it", "its", "they", "them", "their", "theirs", "himself", "herself",
+        "themselves", "itself"}
+
+
+def kind_of(m):
+    t = m["text"].lower()
+    if t in PRON:
+        return "pronoun"
+    if re.search(r"\b(rest|remaining|leftover|each of|both|others|other)\b", t) or m.get("subset"):
+        return "rest/each/subset"
+    if re.match(r"^(the|this|that|these|those)\b", t):
+        return "definite"
+    if t[:1].isupper() or m["text"][:1].isupper():
+        return "name"
+    return "other"
+
+
+def spans(sents):
+    """Character offset of each gold sentence in the joined narrative."""
+    out, pos = [], 0
+    for s in sents:
+        out.append(pos)
+        pos += len(s) + 1
+    return out
+
+
+def find(sent, text, occ):
+    k = -1
+    for _ in range(occ):
+        k = sent.find(text, k + 1)
+        while k >= 0 and ((k > 0 and (sent[k - 1].isalnum() or sent[k - 1] in "_'")) or
+                          (k + len(text) < len(sent) and (sent[k + len(text)].isalnum() or sent[k + len(text)] == "_"))):
+            k = sent.find(text, k + 1)
+        if k < 0:
+            return None
+    return k
+
+
+for p in rows:
+    narrative = " ".join(p["passage"])
+    full = narrative + " " + p["question"]["text"]
+    try:
+        st = passage_state(full)
+        trees = [Tree(x) for x in parse(narrative, repair=True) if x]
+        chains = corefmodel.chains(trees) or {}
+    except Exception as e:
+        C["error:" + type(e).__name__] += 1
+        continue
+    C["passages"] += 1
+    C["sent_match"] += st["sentences"] == len(p["passage"])
+    off = spans(p["passage"])
+    # ---- mentions -> our token (head) -> our chain
+    tokens = [(w.start, w.end, w.sent, w.i, T) for T in trees for w in T.w]
+    gold_key = []
+    for m in p["mentions"]:
+        k = find(p["passage"][m["sent"]], m["text"], m.get("occurrence", 1))
+        if k is None:
+            gold_key.append(None); continue
+        a, b = off[m["sent"]] + k, off[m["sent"]] + k + len(m["text"])
+        inside = [(s, i, T) for (x, y, s, i, T) in tokens if x is not None and x >= a and y <= b]
+        head = None
+        for s, i, T in inside:
+            h = T[i].head
+            if not any(i2 == h and s2 == s for s2, i2, _ in inside):
+                head = (s, i)
+                if T[i].upos in ("NOUN", "PROPN", "PRON", "NUM"):
+                    break
+        gold_key.append(head)
+    for j, m in enumerate(p["mentions"]):
+        earlier = [q for q in range(j) if p["mentions"][q]["entity"] == m["entity"]]
+        if not earlier or gold_key[j] is None:
+            continue
+        kd = kind_of(m)
+        C["ana:" + kd] += 1
+        mine = chains.get(gold_key[j])
+        others = [chains.get(gold_key[q]) for q in earlier if gold_key[q] is not None]
+        if mine is not None and mine in others:
+            C["ana_ok:" + kd] += 1
+    # ---- entity mapping gold -> ours by mention heads (majority)
+    ours_of = {}
+    key2ent = {}
+    for e in st["entities"]:
+        for s, i, _ in e["mentions"]:
+            key2ent[(s, i)] = e["id"]
+    votes = collections.defaultdict(collections.Counter)
+    for m, k in zip(p["mentions"], gold_key):
+        if k in key2ent:
+            votes[m["entity"]][key2ent[k]] += 1
+    for ge in p["entities"]:
+        if votes[ge["id"]]:
+            ours_of[ge["id"]] = votes[ge["id"]].most_common(1)[0][0]
+        else:
+            same = [e["id"] for e in st["entities"] if e["name"].lower() in (ge["name"], ge["name"].rstrip("s"))]
+            if same:
+                ours_of[ge["id"]] = same[0]
+    # ---- states
+    def ours_at(o, t, when):
+        val, found = None, False
+        for s_ in st["states"]:
+            if s_["owner"] == o and s_["thing"] == t and s_["after_sent"] <= when:
+                val, found = s_["quantity"], True
+        return val if found else "missing"
+    for gs in p["states"]:
+        if gs["quantity"] is None:
+            continue
+        C["states"] += 1
+        o, t = ours_of.get(gs["owner"]), ours_of.get(gs["thing"])
+        if o is None or t is None:
+            C["states_unmapped"] += 1; continue
+        v = ours_at(o, t, gs["after_sent"])
+        if v == "missing" or v is None:
+            C["states_missing"] += 1
+        elif abs(float(v) - float(gs["quantity"])) < 1e-6:
+            C["states_right"] += 1
+        else:
+            C["states_wrong"] += 1
+    # ---- events
+    for ge in p["events"]:
+        C["events"] += 1
+        t = ours_of.get(ge["thing"])
+        hit = [e for e in st["events"] if e["sent"] == ge["sent"] and e["thing"] == t]
+        C["events_found"] += bool(hit)
+        C["events_type_ok"] += any(e["type"] == ge["type"] or {e["type"], ge["type"]} == {"gives", "receives"} for e in hit)
+    # ---- question
+    gq, q = p["question"], st["question"] or {}
+    C["q"] += 1; C["q:" + gq["asks"]] += 1
+    C["q_asks_ok"] += q.get("asks") == gq["asks"]
+    C["q_owner_ok"] += gq.get("owner") is None or ours_of.get(gq["owner"]) == q.get("owner")
+    C["q_thing_ok"] += gq.get("thing") is None or ours_of.get(gq["thing"]) == q.get("thing")
+    C["q_time_ok"] += gq.get("after_sent") == q.get("after_sent")
+    ans = q.get("answer")
+    if ans is not None:
+        C["q_answered"] += 1; C["q_answered:" + gq["asks"]] += 1
+        g = gq["answer"]
+        right = (isinstance(g, (int, float)) and isinstance(ans, (int, float)) and abs(float(ans) - float(g)) < 1e-6) or \
+                (isinstance(g, str) and ours_of.get(g) == ans)
+        C["q_right"] += right; C["q_right:" + gq["asks"]] += right
+n = C["passages"]
+print("split %s: %d passages (%d with the same sentence count as gold)" % (split, n, C["sent_match"]))
+print("coreference, anaphoric mentions linked to an earlier mention of the same entity:")
+for kd in ("pronoun", "definite", "name", "rest/each/subset", "other"):
+    if C["ana:" + kd]:
+        print("   %-17s %4d/%4d (%.1f%%)" % (kd, C["ana_ok:" + kd], C["ana:" + kd], 100 * C["ana_ok:" + kd] / C["ana:" + kd]))
+tot = sum(C[k] for k in C if k.startswith("ana:")); ok = sum(C[k] for k in C if k.startswith("ana_ok:"))
+print("   all               %4d/%4d (%.1f%%)" % (ok, tot, 100 * ok / max(1, tot)))
+print("states with a known quantity: %d; reproduced exactly %d (%.1f%%), wrong %d, missing %d, entity not found %d" % (
+    C["states"], C["states_right"], 100 * C["states_right"] / max(1, C["states"]), C["states_wrong"], C["states_missing"], C["states_unmapped"]))
+print("events: %d; found in the right sentence for the right thing %d (%.1f%%), with the right type %d" % (
+    C["events"], C["events_found"], 100 * C["events_found"] / max(1, C["events"]), C["events_type_ok"]))
+print("questions %d: kind right %d, owner right %d, thing right %d, time right %d" % (C["q"], C["q_asks_ok"], C["q_owner_ok"], C["q_thing_ok"], C["q_time_ok"]))
+print("answers: %d answered, %d right (%.1f%% of questions, %.1f%% of answered)" % (
+    C["q_answered"], C["q_right"], 100 * C["q_right"] / max(1, C["q"]), 100 * C["q_right"] / max(1, C["q_answered"])))
+for k in ("quantity", "amount", "location", "owner"):
+    if C["q:" + k]:
+        print("   %-9s %3d questions, %3d answered, %3d right" % (k, C["q:" + k], C["q_answered:" + k], C["q_right:" + k]))
+errs = {k: v for k, v in C.items() if k.startswith("error")}
+if errs:
+    print("errors:", errs)
