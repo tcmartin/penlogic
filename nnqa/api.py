@@ -71,8 +71,12 @@ def type_filter(q, cl, leads):
     if q.atype not in ("PERSON", "PLACE", "ORG", "WORK", "THING"):
         return cl
     lat = stem(q.lat) if q.lat and q.lat not in GENERIC_LAT else ""
+    relational = lat in {"capital", "president", "author", "founder", "symbol", "formula", "currency", "language", "inventor",
+                         "king", "queen", "emperor", "leader", "composer", "painter", "writer", "director", "element"}
     out = []
     for c in cl:
+        if relational and any(stem(w) == lat for w in c.key.split()):
+            continue  # "Australian Capital Territory" is not the capital; "chemical element" is not the symbol
         gz = getattr(c, "gz", "")
         ld = leads.get(c.key)
         if q.atype == "PERSON" and gz in ("PLACE", "ORG", "WORK"):
