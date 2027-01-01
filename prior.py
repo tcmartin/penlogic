@@ -161,6 +161,11 @@ def cost_of(p):
     return 4
 
 
+class _Multi:
+    def __init__(self, docs):
+        self.docs = docs
+
+
 class Prior:
     def __init__(self, docs):
         # docs: list of (key, wordset, featset, constset)
@@ -183,36 +188,48 @@ class Prior:
         self.ops = sorted(self.op_n)
 
     @classmethod
-    def load(cls, include_dev=True):
+    def load(cls, include_dev=True, extra=None):
+        """extra: path of learned documents (jsonl with key, text, name, code), e.g. programs
+        found and verified during self-training (learn.py). Default: $PLC_LEARNED_DOCS."""
         docs = []
         for key, text, name, code in corpus(include_dev):
             fs, cs = code_features(code)
             docs.append((key, words(text, name), fs, cs))
+        extra = extra if extra is not None else os.environ.get("PLC_LEARNED_DOCS", "")
+        if extra and os.path.exists(extra):
+            for line in open(extra):
+                r = json.loads(line)
+                fs, cs = code_features(r["code"])
+                docs.append((r["key"], words(r["text"], r.get("name", "")), fs, cs))
         return cls(docs)
 
     def _minus(self, key):
-        """Counts with one document removed (leave-one-out for dev tasks)."""
-        for d in self.docs:
-            if d[0] == key:
-                return d
-        return None
+        """The documents of one task (leave-one-out): its reference and any learned program,
+        merged into one pseudo-document (word and feature sets are unions; counts of docs)."""
+        ds = [d for d in self.docs if d[0] == key]
+        if not ds:
+            return None
+        if len(ds) == 1:
+            return ds[0]
+        return _Multi(ds)
 
     def probs(self, ws, exclude=None):
         ex = self._minus(exclude) if exclude else None
-        n = self.n - (1 if ex else 0)
+        exs = (ex.docs if isinstance(ex, _Multi) else [ex]) if ex else []
+        n = self.n - len(exs)
         out = {}
         lam = 0.35
         for o in self.ops:
-            no = self.op_n[o] - (1 if ex and o in ex[2] else 0)
+            no = self.op_n[o] - sum(1 for d in exs if o in d[2])
             if no <= 0:
                 out[o] = 0.01
                 continue
             logit = math.log((no + 0.5) / (n - no + 0.5))
             for w in ws:
-                nw = self.w_n[w] - (1 if ex and w in ex[1] else 0)
+                nw = self.w_n[w] - sum(1 for d in exs if w in d[1])
                 if nw <= 0:
                     continue
-                nwo = self.wo[(w, o)] - (1 if ex and w in ex[1] and o in ex[2] else 0)
+                nwo = self.wo[(w, o)] - sum(1 for d in exs if w in d[1] and o in d[2])
                 a = 2.0
                 pw = nw / n
                 lr = math.log((nwo + a * pw) / (no + a)) - math.log((nw - nwo + a * pw) / (n - no + a))
@@ -222,13 +239,13 @@ class Prior:
 
     def consts(self, ws, exclude=None):
         ex = self._minus(exclude) if exclude else None
+        exs = (ex.docs if isinstance(ex, _Multi) else [ex]) if ex else []
         best = {}
         for (w, c), k in self.wc.items():
             if w not in ws:
                 continue
-            if ex and w in ex[1] and c in ex[3]:
-                k -= 1
-            nw = self.w_n[w] - (1 if ex and w in ex[1] else 0)
+            k -= sum(1 for d in exs if w in d[1] and c in d[3])
+            nw = self.w_n[w] - sum(1 for d in exs if w in d[1])
             if k >= 2 and nw > 0 and k / nw >= 0.25 and not re.search(r"[\\()\[\]*?+^$]", c):
                 best[c] = 2
         return best
@@ -239,7 +256,7 @@ class Prior:
         return self._bp
 
     def costs_for(self, task):
-        key = f"{task.bench}/{task.task_id}" if task.split == "dev" else None
+        key = f"{task.bench}/{task.task_id}" if task.split in ("dev", "train") else None
         ws = words(task.description, task.name)
         ps = self.probs(ws, exclude=key)
         base_p = self.base_probs()

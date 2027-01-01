@@ -1,0 +1,108 @@
+"""Evaluate the round-2 solver (solve2.py) on a benchmark split.
+
+usage: python3.12 run_eval2.py BENCH SPLIT OUT.jsonl [--budget S] [--sketch S] [--workers N] [--ids a,b]
+
+Only the chosen program is graded on held-out splits. Use .venv/bin/python to
+enable the z3 checks (the system python has no z3; the checks are then skipped).
+"""
+import argparse
+import json
+import os
+import resource
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+import sandbox
+import tasks
+
+_PRIOR = _RETR = None
+_OPTS = {}
+
+
+def _init(opts):
+    global _PRIOR, _RETR, _OPTS
+    _OPTS = opts
+    lim = int(os.environ.get("PLC_WORKER_MEM", 850 << 20))
+    resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
+    import prior
+    import retrieve
+    _PRIOR = prior.Prior.load()
+    _RETR = retrieve.Retriever.load()
+
+
+def _work(job):
+    bench, tid = job
+    import solve2
+    task = {t.task_id: t for t in tasks.load(bench)}[tid]
+    t0, c0 = time.time(), time.process_time()
+    err = None
+    try:
+        cands = solve2.all_candidates(task, budget=_OPTS["budget"], prior=_PRIOR, retriever=_RETR,
+                                      sketch_budget=_OPTS["sketch"])
+        loo = f"{task.bench}/{task.task_id}" if task.split == "dev" else None
+        best, scored = solve2.choose(task, cands, loo_key=loo)
+    except Exception:
+        import traceback
+        err = traceback.format_exc()[-800:]
+        best, scored = None, []
+    rec = {"bench": bench, "task_id": tid, "split": task.split, "n_examples": len(task.examples),
+           "time": round(time.time() - t0, 2), "cpu": round(time.process_time() - c0, 2), "error": err,
+           "n_cands": len(scored)}
+    if best is None:
+        rec.update(abstain=True, passed=False)
+        return rec
+    ok, detail = sandbox.run(tasks.test_program(task, best["code"]), timeout=15)
+    rec.update(abstain=False, passed=ok, source=best["source"], expr=str(best.get("expr"))[:300],
+               code=best["code"], score2=round(best["score2"], 3), features=best["features2"],
+               fail=detail[-200:] if not ok else "")
+    if _OPTS.get("dump") and task.split == "dev":
+        rec["top"] = [{"source": c["source"], "expr": str(c.get("expr"))[:120], "score2": round(c["score2"], 3)}
+                      for c in scored[:8]]
+    return rec
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("bench")
+    ap.add_argument("split")
+    ap.add_argument("out")
+    ap.add_argument("--budget", type=float, default=10)
+    ap.add_argument("--sketch", type=float, default=4)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--ids", default="")
+    ap.add_argument("--dump", action="store_true")
+    a = ap.parse_args()
+    ts = [t for t in tasks.load(a.bench) if t.split == a.split]
+    if a.ids:
+        want = set(a.ids.split(","))
+        ts = [t for t in ts if t.task_id in want]
+    done = {}
+    if os.path.exists(a.out):
+        for line in open(a.out):
+            try:
+                r = json.loads(line)
+                done[r["task_id"]] = r
+            except Exception:
+                pass
+    jobs = [(a.bench, t.task_id) for t in ts if t.task_id not in done]
+    n = ok = ab = 0
+    for r in done.values():
+        n += 1
+        ok += r["passed"]
+        ab += r["abstain"]
+    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump}
+    with open(a.out, "a") as fh, ProcessPoolExecutor(a.workers, initializer=_init, initargs=(opts,)) as ex:
+        for rec in ex.map(_work, jobs):
+            n += 1
+            ok += rec["passed"]
+            ab += rec["abstain"]
+            fh.write(json.dumps(rec) + "\n")
+            fh.flush()
+            print(f"{rec['task_id']:>16} {'PASS' if rec['passed'] else ('----' if rec['abstain'] else 'fail')}"
+                  f" {rec.get('source', '')} {str(rec.get('expr', ''))[:80]}", flush=True)
+    print(f"{a.bench} {a.split}: pass@1 {ok}/{n} = {ok / max(n, 1):.3f}; abstained {ab}")
+
+
+if __name__ == "__main__":
+    main()

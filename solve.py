@@ -22,7 +22,7 @@ def text_constants(text):
     consts = {}
     for m in re.finditer(r"(?<![\w.])-?\d+\.\d+(?![\w.])", text):
         consts[float(m.group())] = 1
-    for m in re.finditer(r"(?<![\w.])\d+(?![\w.])", text):
+    for m in re.finditer(r"(?<![\w.])\d+(?!\w|\.\d)", text):
         v = int(m.group())
         if v <= 10 ** 9:
             consts[v] = 1
@@ -31,6 +31,10 @@ def text_constants(text):
         consts[s] = 2
     return consts
 
+
+# If the word prior gives a higher-order form (map, filter, count, ...) at least this
+# probability, do not stop after the cheap non-HOF phase (None: freeze-1 behaviour).
+HOF_SKIP = None
 
 BASE_CONSTS = {0: 1, 1: 1, 2: 1, -1: 2, 3: 2, 4: 3, 5: 3, 10: 3, 100: 3, 0.5: 3, "": 2, " ": 2}
 
@@ -56,8 +60,11 @@ def strip_examples(task):
 
 
 def constants_for(task, prior_consts=None):
-    c = dict(BASE_CONSTS)
-    for k, v in text_constants(strip_examples(task)).items():
+    # constants named in the description go first, so that on equal cost and equal
+    # behaviour (observational equivalence) the program using them is the one kept
+    tc = text_constants(strip_examples(task))
+    c = {k: v for k, v in tc.items()}
+    for k, v in BASE_CONSTS.items():
         c[k] = min(c.get(k, 9), v)
     for k, v in (prior_consts or {}).items():
         c[k] = min(c.get(k, 9), v)
@@ -74,10 +81,12 @@ def render(task, expr):
 
 
 def search_examples(task, examples, costs, consts, budget, max_cost=12, hof_costs=None, depth=2, strong=(),
-                    probs=None):
+                    probs=None, accept_maker=None, trust_maker=None):
     params = task.params
     nprobe = {1: 4, 2: 3}.get(len(examples), 2)
     probes = checks.probe_args(examples, nprobe)
+    accept = accept_maker([e.args for e in examples] + list(probes)) if accept_maker else None
+    trusted = trust_maker([e.args for e in examples] + list(probes)) if trust_maker else None
     contexts = [dict(zip(params, e.args)) for e in examples] + [dict(zip(params, a)) for a in probes]
     n_real = len(examples)
     target = tuple(e.out for e in examples)
@@ -91,12 +100,18 @@ def search_examples(task, examples, costs, consts, budget, max_cost=12, hof_cost
     # cheap levels first, so trivial programs never wait for the HOF phase
     s = synth.Search(contexts, variables, consts, costs, target=target, cmp=cmp, n_real=n_real,
                      max_cost=4, deadline=deadline, max_terms=150000)
+    s.accept = accept
+    s.trusted = trusted
     s.run(stop_on_solution=True, extra_after=2)
     quick = rank_solutions(task, s, s.solutions[:300], strong, probs)
-    if quick and quick[0].miss == 0:
+    hof_likely = bool(probs) and HOF_SKIP is not None and any(
+        q >= HOF_SKIP for o, q in probs.items() if o.startswith("hof:"))
+    if quick and quick[0].miss == 0 and not hof_likely and (trusted is None or trusted(quick[0])):
         return quick, s
     s = synth.Search(contexts, variables, consts, costs, target=target, cmp=cmp, n_real=n_real,
                      max_cost=max_cost, deadline=deadline, max_terms=150000)
+    s.accept = accept
+    s.trusted = trusted
     synth.add_hofs(s, variables, hc, consts, depth, set(params),
                    sub_time=budget * 0.12, deadline=time.process_time() + budget * 0.35)
     s.run(stop_on_solution=True, extra_after=2)
@@ -223,7 +238,7 @@ def agreement(task, cands, nprobe=10):
             cands[i]["agree"] = math.log(len(keys))
 
 
-def candidates(task, budget=20.0, prior=None, retriever=None):
+def candidates(task, budget=20.0, prior=None, retriever=None, nsearch=5, accept_maker=None, trust_maker=None):
     """All candidate programs with selection features."""
     t0 = time.process_time()
     examples = list(task.examples)
@@ -235,8 +250,9 @@ def candidates(task, budget=20.0, prior=None, retriever=None):
     if examples:
         probs = getattr(prior, "last_probs", None) if prior is not None else None
         sols, s = search_examples(task, examples, costs, consts, budget * 0.7, hof_costs=hof_costs,
-                                  strong=strong, probs=probs)
-        for t in sols[:5]:
+                                  strong=strong, probs=probs, accept_maker=accept_maker,
+                                  trust_maker=trust_maker)
+        for t in sols[:nsearch]:
             cands.append({"source": "search", "expr": t.expr, "cost": t.rank,
                           "code": render(task, t.expr)})
         if not sols and len(examples) >= 3:

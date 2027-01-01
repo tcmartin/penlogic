@@ -1,0 +1,79 @@
+"""PenLogic-Code, round 2: search + retrieval + statement sketches, then
+verification-based selection.
+
+  1. candidates: expression search and retrieval (solve.py, unchanged from
+     freeze-1), plus multi-statement sketches (sketch.py);
+  2. behaviour: all candidates run on typed generated inputs in the sandbox;
+  3. specification: properties a correct program should satisfy, predicted
+     from the description (specs.py);
+  4. SMT (optional, needs z3): for integer programs, bounded proofs or
+     counterexamples of predicted properties (smt.py);
+  5. selection: a linear ranker over source, behaviour, property and cluster
+     features (weights fitted by rank_fit.py on training pools only);
+  6. abstain if nothing passes the examples or the best score is too low.
+"""
+import json
+import os
+
+import rank
+import solve
+import specs
+import verify
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEIGHTS_FILE = os.path.join(HERE, "data", "rank_weights.json")
+_W = None
+_SM = None
+
+
+def weights():
+    global _W
+    if _W is None:
+        _W = json.load(open(WEIGHTS_FILE))
+    return _W
+
+
+def spec_model():
+    global _SM
+    if _SM is None:
+        _SM = specs.SpecModel.load()
+    return _SM
+
+
+def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=4.0, nsearch=40):
+    cands = solve.candidates(task, budget=budget, prior=prior, retriever=retriever, nsearch=nsearch)
+    if sketch_budget > 0:
+        import sketch
+        try:
+            cands += sketch.candidates(task, budget=sketch_budget, prior=prior)
+        except Exception:
+            pass
+    seen, out = set(), []
+    for c in cands:
+        if c["code"] in seen:
+            continue
+        seen.add(c["code"])
+        out.append(c)
+    return out
+
+
+def choose(task, cands, w=None, sm=None, loo_key=None):
+    """Rank candidates; return (best or None, scored list)."""
+    if not cands:
+        return None, []
+    w = w or weights()
+    sm = sm or spec_model()
+    beh = rank.behaviour_record(task, cands) if task.examples else None
+    pred = sm.predict(task, exclude_key=loo_key) if task.examples else {}
+    feats = rank.features(task, cands, beh, pred)
+    scored = []
+    for c, f in zip(cands, feats):
+        c = dict(c)
+        c["features2"] = f
+        c["score2"] = rank.score(f, w)
+        scored.append(c)
+    scored.sort(key=lambda c: -c["score2"])
+    best = scored[0]
+    if best["score2"] < w.get("__min_score", -1e9):
+        return None, scored
+    return best, scored

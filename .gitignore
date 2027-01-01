@@ -2,3 +2,5 @@ results/*.log
 __pycache__/
 data/*.parquet
 data/embed_prior-*.json
+.venv/
+results/pools/

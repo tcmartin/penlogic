@@ -362,6 +362,52 @@ def example_program(task, code):
     return "\n".join(lines) + "\n"
 
 
+# ---------------------------------------------------------------- MBPP train splits (training data)
+
+def load_train():
+    """MBPP train/validation/prompt tasks as Tasks (bench "mbpp-train"). Training data only:
+    the first assert is the visible example, all asserts are the hidden tests."""
+    out = []
+    for line in open(os.path.join(DATA, "mbpp_train_corpus.jsonl")):
+        r = json.loads(line)
+        if not r["test_list"]:
+            continue
+        fname, ex = parse_assert(r["test_list"][0])
+        if fname is None:
+            continue
+        arity = None
+        try:
+            for n in ast.walk(ast.parse(r["test_list"][0])):
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == fname:
+                    arity = len(n.args)
+                    break
+        except Exception:
+            pass
+        arity = arity if arity is not None else (len(ex.args) if ex else 1)
+        params = [f"arg{i}" for i in range(arity)] if arity != 1 else ["arg0"]
+        tid = str(r["task_id"])
+        setup = r.get("test_setup_code") or ""
+        out.append(Task(
+            bench="mbpp-train", task_id=tid, split="train",
+            prompt=f'{r["text"]}\n{r["test_list"][0]}', name=fname, params=params,
+            annotations={p: None for p in params}, returns=None, description=r["text"],
+            examples=[ex] if ex else [],
+            hidden={"tests": r["test_list"], "imports": [setup] if setup else []},
+            _reference=r["code"].replace("\r\n", "\n").replace("\t", "    "),
+        ))
+    return out
+
+
+def all_examples_of(task):
+    """Every parseable assert as an Example (training tasks only; uses hidden tests)."""
+    exs = []
+    for t in task.hidden.get("tests", []):
+        f, e = parse_assert(t)
+        if e is not None and f == task.name:
+            exs.append(e)
+    return exs
+
+
 if __name__ == "__main__":
     import collections
     for b in ("humaneval", "mbpp"):

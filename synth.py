@@ -375,6 +375,7 @@ class Search:
         self.solutions = []
         self.target_typ = vectype(target) if target is not None else None
         self.accept = None
+        self.trusted = None  # solutions only stop the search once one of them is trusted
         for name, vcost in variables:
             vals = tuple(c[name] for c in contexts)
             typ = vectype(vals)
@@ -540,7 +541,8 @@ class Search:
                 if time.process_time() > self.deadline:
                     break
                 self._level(c)
-                if self.solutions and found_at is None:
+                if self.solutions and found_at is None and (
+                        self.trusted is None or any(self.trusted(t) for t in self.solutions)):
                     found_at = c
                 if found_at is not None and stop_on_solution and c >= found_at + extra_after:
                     break
