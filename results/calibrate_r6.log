@@ -1,0 +1,14 @@
+365 dev tasks, 184 families, groups: ['bonus', 'compose', 'fit:affine', 'fit:charmap', 'fit:cipher', 'fit:count_render', 'fit:grid_cells', 'fit:label_feature', 'fit:lookup', 'fit:map_elements', 'fit:modk', 'fit:numeric', 'fit:poly2', 'fit:prefix_rule', 'fit:suffix_rules', 'fit:word_number', 'fit:wordnet', 'recognize', 'rep:grid', 'rep:int', 'rep:list', 'rep:list_int', 'seq', 'veto', 'word:', 'word:learn', 'word:recognize']
+  default  all n=365: right  61.4% wrong   3.0% weighted   55.3 | excluding provenance tasks n=327: weighted   51.1
+      grids      n= 93 right  61.3 wrong   3.2 weighted   54.8
+      lists      n= 80 right  57.5 wrong   1.2 weighted   55.0
+      words      n= 64 right  54.7 wrong   1.6 weighted   51.6
+      numbers    n= 64 right  70.3 wrong   3.1 weighted   64.1
+      sequences  n= 64 right  64.1 wrong   6.2 weighted   51.6
+  lofo     all n=365: right  61.6% wrong   4.4% weighted   52.9 | excluding provenance tasks n=327: weighted   48.3
+      grids      n= 93 right  61.3 wrong   3.2 weighted   54.8
+      lists      n= 80 right  57.5 wrong   1.2 weighted   55.0
+      words      n= 64 right  54.7 wrong   3.1 weighted   48.4
+      numbers    n= 64 right  70.3 wrong   3.1 weighted   64.1
+      sequences  n= 64 right  65.6 wrong  12.5 weighted   40.6
+final thresholds (fitted on all dev families): {"bonus": 0.15, "compose": 0.5, "fit:affine": 0.5, "fit:charmap": 0.5, "fit:cipher": 0.5, "fit:count_render": 0.5, "fit:grid_cells": 0.6, "fit:label_feature": 0.5, "fit:lookup": 0.5, "fit:map_elements": 1.01, "fit:modk": 0.2, "fit:numeric": 0.5, "fit:poly2": 0.5, "fit:prefix_rule": 0.5, "fit:suffix_rules": 0.5, "fit:word_number": 0.5, "fit:wordnet": 0.5, "recognize": 0.5, "rep:grid": 0.6, "rep:int": 0.6, "rep:list": 0.6, "rep:list_int": 0.6, "seq": 0.5, "veto": 0.3, "word:": 0.0, "word:learn": 0.2, "word:recognize": 0.0}

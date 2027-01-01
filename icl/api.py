@@ -30,6 +30,16 @@ T_COMPOSE_LEARN = 0.43  # after round 5: back to the earlier value (0.3, tuned o
 MDL_MARGIN, MDL_SCALE, AGREE_PENALTY = -6.0, 2.0, 1.0
 # round 6: representation fitting (icl.repfit) next to the program search
 ARC_OPS = True
+# round 6: per-route / per-fitter thresholds calibrated by leave-one-family-out (bench/calibrate.py)
+import os as _os, json as _json
+_THR_PATH = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "data", "thresholds_r6.json")
+THRESHOLDS = _json.load(open(_THR_PATH)) if _os.path.exists(_THR_PATH) else {}
+
+
+def _group(program):
+    parts = [p.strip() for p in program.split(" . ")]
+    fits = [p for p in parts if p.startswith("fit:")]
+    return fits[0] if fits else ("compose" if len(parts) >= 2 else "recognize")
 T_REP = 0.6        # answer from the representation fit alone
 T_REP_VETO = 0.3   # a representation fit at least this confident that disagrees with the program refuses it
 REP_AGREE_BONUS = 0.15
@@ -110,6 +120,8 @@ def _macros(m):
 
 def _from_result(r):
     t = T_LEARN if r.kind == "learn" else T_RECOGNIZE
+    if THRESHOLDS and ("word:" + str(r.kind)) in THRESHOLDS:
+        t = THRESHOLDS["word:" + str(r.kind)]
     return Answer(answer=r.answer, confidence=r.confidence, program=r.method, kind=r.kind, loo=r.loo,
                   refused=r.answer is None or r.confidence < t, candidates=r.ranking)
 
@@ -126,7 +138,7 @@ def solve(examples, query, skill=None, depth=3, pool=True, ranker=False, rep=Tru
     if not ex:
         # a bare sequence carries its own examples: continue it
         if isinstance(query, (list, tuple)) and len(query) >= 3:
-            r = predict_next(list(query))
+            r = predict_next(list(query), threshold=THRESHOLDS.get("seq", 0.6) if THRESHOLDS else 0.6)
             return Answer(answer=r.answer, confidence=r.confidence, program=r.method, kind="sequence", loo=r.loo,
                           refused=r.refused, candidates=r.ranking)
         return Answer(refused=True)
@@ -137,6 +149,8 @@ def solve(examples, query, skill=None, depth=3, pool=True, ranker=False, rep=Tru
     if comp.answer is not None:
         if S.ranker is not None:
             comp.refused = comp.confidence < T_RANKER
+        elif THRESHOLDS:
+            comp.refused = comp.confidence < THRESHOLDS.get(_group(comp.program), 0.5)
         else:
             t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_COMPOSE_LEARN if comp.kind == "learn" else T_RECOGNIZE)
             comp.refused = comp.confidence < t
@@ -214,19 +228,22 @@ def _combine_rep(comp, ex, query):
         ans, info = None, {}
     comp.routes["rep"] = {"answer": ans, **{k: v for k, v in info.items() if k in ("route", "loo", "dof", "confidence")}}
     rc = info.get("confidence", 0.0)
+    veto = THRESHOLDS.get("veto", T_REP_VETO) if THRESHOLDS else T_REP_VETO
+    bonus = THRESHOLDS.get("bonus", REP_AGREE_BONUS) if THRESHOLDS else REP_AGREE_BONUS
+    t_alone = THRESHOLDS.get("rep:" + str(info.get("route")), T_REP) if THRESHOLDS else T_REP
     if ans is None:
         return comp
     if comp.answer is not None and freeze(comp.answer) == ans:
-        comp.confidence = min(0.99, max(comp.confidence, rc) + REP_AGREE_BONUS)
-        comp.refused = comp.confidence < T_COMPOSE_LEARN
+        comp.confidence = min(0.99, max(comp.confidence, rc) + bonus)
+        comp.refused = comp.confidence < (THRESHOLDS.get(_group(comp.program), 0.5) if THRESHOLDS else T_COMPOSE_LEARN)
         comp.routes["agreement"] = True
         return comp
     if comp.answer is not None and not comp.refused:
-        if rc >= T_REP_VETO:
+        if rc >= veto:
             comp.refused = True
             comp.routes["agreement"] = False
         return comp
-    if rc >= T_REP:
+    if rc >= t_alone:
         return Answer(answer=thaw(ans), confidence=rc, program=f"rep:{info.get('route')}", kind="rep", loo=info.get("loo", (0, 0)),
                       refused=False, candidates=comp.candidates, features=comp.features, routes=comp.routes)
     return comp
