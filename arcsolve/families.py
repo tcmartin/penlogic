@@ -573,7 +573,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
                 lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
                 lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline),
-                lambda: object_then_cells(tin, tout, qs, deadline)):
+                lambda: object_then_cells(tin, tout, qs, deadline), lambda: post_transformed(tin, tout, qs, deadline)):
         now = time.process_time()
         if now > deadline:
             break
@@ -818,6 +818,46 @@ def repair(tin, tout, qs):
             if all(p is not None for p in preds):
                 yield 9, f"repair:{fname}:{sk}", preds
                 return
+
+
+def post_transformed(tin, tout, qs, deadline):
+    """Composition the other way round from pre_transformed: a same-size family first, then a whole-grid
+    transform. (1) The output seen through one of the 7 symmetries; (2) the output is a transform of
+    its top-left block of the input's size (tiling, mirroring, scaling of a rule's result)."""
+    from .g import INV_VIEWS
+    from .transforms import TRANSFORMS
+    fams = (lambda a, b, q: cell_tables(a, b, q, deadline), lambda a, b, q: object_tables(a, b, q),
+            lambda a, b, q: stamps(a, b, q), lambda a, b, q: rays(a, b, q), lambda a, b, q: templates(a, b, q),
+            lambda a, b, q: move_toward(a, b, q), lambda a, b, q: repair(a, b, q))
+    jobs = []
+    if all(shape(a) == shape(INV_VIEWS[1](b)) or shape(a) == shape(b) for a, b in zip(tin, tout)):
+        for vi in range(1, 8):
+            tgt = [INV_VIEWS[vi](b) for b in tout]
+            if all(shape(a) == shape(t) for a, t in zip(tin, tgt)) and tgt != list(tin):
+                jobs.append((f"view{vi}", tgt, VIEWS[vi]))
+    if all(len(b) >= len(a) and len(b[0]) >= len(a[0]) and (len(b), len(b[0])) != shape(a) for a, b in zip(tin, tout)):
+        blocks = [tuple(r[:len(a[0])] for r in b[:len(a)]) for a, b in zip(tin, tout)]
+        for name, f in TRANSFORMS:
+            if time.process_time() > deadline:
+                return
+            try:
+                if all(f(k) == b for k, b in zip(blocks, tout)):
+                    jobs.append((name, blocks, f))
+                    break
+            except Exception:
+                continue
+    for tag, tgt, after in jobs:
+        for fam in fams:
+            if time.process_time() > deadline:
+                return
+            for pri, m, preds in fam(tin, tgt, qs):
+                try:
+                    out = [after(p) for p in preds]
+                except Exception:
+                    out = None
+                if out and all(o is not None and ok(o) for o in out):
+                    yield pri + 7, f"post:{tag}>{m}", out
+                    break
 
 
 def pre_transformed(tin, tout, qs, deadline):

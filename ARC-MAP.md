@@ -82,6 +82,19 @@ First probe (st0, 2 CPU-s, 550 tasks): 74% solved. Single-concept generators are
 Mechanisms added from reading them: recolour to the majority/minority colour, count-dependent size
 (tile or scale by the number of colours, objects, or cells of the rarest colour).
 
+Second probe (st1, 1500 harder tasks: levels 1-3, chains weighted 4x, noise): 70.7%. Chains: 45% (2 rules),
+25% (3), 13% (4). Reading the failures gave four more general mechanisms:
+
+- `repair` family: noisy or masked periodic and mirror-symmetric pictures are repaired by majority vote
+  (lattice with skew; mirror axes anywhere, both diagonals); the output is the whole picture or the
+  content under the mask. Unlike `fill`, it tolerates noise and needs no exact consistency.
+- `post_transformed`: a same-size family first, then a transform (the output seen through one of the
+  7 symmetries, or the output is a transform of a block of the input's size). `pre_transformed` only
+  did the other order. Example: recolour by marker, then rotate.
+- frames: bounding rectangle drawn around each object (one cell outside or on the box).
+- A generator bug found the same way: masked mirror pictures whose mask covered both halves were
+  unsolvable; the mask now stays on one side.
+
 ## Building blocks
 
 | Layer | File | What it provides |
