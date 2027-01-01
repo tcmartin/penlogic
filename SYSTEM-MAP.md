@@ -901,6 +901,19 @@ holding the wallet.". With `answer` it looks for statement templates of the same
 few statements outside stories, so most replies get no wording yet. realise.py and realise.json are not
 read by the chat path and are not in the byte budget; the workspace can import them.
 
+**Blind set 9** (206 cases, 130 in 30 same-meaning groups of 4-5, written and checked by a separate agent,
+never seen by me; totals only). Scored once at learn-frames-freeze-3 (915d596) and once at freeze-2:
+
+| blind set 9 | right | wrong | refused | score | grouped cases (130) | groups all right |
+|---|---|---|---|---|---|---|
+| learn-frames-freeze-2 | 102 | 17 | 87 | 68 | 65 / 12 / 53, 41 | 2 / 30 |
+| learn-frames-freeze-3 | 106 | 18 | 82 | 70 | 68 / 14 / 48, 40 | 2 / 30 |
+
+By style the changes are formal 10 to 13 right, narrative 5/1 to 6/0, terse one more wrong. So this round
+is about even on new wordings: +2 overall, -1 on the grouped cases. Wording invariance (2 of 30 groups all
+right) did not move; the generator found that the structure layer already reads the wordings alike, and
+the gap is in what the grammar can then do with the frame.
+
 **Narrative values.** Left for the structure layer's passage-level state (round 4, not frozen yet).
 
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
