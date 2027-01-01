@@ -206,3 +206,34 @@ def longer_than(ws, phrase):
     k = letters(w)
     yes = k > n if m.group(2).lower() == "longer" else k < n
     return f"{k} letters, so {'yes' if yes else 'no'}"
+
+
+DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+@op("weekday.shift", ins=("text",), out="word", cues="day days weekday week will be after from now later ago")
+def weekday_shift(ws, phrase):
+    """'what day of the week will it be in 10 days' (today from 'if today is Wednesday'), 'N days after Monday'."""
+    low = phrase.lower().strip()
+    m = re.fullmatch(r"(?:what|which) (?:day(?: of the week)?|weekday) (?:will it be|is it|would it be|will that be|comes|is)"
+                     r"(?: (?:in|after) (?P<n>.+?)| (?P<n2>.+?) (?:from now|later|after that|after today|from today)| (?P<n3>.+?) ago)", low)
+    m2 = re.fullmatch(r"(?:the )?(?:day|weekday) (?P<n>.+?) (?:after|from) (?P<d>monday|tuesday|wednesday|thursday|friday|saturday|sunday)", low)
+    if m2:
+        start, ntext, sign = m2.group("d"), m2.group("n"), 1
+    elif m:
+        start = ws.names.get("today")
+        if start is None:
+            raise Fail("no today")
+        ntext = m.group("n") or m.group("n2") or m.group("n3")
+        sign = -1 if m.group("n3") else 1
+    else:
+        return None
+    ntext = re.sub(r"\s*\b(?:days?|of days)\b", "", ntext).strip()
+    ntext = re.sub(r"^(?:the number|the count)\s+", "the number ", ntext)
+    from ws import chart
+    n = chart.resolve(ws, ntext, "number")
+    if n is None:
+        n = as_num(ws.sub(ntext))
+    if n is None:
+        raise Fail("no day count")
+    return DAYS[(DAYS.index(start) + sign * int(n)) % 7].capitalize()

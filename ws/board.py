@@ -300,6 +300,10 @@ def _seed_grid(b, getg, name, bonus):
     b.post(f"the number of columns of the {name}", lazy(lambda G: len(G[0])), "number", "arc", bonus)
     b.post(f"the number of cells of the {name}", lazy(lambda G: len(G) * len(G[0])), "number", "arc", bonus)
     b.post(f"the number of nonzero cells of the {name}", lazy(lambda G: sum(v != 0 for r in G for v in r)), "number", "arc", bonus)
+    names = {0: "black", 1: "blue", 2: "red", 3: "green", 4: "yellow", 5: "grey", 6: "magenta pink", 7: "orange",
+             8: "azure", 9: "maroon brown"}
+    for c, w in names.items():
+        b.post(f"the number of {w} cells of the {name}", lazy(lambda G, c=c: sum(v == c for r in G for v in r)), "number", "arc", bonus)
 
 
 # ---------------------------------------------------------------------------- grounding text for other modules

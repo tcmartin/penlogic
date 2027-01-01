@@ -160,7 +160,7 @@ class Router:
             if o is not FLOW:
                 if any(k not in kinds for k in o.ins):
                     continue                                  # typed signature cannot be bound
-                if wants == "number" and o.out not in ("number", "any"):
+                if wants in ("number", "list") and o.out not in (wants, "any"):
                     continue
                 if verb and verb not in o.cues:
                     continue                                  # a clause led by another op's verb

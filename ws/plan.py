@@ -332,7 +332,7 @@ class Workspace:
     def route(self, phrase, level, flow_fn):
         if self.depth > 25:
             raise Fail("too deep")
-        wants = "number" if NUMBER_HEAD.match(phrase.strip()) else None
+        wants = "number" if NUMBER_HEAD.match(phrase.strip()) else ("list" if re.match(r"(?:a|the) list\b", phrase.strip(), re.I) else None)
         cands = self.router.rank(phrase, self.kinds(), level, wants)
         k = len(self.decisions)
         self.decisions.append([level, phrase, [o.name for _, o in cands], None])
@@ -353,7 +353,8 @@ class Workspace:
                     if o.fn is None:
                         v = flow_fn()
                     else:
-                        v = o.fn(self, phrase.strip().rstrip("?.!").strip())
+                        v = o.fn(self, re.sub(r"^(?:(?:then|and|now|so|also|please|finally|next|after that)\b[,\s]*)+", "",
+                                              phrase.strip().rstrip("?.!").strip(), flags=re.I))
                         if v is not None and level == "clause":
                             v = (v, True, None)
                 except Fail as e:
@@ -432,6 +433,10 @@ def run(ws):
             d = chart.directive(ws, cl)
             if d and d[0] == "format":
                 formats.append(d[1])
+                continue
+            if d and d[0] == "fact":
+                ws.names[d[1]] = d[2]
+                ws.trace.append(("settle", cl, f"context: {d[1]} = {d[2]}"))
                 continue
             if d and d[0] == "skip":
                 ws.trace.append(("settle", cl, "skipped: only points at an input"))

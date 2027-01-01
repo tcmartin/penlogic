@@ -153,6 +153,8 @@ BINARY = [
     (r"(?:the )?remainder (?:when|of) ", r"(?:is )?divided by", "", _int(lambda a, b: a % b if b else None)),
     ("", r"mod|modulo", "", _int(lambda a, b: a % b if b else None)),
     ("", r"percent of|% of", "", _num(lambda a, b: a * b / 100)),
+    (r"(?:a |the )?(?:list|pair|sequence) (?:holding|of|containing|with|made (?:of|from)|that holds|that has) ", r"and", "",
+     lambda a, b: [as_num(a), as_num(b)] if is_num(a) and is_num(b) else None),
 ]
 UNARY = [
     (r"(?:double|twice) (?P<X>.+)|(?P<X2>.+) doubled", "number", _num(lambda a: 2 * a)),
@@ -332,6 +334,9 @@ def directive(ws, raw):
     for rx, name in FORMAT:
         if re.fullmatch(rx, s):
             return ("format", name)
+    m = re.fullmatch(r"(?:if |suppose |say |given that |assume )?(?:today is|it is|it's) (monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: today)?", s)
+    if m:
+        return ("fact", "today", m.group(1))
     if ATTEND.fullmatch(s) and not re.search(r"\b(?:how|what|which|add|multiply|count|tell|is|are)\b", s.split(" ", 1)[-1]):
         return ("skip",)
     return None

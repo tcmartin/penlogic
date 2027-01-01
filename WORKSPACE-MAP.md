@@ -9,20 +9,29 @@ router changes. Read it before adding a module.
 ```
 request text + attachments
    │
-   ├─► extractors ─► input values (image, audio, grid demos, list/code examples, word problem, expression)
+   ├─► blackboard seeded by perception (ws/board.py): image facts, spoken digit, grid rows/columns/cells,
+   │   each entry = value + kind + a description in words; computed lazily on first retrieval
+   │
+   ├─► extractors ─► input values (image, audio, grid demos, list/code examples, word problem, expression);
+   │   word-problem sentences are grounded in the board ("every shape in this picture" -> "each of the 7 shapes")
    │
    ├─► clauses (flow.split_clauses)
    │      │
    │      └─► each clause: router ranks candidate operations ─► executor binds typed inputs ─► value
    │             candidates = workspace ops (vision, speech, maths, code, ARC, words)
-   │                          + "flow" (the PenLogic value grammar, which handles memory, stories,
-   │                            lists, dates, logic, letters, arithmetic, references)
-   │             nested noun phrases ("the letters in the class name of this image") resolve
-   │             inside flow.py's grammar, which calls back into the workspace for phrases it
-   │             does not know (WFlow.np)
+   │                          + "flow" (the PenLogic value grammar)
+   │             nested noun phrases resolve inside flow.py's grammar, which calls back into the
+   │             workspace for phrases it does not know (WFlow.np)
+   │             a phrase nothing reads ─► blackboard retrieval by content ─► span chart (typed
+   │             combination of memoised span values) ─► else Fail
+   │             a clause nothing reads ─► chart clause forms (comparisons, parity, "what is X") ─►
+   │             settle loop: deferred, retried after later clauses add to the board; format and
+   │             "look at this" directives handled separately
+   │             examples ─► program search (penlogic-code) and in-context learning (nonneural-icl),
+   │             ICL overrules search when it recognises the mapping with full leave-one-out support
    │
-   └─► history of values (shared with flow's `hist`, so "it", "that number", "the result" work
-       across modules) ─► final answer text
+   └─► every clause result is posted to the board with its words; history of values shared with
+       flow's `hist` ─► final answer text
 ```
 
 ## 2. Value kinds (`ws/core.py`)
@@ -170,6 +179,28 @@ What the numbers say:
 * My own questions overstate generality: 55/60 on held-out 2 against 31/60 on the blind set. On
   the blind set the misses are mostly refusals (23), not wrong answers (6).
 
+
+## 9. The shared core (round four, toward workspace-freeze-4)
+
+Why these pieces: `LLM-MECHANISMS.md` ranks what makes LLMs work; the top two for mixing skills are a
+shared read/write stream and content-addressable retrieval over it. Switch any piece off with
+`WS_OFF=board,soft,chart,settle,icl,vote,ground,td` (ws/settings.py).
+
+| Piece | File | What it does | LLM mechanism |
+|---|---|---|---|
+| Blackboard | ws/board.py | typed entries with word descriptions; perception posts lazily at the start (image label, counts by shape and colour, biggest/smallest shape and its colour, most common colour, spoken digit, rows/columns/corner and centre cells/counts of the output and input grids); every clause result is posted | residual stream as a shared bus |
+| Retrieval | `Board.find` | a phrase's content words (stemmed, synonyms, filler dropped) must all be explained by an entry; IDF-weighted, most specific entry wins; ties between different values refuse | attention as content-addressable memory |
+| Soft matching | `Board.soften` | a query word no entry knows is mapped through the weight-derived word neighbours (weights-neighbors.json) to a known word, never across a contrast set (shapes, colours, ordinals, sides, superlatives) | shared embedding space |
+| Span chart | ws/chart.py | for a phrase nothing reads, every split at each operator word ("add up X and Y", "X times Y", "the gcd of X and Y", "the sum of X", "X in reverse order", comparisons, parity, multiples) is tried; spans resolve as literal, reference, board entry, or the full grammar (with the chart off inside); span values are memoised per board version; disagreeing readings refuse | dynamic programming (CKY-style chart) |
+| Settle loop | `run` in ws/plan.py | a clause that fails is deferred, the rest run, deferred clauses are retried on the richer board (up to 4 passes); "answer in capital letters" is applied to the final value; "look at these examples" is skipped | extra serial compute, chain of thought |
+| Grounding | `board.ground` | text-only modules get references to inputs replaced by board values | modules share one stream |
+| ICL path | ws/worker_icl.py, `ws/mods/code.py` | when program search finds nothing, nonneural-icl's `api.solve` (recognise, compose by DP, fit; leave-one-out) learns the mapping; grids the ARC DSL cannot solve go to it too | in-context learning as fitting |
+| Vote | `run_program` | ICL overrules the program search when it recognises a known operation with full leave-one-out support and disagrees | self-consistency and verifiers |
+| TD values | ws/td.py, `Router.q` | Q(op given phrase features) learned by TD(λ) over the chain of routing attempts: -0.2 for each attempt that fails (no labels needed), +1/-1/-0.3 for the verified final answer; added to the router's scores | RL against verifiers, TD |
+
+Measurement: `ws/evalall.py TAG` scores all development splits in one process;
+`ws/ablate.py FULLTAG PIECE` reruns only the cases where a piece fired with that piece off (the system is
+deterministic, so the other cases cannot change). Results in `ws/results/ablate/`.
 
 ## 8. Gaps
 

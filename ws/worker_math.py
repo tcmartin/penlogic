@@ -51,6 +51,8 @@ def plain(text):
                  (r"\bplus\b|\badded to\b", "+"), (r"\bminus\b", "-"), (r"\bdivided by\b|÷", "/"), (r"\bover\b", "/")):
         low = re.sub(a, b, low)
     low = re.sub(r"(\d)\s*([a-z])\b", r"\1*\2", low)              # 3x -> 3*x
+    low = re.sub(r"(\d|\))\s*\(", r"\1*(", low)                  # 4(x - 2) -> 4*(x - 2), (a)(b) -> (a)*(b)
+    low = re.sub(r"\)\s*(\d|[a-z]\b)", r")*\1", low)
     if not re.fullmatch(r"[\d\s+\-*/().=a-z]+", low) or not re.search(r"\d", low):
         return None
     letters = set(re.findall(r"[a-z]+", low))
