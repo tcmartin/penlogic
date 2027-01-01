@@ -436,7 +436,8 @@ def _facts(s):
         m = re.fullmatch(r"(?:the |my |our |your )?([\w\s'-]{1,30}?)\s+(?:is|are|=|equals|was)\s+" + VAL + r"(?:\s+years old)?", it)
         m2 = re.fullmatch(r"(?:the )?([a-z][\w\s'-]{1,30}?)\s+" + VAL, it) if not m and body != s else None
         mm = m or m2
-        if not mm or len(mm.group(1).split()) > 4 or mm.group(1) in ("it", "that", "this", "today", "there"):
+        if (not mm or len(mm.group(1).split()) > 4 or mm.group(1) in ("it", "that", "this", "today", "there")
+                or re.match(r"(?:if|suppose|say|when|assume|given)\b", mm.group(1)) or mm.group(1).endswith("today")):
             return None
         out.append((("my " if re.match(r"my\b", it) else "") + mm.group(1).strip(), mm.group(2)))
     return out or None
