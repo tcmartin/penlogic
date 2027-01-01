@@ -62,7 +62,13 @@ class Engine:
             S.budget_s = self.budget_s
             if version is not None:
                 ops, fitters = version.ops_and_fitters()
-                S.ops.update(ops)
+                # freeze-2: library ops go first. icl's DP expands states in insertion order and stops adding
+                # states at max_states (and at half its time budget), so ops appended last were rarely composed
+                # at depth 2 under load; the library is the higher-prior part of the grammar, so it is searched
+                # first (as DreamCoder enumerates by prior)
+                merged = dict(ops)
+                merged.update(S.ops)
+                S.ops = merged
                 S.fitters.update(fitters)
                 S.cost_overrides = dict(version.costs)
             if extra:

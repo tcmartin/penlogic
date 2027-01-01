@@ -20,7 +20,7 @@ MAX_ACTIVE = 120         # library size cap (ops contributed, templates count th
 MIN_SUPPORT = 2          # a chain must appear in at least this many verified training episodes
 REPLAY_PER_DOMAIN = 10   # held-back stored episodes replayed per domain at the gate
 MAX_FILLERS = 10
-PRUNE_CHANCES = 24       # unused after this many stored episodes of its target kind -> deactivated (gated)
+PRUNE_CHANCES = 24       # freeze-1 only (pruning of unused entries was removed in freeze-2)
 
 
 def part_bits(p, version=None):

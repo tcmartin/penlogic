@@ -306,30 +306,22 @@ class ContinualSystem:
     def _rebuild(self, base, exclude, stage, attempt, keep_priors=False):
         lib, cur = self.lib, self.version
         pool = [eid for eid in self._pool if eid not in exclude]
-        # prune: active entries never used by a verified program since two sleeps ago are dropped
-        used = set()
-        for r in self.store:
-            if r.get("verified"):
-                used |= K.ops_in(r["program"])
         born = dict(cur.counts.get("born", {}))
-        # an entry earns its keep if a verified program used it; it is judged only once it had real chances:
-        # at least PRUNE_CHANCES stored episodes of its target kind since it was born (a list op lifted to grids is
-        # not pruned before any grid task has arrived)
-        from .engine import kind as vkind, freeze as vfreeze
-        chances = {}
-        for r in self.store:
-            if r.get("source") == "stream" and r.get("examples"):
-                k = vkind(vfreeze(r["examples"][0][0]))
-                chances.setdefault(k, []).append(r.get("stage") or 0)
-        active = []
-        for eid in cur.active:
-            e = lib.entries[eid]
-            b = born.get(eid, stage)
-            n_ch = sum(1 for st_ in chances.get(lib.target_kind(e), []) if st_ >= b)
-            if eid in used or n_ch < K.PRUNE_CHANCES:
-                active.append(eid)
+        # freeze-2: entries are not pruned for being unused. On blind stream 1, freeze-1 pruned a list op lifted to
+        # digits ("odd positions") after 30 number tasks that didn't need it, and then failed the later number task
+        # that did. Entries leave the active set only when (a) they were behind a new wrong replay answer (the
+        # gate's culprit removal) or (b) the size cap is reached, lowest description-length gain first.
+        active = [eid for eid in cur.active if eid not in exclude]
         ranked = sorted(pool, key=lambda eid: -lib.entries[eid]["origin"].get("gain", 0))
         size = sum(len(lib.names(lib.entries[e])) for e in active)
+        if size > K.MAX_ACTIVE:
+            keep = sorted(active, key=lambda eid: -lib.entries[eid]["origin"].get("gain", 0))
+            active, size = [], 0
+            for eid in keep:
+                n = len(lib.names(lib.entries[eid]))
+                if size + n <= K.MAX_ACTIVE:
+                    active.append(eid)
+                    size += n
         for eid in ranked:
             if eid in active:
                 continue

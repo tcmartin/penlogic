@@ -82,3 +82,43 @@ score (weight 0.5 / number of questions seen).
   single topic's fit, and "no forgetting of data" does not mean "each topic's best accuracy" (topic 1 went
   31.7 -> 30.0 as other topics were added). astra's own fit reaches 40.2% with cross-fitting; this simpler
   version (no cross-fitted bank feature) is lower.
+
+## 4. Blind stream 1, scored once at continual-freeze-1 (written by a separate agent; I saw no task before scoring)
+
+`nonneural-continual-blind/stream1` (sha256 4241e0d2...), 6 stages (lists, strings, numbers, grids, words,
+mixed), 5 families per stage, 6 unlabelled train episodes + 1 labelled dev task + 4 test tasks per family;
+120 test tasks, each evaluated after every stage. Runs: `runs-stream1/{baseline,full}` (final_summary.txt).
+
+| | baseline (icl freeze-4, no consolidation) | continual-freeze-1 (full) |
+|---|---:|---:|
+| ACC (final row, mean over 6 stages) | 37.5% right, 0.8% wrong | **51.7% right, 0.8% wrong** |
+| BWT (learned stages, end vs when learned) | 0 | **+5.0 points** (no stage dropped) |
+| FWT (R[j-1][j] vs baseline) | 0 | **+12.0 points** (numbers +40, grids +20) |
+| wrong-rate BWT | 0 | 0.0 |
+| online right while observing | 39.4% | 49.4% |
+
+Final row per stage (right %): lists 40 -> 60, strings 60 -> 60, numbers 40 -> 80, grids 45 -> 70, words 40 -> 40,
+mixed 0 -> 0.
+
+- **17 test tasks gained over the baseline, none lost, no new wrong answer.** 16 of the 17 come from a
+  cross-domain lift: a string op ("swap first and last") lifted to lists and to digits (it solved the *earlier*
+  lists stage after the strings stage: backward transfer +20 points on lists), a list op ("collapse runs")
+  lifted to digits, a list op ("odd positions") lifted to grid columns. One came from the answer checker
+  accepting a refused grid answer.
+- **Forgetting: none on learned stages.** BWT is +5.0, the wrong rate never rose. The gate blocked one change:
+  at stage 6 the new checker made a grid replay answer wrong; the weights update was rolled back and the
+  library update committed.
+- **But one ability was lost before it was needed.** After stages 1-2 the system answered the mixed stage's
+  "odd-position digits" family (20% of stage 6) with the lists op lifted to digits; at the stage-3 sleep the
+  pruning rule removed that entry (30 number tasks had not used it) and stage 6 fell to 0. This is forgetting
+  by pruning, invisible to BWT because stage 6 had not been learned yet. Fixed in freeze-2 (no pruning of
+  harmless entries; section 5).
+- **The mixed stage (compositions of earlier steps) stayed at 0%.** Its families compose two or three steps seen
+  earlier ("collapse then swap ends"). The library had both steps, but icl's search ran out of states/time before
+  composing them: library ops were appended last to a 926-op table, and icl's DP expands in insertion order and
+  stops at 4,000 states and at half its 40-second budget; at a tenth of a core per process the library ops were
+  rarely composed. Checked afterwards on my own examples (not the blind tasks): the same library finds
+  `lib:L12 . std:itertools.groupby:keys` in 17 s. Freeze-2 searches library ops first.
+- **Weights did little here.** The stream had no label-style word tasks, so the category learner never updated;
+  the checker had too few rows to act until stage 5. Library size stayed small (5-10 active entries; 24 logged).
+- Time per test solve: 3.5 s (stage 1) to 4.7 s (stage 6); the baseline's mean over the same tasks was similar.
