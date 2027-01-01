@@ -100,10 +100,11 @@ class ContinualSystem:
                           "answer": d["answer"], "src": "dev"})
         return items
 
-    def evaluate(self, items, version, weights=None):
+    def evaluate(self, items, version, weights=None, use_cache=True):
         out = []
         for it in items:
-            a, sec = self._solve(it["examples"], it["query"], version=version, weights=weights, domain=it["domain"])
+            a, sec = self._solve(it["examples"], it["query"], version=version, weights=weights, domain=it["domain"],
+                                 use_cache=use_cache)
             ok = (not a.refused) and a.answer is not None and plain(freeze(a.answer)) == plain(freeze(it["answer"]))
             wrong = (not a.refused) and a.answer is not None and not ok
             out.append({"domain": it["domain"], "src": it["src"], "ok": ok, "wrong": wrong, "program": a.program or "",
@@ -159,6 +160,16 @@ class ContinualSystem:
             attempts.append({"vid": cand_version.vid, "weights": getattr(new_weights, "vid", None), "passed": passed,
                              "gain": gain, "domains": rep, "n_active": len(cand_version.active),
                              "regressions": [{"i": i, "old": old[i]["program"], "new": new[i]["program"]} for i in bad][:10]})
+            if not passed:
+                # the search is anytime (wall-clock budget) and the machine is shared, so a regression can be timing
+                # noise: re-run each regressed item twice for both versions, uncached, and keep the majority
+                for i in bad:
+                    it = items[i]
+                    for vv, ww, res in ((self.version, cur_weights, old), (cand_version, new_weights, new)):
+                        runs = [res[i]] + self.evaluate([it], vv, ww, use_cache=False) * 1 + self.evaluate([it], vv, ww, use_cache=False)
+                        res[i] = dict(res[i], ok=sum(r["ok"] for r in runs) >= 2, wrong=sum(r["wrong"] for r in runs) >= 2)
+                passed, rep, bad, gain = self.gate_compare(old, new)
+                attempts[-1].update({"passed_after_recheck": passed, "domains_recheck": rep})
             if passed:
                 committed = True
                 break

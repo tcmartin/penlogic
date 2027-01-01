@@ -372,9 +372,14 @@ class WeightState:
     def fitters(self):
         """Extra icl fitters: few-shot word categories on the Glimmer space with the learned mixture + adapter."""
         cat = self.cat
+        if cat is None:
+            # before any consolidation: astra's frozen learner (kernel.json mixture, no adapter)
+            if not hasattr(WeightState, "_frozen"):
+                WeightState._frozen = CategoryLearner(use_adapter=False, use_mix=False)
+            cat = WeightState._frozen
 
         def fit(xs, ys):
-            if cat is None or not all(isinstance(x, str) for x in xs) or not all(isinstance(y, str) for y in ys):
+            if not all(isinstance(x, str) for x in xs) or not all(isinstance(y, str) for y in ys):
                 return None
             if not (2 <= len(set(ys)) < len(ys)):
                 return None

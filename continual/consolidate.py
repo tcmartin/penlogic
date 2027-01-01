@@ -181,6 +181,39 @@ def single_op_uses(progs, lib):
     return c, doms
 
 
+_SIGS = {}
+
+
+def signature(fn, tk):
+    out = []
+    for p in PROBES[tk] + EXTRA_PROBES.get(tk, []):
+        try:
+            r = fn(freeze(p))
+        except Exception:
+            r = None
+        out.append(repr(freeze(r)) if r is not None else None)
+    return tuple(out)
+
+
+EXTRA_PROBES = {
+    "str": ["mississippi", "abcdefg", "zzyx", "qwerty"],
+    "int": [120, 98765, 4004, 31],
+    "list": [(5, 5, 1, 9, 0, 2), (1, 2, 3, 4, 5, 6, 7), (8, 1)],
+    "grid": [((0, 0, 3, 3), (1, 0, 0, 2), (4, 4, 0, 0), (0, 9, 9, 0))],
+}
+
+
+def known_signatures(lib, tk):
+    """Behaviour signatures of every base op (and active entry) of kind tk on fixed probes."""
+    if tk not in _SIGS:
+        sigs = set()
+        for name, (k, fn, c) in lib.registry.items():
+            if k == tk:
+                sigs.add(signature(fn, tk))
+        _SIGS[tk] = sigs
+    return _SIGS[tk]
+
+
 def lift(entry, lib, transfer):
     """Lifted variants of a known-op entry through every carrier whose home is the entry's kind, admitted when
     the lifted function runs on the target kind's probes and changes at least one of them."""
@@ -204,6 +237,11 @@ def lift(entry, lib, transfer):
                 ok += 1
                 changed += r != freeze(p)
         if ok >= 2 and changed >= 1:
+            sig = signature(g, tk)
+            known_s = known_signatures(lib, tk)
+            if sig in known_s:
+                continue  # behaves like an op the target domain already has: nothing new to add
+            known_s.add(sig)
             src = ",".join(entry.get("origin", {}).get("domains", [])) or entry["home"]
             out.append({"parts": list(entry["parts"]), "fit": None, "home": entry["home"], "carrier": cname,
                         "template": None, "source": entry.get("id"),
