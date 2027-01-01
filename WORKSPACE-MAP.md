@@ -228,6 +228,32 @@ Measurement: `ws/evalall.py TAG` scores all development splits in one process;
 `ws/ablate.py FULLTAG PIECE` reruns only the cases where a piece fired with that piece off (the system is
 deterministic, so the other cases cannot change). Results in `ws/results/ablate/`.
 
+## 8b. Round five (toward workspace-freeze-5)
+
+**Merge of learn-freeze-7.** Branch `learn` (value-search parser, 4c43e5b) merged cleanly (fbfabfc); chat.py
+keeps both the workspace hook and `asks.cross`; golden passes (153/168, 1 wrong; the learn baseline accepts
+pass→refuse on mixed_sealed 47, 49, 59 as approved on Jan 1). Used as the workspace's grammar as-is, the new
+parser cost a lot on the workspace's development sets (run `r5pre`, merged code): dev 52→44, probes 59→47,
+held-out 1 50→38, held-out 2 59→44, held-out 3 55→36 (freeze-4 → merged). The workspace composes modules
+through the old grammar's noun-phrase callbacks (`Flow.np`), which the new parser does not use. So the
+workspace now keeps the freeze-4 grammar as its primary grammar (`ws/legacy/flow_v4.py` and
+`pipeline_v4.py`, copied unchanged except imports and a shared `Fail`) and adds the new parser as a
+clause-level candidate (`ws/mods/parser.py`, op `parser.spot`, sharing the history). Chat outside the
+workspace uses the merged parser.
+
+**New pieces** (switches in ws/settings.py):
+* `consume` (ws/consume.py): consumed-word accounting. An operation's reading is rejected if it leaves a
+  content word unread (its vocabulary, the sub-phrases it resolved through the grammar, and filler count
+  as read). Full-match operations read everything by construction.
+* `knowledge` (ws/wiki.py): facts about the pictured thing (kind, sport, use, place, dog breed) voted over
+  the local Wikipedia text through its suffix arrays. Board entries, lazily. The ImageNet classifier will
+  replace the Imagenette one behind `vision._classify` when it freezes; the QA agent's retrieve-and-cite
+  module (nonneural-qa) will back or replace this lookup when its adapter lands.
+* `paraphrase`: hook for penlogic-math/normalise (ws/worker_norm.py); inactive until that module exists.
+* `learned_templates` (ws/learn_templates.py): chart operator templates induced from refused development
+  questions, verified against the answer key, stored as word bags.
+* `WS_PROBE_ALT=1`: measurement mode that records competing readings (the input a byte-LM ranker would need).
+
 ## 9. Gaps
 
 After round four (development data; held-out 4 result in section 7):
