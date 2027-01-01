@@ -788,6 +788,16 @@ template shared by 3 or more questions with one frame key (90%) is kept (section
 | dev-train (451) | 158 / 33 / 260 | 158 / 33 / 260 (no case changed) |
 | dev story cases (110) | 34 / 16 / 60 | 34 / 16 / 60 |
 
+**Blind set 7** (218 reworded requests, 117 of them in 38 same-meaning groups; written and checked by a
+separate agent, never seen by me; its scorer prints totals only). Scored once at learn-frames-freeze-1
+(6e83afe), and once at the commit before frames (5906bce) for comparison:
+
+| blind set 7 | right | wrong | refused | right - 2 x wrong | groups all right |
+|---|---|---|---|---|---|
+| before frames (5906bce) | 133 | 13 | 72 | 107 | 13 / 38 |
+| learn-frames-freeze-1 | 142 | 10 | 66 | 122 | 15 / 38 |
+| grouped cases only, before / after | 71 / 77 | 5 / 3 | 41 / 37 | 61 / 71 | |
+
 Probes I wrote by hand (not a test set): a passive take, a converse "received", a new question verb
 ("possesses") and a passive hand-over were all refused before and answered right after.
 Coverage on dev-train questions (397 sampled): 230 get a frame, 116 have the asked-for thing as a
@@ -801,6 +811,48 @@ embedded clauses like "the number of things Fred is carrying" became story event
 
 **Bytes.** 142 more regex strings moved into tables.z first (85,863); the reader and its tables bring the
 total to 89,054 of 90,000.
+
+### Round two of the reader (Jan 1, afternoon): request sentences, structure-freeze-3
+
+**Picking the request sentences (learn_requests.py, asks.rqf and asks.pick).** Long chatty messages failed
+because the grammar read every sentence as a request. Labels come from dev-train itself: for each of the
+132 single-turn cases, sentences the grammar would read as request text are hidden in turn (backward
+elimination, then forward selection), and the smallest subset whose reply contains the gold answer is
+kept, then pruned to a minimal one; cases the whole message already answers label themselves the same way.
+That labelled 40 cases (198 sentences, 56 needed; the other 92 cases no subset solves, mostly because a
+value sits in a narrative sentence the grammar cannot read). An averaged perceptron over cheap features
+(question mark, wh-word, second and first person, operation words, numbers, quotes, a colon, the first
+word after fillers, position and length; features seen fewer than 3 times dropped) scores each sentence;
+leave-one-case-out it gets 80.3% of sentences right (all-"not needed" gets 71.7%) and 15 of 40 cases
+exactly. At run time, when the whole message fails, sentences scored below -2 are dropped and the rest are
+read, and that reply is kept only if it answers at least as many parts as the message has question marks.
+
+| dev-train (451), right / wrong / refused, score = right - 2 wrong | result |
+|---|---|
+| before (learn-frames-freeze-1) | 158 / 33 / 260, 92 |
+| keep only sentences scored above 0 | 167 / 40 / 244, 87 |
+| drop only sentences scored below -2 (kept) | 166 / 35 / 250, 96 |
+| drop only sentences scored below -4 | 163 / 34 / 254, 95 |
+
+The first try (keep only positives, no parts check) got 170 / 50 / 231 (70): it dropped real requests and
+answered only some of them. Rambling and narrative went from 9 to 16 right of 131. These numbers are
+in-sample (the classifier was labelled on dev-train); blind set 8 is the held-out check.
+
+**structure-freeze-3.** New read-only snapshot penlogic-data/nnstruct-freeze3 (git archive of tag
+ba15841, plus the untracked _core.so, gclusters.json and train_tags.json from the working tree at that
+commit, core.c mtime kept older than _core.so so nothing rebuilds). `pipeline.st` now uses it. Frames now
+exist for copular questions, operations and relations, with `asks` and `confidence`.
+* Story keys relearned on freeze-3: 1,915 sentences, 26 keys. Confidence calibrated on my own data: of
+  1,899 labelled story sentences with a frame, none below 0.5 was read, and every one read at 0.5 or above
+  matched the grammar's own reading, so frames below 0.5 are ignored (section FR and FQ key `conf`).
+* Question keys now include the answer word (`asks.lat`) and yes/no questions, and a template is kept
+  only if every non-wh role is a slot (so no operator word can come from another question) and it starts
+  with a question word. 16 templates.
+* Frames-first, as asked: trying each question through its frame template before the grammar changed no
+  reply on dev-train (0 of 451 differ), because only 370 answered questions were available to learn
+  templates from, spread over 107 frame keys, and 18 keys had enough support. Kept grammar-first.
+  A reader that maps frames straight to operations would need many more answered questions per frame
+  key than the training sets have; not built.
 
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
@@ -874,3 +926,43 @@ total to 89,054 of 90,000.
 * `flow.py`, at `self.hist = []`: values produced so far, newest last
 * `flow.py`, at `self.used = set()`: indices of values a later clause consumed
 * `flow.py`, at `LAST_PARTS[0] = 0`: how many answers were given, for the caller's completeness check
+
+### Comments and docstrings moved out of the core files (Jan 1, night, to fit the request classifier)
+
+* flow.py, `def clause(self, raw):`: the workspace's contract (ws/plan.py): one (value, is_output, verdict)
+* flow.py, `return v, True, None`: a question no reading covers, answered from the host's board
+* flow.py, `if not r and w and self.xd != raw and re.search(r"\w", raw):`: nothing to ask here: let a host operation read the clause
+* flow.py, `return self.xv, False, None`: a host value of its own kind (a program, a picture) named here
+* flow.py, `def ext(self, s, whole=0):`: a host's own operations read a span (the workspace: board, perception, modules)
+* flow.py, `def word_np(self, t):`: workspace compatibility
+* flow.py, `(own line)`: --- references
+* flow.py, `(own line)`: --- noun phrases
+* flow.py, `def sub(self, s, low):`: in a host, a phrase nothing above reads is parsed as an expression by spot
+* flow.py, `(own line)`: field names by stem or word neighbours (two hops)
+* flow.py, `(own line)`: --- truth-teller puzzles (asks.py)
+* flow.py, `CONTEXT = [x[0] for x in TAB["CONTEXT"]]`: setup sentences, for the workspace (ws/plan.py)
+* flow.py, `(own line)`: report: every verdict, the answers to questions along the way, and the final value
+* flow.py, module: Value readers (Flow.np: memory, tool fields, story, puzzle, list rule, dates, references) and run(), which parses each clause with spot.py and declines the request if any asking clause fails.
+* flow.py, pieces: One clause: a list of (value, is_output, verdict), one per request in it.
+* pipeline.py, `TAB = tables()`: tables.z: regex and word tables (tables.txt, build_tables.py)
+* pipeline.py, `(own line)`: --- argument sources
+* pipeline.py, `(own line)`: several one-piece rules fit the examples but disagree here: choose by the learned value of
+* pipeline.py, `(own line)`: each rule shape (learn_rules.py, TD(lambda) on training outcomes); else keep the search order
+* pipeline.py, `def st(t, op="main"):`: the structure layer's frames (nnstruct, a separate process; its models are data outside the budget)
+* pipeline.py, `if os.getpid() not in SP:`: one server per process (the evaluators fork)
+* pipeline.py, module: Helpers: number words, dates, word neighbours, list-rule induction, arithmetic, open synonyms.
+* asks.py, `def fr(s):`: story events read from frames (learn_frames.py): None if no person acts, UNKNOWN where no learned key fits
+* asks.py, `def rqf(s, i, n):`: cheap features of a sentence in a long message, for the request classifier (learn_requests.py)
+* asks.py, `def pick(keep):`: the sentences the classifier scores as needed; all of them if it keeps none
+* asks.py, `def fq(s):`: a question through the template its frame key learned (learn_frames.py), else unchanged
+* asks.py, `(own line)`: values from the previous user turn, so "it" can refer back across turns
+* asks.py, `for ks in (keep, [fq(r) for r in keep], pick(keep)):`: then questions reworded through their frames; then the requests alone
+* asks.py, `(own line)`: --- memory: statements about the user
+* asks.py, `(own line)`: --- spelling: map typos onto the grammar's own words
+* asks.py, module: Message-level readers: story events, truth-teller puzzles, memory statements, setup detection, spelling.
+* spot.py, `(own line)`: --- message normalisation
+* spot.py, `(own line)`: --- operations
+* spot.py, `(own line)`: (cue, "args:out", function)
+* spot.py, `(own line)`: --- tokens
+* spot.py, `(own line)`: --- typed search
+* spot.py, module: Value spotting and typed search (SYSTEM-MAP section 7): find operation cues and typed values anywhere in a clause, drop other words, and search for compositions that use them all; refuse when near plans disagree.

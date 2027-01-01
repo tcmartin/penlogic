@@ -1,5 +1,3 @@
-"""Value spotting and typed search (SYSTEM-MAP section 7): find operation cues and typed values anywhere in a
-clause, drop other words, and search for compositions that use them all; refuse when near plans disagree."""
 import json, pathlib, re
 from itertools import product
 from datetime import date, timedelta
@@ -16,7 +14,6 @@ P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
 
 
-# --- message normalisation
 def chunks(ws):
 	out, cur, big = [], None, 0
 	for w in ws:
@@ -72,7 +69,6 @@ def norm(s):
 	return s
 
 
-# --- operations
 class Y(str):
 	pass
 
@@ -141,7 +137,7 @@ WDAY = S["WDAY"]
 DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
 TW = S["TW"]
 FW = S["FW"]
-# (cue, "args:out", function)
+
 DIFF = S["Q24"]
 CELL = lambda g: [x for r in g for x in r]
 dif = lambda a, b: sum(x != y for x, y in zip(CELL(a), CELL(b))) if len(a) == len(b) and a != b else None
@@ -257,7 +253,6 @@ def marked(cl):
 	return "?" in cl or bool(re.match(MARK, s, re.I) or re.search(S["Q68"], s, re.I) or any(p.match(s) for p, _, _ in OPS) or re.search(S["Q4"], cl, re.I))
 
 
-# --- tokens
 REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(S["Q67"], lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
 
 
@@ -403,7 +398,6 @@ def tokens(f, s, text):
 	return sorted(spans, key=lambda x: x[0])
 
 
-# --- typed search
 def apply(f, e, args):
 	try:
 		v = e[1](f, *args)

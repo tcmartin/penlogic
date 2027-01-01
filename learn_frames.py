@@ -65,7 +65,8 @@ def main():
         if n >= MIN and n >= PURE * sum(c.values()) and (not k.startswith("e:") or n >= 20 and n >= 0.98 * sum(c.values()) and "," in k):
             out.append(f"{k}\t{lab}")
         print(k, dict(c), "KEEP" if out and out[-1].startswith(k + "\t") else "")
-    out.append("events\t" + " ".join(e for e, n in ev.items() if n >= 20))  # story events: an unread one refuses
+    out.append("events\t" + " ".join(e for e, n in ev.items() if n >= 20))
+    out.append("conf\t0.5")  # structure-freeze-3 confidence floor: on these sentences no frame below 0.5 was read right  # story events: an unread one refuses
     fq = questions()
     txt = (HERE / "tables.txt").read_text()
     for name, rows in (("FR", out), ("FQ", fq)):
@@ -78,9 +79,8 @@ WH = r"(?i)\b(?:who|whom|what|which|where|how many|how much)\b"
 
 
 def qkey(f):
-    wh = [r for r, v in f["roles"].items() if v.get("wh")]
-    vn = "-".join((f.get("vn") or "").split("-")[:2]) or "e:" + f["event"]
-    return wh and vn + "|" + wh[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != wh[0]))
+    import asks
+    return asks.qk(f)
 
 
 def passed():
@@ -104,7 +104,7 @@ def questions():
     qs = Counter()
     for t in passed():
         for s in re.split(r"(?<=[?.!])\s+", t):
-            m = re.search(WH, s)
+            m = re.search(WH + r"|^\W*(?:is|are|does|do|can)\b", s)
             if s.endswith("?") and m and "," not in s[m.start():]:
                 qs[s[m.start():]] += 1
     tab = defaultdict(Counter)
@@ -115,12 +115,14 @@ def questions():
             T = q
             for r, v in f["roles"].items():
                 T = T if v.get("wh") or v["text"] not in T else T.replace(v["text"], "{" + r + "}", 1)
-            tab[k][T[0].upper() + T[1:]] += n
+            if all("{" + r + "}" in T for r, v in f["roles"].items() if not v.get("wh")):  # every word the role carries comes from the new question
+                tab[k][T[0].upper() + T[1:]] += n
     out = []
     for k, c in sorted(tab.items()):
         T, n = c.most_common(1)[0]
-        if n >= 3 and n >= PURE * sum(c.values()) and "{" in T:
+        if n >= 3 and n >= PURE * sum(c.values()) and "{" in T and re.match(WH + r"|(?:is|are|does|do|can)\b", T, re.I):
             out.append(f"{k}\t{T}")
+    out.append("conf\t0.5")
     print("question templates:", out)
     return out
 
