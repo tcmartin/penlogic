@@ -82,10 +82,10 @@ Other held-out text (never seen by the teacher or any table):
 
 | Held-out set | baseline | side table, bytes4 | best (bytes4a, wiki soft + code/maths plain) |
 |---|---:|---:|---:|
-| WikiText-103 test (1.29 MB) | 1.4062 | 1.4099 (6 MB soft), 1.4115 (6 MB plain), 1.4096 (120 MB plain) | see scores.txt |
+| WikiText-103 test (1.29 MB) | 1.4062 | 1.4099 (6 MB soft), 1.4115 (6 MB plain), 1.4096 (120 MB plain) | 1.4064 (bytes4a, 6 MB soft + 114 MB plain) |
 | GSM8K held-out problems (0.24 MB) | 1.8299 | 1.4662 (plain wiki+code+maths) | 1.4245 |
 | Python held-out packages (2.07 MB) | 1.3829 | 1.1758 (plain wiki+code+maths) | 1.1610 |
-| Rust held-out crates (1.51 MB) | 0.8903 | 0.6978 (plain wiki+code+maths) | see scores.txt |
+| Rust held-out crates (1.51 MB) | 0.8903 | 0.6978 (plain wiki+code+maths) | 0.6904 |
 
 ## Where the teacher helps (dev split, per-byte dumps)
 
