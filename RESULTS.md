@@ -229,3 +229,13 @@ to the state "runs collapsed" because the state table had filled before its loop
 solve finds nothing in 28 s). Freeze-3b adds a DP pass that applies library ops to every state outside the cap;
 with it the same episode is solved (`lib:L15 . std:itertools.groupby:keys`, 38 s at this load). That check used a
 stream-1 episode, so stream 1 is now dev data for that change.
+
+**Dev stream with freeze-3** (freeze-2b + discovery during sleep: refused episodes re-solved with 3x the time,
+3x the state table and a wider beam), run dev4: ACC **68.6%** (baseline 55.8%), BWT +6.2, FWT +7.5, final wrong
+0.0% (baseline 1.6%); 28 tasks gained (25 through lifted entries, 3 through plain entries), 4 lost. The deeper
+sleep search verified 0, 0, 1, 6, 0, 0 extra episodes per stage (6 on grids) at a cost of 2-20 minutes per sleep.
+All 4 losses are the checker refusing right grid answers ("rotate then swap colours"): by stage 5 it had enough
+grid rows to act there, and the grid replay sample did not contain that family, so the gate could not see it.
+Across dev2, dev3, dev4 and both blind streams the checker never produced a net gain the gate let through; the
+library does all the work. Recommendation: run mode "library" (or drop the checker) until the checker has far
+more rows per domain.
