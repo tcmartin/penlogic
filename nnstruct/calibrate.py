@@ -173,8 +173,10 @@ def apply(T, v, fill, sl, info, antecedents):
     for r, f in fill.items():
         if r in OPTIONAL and f and f.get("sent") == T.w[0].sent and f.get("i"):
             prop_of[f["i"]] = r
-    cands = [k for k in candidates(T, v, fill, core_idx) if not (num_tokens(T, k) and T[k].lemma.lower() not in ()
-                                                               and _unit_kind(T, k) in ("money", "measure", "duration"))]
+    from .roles import _timey
+    # numbers with units and time phrases stay with the rules (time was already 98% precise)
+    cands = [k for k in candidates(T, v, fill, core_idx) if not (num_tokens(T, k) and _unit_kind(T, k) in ("money", "measure", "duration"))
+             and not (prop_of.get(k) == "time" or _timey(T[k]))]
     if RECORDING[0]:
         for k in cands:
             RECORD.append({"feats": features(T, v, k, prop_of.get(k, "none"), info), "prop": prop_of.get(k, "none"),

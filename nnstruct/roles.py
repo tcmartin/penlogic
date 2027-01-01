@@ -893,6 +893,11 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     for r in ("theme", "location", "goal", "source", "attribute"):
         if r in fill and "amount" not in fill and (is_money(T, idx_of[r]) or is_measure(T, idx_of[r])) and r != "source":
             fill["amount"] = fill.pop(r)
+            # "3 kilograms of flour": the substance stays the theme
+            if r == "theme" and is_measure(T, idx_of[r]):
+                of = [c for c in T.children(idx_of[r]) if c.deprel.startswith("nmod") and any(g.form.lower() == "of" for g in T.children(c.i, "case"))]
+                if of:
+                    fill["theme"] = mention(T, of[0].i, antecedents)
     # "it costs Kim $5": cost(theme=pen, iobj=buyer)
     if base == "cost":
         f2 = {}
@@ -1033,6 +1038,15 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
                      "about": "theme", "into": "goal"}.get(k[3:])
                 if g and g != r and g not in fill:
                     fill[g] = fill.pop(r)
+    # "3 kilograms of flour": the number is an amount, the substance is the theme
+    th = fill.get("theme")
+    if th and th.get("num") is not None and th.get("sent") == T.w[0].sent and th.get("i") and \
+            T[th["i"]].lemma.lower() in MEASURE_WORDS | {"kilo", "kilogram", "litre", "liter", "metre", "meter", "gram", "ounce", "cup", "spoonful", "teaspoon", "tablespoon"} \
+            and "amount" not in fill:
+        of = [c for c in T.children(th["i"]) if c.deprel.startswith("nmod") and any(g.form.lower() == "of" for g in T.children(c.i, "case"))]
+        if of:
+            a = dict(th); a["head"] = str(th["num"]); fill["amount"] = a
+            fill["theme"] = mention(T, of[0].i, antecedents)
     # "at the top of the hill" -> hill
     for r in ("location", "goal", "source"):
         f = fill.get(r)

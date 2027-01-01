@@ -604,8 +604,13 @@ def rate_at(T, w, ants):
         if per_n is not None and host is not None and any(t.i == host.i or t.head == host.i for _, t in pn):
             return None
         unit = unit_of(T, host.i)
-        if unit_kind(unit) in ("money",) and per not in TIME_UNITS:
+        if unit_kind(unit) in ("money",) and per not in TIME_UNITS and per not in MEASURE_UNITS:
             thing = per                     # "$5 per pen": price of a pen
+        elif unit_kind(unit) in ("money",) and per in MEASURE_UNITS:
+            # "cheese costs $8 per kilogram": the item priced is the clause's subject or object
+            p_ = _pred(T, host.i)
+            it = [c for c in T.children(p_) if c.deprel in ("nsubj", "nsubj:pass", "obj") and c.i != host.i and c.upos in ("NOUN", "PROPN")]
+            thing = it[0].lemma.lower() if it else per
         else:
             s, _ = _subject(T, host.i, ants)
             thing = (s.lower() if s and not s[:1].isupper() else s) if s else per
