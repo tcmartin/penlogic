@@ -82,10 +82,17 @@ def count(ws, phrase):
         g = which_grid(ws, low[neg.end():])
         return sum(x != v for r in g for x in r)
     m = (re.search(r"\b(?:how many|count|number of)\b(?: the)? cells (?:in (?:it|the \w+(?: grid)?) )?(?:are|that are|which are|equal to|with value|with colour|of colour|coloured) (\d|" + C + r")\b(.*)", low)
+         or re.search(r"\b(?:how many|count|number of)\b(?: the)? (\d)'?s\b(.*)", low)
+         or re.search(r"\b(?:how many|count|number of)\b(?: the)? cells (?:of|in) (the \w+(?: grid)?|it) (?:hold|holds|contain|contains|have|has|are|show|shows) (?:a |an |the )?(\d|" + C + r")\b()", low)
          or re.search(r"\b(?:how many|count|number of)\b(?: the)?\s*(non-?zero|non-black|coloured|colored|" + C + r")?\s*cells\b(.*)", low)
          )
     if not m:
         return None
+    if m.re.pattern.startswith(r"\b(?:how many|count|number of)\b(?: the)? cells (?:of|in)"):
+        g = which_grid(ws, m.group(1))
+        c = m.group(2)
+        v = int(c) if c.isdigit() else COLOUR[c]
+        return sum(x == v for r in g for x in r)
     if re.search(r"\b(?:rows?|columns?|corners?|top|bottom|left|right|middle|centre|center|half|border|edge)\b", m.group(2)):
         return None                     # a part of the grid: the chart reads "cells in the first column of the output"
     g = which_grid(ws, m.group(2))

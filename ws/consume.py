@@ -27,9 +27,11 @@ VOCAB = {
     "code.run": "what does do will would it the function program code f return returns give gives output produce its result value "
                 "run apply use evaluate call on to for at with in words word input",
     "arc.solve": "output grid rule test apply solve puzzle predict become becomes result answer task same input what does turn "
-                 "turns into do it this work out finish complete show give me get grids new resulting look like",
+                 "turns into do it this work out finish complete show give me get grids new resulting look like happen happens happened to "
+                 "change changes changed transformation pattern same way carry apply applied",
     "grid.count": f"how many count number cells cell grid output result input test {COLOURS} zero nonzero non-zero coloured colored "
-                  "not are aren't is isn't that which with value colour color of equal to in it its the there all light dark 0 1 2 3 4 5 6 7 8 9",
+                  "not are aren't is isn't that which with value colour color of equal to in it its the there all light dark 0 1 2 3 4 5 6 7 8 9 "
+                  "0s 1s 2s 3s 4s 5s 6s 7s 8s 9s hold holds contain contains have has",
     "words.transform": "write spell give say tell put express show backwards reverse reversed in words word capital capitals caps "
                        "upper lower case letters spelled spelt written out as english small me it",
 }

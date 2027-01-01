@@ -415,7 +415,22 @@ ATTEND = re.compile(r"(?:(?:please )?(?:look at|listen to|check out|take a look 
                     r"(?:i have|i've got|i'm sending|i am sending|attached is|attached are) (?:a |an |the |some |this )?(?:\w+ ?){1,3})", re.I)
 
 
+LAYOUT = None
+
+
+def _layout():
+    from ws.board import words_of
+    return words_of("each every line row rows column columns grid grids left right separated separate slash slashes dot dots "
+                    "period periods empty blank cell cells means mean stands stand for turns turn into becomes become change "
+                    "changes example examples pair pairs before after input output inputs outputs picture show shows "
+                    "shown below above following these those here some same rule top bottom written as a an character characters "
+                    "symbol symbols digit digits colour colours number numbers zero")
+
+
 def directive(ws, raw):
+    global LAYOUT
+    if LAYOUT is None:
+        LAYOUT = _layout()
     """A clause that only says how to answer, or only points at an input: ('format', name) / ('skip',)."""
     s = clean(raw).lower()
     for rx, name in FORMAT:
@@ -424,9 +439,17 @@ def directive(ws, raw):
     m = re.fullmatch(r"(?:if |suppose |say |given that |assume )?(?:today is|it is|it's) (monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: today)?", s)
     if m:
         return ("fact", "today", m.group(1))
-    m = re.fullmatch(r"(?:start|begin) (?:from|with|at) (.+)|(?:let's |let us )?(?:take|use|consider|pick) (?:the (?:number|date|word|value) )(.+)", s)
+    m = re.fullmatch(r"(?:start|begin) (?:from|with|at) (.+)|(?:let's |let us )?(?:take|use|consider|pick) (?:the (?:number|date|word|value) )(.+)"
+                     r"|(?:now |first )?(?:look at|focus on|take|read|find|check) (the (?:top|bottom|first|second|third|last|middle|left|right)[\w\s-]*"
+                     r"(?:row|column|cell|corner)[\w\s-]*)", s)
     if m:
-        return ("value", m.group(1) or m.group(2))
+        return ("value", m.group(1) or m.group(2) or m.group(3))
+    if ws.inputs.get("grid_demos") is not None and not re.search(r"\?|\b(?:how|what|which|count|add|multiply|is|are|tell|give)\b", s):
+        from ws.board import words_of
+        if words_of(s) <= LAYOUT:
+            return ("skip",)                        # "In these grids a dot means an empty cell."
+    if re.fullmatch(r"(?:answer|reply|write (?:it|the answer)) (?:like|as|in the form|in the format) .+|rule(?: \w)?|here (?:are|is) (?:some |a few )?(?:grid )?examples?", s):
+        return ("skip",)
     if ATTEND.fullmatch(s) and not re.search(r"\b(?:how|what|which|add|multiply|count|tell|is|are)\b", s.split(" ", 1)[-1]):
         return ("skip",)
     return None

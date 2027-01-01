@@ -110,7 +110,8 @@ def read_slashes(text):
     test = _slash(m.group(1).rstrip("."), dots) or _slash(m.group(1), dots)
     if not test:
         return None
-    rest = rest[:m.start()] + "the test grid" + rest[m.end():]
+    end = m.start() + len(m.group(1).rstrip("."))          # keep the sentence's full stop
+    rest = rest[:m.start()] + "the test grid" + rest[end:]
     return pairs, test, rest
 
 
