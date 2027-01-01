@@ -15,6 +15,17 @@ CELLS = (4, 6, 8)
 GRAY = (0.299, 0.587, 0.114)
 
 
+_CONST = {}
+
+
+def _const(v, dev):
+    """Cached device constants (a CUDA graph cannot copy from the host while it is being captured)."""
+    k = (v, str(dev))
+    if k not in _CONST:
+        _CONST[k] = torch.tensor(v, device=dev)
+    return _CONST[k]
+
+
 def _pad(x, l, r):
     """reflect-101 padding (OpenCV default border) on the last two dims of (B, C, H, W)."""
     return F.pad(x, (l, r, l, r), mode="reflect")
@@ -64,7 +75,7 @@ def to_tensor(a, dev):
 
 
 def sift(img):
-    g = (img * torch.tensor(GRAY, device=img.device)).sum(3)[:, None]      # B, 1, H, W
+    g = (img * _const(GRAY, img.device)).sum(3)[:, None]      # B, 1, H, W
     B, _, H, W = g.shape
     out, pos = [], []
     for c in CELLS:

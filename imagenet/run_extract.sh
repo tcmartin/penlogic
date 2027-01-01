@@ -24,3 +24,7 @@ if [ "$1" = "devflip" ]; then
 systemd-run --user --unit=inet-extract-devflip -p MemoryMax=3G -p MemorySwapMax=1G -p OOMScoreAdjust=800 -p Nice=10 --collect \
   --setenv=EXTRACT_FLIP=1 --working-directory=$D bash -c "$PY extract.py $D/model 2 cpu devflip:0:25 >> /srv/ai/projects/nonneural-visual/imagenet/extract_devflip.log 2>&1"
 fi
+if [ "$1" = "restgpu4" ]; then
+systemd-run --user --unit=inet-extractR-gpu -p MemoryMax=4G -p MemorySwapMax=2G -p OOMScoreAdjust=800 -p Nice=10 --collect \
+  --setenv=EXTRACT_ORDER=desc --setenv=GPU_CAP_MB=180 --setenv=GPU_BATCH=4 --setenv=PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True --working-directory=$D bash -c "$D/gpu_retry.sh 490 $PY extract.py $D/model 3 cuda trainR:225:2000 >> /srv/ai/projects/nonneural-visual/imagenet/extractR_gpu.log 2>&1"
+fi

@@ -50,8 +50,11 @@ if __name__ == "__main__":
         m = (rank >= lo) & (rank < hi); anym |= m
         idx = np.flatnonzero(m)                      # index order = shard order
         pos = np.full(len(sh), -1, np.int64); pos[idx] = np.arange(len(idx))
-        mode = "r+" if os.path.exists(f"{fd}/{name}_X.u8") else "w+"
-        X = np.memmap(f"{fd}/{name}_X.u8", np.uint8, mode, shape=(len(idx), dim))
+        path = f"{fd}/{name}_X.u8"
+        if not os.path.exists(path):                 # sparse file of the final size
+            with open(path, "wb") as f:
+                f.truncate(len(idx) * dim)
+        X = os.open(path, os.O_RDWR)                 # rows are written with pwrite: no big mapping held in memory
         np.save(f"{fd}/{name}_y.npy", lab[idx].astype(np.int16)); np.save(f"{fd}/{name}_idx.npy", idx)
         sets[name] = (m, pos, X)
     prog = f"{fd}/done_" + "_".join(n for n, _, _ in specs) + ".txt"
@@ -86,9 +89,9 @@ if __name__ == "__main__":
                 i = base[s] + r
                 for name, (m, pos, X) in sets.items():
                     if m[i]:
-                        X[pos[i]] = c
+                        os.pwrite(X, np.ascontiguousarray(c, np.uint8).tobytes(), int(pos[i]) * dim)
             for _, _, X in sets.values():
-                X.flush()
+                os.fsync(X)
             with open(prog, "a") as f:
                 f.write(f"{s}\n")
             n += len(rows)

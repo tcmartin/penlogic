@@ -1,13 +1,14 @@
 """Linear softmax classifier trained on the GPU in a very small memory slice (~80 MB plus the CUDA context).
 
-The full weight matrix (46,592 x 1000, float32) and its momentum live in host RAM. Each step samples
-C classes and M training images per class, copies only those C weight columns to the GPU, takes one
-softmax-over-the-sampled-classes SGD step with momentum, and copies the columns back. Every class is
+The full weight matrix (46,592 x 1000, float32) and its momentum live in host RAM. The training codes are
+read in blocks of 4,096 consecutive rows; the classes present in a block are split into random groups of C,
+and each group's images make one step: only those C weight columns go to the GPU, one softmax-over-the-group
+SGD step with momentum is taken, and the columns are copied back. Every class is
 trained against random other classes, many times, so the result approximates the full softmax while the
 GPU never holds more than a sliver of it. Only matrix arithmetic.
 
 usage (through nonneural-lm/jobs/gpu_run.sh):
-  train_gpu.py MODEL_DIR NAME PASSES LR [WD] [C] [M] [INIT_NPZ] [FOCAL_GAMMA]
+  train_gpu.py MODEL_DIR NAME PASSES LR [WD] [C] [M(unused)] [INIT_NPZ] [FOCAL_GAMMA]
 PASSES = how many times, on average, each training image is visited.
 After every pass the classifier is saved to MODEL_DIR/<NAME>_passN.npz and scored on the dev split (CPU).
 env: CLF_SETS (default: every set named train*), CLF_DEVICE (cuda)"""
@@ -39,23 +40,9 @@ def open_set(n):
 
 SETS = os.environ.get("CLF_SETS", ",".join(n for n in sorted(reg) if n.startswith("train"))).split(",")
 data = [open_set(n) for n in SETS]
-# per class: array of (set, row)
-pairs = np.concatenate([np.stack([np.full(len(ok), k), ok, y[ok]], 1) for k, (_, y, ok) in enumerate(data)])
-order = np.argsort(pairs[:, 2], kind="stable"); pairs = pairs[order]
-starts = np.searchsorted(pairs[:, 2], np.arange(1001))
-N = len(pairs)
+N = sum(len(ok) for _, _, ok in data)
 Xd, yd, okd = open_set("dev"); assert len(okd) == 25000
-steps = int(passes * N / (C * M))
-print(f"sets {SETS} images {N} steps {steps} C {C} M {M} lr {lr0} wd {wd} init {init} gamma {gamma}", flush=True)
-
-
-def fetch(sel):
-    """sel: (n, 3) array of (set, row, label) -> uint8 codes in the same order."""
-    out = np.empty((len(sel), P.packed_dim), np.uint8)
-    for k in np.unique(sel[:, 0]):
-        m = np.flatnonzero(sel[:, 0] == k); r = sel[m, 1]; o = np.argsort(r)
-        out[m[o]] = data[k][0][r[o]]
-    return out
+print(f"sets {SETS} images {N} C {C} lr {lr0} wd {wd} init {init} gamma {gamma}", flush=True)
 
 
 mu_path = f"{fd}/mu_{SETS[0]}.npy"            # feature mean of 20k rows of the first set (cached)
@@ -84,32 +71,54 @@ def evaluate():
     return t1 / 25000, t5 / 25000, Wt.numpy().astype(np.float16), bb.numpy()
 
 
-t0 = time.time(); per_pass = max(1, int(steps / passes)); losses = []
-arangeC = torch.arange(C, device=dev)
-for step in range(steps):
-    lr = lr0 * 0.5 * (1 + np.cos(np.pi * step / steps))
-    cls = np.sort(rng.choice(1000, C, replace=False))
-    sel = np.concatenate([pairs[starts[k] + rng.integers(0, starts[k + 1] - starts[k], M)] for k in cls])
-    codes = torch.from_numpy(fetch(sel)).to(dev)
-    tgt = torch.from_numpy(np.repeat(np.arange(C), M)).to(dev)
-    x = pipeline.unpack(codes, P.bits, P.qscale, P.dims).sub_(MUd)
-    ci = torch.from_numpy(cls)
-    Wc = WT[ci].to(dev); Vc = VT[ci].to(dev); bc = b[ci].to(dev); vc = vb[ci].to(dev)
-    s = x @ Wc.T + bc
-    p = torch.softmax(s, 1)
-    g = p.clone(); g[torch.arange(len(tgt), device=dev), tgt] -= 1
-    if gamma > 0:
-        wgt = (1 - p[torch.arange(len(tgt), device=dev), tgt]).clamp_min(1e-3) ** gamma
-        g *= (wgt / wgt.mean())[:, None]
-    g /= len(tgt)
-    Vc.mul_(0.9).add_(g.T @ x).add_(Wc, alpha=wd); vc.mul_(0.9).add_(g.sum(0))
-    Wc.sub_(lr * Vc); bc.sub_(lr * vc)
-    WT[ci] = Wc.cpu(); VT[ci] = Vc.cpu(); b[ci] = bc.cpu(); vb[ci] = vc.cpu()
-    if step % 500 == 0:
-        losses.append(float(-torch.log(p[torch.arange(len(tgt), device=dev), tgt].clamp_min(1e-12)).mean()))
-        print(f"    step {step}/{steps} lr {lr:.2f} sampled-softmax loss {losses[-1]:.4f} {time.time() - t0:.0f}s", flush=True)
-    if (step + 1) % per_pass == 0 or step == steps - 1:
-        k = (step + 1) // per_pass
+BLOCKR = 4096
+blocks = [(k, ok[s0:s0 + BLOCKR]) for k, (_, _, ok) in enumerate(data) for s0 in range(0, len(ok), BLOCKR)]
+
+
+def pass_batches():
+    """One pass over every training image. Blocks of 4,096 consecutive rows are read in random order
+    (sequential disk reads); inside a block the classes present are split into random groups of C,
+    and each group's images form one step: a softmax over those C classes."""
+    for bi in rng.permutation(len(blocks)):
+        k, rows = blocks[bi]
+        lo, hi = rows[0], rows[-1] + 1
+        codes_blk = np.asarray(data[k][0][lo:hi])[rows - lo]
+        yb = data[k][1][rows]
+        present = rng.permutation(np.unique(yb))
+        for g0 in range(0, len(present), C):
+            cls = np.sort(present[g0:g0 + C])
+            m = np.flatnonzero(np.isin(yb, cls))
+            yield cls, codes_blk[m], np.searchsorted(cls, yb[m])
+
+
+t0 = time.time(); losses = []; seen = 0; total = passes * N; step = 0
+for ps in range(int(np.ceil(passes))):
+    for cls, cb, tg in pass_batches():
+        if seen >= total:
+            break
+        lr = lr0 * 0.5 * (1 + np.cos(np.pi * min(1.0, seen / total)))
+        seen += len(tg)
+        codes = torch.from_numpy(cb).to(dev)
+        tgt = torch.from_numpy(tg).to(dev)
+        x = pipeline.unpack(codes, P.bits, P.qscale, P.dims).sub_(MUd)
+        ci = torch.from_numpy(cls)
+        Wc = WT[ci].to(dev); Vc = VT[ci].to(dev); bc = b[ci].to(dev); vc = vb[ci].to(dev)
+        s = x @ Wc.T + bc
+        p = torch.softmax(s, 1)
+        g = p.clone(); g[torch.arange(len(tgt), device=dev), tgt] -= 1
+        if gamma > 0:
+            wgt = (1 - p[torch.arange(len(tgt), device=dev), tgt]).clamp_min(1e-3) ** gamma
+            g *= (wgt / wgt.mean())[:, None]
+        g /= len(tgt)
+        Vc.mul_(0.9).add_(g.T @ x).add_(Wc, alpha=wd); vc.mul_(0.9).add_(g.sum(0))
+        Wc.sub_(lr * Vc); bc.sub_(lr * vc)
+        WT[ci] = Wc.cpu(); VT[ci] = Vc.cpu(); b[ci] = bc.cpu(); vb[ci] = vc.cpu()
+        if step % 500 == 0:
+            losses.append(float(-torch.log(p[torch.arange(len(tgt), device=dev), tgt].clamp_min(1e-12)).mean()))
+            print(f"    step {step} seen {seen}/{int(total)} lr {lr:.2f} sampled-softmax loss {losses[-1]:.4f} {time.time() - t0:.0f}s", flush=True)
+        step += 1
+    if True:
+        k = ps + 1
         t1, t5, W16, bb = evaluate()
         path = f"{model_dir}/{name}_pass{k}.npz"; np.savez(path, W=W16, b=bb)
         print(f"  pass {k}: DEV top1 {t1:.4f} top5 {t5:.4f} -> {path} ({time.time() - t0:.0f}s)", flush=True)

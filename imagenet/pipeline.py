@@ -17,6 +17,8 @@ import os
 # a job when NEED + 1024 MB is free; beside Glimmer that leaves about 360 MB, so allocations get ~50 MB.
 GPU_CAP_MB = int(os.environ.get("GPU_CAP_MB", "50"))
 GPU_BATCH = int(os.environ.get("GPU_BATCH", "2"))
+GPU_GRAPHS = os.environ.get("GPU_GRAPHS", "0") == "1"   # tried: one B=2 graph needs an 80 MB pool, too big for our slice
+GRAPH_KEYS = os.environ.get("GPU_GRAPH_KEYS", "land").split(",")     # graphs hold memory: only the commonest shape
 
 
 def limit_gpu(dev):
@@ -37,6 +39,8 @@ class Pipeline:
         self.bits, self.qscale = cfg["bits"], cfg["qscale"]
         self.packed_dim = self.dim // 2 if self.bits == 4 else self.dim
         assert self.dim % 2 == 0
+        self._qs = {}
+        self._graphs = {}
 
     @torch.no_grad()
     def fisher_batch(self, arrs):
@@ -47,7 +51,10 @@ class Pipeline:
     def quantize(self, v):
         """v: (B, dim). Each block is L2-normalised; scale by sqrt(block dim) so entries are O(1), then round."""
         L = 7 if self.bits == 4 else 127
-        s = torch.cat([torch.full((d,), np.sqrt(d) * self.qscale) for d in self.dims]).to(v.device)
+        key = str(v.device)
+        if key not in self._qs:
+            self._qs[key] = torch.cat([torch.full((d,), np.sqrt(d) * self.qscale) for d in self.dims]).to(v.device)
+        s = self._qs[key]
         q = torch.clamp(torch.round(v * s), -L, L)
         if self.bits == 8:
             return (q + 128).to(torch.uint8)
@@ -65,6 +72,32 @@ class Pipeline:
         v = torch.cat([self.enc[b].encode_t(*map(torch.from_numpy, f[b](img))) for b in self.blocks])
         return self.quantize(v[None]).numpy()[0]
 
+    def _graph(self, key, shape, B):
+        """CUDA graph for one bucket shape: uint8 images (B, H, W, 3) -> packed codes (B, packed). Replaying a
+        captured graph costs one launch instead of hundreds, which matters when the CPU is starved.
+        All bucket graphs share one memory pool; each output is copied out before the next replay."""
+        if key not in self._graphs:
+            if not hasattr(self, "_pool"):
+                self._pool = torch.cuda.graph_pool_handle()
+            torch.cuda.empty_cache()
+            inp = torch.zeros((B,) + shape + (3,), dtype=torch.uint8, device=self.dev)
+            side = torch.cuda.Stream(); side.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(side), torch.no_grad():
+                for _ in range(2):                                  # warm up (kernel selection, constants)
+                    self._encode_t(inp)
+            torch.cuda.current_stream().wait_stream(side)
+            torch.cuda.empty_cache()
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g, pool=self._pool), torch.no_grad():
+                out = self._encode_t(inp)
+            self._graphs[key] = (g, inp, out)
+        return self._graphs[key]
+
+    def _encode_t(self, inp):
+        img = inp.float().div_(255.0)
+        v = torch.cat([self.enc[b].encode_b(*DESC[b](img)) for b in self.blocks], 1)
+        return self.quantize(v)
+
     def encode_list(self, decoded, batch=None):
         """decoded: list of (bucket, uint8 array) or None. Returns packed codes (n, packed_dim) uint8 numpy,
         in the same order. Images are grouped by bucket shape; None gives an all-zero Fisher vector."""
@@ -80,24 +113,37 @@ class Pipeline:
         for key, idx in groups.items():
             for s in range(0, len(idx), batch):
                 j = idx[s:s + batch]
-                out[j] = self.quantize(self.fisher_batch([decoded[i][1] for i in j])).cpu().numpy()
+                arrs = [decoded[i][1] for i in j]
+                if GPU_GRAPHS and self.dev.type == "cuda" and key in GRAPH_KEYS:
+                    g, inp, o = self._graph(key, arrs[0].shape[:2], batch)
+                    a = np.zeros(tuple(inp.shape), np.uint8); a[:len(arrs)] = np.stack(arrs)
+                    inp.copy_(torch.from_numpy(a))
+                    g.replay()
+                    out[j] = o[:len(arrs)].cpu().numpy()
+                else:
+                    out[j] = self.quantize(self.fisher_batch(arrs)).cpu().numpy()
         return out
+
+
+_LUT = {}
 
 
 def unpack(codes, bits, qscale, dims):
     """uint8 codes (n, packed) torch tensor -> float32 (n, dim) at the unit-norm-per-block scale. CPU or GPU.
-    Written to keep temporaries small (the GPU slice is tiny)."""
-    c = codes
-    n = c.shape[0]
-    if bits == 4:
-        x = torch.empty(n, c.shape[1], 2, dtype=torch.float32, device=c.device)
-        x[:, :, 0] = (c & 15).to(torch.float32)
-        x[:, :, 1] = (c >> 4).to(torch.float32)
-        x = x.view(n, -1).sub_(8)
-    else:
-        x = c.to(torch.float32).sub_(128)
-    s = torch.cat([torch.full((d,), 1.0 / (np.sqrt(d) * qscale)) for d in dims]).to(x.device)
-    return x.mul_(s)
+    One table lookup per byte per block (an embedding gather), which is about twice as fast as bit arithmetic."""
+    n = codes.shape[0]
+    key = (bits, qscale, tuple(dims), codes.device)
+    if key not in _LUT:
+        v = torch.arange(256)
+        base = torch.stack([(v & 15) - 8, (v >> 4) - 8], 1).float() if bits == 4 else (v - 128).float()[:, None]
+        _LUT[key] = [(base / (np.sqrt(d) * qscale)).to(codes.device) for d in dims]
+    per = 2 if bits == 4 else 1
+    out, o = [], 0
+    for d, lut in zip(dims, _LUT[key]):
+        k = d // per
+        out.append(torch.nn.functional.embedding(codes[:, o:o + k].int(), lut).view(n, d))
+        o += k
+    return torch.cat(out, 1) if len(out) > 1 else out[0]
 
 
 _P = None
