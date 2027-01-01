@@ -387,6 +387,11 @@ def clause(ws, raw):
             big = re.fullmatch(CMP_MORE + "|higher|greater|larger|bigger", m.group("c"))
             v = max(as_num(x), as_num(y)) if big else min(as_num(x), as_num(y))
             return _tidy(v), True, None
+    m = re.fullmatch(r"how many rows and (?:how many )?columns (?:does|do|will|would) (?P<X>.+?) (?:have|has)|what (?:are|is) the (?:size|dimensions?|shape) of (?P<X2>.+)", low)
+    if m:
+        g = resolve(ws, _groups(m)["X"])
+        if isinstance(g, tuple) and g and isinstance(g[0], tuple):
+            return f"{len(g)} by {len(g[0])}", True, None
     # "what is X", "how many X", bare noun phrase, or an instruction read by the operator grammar
     m = re.fullmatch(r"(?:what|which) (?:is|are|was|were) (?P<X>.+)|what's (?P<X2>.+)|(?:find|compute|calculate|work out|give me|get|determine|take|use|grab|read off|read) (?P<X3>.+)", low)
     target = _groups(m)["X"] if m else low

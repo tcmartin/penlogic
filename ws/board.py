@@ -46,7 +46,7 @@ for canon, ws in {
     "middle": "middle centre center central",
     "cell": "cell entry position spot",
     "zero": "zero black empty blank",
-    "nonzero": "nonzero non-zero coloured-cell",
+    "nonzero": "nonzero non-zero non-empty nonempty non-black coloured-cell filled occupied",
 }.items():
     for w in ws.split():
         SYN[w] = canon

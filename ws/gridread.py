@@ -148,7 +148,8 @@ def read_prose(text):
     if not test:
         return None
     m = ms[-1]
-    rest = rest[:m.start()] + "the test grid" + rest[m.end():]
+    before = re.sub(r"(?:what|how) (?:happens|will happen|would happen|changes) (?:to|with)\s*$", "what is the output for ", rest[:m.start()], flags=re.I)
+    rest = before + "the test grid" + rest[m.end():]
     return pairs, test, rest
 
 
