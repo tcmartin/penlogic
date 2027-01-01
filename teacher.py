@@ -178,5 +178,5 @@ with torch.inference_mode():
                                       gpu_reserved_mb=round(torch.cuda.memory_reserved() / 2**20), nvsmi_peak_mb=PEAK[0])), flush=True)
         idx.tofile(f"{out}/c{ci:04d}.idx.u16"); pr.tofile(f"{out}/c{ci:04d}.p.f16")
         open(f"{out}/c{ci:04d}.done", "w").write(json.dumps(dict(win0=c0, win1=c1)))
-el = time.time() - tstart
-print(json.dumps(dict(final=True, tokens=ntok, seconds=round(time.time() - t0), tok_s_after_warmup=round((ntok - nwarm) / el, 1), nvsmi_peak_mb=PEAK[0])), flush=True)
+el = (time.time() - tstart) if tstart is not None else 0.0   # no chunk left to do: job already complete
+print(json.dumps(dict(final=True, tokens=ntok, seconds=round(time.time() - t0), tok_s_after_warmup=round((ntok - nwarm) / el, 1) if el else 0, nvsmi_peak_mb=PEAK[0])), flush=True)
