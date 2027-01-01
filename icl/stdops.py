@@ -139,6 +139,66 @@ def _dedupe(cands, probes, k):
     return out
 
 
+def _list_more():
+    """Round 3: collections / itertools / enumerate-derived list ops, and filters relative to the list itself."""
+    from collections import Counter
+    C = {}
+    C["itertools.groupby:rle_flat"] = lambda l: tuple(v for k, g in itertools.groupby(l) for v in (k, len(list(g))))
+    C["itertools.groupby:rle_pairs"] = lambda l: tuple((k, len(list(g))) for k, g in itertools.groupby(l))
+    C["itertools.groupby:keys"] = lambda l: tuple(k for k, _ in itertools.groupby(l))
+    C["itertools.groupby:lengths"] = lambda l: tuple(len(list(g)) for _, g in itertools.groupby(l))
+    C["collections.Counter:map_count"] = lambda l: (lambda c: tuple(c[v] for v in l))(Counter(l))
+    C["collections.Counter:most_common"] = lambda l: Counter(l).most_common(1)[0][0] if l else None
+    C["collections.Counter:least_common"] = lambda l: Counter(l).most_common()[-1][0] if l else None
+    C["collections.Counter:unique_once"] = lambda l: (lambda c: tuple(v for v in l if c[v] == 1))(Counter(l))
+    C["collections.Counter:repeated"] = lambda l: (lambda c: tuple(dict.fromkeys(v for v in l if c[v] > 1)))(Counter(l))
+    C["collections.Counter:by_freq"] = lambda l: tuple(v for v, _ in sorted(Counter(l).items(), key=lambda t: (-t[1], t[0])))
+    for n, f in (("add", operator.add), ("sub", operator.sub), ("rsub", lambda x, i: i - x), ("mul", operator.mul)):
+        C[f"enumerate:{n}_index"] = (lambda f: lambda l: tuple(f(v, i) for i, v in enumerate(l)))(f)
+        C[f"enumerate:{n}_index1"] = (lambda f: lambda l: tuple(f(v, i + 1) for i, v in enumerate(l)))(f)
+    refs = {"first": lambda l: l[0], "last": lambda l: l[-1], "mean": lambda l: sum(l) / len(l), "max": max, "min": min}
+    for rn, r in refs.items():
+        for cn, cmp in (("gt", operator.gt), ("lt", operator.lt), ("ne", operator.ne), ("ge", operator.ge)):
+            C[f"filter({cn} {rn})"] = (lambda r, cmp, rn: lambda l: tuple(v for i, v in enumerate(l) if cmp(v, r(l)) and not (rn == "first" and i == 0)))(r, cmp, rn)
+    C["sorted(by count)"] = lambda l: (lambda c: tuple(sorted(l, key=lambda v: (c[v], v))))(Counter(l))
+    C["cumsum_reverse"] = lambda l: tuple(itertools.accumulate(l[::-1]))[::-1]
+    C["zip_halves_add"] = lambda l: tuple(a + b for a, b in zip(l[:len(l) // 2], l[len(l) // 2:])) if len(l) % 2 == 0 else None
+    C["interleave_halves"] = lambda l: tuple(v for p in zip(l[:len(l) // 2], l[len(l) // 2:]) for v in p) if len(l) % 2 == 0 else None
+    return C
+
+
+def _int_grammar():
+    """Round 3: int ops generated from a small grammar instead of written one by one:
+    u(x) o v(x) for unary u, v and o in {+, -, *}, and parity branches e(x) if x even else o(x)."""
+    def rev(x):
+        return int(str(abs(x))[::-1]) * (1 if x >= 0 else -1)
+    def ds(x):
+        return sum(int(c) for c in str(abs(x)))
+    def sdesc(x):
+        return int("".join(sorted(str(abs(x)), reverse=True)))
+    def sasc(x):
+        return int("".join(sorted(str(abs(x)))))
+    U = {"id": lambda x: x, "rev": rev, "ds": ds, "sq": lambda x: x * x, "nd": lambda x: len(str(abs(x))), "sdesc": sdesc, "sasc": sasc,
+         "prod_digits": lambda x: math.prod(int(c) for c in str(abs(x)))}
+    C = {"digits_sorted_desc": sdesc, "digits_sorted_asc": sasc, "prod_digits": U["prod_digits"]}
+    names = list(U)
+    for i, a in enumerate(names):
+        for b in names[i:]:
+            for on, o in (("+", operator.add), ("*", operator.mul), ("-", operator.sub)):
+                if a == "id" and b == "id":
+                    continue
+                C[f"{a}(x){on}{b}(x)"] = (lambda fa, fb, o: lambda x: o(fa(x), fb(x)))(U[a], U[b], o)
+                if on == "-":
+                    C[f"{b}(x){on}{a}(x)"] = (lambda fa, fb, o: lambda x: o(fb(x), fa(x)))(U[a], U[b], o)
+    B = {"half": lambda x: x // 2, "3x+1": lambda x: 3 * x + 1, "x+1": lambda x: x + 1, "x-1": lambda x: x - 1, "2x": lambda x: 2 * x,
+         "x": lambda x: x, "-x": lambda x: -x, "x+2": lambda x: x + 2, "sq": lambda x: x * x, "0": lambda x: 0}
+    for e, fe in B.items():
+        for o, fo in B.items():
+            if e != o:
+                C[f"even?{e}:{o}"] = (lambda fe, fo: lambda x: fe(x) if x % 2 == 0 else fo(x))(fe, fo)
+    return C
+
+
 @functools.lru_cache(None)
 def mined_ops():
     """name -> (input kind, fn, cost) in icl.compose's op format; one op per distinct behaviour."""
@@ -148,4 +208,17 @@ def mined_ops():
     ops.update({"std:" + n: v for n, v in _dedupe(_str_candidates(), PROBE_STR, "str").items()})
     int_simple = {n: f for n, f in ints.items() if n.startswith(("operator.", "math.")) or n in ("builtins.abs",)}
     ops.update({"std:" + n: v for n, v in _dedupe(_list_candidates(int_simple), PROBE_LIST, "list").items()})
+    # round 3 additions, deduplicated against everything above
+    seen_int = {tuple(freeze(v[1](p)) for p in PROBE_INT) for k, v in ops.items() if v[0] == "int"}
+    for n, v in _dedupe(_int_grammar(), PROBE_INT, "int").items():
+        sig = tuple(freeze(v[1](p)) for p in PROBE_INT)
+        if sig not in seen_int:
+            seen_int.add(sig)
+            ops["gram:" + n] = (v[0], v[1], 0.035)
+    seen_list = {tuple(freeze(v[1](p)) for p in PROBE_LIST) for k, v in ops.items() if v[0] == "list"}
+    for n, v in _dedupe(_list_more(), PROBE_LIST, "list").items():
+        sig = tuple(freeze(v[1](p)) for p in PROBE_LIST)
+        if sig not in seen_list:
+            seen_list.add(sig)
+            ops["std:" + n] = v
     return ops

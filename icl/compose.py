@@ -279,7 +279,29 @@ def fit_numeric(xs, ys):
     return f
 
 
+def fit_modk(xs, ys):
+    """y = x mod k or y = x // k for a constant k found from the examples (round 3)."""
+    if not all(isinstance(x, int) and isinstance(y, int) for x, y in zip(xs, ys)):
+        return None
+    for k in range(2, 101):
+        if all(x % k == y for x, y in zip(xs, ys)) and len(set(ys)) > 1:
+            return lambda q, k=k: q % k if isinstance(q, int) else None
+    for k in range(2, 101):
+        if all(x // k == y for x, y in zip(xs, ys)) and len(set(ys)) > 1:
+            return lambda q, k=k: q // k if isinstance(q, int) else None
+    return None
+
+
+def fit_count_render(xs, ys):
+    from .gridops import fit_count_render as f
+    if not all(kind(x) == "grid" and kind(y) == "grid" for x, y in zip(xs, ys)):
+        return None
+    return f(xs, ys)
+
+
 FITTERS = {  # name -> (fit, cost, input kinds)
+    "modk": (fit_modk, 0.04, ("int",)),
+    "count_render": (fit_count_render, 0.04, ("grid",)),
     "lookup": (fit_lookup, 0.05, ("int", "float", "str", "list")),
     "affine": (fit_affine, 0.03, ("int", "float")),
     "poly2": (fit_poly2, 0.06, ("int", "float")),
@@ -290,12 +312,59 @@ FITTERS = {  # name -> (fit, cost, input kinds)
     "positions": (fit_word_learner("positions"), 0.04, ("str",)),
     "label_feature": (fit_word_learner("label_feature"), 0.05, ("str",)),
     "word_number": (fit_word_learner("word_number"), 0.04, ("str",)),
-    "grid_cells": (fit_grid_cells, 0.05, ("grid",)),
+    "grid_cells": (fit_grid_cells, 0.08, ("grid",)),  # round 3: a fitted rule list costs more than one known op
     "numeric": (fit_numeric, 0.06, ("list",)),
 }
 
 
 # ---------------------------------------------------------------- the DP solver
+# ---------------------------------------------------------------- description length (round 3)
+def _bits_value(y):
+    """Rough information content of one example output, in bits."""
+    k = kind(y)
+    if k == "int":
+        return min(12.0, 1.0 + math.log2(1 + abs(y)))
+    if k == "float":
+        return 12.0
+    if k == "str":
+        return min(24.0, 4.0 * len(y) + 1)
+    if k == "list":
+        return min(30.0, 1.0 + sum(_bits_value(v) if kind(v) in ("int", "float", "str") else 4.0 for v in y))
+    if k == "grid":
+        return min(40.0, float(sum(len(r) for r in y)))
+    return 4.0
+
+
+def _bits_part(p):
+    """Bits to name one step of a program: common hand-written ops are cheap, mined and grammar-generated ones
+    cost more, fitted steps cost what their parameters cost."""
+    if p.startswith("fit:"):
+        return {"affine": 6, "modk": 7, "lookup": 12, "poly2": 12, "map_elements": 8, "suffix_rules": 8, "prefix_rule": 6,
+                "charmap": 10, "positions": 6, "label_feature": 6, "word_number": 8, "grid_cells": 10, "numeric": 12,
+                "count_render": 8}.get(p[4:], 10)
+    if p.startswith("gram:"):
+        return 12  # a grammar op is itself a 3-part expression
+    if p.startswith("std:"):
+        return 7
+    if p.startswith(("rel:", "cycle:")):
+        return 5
+    if p.startswith("macro:"):
+        return 7
+    if p.startswith("grid:") and "_" in p[5:]:
+        return 6
+    return 5
+
+
+def mdl_factor(prog, ys, scale=3.0):
+    """Probability-like factor that the examples explain the program: sigmoid((data bits - program bits) / scale).
+    With a big operation library, a long program that fits 3 small outputs is likely a coincidence."""
+    if prog == "identity":
+        return 1.0
+    pb = sum(_bits_part(p.strip()) for p in prog.split(" . "))
+    db = sum(_bits_value(y) for y in ys)
+    return 1.0 / (1.0 + math.exp(-(db - pb) / scale))
+
+
 @dataclass
 class Answer:
     answer: object = None
@@ -323,6 +392,9 @@ class ComposeSolver:
         self.ranker = None
         self.grid_fit_top = 8
         self.grid_beam = 20
+        self.mdl = False       # round 3: confidence discounted by description length (on in api v1.2)
+        self.budget_s = None   # round 3: anytime search; past this many seconds, return the best candidate so far
+        self._deadline = None
 
     def learn_prior(self, programs, strength=0.02):
         """Library learning from solved tasks: operations and fitters that appear in programs that turned out
@@ -389,6 +461,8 @@ class ComposeSolver:
         for depth in range(1, self.max_depth + 1):
             nxt = {}
             for key, (cost, path, vals) in layer.items():
+                if self._late(0.5):
+                    break
                 for name, (k, fn, c) in self.ops.items():
                     if any(kind(v) != k for v in vals[:-1]):
                         continue
@@ -412,6 +486,13 @@ class ComposeSolver:
                 break
         return best
 
+    def _late(self, frac=1.0):
+        import time
+        if self._deadline is None:
+            return False
+        start, total = self._deadline
+        return time.time() > start + frac * total
+
     def _loo_fit(self, fit, xs, ys):
         n = len(ys)
         h = 0
@@ -426,6 +507,8 @@ class ComposeSolver:
         return h, n
 
     def solve(self, examples, query):
+        import time
+        self._deadline = (time.time(), self.budget_s) if self.budget_s else None
         ex = [(freeze(x), freeze(y)) for x, y in examples]
         q = freeze(query)
         xs = tuple(x for x, _ in ex) + (q,)
@@ -435,7 +518,7 @@ class ComposeSolver:
         S = self.states(xs, ys)
         # a path of known ops that reproduces every example beats any fitted step after a path of the same length
         # (same leave-one-out, higher cost), so fitted steps after ops are skipped once such a path exists
-        reached = any(key == ys for key in S)
+        reached = any(key == ys for key in S) and all(kind(y) == "grid" for y in ys)  # grids only: speed
         # grids: fitted steps after known ops only on the states closest to the targets (share of equal cells),
         # because a cell-rule fit per state is expensive (round 2)
         fit_ok = None
@@ -463,8 +546,8 @@ class ComposeSolver:
             if key == ys:
                 kindname = "identity" if depth == 0 else ("recognize" if depth == 1 else "compose")
                 cands.append((cost, prog, kindname, (n, n), vals[-1]))
-            # fit: known path, then a fitted step
-            if depth <= self.fit_depth and not (reached and depth >= 1):
+            # fit: known path, then a fitted step (skipped once the time budget is spent: anytime search)
+            if depth <= self.fit_depth and not (reached and depth >= 1) and not (depth >= 1 and self._late(0.9)):
                 for fname, (fit, fc, kinds) in self.fitters.items():
                     if kinds is not None and any(kind(v) not in kinds for v in key):
                         continue
@@ -484,7 +567,7 @@ class ComposeSolver:
                     kn = "learn" if depth == 0 else "compose+learn"
                     cands.append((cost + fc, f"fit:{fname}" + (" . " + prog if path else ""), kn, (h, t), freeze(ans)))
         # pre-fit: a fitted step, then a known op g (targets mapped back through a checked inverse of g)
-        if self.prefit and not reached:
+        if self.prefit and not reached and not self._late(0.9):
             for gname, inv in INVERSES.items():
                 if gname not in self.ops:
                     continue
@@ -518,6 +601,8 @@ class ComposeSolver:
         scored = []
         for cost, prog, kn, (h, t), ans in cands:
             conf = (h + self.a) / (t + self.a + self.b)
+            if self.mdl:
+                conf *= mdl_factor(prog, ys)
             feat = {"program": prog, "kind": kn, "h": h, "t": t, "n": n, "cost": cost, "depth": len(prog.split(" . ")),
                     "votes": votes[repr(ans)], "ncands": len(cands), "loo_conf": conf}
             if self.ranker is not None:

@@ -5,6 +5,7 @@ A sequence is a list of ints or of strings. predict_next(seq) -> Result.
 """
 from fractions import Fraction
 from itertools import product
+import math
 import numpy as np
 from .core import Result
 
@@ -171,7 +172,7 @@ def p_known():
     return f
 
 
-def default_predictors(induction=True, recognition=True, fitting=True, fuzzy=True, search=False):
+def default_predictors(induction=True, recognition=True, fitting=True, fuzzy=True, search=False, extended=False):
     P = []
     if recognition:
         P += [p_known(), p_constant_step("diff"), p_constant_step("ratio"), p_constant_step("cyclic")]
@@ -185,6 +186,12 @@ def default_predictors(induction=True, recognition=True, fitting=True, fuzzy=Tru
               p_interleave(2, p_period())]
     if search:
         P += [p_search(7)]
+    if extended:  # round 3: OEIS-style library and the wider search grammar (digit sum, reversal, alternation)
+        P += [p_known_affine()]
+        if search:
+            g = p_search(7, unary_ops=True, alt=True, consts=tuple(range(1, 11)))
+            g.__name__ = "search7u"
+            P += [g]
     return P
 
 
@@ -208,8 +215,13 @@ def prequential(f, s, start):
     return h, t
 
 
-def predict_next(seq, predictors=None, threshold=0.6, last=3, use_check=True):
+DEADLINE = [None]  # round 3: anytime; program search gives up past this time (set by predict_next)
+
+
+def predict_next(seq, predictors=None, threshold=0.6, last=3, use_check=True, agree=False, budget_s=None):
+    import time
     predictors = predictors or default_predictors()
+    DEADLINE[0] = time.time() + budget_s if budget_s else None
     seq = list(seq)
     rows = []
     for f in predictors:
@@ -230,7 +242,13 @@ def predict_next(seq, predictors=None, threshold=0.6, last=3, use_check=True):
         return Result(refused=True)
     rows.sort(key=lambda r: r[0], reverse=True)
     b = rows[0]
-    return Result(answer=b[2], confidence=b[3], method=b[1], kind="seq", refused=b[3] < threshold, loo=b[4],
+    conf = b[3]
+    if agree:
+        # round 3: independent methods (different kinds of rule) that agree on the same next term add confidence
+        fams = {r[1].split("[")[0].rstrip("0123456789cu") for r in rows if r[2] == b[2]}
+        if len(fams) >= 2:
+            conf = min(0.9, conf + 0.15 * (len(fams) - 1))
+    return Result(answer=b[2], confidence=conf, method=b[1], kind="seq", refused=conf < threshold, loo=b[4],
                   ranking=[(r[1], round(r[3], 2), r[2]) for r in rows[:6]])
 
 
@@ -245,11 +263,14 @@ _COMM = {"+", "*", "max", "min", "absdiff"}
 
 
 def search_program(s, max_size=7, ops=("+", "-", "*", "//", "%", "max", "min", "absdiff"), consts=(1, 2, 3, 4, 5, 10),
-                   start=3, cap=30000):
+                   start=3, cap=30000, unary_ops=False, alt=False):
     """Smallest expression F(a1, a2, a3, n, constants) with s[t] = F(s[t-1], s[t-2], s[t-3], t) for every t >= start.
     Bottom-up enumeration by size with observational-equivalence pruning (two expressions that give the same
     values on the data are the same hypothesis). Returns (expr_string, evaluator) or None."""
     if not all(isinstance(x, int) for x in s) or len(s) < start + 2:
+        return None
+    import time
+    if DEADLINE[0] is not None and time.time() > DEADLINE[0]:
         return None
     T = len(s)
     a = np.array(s, dtype=np.int64)
@@ -267,8 +288,65 @@ def search_program(s, max_size=7, ops=("+", "-", "*", "//", "%", "max", "min", "
             by_size[1].append((name, v))
             if np.array_equal(v, target) and name not in [str(c) for c in consts]:
                 return name, _compile(name)
+    def _ds(v):
+        return np.array([sum(int(c) for c in str(abs(int(x)))) for x in v], np.int64)
+
+    def _rev(v):
+        return np.array([int(str(abs(int(x)))[::-1]) * (1 if x >= 0 else -1) for x in v], np.int64)
+    unary = {"ds": _ds, "rev": _rev} if unary_ops else {}
     for size in range(2, max_size + 1):
+        if DEADLINE[0] is not None and time.time() > DEADLINE[0]:
+            return None
         cur = []
+        for un, uf in unary.items():  # round 3: digit sum and digit reversal of a smaller expression
+            for ln, lv in by_size.get(size - 1, []):
+                if np.abs(lv).max() > 10 ** 12:
+                    continue
+                v = uf(lv)
+                k = v.tobytes()
+                if k in seen:
+                    continue
+                e = f"{un}({ln})"
+                seen[k] = e
+                if np.array_equal(v, target):
+                    return e, _compile(e)
+                cur.append((e, v))
+        if alt and size >= 3:  # round 3: alt(X, Y) = X at even t, Y at odd t (alternating rules)
+            par = (ts % 2 == 0)
+            small = [(e, v) for sz in (1, 3) for e, v in by_size.get(sz, []) if "a1" in e or "a2" in e]
+            n_alt = 0
+            for ls in (1, 3):
+                rs = size - 1 - ls
+                if rs not in (1, 3):
+                    continue
+                L_ = [(e, v) for e, v in small if e.count("(") == (ls > 1)]
+                R_ = [(e, v) for e, v in small if e.count("(") == (rs > 1)]
+                for ln, lv in L_:
+                    for rn, rv in R_:
+                        n_alt += 1
+                        if n_alt > 400000:
+                            break
+                        v = np.where(par, lv, rv)
+                        if np.array_equal(v, target):
+                            e = f"alt({ln},{rn})"
+                            return e, _compile(e)
+        for ls in range(1, size - 1):
+                rs = size - 1 - ls
+                for ln, lv in by_size.get(ls, []):
+                    for rn, rv in by_size.get(rs, []):
+                        v = np.where(par, lv, rv)
+                        k = v.tobytes()
+                        if k in seen:
+                            continue
+                        e = f"alt({ln},{rn})"
+                        seen[k] = e
+                        if np.array_equal(v, target):
+                            return e, _compile(e)
+                        cur.append((e, v))
+                        if len(cur) > cap:
+                            break
+                    if len(cur) > cap:
+                        break
         for ls in range(1, size - 1):
             rs = size - 1 - ls
             if rs < 1:
@@ -312,6 +390,11 @@ def _compile(e):
                 return int(x)
             op, rest = x.split("(", 1)
             rest = rest[:-1]
+            if op in ("ds", "rev"):
+                v = rec(rest)
+                if v is None:
+                    return None
+                return sum(int(c) for c in str(abs(v))) if op == "ds" else int(str(abs(v))[::-1]) * (1 if v >= 0 else -1)
             depth = 0
             for i, ch in enumerate(rest):
                 depth += ch == "("
@@ -327,13 +410,15 @@ def _compile(e):
             if op == "max": return max(l, r)
             if op == "min": return min(l, r)
             if op == "absdiff": return abs(l - r)
+            if op == "alt": return l if t % 2 == 0 else r
         return rec(e)
     return ev
 
 
-def p_search(max_size=7, ops=("+", "-", "*", "//", "%", "max", "min", "absdiff")):
+def p_search(max_size=7, ops=("+", "-", "*", "//", "%", "max", "min", "absdiff"), unary_ops=False, alt=False,
+             consts=(1, 2, 3, 4, 5, 10)):
     def f(s):
-        r = search_program(s, max_size, ops)
+        r = search_program(s, max_size, ops, consts=consts, unary_ops=unary_ops, alt=alt)
         if r is None:
             return None
         e, ev = r
@@ -345,3 +430,115 @@ def p_search(max_size=7, ops=("+", "-", "*", "//", "%", "max", "min", "absdiff")
 
 COST["search5"] = 0.08
 COST["search7"] = 0.1
+
+
+# ---------------------------------------------------------------- round 3: an OEIS-style library from a grammar
+def _primes(k):
+    out, c = [], 2
+    while len(out) < k:
+        if all(c % p for p in out if p * p <= c):
+            out.append(c)
+        c += 1
+    return out
+
+
+def build_library(n_terms=40):
+    """Known sequences: classic closed forms plus every recurrence a_t = F(a_{t-1}, a_{t-2}, t) generated from a
+    small grammar (F of size <= 5 over a1, a2, t, 1, 2, 3 with +, -, *) and a few initial values. Sequences are
+    kept once (by their first 14 terms), cut where they pass 10^12, and dropped when short or constant.
+    This plays the part OEIS plays for a person: a large table of sequences to recognise, generated, not typed."""
+    import itertools as it
+    lib = {}
+
+    def add(name, seq):
+        seq = [int(v) for v in seq if abs(int(v)) <= 10 ** 12]
+        if len(seq) < 10 or len(set(seq[:10])) < 3:
+            return
+        key = tuple(seq[:14])
+        if key not in lib:
+            lib[key] = (name, seq)
+    n = list(range(n_terms))
+    P = _primes(n_terms + 5)
+    fib = [0, 1]
+    while len(fib) < n_terms:
+        fib.append(fib[-1] + fib[-2])
+    closed = {"n": n, "n^2": [i * i for i in n], "n^3": [i ** 3 for i in n], "2^n": [2 ** i for i in n], "3^n": [3 ** i for i in n],
+              "n!": [math.factorial(i) for i in range(18)], "triangular": [i * (i + 1) // 2 for i in n],
+              "pentagonal": [i * (3 * i - 1) // 2 for i in n], "primes": P, "fibonacci": fib,
+              "catalan": [math.comb(2 * i, i) // (i + 1) for i in range(25)], "digitsum(n)": [sum(int(c) for c in str(i)) for i in n],
+              "prime_gaps": [P[i + 1] - P[i] for i in range(n_terms)], "composites": [c for c in range(4, 200) if any(c % p == 0 for p in range(2, c))][:n_terms],
+              "n*2^n": [i * 2 ** i for i in n], "2^n-1": [2 ** i - 1 for i in n], "squares_of_primes": [p * p for p in P],
+              "lucas": [2, 1] + [0] * (n_terms - 2)}
+    for i in range(2, n_terms):
+        closed["lucas"][i] = closed["lucas"][i - 1] + closed["lucas"][i - 2]
+    for k, v in closed.items():
+        add(k, v)
+    leaves = ["a1", "a2", "t", "1", "2", "3"]
+    exprs = {1: leaves}
+    for size in (3, 5):
+        out = []
+        for ls in range(1, size - 1, 2):
+            rs = size - 1 - ls
+            for op in "+-*":
+                for l in exprs.get(ls, []):
+                    for r in exprs.get(rs, []):
+                        out.append(f"({l}{op}{r})")
+        exprs[size] = out
+    import re
+    allx = [e for s_ in (1, 3, 5) for e in exprs[s_] if "a1" in e or "a2" in e]
+    for e in allx:
+        code = compile(e, "<g>", "eval")
+        for init in ((0, 1), (1, 1), (1, 2), (2, 1), (1, 3), (2, 3)):
+            seq = list(init)
+            ok = True
+            for t in range(2, n_terms):
+                v = eval(code, {}, {"a1": seq[-1], "a2": seq[-2], "t": t})
+                if abs(v) > 10 ** 12:
+                    break
+                seq.append(v)
+            add(f"a_t={e}, a0,a1={init}", seq)
+    return [v for v in lib.values()]
+
+
+_LIB = None
+
+
+def p_known_affine():
+    """Recognise the sequence as an affine image a*K + b of a window of a library sequence K (round 3)."""
+    def f(s):
+        global _LIB
+        if not all(isinstance(x, int) for x in s) or len(s) < 4:
+            return None
+        if _LIB is None:
+            lib = build_library()
+            L = max(len(q) for _, q in lib)
+            M = np.full((len(lib), L), np.nan)
+            for i, (_, q) in enumerate(lib):
+                M[i, :len(q)] = q
+            _LIB = (lib, M)
+        lib, M = _LIB
+        m = len(s)
+        q = np.array(s, float)
+        best = None
+        for st in range(0, M.shape[1] - m):
+            W = M[:, st:st + m + 1]
+            w0, w1 = W[:, 0], W[:, 1]
+            with np.errstate(all="ignore"):
+                a = (q[1] - q[0]) / (w1 - w0)
+                b = q[0] - a * w0
+                fit = np.abs(a[:, None] * W[:, :m] + b[:, None] - q[None]).max(1)
+            ok = np.where((fit < 1e-6) & np.isfinite(W[:, m]) & (a != 0) & np.isfinite(a))[0]
+            for i in ok:
+                v = a[i] * W[i, m] + b[i]
+                if abs(v - round(v)) < 1e-6:
+                    # prefer simple transforms (a = 1, b = 0) and classic sequences (listed first)
+                    score = (abs(a[i]) != 1) + (b[i] != 0) + (i > 20) * 0.5
+                    if best is None or score < best[0]:
+                        best = (score, int(round(v)))
+        return None if best is None else best[1]
+    f.__name__ = "known_affine"
+    return f
+
+
+COST["known_affine"] = 0.03
+COST["search7u"] = 0.1

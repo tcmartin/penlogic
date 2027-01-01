@@ -239,6 +239,42 @@ def symmetrize(kind):
     return f
 
 
+def mask_color(a):
+    """The colour painted over part of the picture: the colour whose cells fill their bounding box completely
+    (a solid rectangle), the largest such. None if there is none."""
+    best = None
+    for c in np.unique(a):
+        cells = np.argwhere(a == c)
+        if len(cells) < 2:
+            continue
+        r0, c0 = cells.min(0); r1, c1 = cells.max(0)
+        if (r1 - r0 + 1) * (c1 - c0 + 1) == len(cells) and len(cells) < a.size // 2:
+            if best is None or len(cells) > best[1]:
+                best = (int(c), len(cells))
+    return None if best is None else best[0]
+
+
+def repair_symm(kind):
+    """Round 3: repair a symmetric picture with a rectangle painted over in a mask colour, taking each masked
+    cell from its mirror image(s) (left-right, up-down, both, or the transpose)."""
+    def f(g):
+        a = A(g)
+        c = mask_color(a)
+        if c is None:
+            return None
+        mirrors = {"lr": [a[:, ::-1]], "ud": [a[::-1]], "both": [a[:, ::-1], a[::-1], a[::-1, ::-1]],
+                   "diag": [a.T, a[::-1, ::-1].T] if a.shape[0] == a.shape[1] else None}[kind]
+        if mirrors is None:
+            return None
+        out = a.copy()
+        for m in mirrors:
+            out = np.where((out == c) & (m != c), m, out)
+        if (out == c).any():
+            return None
+        return T(out)
+    return f
+
+
 def keep_largest(g):
     a = A(g); objs, bg = objects(a)
     if not objs:
@@ -322,6 +358,80 @@ def sort_rows_by_count(g):
     return T(a[np.argsort([(r != bg).sum() for r in a], kind="stable")])
 
 
+def count_features(a):
+    """Round 3: counts a task might be about, each with the colour it counts."""
+    objs, bg = objects(a)
+    feats = {}
+    cols = sorted(set(a[a != bg].ravel().tolist()))
+    feats["objects"] = (len(objs), int(a[tuple(objs[0][0])]) if objs else 0)
+    feats["fg_cells"] = (int((a != bg).sum()), cols[0] if len(cols) == 1 else (cols[0] if cols else 0))
+    feats["colors"] = (len(cols), 0)
+    for c in cols:
+        oc = [o for o in objs if a[tuple(o[0])] == c]
+        feats[f"objects_of_{c}"] = (len(oc), c)
+        feats[f"cells_of_{c}"] = (int((a == c).sum()), c)
+    if objs:
+        big = max(objs, key=len)
+        feats["largest_size"] = (len(big), int(a[tuple(big[0])]))
+    return feats
+
+
+def fit_count_render(xs, ys):
+    """Round 3 fitter: the output is a canvas of fixed shape with k cells filled (in reading order, or as a row /
+    column) where k is a count of the input (objects, cells, colours, objects of a colour, ...) and the fill
+    colour is the counted colour or a constant. Which count, which layout and which colour are fitted."""
+    outs = [A(y) for y in ys]
+    shapes = {o.shape for o in outs}
+    ins = [A(x) for x in xs]
+    fixed_shape = next(iter(shapes)) if len(shapes) == 1 else None
+    fs = [count_features(a) for a in ins]
+    names = set.intersection(*[set(f) for f in fs]) if fs else set()
+    # also features named by colour may exist only in some examples: allow a per-task colour if it appears in all
+    for nm in sorted(names):
+        for layout in ("reading", "row", "col"):
+            for col_mode in ("counted", "const"):
+                ok, const = True, None
+                for a, o, f in zip(ins, outs, fs):
+                    k, c = f[nm]
+                    fill = [v for v in o.ravel().tolist() if v != 0]
+                    if len(fill) != k or (k and len(set(fill)) != 1):
+                        ok = False; break
+                    if k == 0:
+                        continue
+                    col = fill[0]
+                    if col_mode == "counted" and col != c:
+                        ok = False; break
+                    if col_mode == "const":
+                        if const is None:
+                            const = col
+                        elif const != col:
+                            ok = False; break
+                    exp = _render(k, col, o.shape if layout == "reading" else None, layout)
+                    if exp is None or exp.shape != o.shape or not (exp == o).all():
+                        ok = False; break
+                if ok:
+                    def pred(q, nm=nm, layout=layout, col_mode=col_mode, const=const):
+                        f = count_features(A(q))
+                        if nm not in f:
+                            return None
+                        k, c = f[nm]
+                        out = _render(k, c if col_mode == "counted" else const, fixed_shape if layout == "reading" else None, layout)
+                        return None if out is None else T(out)
+                    return pred
+    return None
+
+
+def _render(k, col, shape, layout):
+    if layout == "reading":
+        if shape is None or k > shape[0] * shape[1]:
+            return None
+        out = np.zeros(shape, int).ravel(); out[:k] = col
+        return out.reshape(shape)
+    if k == 0:
+        return None
+    return np.full((1, k) if layout == "row" else (k, 1), col)
+
+
 def primitives():
     """name -> fn. Expanded parametric families."""
     P = {}
@@ -343,6 +453,7 @@ def primitives():
         P[f"overlay_{nm}"] = overlay_halves(ax)
     for k in ("lr", "ud", "both", "diag"):
         P[f"symm_{k}"] = symmetrize(k)
+        P[f"repair_{k}"] = repair_symm(k)
     P["keep_largest"] = keep_largest
     for k in (1, 2):
         P[f"remove_small{k}"] = remove_small(k)

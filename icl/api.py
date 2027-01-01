@@ -19,7 +19,8 @@ from . import sequences as _seq
 from . import grids as _grids
 from . import numeric as _num
 
-API_VERSION = "1.1"
+API_VERSION = "1.2"
+BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate after about this many seconds
 # thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
 T_RECOGNIZE = 0.0
 T_LEARN = 0.43
@@ -49,6 +50,8 @@ def compose_solver(depth=2, words=True, pool=True, ranker=False):
     if key not in _COMPOSE:
         from . import compose as C
         S = ComposeSolver(max_depth=depth, fit_depth=max(0, depth - 1), prefit=depth >= 2, threshold=T_COMPOSE)
+        S.budget_s = BUDGET_S
+        S.mdl = True
         if words:
             S.add_ops(C.word_relation_ops())
         if pool:
@@ -129,8 +132,9 @@ def solve(examples, query, skill=None, depth=2, pool=True, ranker=False):
     return comp
 
 
-def predict_next(seq, search=True, threshold=0.6):
-    return _seq.predict_next(seq, _seq.default_predictors(search=search), threshold=threshold)
+def predict_next(seq, search=True, threshold=0.6, extended=True):
+    """v1.2: `extended` (default on) adds the grammar-generated sequence library and the wider search grammar."""
+    return _seq.predict_next(seq, _seq.default_predictors(search=search, extended=extended), threshold=threshold, agree=extended, budget_s=BUDGET_S if extended else None)
 
 
 def fit_grid(train_pairs):

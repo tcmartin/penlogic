@@ -100,10 +100,18 @@ def _inv(d):
     return out
 
 
+def _symmetric(d):
+    """Antonymy goes both ways: add b -> a for every a -> b not already listed (round 3)."""
+    out = dict(d)
+    for a, b in d.items():
+        out.setdefault(b, a)
+    return out
+
+
 def relation_lists():
     ant = WS.antonyms()
     R = {
-        "antonym": {a: v[0] for a, v in ant.items()},
+        "antonym": _symmetric({a: v[0] for a, v in ant.items()}),
         "plural": WS.PLURAL, "singular": _inv(WS.PLURAL), "past": WS.PAST, "present": _inv(WS.PAST), "ing": WS.ING,
         "comparative": WS.COMPARATIVE, "superlative": WS.SUPERLATIVE, "capital": WS.CAPITAL, "country_of": _inv(WS.CAPITAL),
         "language": WS.LANGUAGE, "adjective": WS.ADJECTIVE, "next_month": WS.NEXT_MONTH, "next_day": WS.NEXT_DAY,
@@ -131,6 +139,26 @@ def string_ops():
         ops[f"caesar{k}"] = (lambda k: lambda w: "".join(
             chr((ord(c) - 97 + k) % 26 + 97) if c.islower() else chr((ord(c) - 65 + k) % 26 + 65) if c.isupper() else c for c in w))(k)
     return ops
+
+
+def case_fold(f):
+    def g(w):
+        if not isinstance(w, str):
+            return None
+        y = f(w)
+        if y is not None or not w:
+            return y
+        for v in (w.capitalize(), w.lower(), w.title()):
+            if v != w:
+                y = f(v)
+                if isinstance(y, str):
+                    if w.islower():
+                        return y.lower()
+                    if w.isupper():
+                        return y.upper()
+                    return y
+        return None
+    return g
 
 
 class WordOps:
@@ -186,6 +214,14 @@ class WordOps:
                     f = (lambda cyc, step: lambda w: cyc[(cyc.index(w) + step) % len(cyc)] if w in cyc else None)(cyc, step)
                     self.ops[f"cycle:{cname}{step:+d}"] = (f, "strings", 0.0)
                     self.cheap[f"cycle:{cname}{step:+d}"] = f
+        # round 3: relations and cycles answer regardless of the input's capitalisation, and give the answer back
+        # in the input's style ("france" -> "paris", "France" -> "Paris", "FRANCE" -> "PARIS")
+        for k in list(self.ops):
+            if k.startswith(("rel:", "cycle:")):
+                f, src, cost = self.ops[k]
+                self.ops[k] = (case_fold(f), src, cost)
+                if k in self.cheap:
+                    self.cheap[k] = case_fold(self.cheap[k])
         self.compose = compose
 
     @staticmethod
