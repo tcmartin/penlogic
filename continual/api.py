@@ -1,0 +1,305 @@
+"""ContinualSystem: the stream interface (CONTRACT.md).
+
+    S = ContinualSystem(workdir, mode="full")     # "baseline" | "library" | "weights" | "full"
+    a = S.observe(examples, query, domain="lists")   # answer now and store the episode (fast system)
+    S.add_dev(examples, query, answer, domain="lists")
+    report = S.sleep()                               # consolidation + replay gate (slow system)
+    a = S.solve(examples, query, domain="lists")     # answer, store nothing
+
+Everything learned lives under workdir: episodes.jsonl, dev.jsonl (append-only, hash-chained), library/
+(entries.jsonl append-only, versions/vNNN.json immutable, HEAD), weights/ (sufficient statistics per version),
+sleeps.jsonl (every consolidation attempt with its gate report).
+"""
+import json
+import os
+import time
+
+from . import consolidate as K
+from .engine import Engine, Answer, freeze, thaw
+from .library import Library, Version
+from .store import EpisodeStore, DevStore, AppendOnlyLog, plain
+
+MODES = ("baseline", "library", "weights", "full")
+
+
+class ContinualSystem:
+    def __init__(self, workdir, mode="full", budget_s=None, rewake=True, verbose=False):
+        if mode not in MODES:
+            raise ValueError(mode)
+        self.mode = mode
+        self.workdir = workdir
+        os.makedirs(workdir, exist_ok=True)
+        self.store = EpisodeStore(os.path.join(workdir, "episodes.jsonl"))
+        self.dev = DevStore(os.path.join(workdir, "dev.jsonl"))
+        self.sleeps = AppendOnlyLog(os.path.join(workdir, "sleeps.jsonl"))
+        self.lib = Library(os.path.join(workdir, "library"))
+        self.engine = Engine(budget_s=budget_s or float(os.environ.get("CONTINUAL_BUDGET", "40")))
+        self.rewake = rewake
+        self.verbose = verbose
+        self.version = self.lib.head()
+        if self.version is None:
+            self.version = Version(self.lib, "v000", note="empty library")
+            self.lib.save_version(self.version)
+        self.weights = None
+        if mode in ("weights", "full"):
+            from .weights import WeightState
+            self.weights = WeightState(os.path.join(workdir, "weights"), self.version.weights)
+        self._cache = {}
+        self.stage = len(self.sleeps) + 1
+
+    # ------------------------------------------------------------ wake
+    def _solve(self, examples, query, version=None, weights=None, use_cache=True, domain=None):
+        version = version or self.version
+        weights = weights if weights is not None else self.weights
+        uses_lib = self.mode in ("library", "full")
+        wkey = weights.vid if weights is not None else None
+        key = (version.vid if uses_lib else None, wkey, K.episode_key(plain(examples), plain(query)))
+        if use_cache and key in self._cache:
+            return self._cache[key]
+        if weights is not None:
+            a, sec = self.engine.solve(version if uses_lib else None, examples, query, extra=weights.fitters(), extra_key=weights.vid)
+            a = weights.check(a, examples, query, domain)
+        else:
+            a, sec = self.engine.solve(version if uses_lib else None, examples, query)
+        self._cache[key] = (a, sec)
+        if len(self._cache) > 20000:
+            self._cache.clear()
+        return a, sec
+
+    def observe(self, examples, query, domain=None, source="stream"):
+        ex = [(x, y) for x, y in examples]
+        a, sec = self._solve(ex, query, domain=domain)
+        self.store.add(ex, query, a, domain=domain, source=source, stage=self.stage,
+                       lib_version=self.version.vid, seconds=round(sec, 3))
+        return a
+
+    def solve(self, examples, query, domain=None):
+        a, _ = self._solve([(x, y) for x, y in examples], query, domain=domain)
+        return a
+
+    def add_dev(self, examples, query, answer, domain=None):
+        self.dev.add([(x, y) for x, y in examples], query, answer, domain=domain, stage=self.stage)
+
+    # ------------------------------------------------------------ sleep
+    def replay_items(self):
+        """Held-back stored episodes (one leave-one-out task each: the last example becomes the query, its output
+        the known answer), up to REPLAY_PER_DOMAIN per domain, plus every dev task."""
+        items = []
+        by = {}
+        for r in self.store:
+            if not K.held_back(r) or len(r["examples"]) < 3 or r.get("source") != "stream":
+                continue
+            by.setdefault(r.get("domain"), []).append(r)
+        for dom, rs in sorted(by.items(), key=lambda kv: str(kv[0])):
+            rs = sorted(rs, key=lambda r: K.episode_key(r["examples"], r["query"]))[:K.REPLAY_PER_DOMAIN]
+            for r in rs:
+                ex = [tuple(p) for p in r["examples"]]
+                items.append({"domain": dom, "examples": ex[:-1], "query": ex[-1][0], "answer": ex[-1][1], "src": "replay"})
+        for d in self.dev:
+            items.append({"domain": d.get("domain"), "examples": [tuple(p) for p in d["examples"]], "query": d["query"],
+                          "answer": d["answer"], "src": "dev"})
+        return items
+
+    def evaluate(self, items, version, weights=None):
+        out = []
+        for it in items:
+            a, sec = self._solve(it["examples"], it["query"], version=version, weights=weights, domain=it["domain"])
+            ok = (not a.refused) and a.answer is not None and plain(freeze(a.answer)) == plain(freeze(it["answer"]))
+            wrong = (not a.refused) and a.answer is not None and not ok
+            out.append({"domain": it["domain"], "src": it["src"], "ok": ok, "wrong": wrong, "program": a.program or "",
+                        "sec": round(sec, 2)})
+        return out
+
+    @staticmethod
+    def gate_compare(old, new):
+        """Per domain: right answers must not drop, wrong answers must not rise. Returns (passed, report, bad items)."""
+        rep, bad = {}, []
+        doms = sorted({o["domain"] for o in old}, key=str)
+        passed = True
+        for d in doms:
+            io = [i for i, o in enumerate(old) if o["domain"] == d]
+            ro, rn = sum(old[i]["ok"] for i in io), sum(new[i]["ok"] for i in io)
+            wo, wn = sum(old[i]["wrong"] for i in io), sum(new[i]["wrong"] for i in io)
+            rep[str(d)] = {"n": len(io), "right": [ro, rn], "wrong": [wo, wn]}
+            if rn < ro or wn > wo:
+                passed = False
+            for i in io:
+                if (old[i]["ok"] and not new[i]["ok"]) or (new[i]["wrong"] and not old[i]["wrong"]):
+                    bad.append(i)
+        gain = sum(n["ok"] for n in new) - sum(o["ok"] for o in old)
+        return passed, rep, bad, gain
+
+    def sleep(self):
+        t0 = time.time()
+        stage = self.stage
+        self.stage += 1
+        if self.mode == "baseline":
+            self.sleeps.append({"stage": stage, "mode": self.mode, "committed": False, "note": "baseline: no consolidation"})
+            return {"committed": False}
+        report = {"stage": stage, "mode": self.mode, "from": self.version.vid}
+        items = self.replay_items()
+        cur_weights = self.weights
+        old = self.evaluate(items, self.version, cur_weights)
+        report["replay_items"] = len(items)
+        cand_version = self.version
+        new_weights = cur_weights
+        if self.mode in ("library", "full"):
+            cand_version, info = self._library_candidate(stage)
+            report["library"] = info
+        if self.weights is not None:
+            new_weights = self.weights.consolidate(self.store, self.dev, self, cand_version)
+            report["weights"] = new_weights.summary()
+        attempts = []
+        committed = False
+        dropped = set()
+        tried_priors = tried_weights = False
+        for attempt in range(8):
+            new = self.evaluate(items, cand_version, new_weights)
+            passed, rep, bad, gain = self.gate_compare(old, new)
+            attempts.append({"vid": cand_version.vid, "weights": getattr(new_weights, "vid", None), "passed": passed,
+                             "gain": gain, "domains": rep, "n_active": len(cand_version.active),
+                             "regressions": [{"i": i, "old": old[i]["program"], "new": new[i]["program"]} for i in bad][:10]})
+            if passed:
+                committed = True
+                break
+            # roll back the parts the regressions used, then retry
+            culprits = set()
+            for i in bad:
+                culprits |= K.ops_in(new[i]["program"])
+            culprits -= set(self.version.active)
+            culprits -= dropped
+            if culprits:
+                dropped |= culprits
+                cand_version = self._rebuild(cand_version, exclude=dropped, stage=stage, attempt=attempt + 1, keep_priors=tried_priors)
+                continue
+            if new_weights is not cur_weights and not tried_weights:
+                tried_weights = True
+                new_weights = cur_weights  # the weights update is the remaining suspect: roll it back
+                continue
+            if cand_version is not self.version and not tried_priors:
+                tried_priors = True  # keep the entries, drop the prior changes
+                cand_version = self._rebuild(cand_version, exclude=dropped, stage=stage, attempt=attempt + 1, keep_priors=True)
+                continue
+            break
+        report["attempts"] = attempts
+        report["committed"] = committed
+        if committed:
+            if cand_version is not self.version:
+                if new_weights is not None:
+                    cand_version.weights = new_weights.ref()
+                cand_version.gate = {"stage": stage, "attempts": len(attempts), "items": len(items)}
+                self.lib.save_version(cand_version)
+                self.version = cand_version
+            if new_weights is not None and new_weights is not cur_weights:
+                new_weights.commit()
+                self.weights = new_weights
+        report["to"] = self.version.vid
+        report["seconds"] = round(time.time() - t0, 1)
+        self.sleeps.append(report)
+        if self.verbose:
+            print(json.dumps(report)[:2000], flush=True)
+        return report
+
+    # ------------------------------------------------------------ library candidates
+    def _library_candidate(self, stage):
+        lib, cur = self.lib, self.version
+        progs = K.programs_of(list(self.store), lib)
+        cands = K.candidates(progs, lib, cur)
+        info = {"verified_programs": len(progs), "candidates": len(cands)}
+        # single ops that recur in verified programs are lifted to other domains too (not activated themselves)
+        uses, udoms = K.single_op_uses(progs, lib)
+        transfer = K.transfer_counts(list(self.store), lib)
+        lifted = []
+        new_entries = []
+        for c in cands:
+            new_entries.append(lib.add_entry(c))
+        for p, u in uses.items():
+            if u >= K.MIN_SUPPORT and not p.startswith("lib:"):
+                k = lib.registry[p][0]
+                e = lib.add_entry({"parts": [p], "fit": None, "home": k, "carrier": None, "template": None,
+                                   "origin": {"support": u, "domains": sorted(d for d in udoms[p] if d), "single_op": True}})
+                for l in K.lift(e, lib, transfer):
+                    l["origin"]["gain"] = round(u * 1.0, 2)
+                    lifted.append(lib.add_entry(l))
+        for e in new_entries:
+            for l in K.lift(e, lib, transfer):
+                l["origin"]["gain"] = round(e["origin"].get("gain", 1) * l["origin"]["p_transfer"], 2)
+                lifted.append(lib.add_entry(l))
+        self._transfer = transfer
+        self._pool = [e["id"] for e in new_entries + lifted]
+        info["new_entries"] = len(new_entries)
+        info["lifted"] = len(lifted)
+        v = self._rebuild(cur, exclude=set(), stage=stage, attempt=0)
+        if self.rewake:
+            # DreamCoder's wake phase again, offline: refused episodes of this stage, re-solved with the candidate
+            n_new = 0
+            for r in list(self.store):
+                if r.get("source") != "stream" or r.get("stage") != stage or r.get("verified") or K.held_back(r):
+                    continue
+                ex = [tuple(p) for p in r["examples"]]
+                a, sec = self.engine.solve(v, ex, r["query"])
+                row = self.store.add(ex, r["query"], a, domain=r.get("domain"), source="rewake", stage=stage,
+                                     lib_version=v.vid, seconds=round(sec, 3))
+                n_new += bool(row["verified"])
+            info["rewake_verified"] = n_new
+            if n_new:
+                return self._library_candidate_round2(stage, info)
+        info["active"] = len(v.active)
+        return v, info
+
+    def _library_candidate_round2(self, stage, info):
+        lib, cur = self.lib, self.version
+        progs = K.programs_of(list(self.store), lib)
+        cands = K.candidates(progs, lib, cur)
+        transfer = getattr(self, "_transfer", {})
+        extra = []
+        for c in cands:
+            e = lib.add_entry(c)
+            if e["id"] not in self._pool:
+                extra.append(e)
+                for l in K.lift(e, lib, transfer):
+                    l["origin"]["gain"] = round(e["origin"].get("gain", 1) * l["origin"]["p_transfer"], 2)
+                    extra.append(lib.add_entry(l))
+        self._pool += [e["id"] for e in extra if e["id"] not in self._pool]
+        info["rewake_new_entries"] = len(extra)
+        v = self._rebuild(cur, exclude=set(), stage=stage, attempt=0)
+        info["active"] = len(v.active)
+        return v, info
+
+    def _rebuild(self, base, exclude, stage, attempt, keep_priors=False):
+        lib, cur = self.lib, self.version
+        pool = [eid for eid in self._pool if eid not in exclude]
+        # prune: active entries never used by a verified program since two sleeps ago are dropped
+        used = set()
+        for r in self.store:
+            if r.get("verified"):
+                used |= K.ops_in(r["program"])
+        born = dict(cur.counts.get("born", {}))
+        active = []
+        for eid in cur.active:
+            age = stage - born.get(eid, stage)
+            if eid in used or age < 2:
+                active.append(eid)
+        ranked = sorted(pool, key=lambda eid: -lib.entries[eid]["origin"].get("gain", 0))
+        size = sum(len(lib.names(lib.entries[e])) for e in active)
+        for eid in ranked:
+            if eid in active:
+                continue
+            n = len(lib.names(lib.entries[eid]))
+            if size + n > K.MAX_ACTIVE:
+                continue
+            # an entry that adds nothing new (a lifted op equal to a base op on probes) is still allowed: the gate decides
+            active.append(eid)
+            size += n
+            born.setdefault(eid, stage)
+        progs = K.programs_of(list(self.store), lib)
+        costs, bits = K.priors(progs, lib, active, getattr(self, "_transfer", {}))
+        if keep_priors:
+            costs = dict(cur.costs)
+            bits = {k: v for k, v in bits.items() if k.startswith(("lib:", "fit:lib:"))}
+            bits.update({k: v for k, v in cur.bits.items() if not k.startswith(("lib:", "fit:lib:"))})
+        vid = "v%03d-s%d-a%d" % (int(cur.vid[1:4]) + 1, stage, attempt)
+        born = {k: v for k, v in born.items() if k in active}
+        v = Version(lib, vid, parent=cur.vid, active=active, costs=costs, bits=bits,
+                    counts={"verified_programs": len(progs), "stage": stage, "born": born}, weights=cur.weights)
+        return v
