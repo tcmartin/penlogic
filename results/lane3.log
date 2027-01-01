@@ -1,0 +1,1 @@
+2026-12-31T23:54:35-06:00 start: /home/trevor/Projects/Research/nonneural-lm/distill/score.sh chk_b4a bytes4a /srv/ai/projects/nonneural-lm-data/distill/side/softcf6_plain114_b22.bin limit=150000 warm=100000

@@ -78,18 +78,46 @@ fn main() {
     let t0 = std::time::Instant::now();
     const KEEP: usize = 24;
     if a[1] == "plain" {
-        let mut n = 0u64;
-        for p in &a[4..] {
-            let t = map(p);
-            for i in 1..t.len() {
-                let ctx = &t[i.saturating_sub(KEEP)..i];
-                tab.add(ctx, &[(t[i], UNIT)]);
-            }
-            n += t.len() as u64;
-            eprintln!("{p}: {n} bytes {:.0}s", t0.elapsed().as_secs_f64());
+        // orders are independent regions of the table: THREADS workers each own some orders and read the whole text
+        let nth: usize = std::env::var("THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
+        let ns = 1usize << bits;
+        let texts: Vec<Mmap> = a[4..].iter().map(|p| map(p)).collect();
+        let mut regions: Vec<(usize, &mut [u8])> = Vec::new();
+        let mut rest: &mut [u8] = &mut tab.t;
+        for ti in 0..SIDE_ORDERS.len() {
+            let (r, tl) = rest.split_at_mut(ns * SLOT);
+            regions.push((ti, r));
+            rest = tl;
         }
+        let mut groups: Vec<Vec<(usize, &mut [u8])>> = (0..nth).map(|_| Vec::new()).collect();
+        for (i, r) in regions.into_iter().enumerate() {
+            groups[i % nth].push(r);
+        }
+        let n: u64 = texts.iter().map(|t| t.len() as u64).sum();
+        std::thread::scope(|sc| {
+            for g in groups.into_iter() {
+                let texts = &texts;
+                sc.spawn(move || {
+                    let mut g = g;
+                    for t in texts.iter() {
+                        for i in 1..t.len() {
+                            let ctx = &t[i.saturating_sub(KEEP)..i];
+                            for (ti, reg) in g.iter_mut() {
+                                let k = SIDE_ORDERS[*ti];
+                                if k > ctx.len() {
+                                    continue;
+                                }
+                                let h = ctx_hash(ctx, k);
+                                let idx = (h as usize) & (ns - 1);
+                                update(&mut reg[idx * SLOT..(idx + 1) * SLOT], (h >> 48) as u16, &[(t[i], UNIT)]);
+                            }
+                        }
+                    }
+                });
+            }
+        });
         save(&tab, out);
-        eprintln!("built {out}: {} bytes of text, {} updates, {:.2} GB, {:.0}s", n, tab.updates, tab.t.len() as f64 / 1e9, t0.elapsed().as_secs_f64());
+        eprintln!("built {out}: {} bytes of text, {} threads, {:.2} GB, {:.0}s", n, nth, tab.t.len() as f64 / 1e9, t0.elapsed().as_secs_f64());
         return;
     }
     assert_eq!(a[1], "teacher");
