@@ -928,7 +928,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for r in ("source", "agent_from"):
             if r in fill:
                 src = r
-        if src and fill_is_person(T, fill[src]) and "agent" in fill:
+        if src and (fill_is_person(T, fill[src]) or (base in ("buy", "purchase", "order", "rent", "hire") and is_seller(fill[src]))) and "agent" in fill:
             fill["recipient"] = fill.pop("agent")
             fill["agent"] = fill.pop(src)
     if base == "lose" and "recipient" in fill and fill_is_animate(T, fill["recipient"]) and ev == "lose":
@@ -956,7 +956,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for r, k in list(slot_of.items()):
             if r in fill and k in ("pp:to", "pp:into", "pp:toward", "pp:towards", "pp:onto") and r in ("location",):
                 fill["goal"] = fill.pop(r)
-    if ev != "move" and "goal" in fill and "recipient" not in fill and fill_is_person(T, fill["goal"]) and slot_of.get("goal") in ("pp:to", "iobj", "pp:toward", "pp:towards"):
+    if ev != "move" and "goal" in fill and "recipient" not in fill and fill_is_human(T, fill["goal"]) and slot_of.get("goal") in ("pp:to", "iobj", "pp:toward", "pp:towards"):
         fill["recipient"] = fill.pop("goal")
     if ev in ("transfer", "communicate") and slot_of.get("theme") == "obj" and "recipient" not in fill \
             and not (cid and re.search(r"-(39\.7|37\.1\.3|54\.5)", cid)) \
@@ -1071,6 +1071,16 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
                     if nf.get("num") is None and f.get("num") is not None and not light:
                         break
                     fill[r] = nf; break
+    # "two days ago"
+    if "time" not in fill:
+        for k2 in sorted(_clause_tokens(T, v.i)):
+            if T[k2].form.lower() == "ago":
+                x = T[k2]
+                host = T[x.head] if x.head and x.head != v.i and T[x.head].upos == "NOUN" else None
+                span = sorted(set(T.subtree(host.i if host else x.i)) | {x.i})
+                fill["time"] = {"head": "ago", "text": " ".join(T[j].form for j in span), "i": x.i, "sent": x.sent,
+                                "num": None, "upos": "ADV"}
+                break
     # adjuncts the parser hung lower in the clause: a time phrase or a place phrase anywhere in it
     used_i = {(f.get("sent"), f.get("i")) for f in fill.values() if f}
     if "time" not in fill or ("location" not in fill and base not in PLACEMENT):
@@ -1203,6 +1213,26 @@ def clause_quantities(T, v, fill):
 
 TAKE_VERBS = {"take", "steal", "grab", "snatch", "rob", "withdraw", "remove", "seize", "swipe", "pinch", "nick",
               "pocket", "confiscate", "extract", "pull", "pick", "collect", "buy", "purchase", "rent", "hire"} - SWAP_ONLY_IF_GIVER
+
+
+SELLERS = {"store", "shop", "bakery", "market", "supermarket", "company", "firm", "vendor", "seller", "dealer", "cafe",
+           "café", "restaurant", "pharmacy", "bookstore", "bookshop", "florist", "butcher", "grocer", "grocery", "stall",
+           "kiosk", "boutique", "dealership", "website", "outlet", "farm", "nursery", "mall", "garage", "agency", "business"}
+
+
+def is_seller(f):
+    h = (f.get("head") or "").lower()
+    return h in SELLERS or f.get("upos") == "PROPN"
+
+
+def fill_is_human(T, f):
+    """A person (not an organisation or a place)."""
+    if f is None:
+        return False
+    if f.get("pron") in PERSON_PRON or (f.get("upos") == "PROPN" and not (wn.categories((f.get("head") or "").lower()) & {"location", "structure"})):
+        return True
+    h = (f.get("head") or "").lower()
+    return "person" in wn.categories(h)
 
 
 def fill_is_person(T, f):

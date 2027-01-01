@@ -28,7 +28,9 @@ def match(gold, f):
         return True
     gw = _words(g)
     if len(gw) > 1:
-        if h in gw[-1:] or (h in gw and f.get("upos") == "PROPN"):
+        last = gw[-1]
+        if h in gw[-1:] or (h in gw and f.get("upos") == "PROPN") or (last.endswith("s") and h == last[:-1]) or (
+                last.endswith("ies") and h == last[:-3] + "y"):
             return True
         tw = _words(f.get("text"))
         if tw == gw or " ".join(tw) == " ".join(gw):

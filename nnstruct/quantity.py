@@ -448,12 +448,17 @@ def relations_in(T, ants=None, context=None):
                             target = T[si].lemma.lower()
                 out.append({"type": "percent", "kind": kind, "subject": kind, "of": of or target, "value": val, "i": w.i, "sent": sent})
         # ---------------------------------------------------------------- fractions of a whole
+        hy = re.fullmatch(r"([a-z]+)-([a-z]+)", l)
+        if hy and hy.group(2) in FRAC_WORDS and hy.group(1) in NUMWORD:
+            FRAC_WORDS.setdefault(l, FRAC_WORDS[hy.group(2)] * NUMWORD[hy.group(1)])
         if l in FRAC_WORDS and w.upos in ("NOUN", "NUM", "ADJ", "DET", "ADV") or re.fullmatch(r"\d+/\d+", l):
             if l in ("half",) and w.i + 1 <= n and low[w.i + 1] == "as":
                 pass     # factor, handled above
             else:
                 v = number(w) if "/" in l else FRAC_WORDS.get(l)
                 prevnum = number(T[w.i - 1]) if w.i > 1 and T[w.i - 1].upos == "NUM" else None
+                if prevnum is None and w.i > 2 and T[w.i - 1].form == "-" and number(T[w.i - 2]) is not None:
+                    prevnum = number(T[w.i - 2])      # "two-thirds" split at the hyphen
                 if prevnum is not None and l in FRAC_WORDS:
                     v = v * prevnum
                 whole = None
