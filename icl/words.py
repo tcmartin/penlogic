@@ -173,7 +173,7 @@ class WordOps:
     Recognition picks R when R's answers match every in-context example.
     """
 
-    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True, rules=True, wordnet=True):
+    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True, rules=True, wordnet=False):
         self.ops = {}  # name -> (fn, source, cost)
         self.cheap = {}  # the same operations without embedding search, for compositions
         if strings:
@@ -621,8 +621,15 @@ def fit_exact_memory(ex):
     return lambda q: d.get(q)
 
 
-def word_learners(spaces=("q08", "glim", "glimout"), rules=True, embed=True, labels=True, numbers=True, memory=True):
+def _fit_wordnet_ex(ex):
+    from .wordnet_rel import fit_wordnet
+    return fit_wordnet([x for x, _ in ex], [y for _, y in ex])
+
+
+def word_learners(spaces=("q08", "glim", "glimout"), rules=True, embed=True, labels=True, numbers=True, memory=True, wordnet=True):
     L = []
+    if wordnet:  # round 5: WordNet relation chosen by the examples (sense selection)
+        L.append(FnLearner("wordnet", _fit_wordnet_ex, kind="recognize", cost=0.01))
     if memory:
         L.append(FnLearner("memory", fit_exact_memory, kind="induce", cost=0.0))
     if rules:

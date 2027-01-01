@@ -302,6 +302,7 @@ def fit_count_render(xs, ys):
 FITTERS = {  # name -> (fit, cost, input kinds)
     "modk": (fit_modk, 0.04, ("int",)),
     "cipher": (fit_word_learner("cipher"), 0.04, ("str",)),
+    "wordnet": (lambda xs, ys: __import__("icl.wordnet_rel", fromlist=["x"]).fit_wordnet(xs, ys), 0.03, ("str",)),
     "count_render": (fit_count_render, 0.04, ("grid",)),
     "lookup": (fit_lookup, 0.05, ("int", "float", "str", "list")),
     "affine": (fit_affine, 0.03, ("int", "float")),
@@ -366,7 +367,7 @@ def _bits_part(p):
     """Bits to name one step of a program: common hand-written ops are cheap, mined and grammar-generated ones
     cost more, fitted steps cost what their parameters cost."""
     if p.startswith("fit:"):
-        return {"cipher": 7, "affine": 6, "modk": 7, "lookup": 12, "poly2": 12, "map_elements": 8, "suffix_rules": 8, "prefix_rule": 6,
+        return {"wordnet": 6, "cipher": 7, "affine": 6, "modk": 7, "lookup": 12, "poly2": 12, "map_elements": 8, "suffix_rules": 8, "prefix_rule": 6,
                 "charmap": 10, "positions": 6, "label_feature": 6, "word_number": 8, "grid_cells": 10, "numeric": 12,
                 "count_render": 8}.get(p[4:], 10)
     if p.startswith("gram:"):
@@ -392,6 +393,9 @@ def mdl_factor(prog, ys, scale=3.0):
     pb = sum(BITS_OVERRIDES.get(p.strip(), _bits_part(p.strip())) for p in prog.split(" . "))
     db = sum(_bits_value(y) for y in ys)
     return 1.0 / (1.0 + math.exp(-(db - pb) / scale))
+
+
+MINED_PREFIXES = ("std:", "gram:", "mit:", "re:", "intfmt:", "gnp:", "ndi:", "macro:")
 
 
 @dataclass
@@ -423,6 +427,9 @@ class ComposeSolver:
         self.grid_beam = 20
         self.cost_overrides = {}  # hook: op name or "fit:<fitter>" -> cost, used instead of the op's own cost
         self.beam = 80
+        self.mdl_margin = 0.0  # round 5 ("v2"): refuse unless data bits exceed program bits by this margin
+        self.mdl_scale = 3.0
+        self.agree_penalty = 0.5  # round 5: deep or mined-op answers without an independent second route
         self.mdl = False       # round 3: confidence discounted by description length (on in api v1.2)
         self.budget_s = None   # round 3: anytime search; past this many seconds, return the best candidate so far
         self._deadline = None
@@ -522,6 +529,24 @@ class ComposeSolver:
             if not layer:
                 break
         return best
+
+    def _prog_bits(self, prog, npool):
+        """Round 5: bits to name a program in the search space actually explored: log2(pool size of the step's
+        input kind) per known op, log2(number of fitters) plus parameter bits per fitted step."""
+        if prog == "identity":
+            return 0.0
+        tot = 0.0
+        for p in prog.split(" . "):
+            p = p.strip()
+            if p in BITS_OVERRIDES:
+                tot += BITS_OVERRIDES[p]
+            elif p.startswith("fit:"):
+                tot += math.log2(max(2, len(self.fitters))) + _bits_part(p)
+            elif p in self.ops:
+                tot += math.log2(max(2, npool.get(self.ops[p][0], 2)))
+            else:
+                tot += _bits_part(p)
+        return tot
 
     def _late(self, frac=1.0):
         import time
@@ -637,13 +662,28 @@ class ComposeSolver:
         # agreement: how many candidates (distinct programs) give the same answer (a vote across hypotheses)
         from collections import Counter
         votes = Counter(repr(c[4]) for c in cands)
+        # round 5: independent routes per answer (different first step of the program)
+        routes = {}
+        for c in cands:
+            routes.setdefault(repr(c[4]), set()).add(c[1].split(" . ")[-1])
+        npool = Counter(v[0] for v in self.ops.values())
+        db = sum(_bits_value(y) for y in ys)
         scored = []
         for cost, prog, kn, (h, t), ans in cands:
             conf = (h + self.a) / (t + self.a + self.b)
-            if self.mdl:
+            pb2 = self._prog_bits(prog, npool)
+            nroutes = len(routes[repr(ans)])
+            mined = any(p.strip().startswith(MINED_PREFIXES) for p in prog.split(" . "))
+            depth_ = len(prog.split(" . ")) if prog != "identity" else 0
+            if self.mdl == "v2":
+                conf *= 1.0 / (1.0 + math.exp(-(db - pb2 - self.mdl_margin) / self.mdl_scale))
+                if (depth_ >= 3 or mined) and nroutes < 2:
+                    conf *= self.agree_penalty
+            elif self.mdl:
                 conf *= mdl_factor(prog, ys)
             feat = {"program": prog, "kind": kn, "h": h, "t": t, "n": n, "cost": cost, "depth": len(prog.split(" . ")),
-                    "votes": votes[repr(ans)], "ncands": len(cands), "loo_conf": conf}
+                    "votes": votes[repr(ans)], "ncands": len(cands), "loo_conf": conf, "db": db, "pb2": pb2,
+                    "nroutes": nroutes, "mined": mined}
             if self.ranker is not None:
                 conf = float(self.ranker.prob(feat))
                 scored.append((conf, conf, prog, kn, (h, t), ans, feat))

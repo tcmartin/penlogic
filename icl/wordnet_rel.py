@@ -95,3 +95,87 @@ def relations():
     if os.path.exists(CACHE):
         return json.load(open(CACHE))
     return build()
+
+
+# ---------------------------------------------------------------- round 5: example-driven sense selection
+REL_FNS = {
+    "hypernym": lambda s: s.hypernyms() + s.instance_hypernyms(),
+    "hypernym2": lambda s: [h2 for h in s.hypernyms() + s.instance_hypernyms() for h2 in h.hypernyms()],
+    "hyponym": lambda s: s.hyponyms(),
+    "synonym": lambda s: [s],
+    "part_of": lambda s: s.part_holonyms(), "has_part": lambda s: s.part_meronyms(),
+    "member_of": lambda s: s.member_holonyms(), "has_member": lambda s: s.member_meronyms(),
+    "substance_of": lambda s: s.substance_holonyms(), "made_of": lambda s: s.substance_meronyms(),
+    "similar": lambda s: s.similar_tos(), "attribute": lambda s: s.attributes(), "category": lambda s: s.topic_domains(),
+    "entails": lambda s: s.entailments(), "cause": lambda s: s.causes(), "also": lambda s: s.also_sees(),
+}
+LEMMA_RELS = ("antonym", "deriv_noun", "deriv_verb", "deriv_adj", "pertainym")
+
+
+@lru_cache(maxsize=200000)
+def candidates(word, rel):
+    """All answers of a relation for a word, in WordNet's order (most frequent sense first, then the most
+    frequent lemma of each related synset). Single words only, lowercase, without the word itself."""
+    wn = _wn()
+    w = word.lower()
+    out = []
+
+    def add(name):
+        n = name.lower()
+        if _single(name) and n != w and n not in out:
+            out.append(n)
+    for s in wn.synsets(w)[:8]:
+        if rel in REL_FNS:
+            for t in REL_FNS[rel](s)[:6]:
+                for l in sorted(t.lemmas(), key=lambda l: -l.count()):
+                    add(l.name())
+        else:
+            for l in s.lemmas():
+                if l.name().lower() != w:
+                    continue
+                if rel == "antonym":
+                    rel_l = l.antonyms()
+                elif rel == "pertainym":
+                    rel_l = l.pertainyms()
+                else:
+                    pos = {"deriv_noun": "n", "deriv_verb": "v", "deriv_adj": "as"}[rel]
+                    rel_l = [d for d in l.derivationally_related_forms() if d.synset().pos() in pos]
+                for d in rel_l:
+                    add(d.name())
+    return tuple(out)
+
+
+def fit_wordnet(xs, ys):
+    """Pick the WordNet relation (and the rank of the answer among its candidates) that explains every example;
+    None if no relation explains them all. The sense is chosen by the examples, not fixed to the first sense."""
+    if not all(isinstance(x, str) and isinstance(y, str) for x, y in zip(xs, ys)) or len(xs) < 2:
+        return None
+    best = None
+    for rel in list(REL_FNS) + list(LEMMA_RELS):
+        pos = []
+        for x, y in zip(xs, ys):
+            c = candidates(x, rel)
+            if y.lower() not in c:
+                pos = None
+                break
+            pos.append(c.index(y.lower()))
+        if pos is None:
+            continue
+        rank = max(set(pos), key=pos.count)
+        score = (sum(p == rank for p in pos), -sum(pos))
+        if best is None or score > best[0]:
+            best = (score, rel, rank)
+    if best is None:
+        return None
+    _, rel, rank = best
+
+    def pred(q):
+        if not isinstance(q, str):
+            return None
+        c = candidates(q, rel)
+        if not c:
+            return None
+        a = c[min(rank, len(c) - 1)]
+        return a.capitalize() if q[:1].isupper() else a
+    pred.relation = rel
+    return pred
