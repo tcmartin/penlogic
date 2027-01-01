@@ -324,6 +324,8 @@ class Workspace:
         if self.chart_off:
             return None
         wants = "number" if NUMBER_HEAD.match(s.strip()) else ("list" if re.match(r"(?:a|the) list\b", s.strip(), re.I) else None)
+        if wants is None and chart.WH_WORD.match(s.strip()):
+            wants = "word"                            # "which colour ..." asks for a word, never a number
         v = self.board.find(s, kind=wants)
         if v is not None:
             self.stats["board_np"] = self.stats.get("board_np", 0) + 1
@@ -560,6 +562,8 @@ def run(ws):
                 for subj, vtxt in d[1]:
                     v = literal(vtxt.strip()) if literal(vtxt.strip()) is not None else vtxt.strip("'\"")
                     ws.board.post(f"{subj} {subj}'s value number", v, kind_of(v), "memory")
+                    ws.memory_facts = getattr(ws, "memory_facts", {})
+                    ws.memory_facts[subj] = v
                 ws.trace.append(("settle", cl, f"facts {d[1]}"[:80]))
                 ws.stats["facts"] = ws.stats.get("facts", 0) + 1
                 continue

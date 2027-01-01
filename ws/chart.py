@@ -403,7 +403,16 @@ def clause(ws, raw):
         what = hm.group("X") + (" in " + hm.group("W") if hm.group("W") else "") + (" in " + hm.group("S") if hm.group("S") else "")
         v = resolve(ws, "the number of " + what, "number")
     if v is None and re.match(r"(?:what|which|where|who)\b", low):
-        v = ws.board.find(low)                      # "which sport is this thing used for" -> a board entry
+        wk = "word" if re.match(r"(?:what|which) (?:colou?r|shape|name|word|animal|sport|thing|object|day|month|city|place|kind|type|team|person|one)\b|who\b|where\b", low) else None
+        m2 = re.fullmatch(r"(?:which|what|who) (?:[\w-]+ )?(?:has|is|was|got|scored|equals|goes with|matches) (?:the (?:number|value) )?(.+)", low)
+        if m2 and wk:                                # inverse lookup over stated facts: "which colour has the number said in the clip"
+            x = resolve(ws, m2.group(1), "number")
+            if x is not None:
+                hits = [k for k, val in getattr(ws, "memory_facts", {}).items() if val == x]
+                if len(hits) == 1:
+                    v = hits[0]
+        if v is None:
+            v = ws.board.find(low, kind=wk)          # "which sport is this thing used for" -> a board entry
     if v is None:
         return None
     return v, True, None
@@ -423,6 +432,9 @@ ATTEND = re.compile(r"(?:(?:please )?(?:look at|listen to|check out|take a look 
 
 
 VAL = r"(\$?-?\d[\d,]*(?:\.\d+)?%?|'[^']+'|\"[^\"]+\"|[a-z]+)"
+
+
+WH_WORD = re.compile(r"(?:what|which) (?:colou?r|shape|name|word|animal|sport|thing|object|day|month|city|place|kind|type|team|person|one)\b|who\b|where\b", re.I)
 
 
 def _facts(s):
