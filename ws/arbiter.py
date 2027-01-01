@@ -221,9 +221,54 @@ def fit_pool(tag):
     print("  chosen:", best[1], "veto:", {k: f"{p}/{p + w}" for k, (p, w) in sorted(veto.items())})
 
 
+DEV = ["dev", "probes", "heldout", "heldout2", "heldout3", "heldout4", "probes4", "heldout5"]
+
+
+def dev_precision(tag):
+    c = {}
+    for r in pool_rows(tag, DEV):
+        if r["g"] not in ("pass", "wrong"):
+            continue
+        for k in _present(r):
+            a = c.setdefault(k, [0, 0])
+            a[0 if r["g"] == "pass" else 1] += 1
+    return c
+
+
+def fit_pool_cut(tag, cuts=(0.67, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95)):
+    """Per-path precision comes from development data (many answers, but inflated); the pool (blind sets nobody
+    developed against) sets only one number: the precision cut below which a path vetoes an answer. The cut is
+    chosen by leave-one-set-out on the pool: choose on the other sets, score on the held set."""
+    c = dev_precision(tag)
+    rows = pool_rows(tag)
+    sets = sorted({r["split"] for r in rows})
+    veto_at = lambda cut: {k: v for k, v in c.items() if sum(v) >= 2 and v[0] / sum(v) < cut}
+    util = lambda cut, rs: utility(apply_veto(veto_at(cut), r) for r in rs)
+    for cut in cuts:
+        per = {s: util(cut, [r for r in rows if r["split"] == s]) for s in sets}
+        print(f"  cut {cut}: pool utility by set {per}, total {sum(per.values())}")
+    g = []
+    for held in sets:
+        tr = [r for r in rows if r["split"] != held]
+        best = max(cuts, key=lambda cut: (util(cut, tr), -cut))
+        te = [r for r in rows if r["split"] == held]
+        g += [apply_veto(veto_at(best), r) for r in te]
+        print(f"  leave out {held}: cut {best} chosen on the rest; held-out utility {utility(apply_veto(veto_at(best), r) for r in te)}")
+    print(f"  leave-one-set-out total: {g.count('pass')} right, {g.count('wrong')} wrong, utility {utility(g)}")
+    cut = max(cuts, key=lambda cut: (util(cut, rows), -cut))
+    m = json.loads((HERE / "arbiter.json").read_text()) if (HERE / "arbiter.json").exists() else {}
+    m.update({"veto": veto_at(cut), "veto_cut": cut, "mode": "dev precision, pool cut", "pool": sets, "fitted_on": tag,
+              "loso_utility": utility(g)})
+    (HERE / "arbiter.json").write_text(json.dumps(m, indent=1))
+    print(f"  chosen cut {cut}; veto:", {k: f"{p}/{p + w}" for k, (p, w) in sorted(veto_at(cut).items())})
+
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "fit":
         main(sys.argv[2])
+    elif sys.argv[1] == "poolcut":
+        fit_pool_cut(sys.argv[2])
     elif sys.argv[1] == "pool":
         fit_pool(sys.argv[2])
     elif sys.argv[1] == "veto":
