@@ -49,7 +49,7 @@ EVENT_NOUNS = {"lunch", "breakfast", "dinner", "party", "meeting", "game", "clas
                "work", "church", "event", "visit", "dance", "meal", "recital", "season", "tournament"}
 MONEY_WORDS = {"dollar", "cent", "penny", "euro", "yen", "buck", "money", "cash", "quarter", "dime",
                "nickel", "rupee", "peso", "franc", "$", "£", "€", "¥"}
-MEASURE_WORDS = {"mile", "kilometer", "kilometre", "km", "meter", "metre", "foot", "feet", "inch", "yard",
+MEASURE_WORDS = {"centimetre", "centimeter", "millimetre", "millilitre", "kilo", "mile", "kilometer", "kilometre", "km", "meter", "metre", "foot", "feet", "inch", "yard",
                  "pound", "ounce", "gram", "kilogram", "kg", "lb", "ton", "tonne", "liter", "litre", "gallon",
                  "quart", "pint", "hour", "minute", "second", "day", "week", "month", "year", "degree",
                  "percent", "%", "acre", "calorie", "mph", "km/h"}

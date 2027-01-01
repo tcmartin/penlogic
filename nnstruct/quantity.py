@@ -29,7 +29,8 @@ LESS_W = {"fewer", "less", "younger", "shorter", "lighter", "smaller", "lower", 
           "narrower", "shallower", "poorer"}
 TIME_UNITS = {"second", "minute", "hour", "day", "week", "month", "year", "decade", "century", "night", "weekend",
               "morning", "evening", "afternoon", "semester", "season", "shift", "lap"}
-MEASURE_UNITS = {"mile", "kilometer", "kilometre", "km", "meter", "metre", "foot", "feet", "inch", "yard", "centimeter",
+MEASURE_UNITS = {"centimetre", "millimetre", "millilitre", "litre", "kilogram", "gram", "ounce", "tonne",
+                 "mile", "kilometer", "kilometre", "km", "meter", "metre", "foot", "feet", "inch", "yard", "centimeter",
                  "pound", "ounce", "gram", "kilogram", "kg", "lb", "ton", "tonne", "liter", "litre", "gallon", "quart",
                  "pint", "cup", "degree", "acre", "calorie", "milliliter", "ml", "mph", "page", "word", "point"}
 MONEY = {"$", "dollar", "cent", "penny", "euro", "buck", "£", "€", "pound sterling"}
@@ -89,7 +90,20 @@ def num_tokens(T, i):
     return out
 
 
+UNIT_NORM = {"km": "kilometre", "kilometer": "kilometre", "kms": "kilometre", "m": "metre", "meter": "metre",
+             "cm": "centimetre", "centimeter": "centimetre", "mm": "millimetre", "millimeter": "millimetre",
+             "kg": "kilogram", "kgs": "kilogram", "kilo": "kilogram", "g": "gram", "l": "litre", "liter": "litre",
+             "ml": "millilitre", "milliliter": "millilitre", "mi": "mile", "lb": "pound", "lbs": "pound", "oz": "ounce",
+             "hr": "hour", "hrs": "hour", "h": "hour", "min": "minute", "mins": "minute", "sec": "second",
+             "secs": "second", "ft": "foot", "feet": "foot", "in.": "inch", "yd": "yard"}
+
+
 def unit_of(T, i):
+    u = _unit_of(T, i)
+    return UNIT_NORM.get(u, u)
+
+
+def _unit_of(T, i):
     w = T[i]
     l = w.lemma.lower()
     if l in MONEY or w.form in MONEY or any(c.form in ("$", "£", "€") for c in T.children(i)):
