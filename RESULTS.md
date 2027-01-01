@@ -184,7 +184,7 @@ Freeze-2 = freeze-1 + no pruning of harmless entries + library ops searched firs
 | ACC | 25.0% right, 1.7% wrong | 25.0% right, 1.7% wrong |
 | BWT | 0 | 0.0 |
 | FWT | 0 | 0.0 |
-| online right while observing | 23.9% | 23.9% |
+| online right while observing | 23.3% | 23.3% |
 
 **No gain and no loss: every cell of R equals the baseline.** Why:
 - Stream 2 is much harder for the wake system (baseline 25% vs 37.5% on stream 1). Its recurring steps (move the
