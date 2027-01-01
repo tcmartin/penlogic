@@ -28,7 +28,8 @@ def main():
         for r in rows:
             k = key(r["sig"], level)
             if k and r["grade"] == "pass" and r["op"] != "refused":
-                table[k][r["op"]] += 1
+                for o in ([r["op"]] if r["op"] != "flow" else []) + r.get("inner", []) or ["flow"]:
+                    table[k][o] += 1
         refused = [r for r in rows if r["op"] == "refused"]
         covered = [r for r in refused if key(r["sig"], level) in table]
         pure = sum(1 for c in table.values() if len(c) == 1)

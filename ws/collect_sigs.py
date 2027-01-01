@@ -37,11 +37,15 @@ with open(HERE / "results" / "sig_traces.jsonl", "w") as out:
             g = grade(c, text)
             if w is None:
                 continue
+            inner = []                               # operations the grammar called inside the clause (noun phrases)
             for t in w.trace:
+                if t[0] == "np" and t[2] not in ("flow", None):
+                    inner.append(t[2])
                 if t[0] == "clause" or (t[0] == "fail" and str(t[1]).startswith("unresolved: ")):
                     clause = t[1] if t[0] == "clause" else t[1][len("unresolved: "):]
                     op = t[2] if t[0] == "clause" else "refused"
                     out.write(json.dumps({"split": sp, "id": c.id, "grade": g, "clause": clause, "op": op,
-                                          "sig": sig(clause)}) + "\n")
+                                          "inner": sorted(set(inner)), "sig": sig(clause)}) + "\n")
+                    inner = []
             out.flush()
 print("done")
