@@ -113,7 +113,10 @@ class ContinualSystem:
 
     @staticmethod
     def gate_compare(old, new):
-        """Per domain: right answers must not drop, wrong answers must not rise. Returns (passed, report, bad items)."""
+        """Per domain: right answers must not drop, wrong answers must not rise, and right - 2 x wrong must not drop
+        (wrong answers count double: a bigger library makes coincidental fits likelier). Any item that becomes
+        wrong is reported in `bad` even when the totals pass, so its entries can be removed.
+        Returns (passed, report, bad items, gain)."""
         rep, bad = {}, []
         doms = sorted({o["domain"] for o in old}, key=str)
         passed = True
@@ -122,7 +125,7 @@ class ContinualSystem:
             ro, rn = sum(old[i]["ok"] for i in io), sum(new[i]["ok"] for i in io)
             wo, wn = sum(old[i]["wrong"] for i in io), sum(new[i]["wrong"] for i in io)
             rep[str(d)] = {"n": len(io), "right": [ro, rn], "wrong": [wo, wn]}
-            if rn < ro or wn > wo:
+            if rn < ro or wn > wo or (rn - 2 * wn) < (ro - 2 * wo):
                 passed = False
             for i in io:
                 if (old[i]["ok"] and not new[i]["ok"]) or (new[i]["wrong"] and not old[i]["wrong"]):
@@ -170,6 +173,29 @@ class ContinualSystem:
                         res[i] = dict(res[i], ok=sum(r["ok"] for r in runs) >= 2, wrong=sum(r["wrong"] for r in runs) >= 2)
                 passed, rep, bad, gain = self.gate_compare(old, new)
                 attempts[-1].update({"passed_after_recheck": passed, "domains_recheck": rep})
+            new_wrong = [i for i in bad if new[i]["wrong"] and not old[i]["wrong"]]
+            if passed and new_wrong and not getattr(self, "_pruned_wrong", False):
+                # passed on totals, but some item became wrong: remove the entries its program used and try once more;
+                # keep whichever version scores better (right - 2 x wrong), preferring the pruned one on ties
+                culprits = set()
+                for i in new_wrong:
+                    culprits |= K.ops_in(new[i]["program"])
+                culprits -= set(self.version.active)
+                culprits -= dropped
+                if culprits:
+                    self._pruned_wrong = True
+                    prev = (cand_version, new, new_weights)
+                    dropped |= culprits
+                    trial = self._rebuild(cand_version, exclude=dropped, stage=stage, attempt=attempt + 1, keep_priors=tried_priors)
+                    tnew = self.evaluate(items, trial, new_weights)
+                    tp, trep, tbad, tgain = self.gate_compare(old, tnew)
+                    score = lambda res: sum(r["ok"] for r in res) - 2 * sum(r["wrong"] for r in res)
+                    attempts.append({"vid": trial.vid, "weights": getattr(new_weights, "vid", None), "passed": tp,
+                                     "gain": tgain, "domains": trep, "n_active": len(trial.active),
+                                     "note": "pruned entries behind a new wrong answer"})
+                    if tp and score(tnew) >= score(new):
+                        cand_version = trial
+                    self._pruned_wrong = False
             if passed:
                 committed = True
                 break
