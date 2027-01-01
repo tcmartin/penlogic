@@ -113,7 +113,34 @@ def main(tag, folds=10):
           sorted(zip(names, [round(x, 2) for x in w]), key=lambda t: -t[1])[:6])
 
 
+def fit_veto(tag, cut=0.75, minn=2):
+    """Paths whose answers were right less than `cut` of the time on development data (at least `minn` answers)
+    veto an answer. Development precision is inflated (the readers were built while looking at it: 91% right
+    there against 50% on held-out 6 at its first scoring), so the cut sits above the 2/3 break-even point."""
+    rows = [r for r in load_rows(tag) if r["grade"] in ("pass", "wrong")]
+    c = {}
+    for r in rows:
+        for k, v in r.get("stats", {}).items():
+            if v and k not in SKIP | {"n_out", "board_hits"}:
+                a = c.setdefault(k, [0, 0])
+                a[0 if r["grade"] == "pass" else 1] += 1
+    veto = {k: [p, w] for k, (p, w) in c.items() if p + w >= minn and p / (p + w) < cut}
+    m = json.loads((HERE / "arbiter.json").read_text()) if (HERE / "arbiter.json").exists() else {}
+    m.update({"veto": veto, "veto_cut": cut, "veto_fitted_on": tag, "mode": "veto"})
+    (HERE / "arbiter.json").write_text(json.dumps(m, indent=1))
+    print("veto:", {k: f"{p}/{p + w}" for k, (p, w) in sorted(veto.items())})
+
+
 _M = None
+
+
+def vetoed(stats):
+    """The low-precision paths present in this answer (empty list: no veto)."""
+    global _M
+    if _M is None:
+        p = HERE / "arbiter.json"
+        _M = json.loads(p.read_text()) if p.exists() else {}
+    return sorted(k for k in _M.get("veto", {}) if stats.get(k))
 
 
 def p_right(stats):
@@ -130,3 +157,5 @@ def p_right(stats):
 if __name__ == "__main__":
     if sys.argv[1] == "fit":
         main(sys.argv[2])
+    elif sys.argv[1] == "veto":
+        fit_veto(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 0.75)

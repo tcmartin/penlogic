@@ -663,14 +663,13 @@ def answer(text, image=None, audio=None, pre=(), router=None, force=None, explor
         finally:
             w.stats["board_hits"] = sum(1 for e in w.board.log if e[0] == "find")
             w.stats["soft"] = w.board.softened
-        if on("arbiter"):                            # central arbitration: answer only when P(right) > 2/3
+        if on("arbiter"):                            # central arbitration (ws/arbiter.py)
             from ws import arbiter
-            p = arbiter.p_right(w.stats)
-            if p is not None:
-                w.stats["arbiter_p"] = round(p, 3)
-                if p <= arbiter.THRESHOLD:
-                    w.trace.append(("arbiter", f"P(right) {p:.2f} <= 2/3", text[:80]))
-                    return REFUSAL, w
+            bad = arbiter.vetoed(w.stats)
+            if bad:
+                w.stats["arbiter_veto"] = 1
+                w.trace.append(("arbiter", "low-precision paths: " + ", ".join(bad), text[:80]))
+                return REFUSAL, w
         return text, w
     except Fail as e:
         if w is not None:
