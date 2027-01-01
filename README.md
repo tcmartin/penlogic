@@ -36,7 +36,69 @@ shipped models carry its non-commercial condition; EWT alone is CC BY-SA.
 
 ## Results
 
-RESULTS_TEST
+### Held-out test (tag `structure-freeze-1`, each scored once)
+
+UD English EWT v2.18 and GUM (same release), test files, punctuation included, LAS on the
+universal part of the label as in CoNLL 2018. Full output: [results/structure-freeze-1.txt](results/structure-freeze-1.txt).
+
+| EWT test | UPOS | Lemmas | UAS | LAS |
+|---|---|---|---|---|
+| **this, gold tokenisation** | **95.82** | **96.82** | **86.85** | **84.08** |
+| **this, raw text** | **93.63** | **94.61** | **82.13** | **79.53** |
+| UDPipe 1 (UD 2.5 model), gold tokenisation [1] | 94.4 | 96.4 | 84.4 | 81.1 |
+| UDPipe 1 (UD 2.5 model), raw text [1] | 93.3 | 95.5 | 80.2 | 77.0 |
+| CoNLL 2018 baseline UDPipe 1.2, raw text (UD 2.2) [2] | | | | 77.56 |
+| CoNLL 2018 best system (HIT-SCIR, neural), raw text [2] | | | | 84.57 |
+| UDPipe 2 (UD 2.17 model, neural with contextual embeddings), gold tokenisation [3] | 97.61 | 97.96 | 94.09 | 92.36 |
+| UDPipe 2 (UD 2.17), raw text [3] | 96.75 | 97.13 | 91.59 | 89.91 |
+
+| GUM test | UPOS | Lemmas | UAS | LAS |
+|---|---|---|---|---|
+| **this, gold tokenisation** | **97.00** | **98.40** | **87.28** | **84.78** |
+| **this, raw text** | **96.38** | **97.78** | **85.92** | **83.48** |
+| UDPipe 1 (UD 2.5 model, a much smaller GUM), gold tokenisation [1] | 94.1 | 95.2 | 82.0 | 77.9 |
+| UDPipe 2 (UD 2.17), gold tokenisation [3] | 98.36 | 99.07 | 93.82 | 92.14 |
+| UDPipe 2 (UD 2.17), raw text [3] | 98.12 | 98.83 | 93.20 | 91.54 |
+
+Raw-text tokens / sentences F1: EWT 97.92 / 78.43, GUM 99.33 / 93.65.
+
+Plain reading: the parser is at or a little above the classic-baseline level (UDPipe 1, whose
+parser is a small feed-forward network over a transition system [4]) and well below current
+neural parsers (about 8 LAS points behind UDPipe 2 on both treebanks). For older context on
+the Penn Treebank (a different treebank and label set): Zhang and Nivre's perceptron parser with
+beam 64 and rich non-local features reached 92.9 attachment [5]. Caveats: the UDPipe 1
+numbers are for UD 2.5 data, which is older; GUM in particular has grown a lot since then.
+Our test numbers come from a model trained on EWT+GUM together, which helps both.
+
+Role invariance, blind set test half (written by a separate agent; I never saw the sentences;
+150 groups, 603 wordings, 159 distractors; scorer prints counts only):
+
+| | test half | dev half |
+|---|---|---|
+| groups where every wording gives the identical frame | **68/150 (45.3%)** | 41.3% |
+| ... and every wording exactly matches the gold frame | 63/150 (42.0%) | |
+| same, ignoring the coarse event name | 74/150 (49.3%) | 46.0% |
+| same, with fine event names | 57/150 (38.0%) | 36.7% |
+| pairs of wordings that agree | 64.0% | 60.8% |
+| single wordings with every gold role right and no extra role | 72.3% | 76.1% |
+| single wordings with every gold role right | 75.5% | 77.7% |
+| numbers attached to the right noun | 97.3% | 97.3% |
+| distractors told apart from their group | 157/159 (98.7%) | |
+
+Per role on test (recall / precision): agent 96.0/98.0, theme 91.1/95.2, recipient 81.9/86.6,
+goal 88.2/85.5, instrument 88.4/91.0, source 86.5/82.1, time 84.8/100, amount 84.3/87.0,
+beneficiary 75.0/90.0, location 74.7/75.6. By kind of variation (groups fully invariant):
+passive 49.5%, synonyms 52.3%, word order 37.8%, quantity 32.7%, converse verbs 35.5%, dative
+42.9%, particles 45.5%, pronouns 56.2%, nominalisations 20.0% (15 groups), relative clauses
+10.0% (10 groups).
+
+Sources: [1] ufal.mff.cuni.cz/udpipe/1/models (UD 2.5 models, performance tables);
+[2] universaldependencies.org/conll18/results-las.html; [3] ufal.mff.cuni.cz/udpipe/2/models
+(UD 2.17 models); [4] Straka et al., "Parsing Universal Dependency Treebanks using Neural
+Networks and Search-Based Oracle", TLT 2015; [5] Zhang and Nivre, "Transition-based Dependency
+Parsing with Rich Non-local Features", ACL 2011 (aclanthology.org/P11-2033).
+
+DOWNSTREAM_PLACEHOLDER
 
 ### Development numbers (dev sets, used while building)
 

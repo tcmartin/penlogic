@@ -1,0 +1,116 @@
+tag structure-freeze-1  commit 3fb0817  Fri Jan  1 08:35:06 AM CST 2027
+ewt test gold tokens (25094 words, 3406 words/s CPU): UPOS 95.82 XPOS 95.07 Lemma 96.82 UAS 86.85 LAS 84.08 LAS-full-labels 83.95
+gum test gold tokens (28397 words, 3353 words/s CPU): UPOS 97.00 XPOS 96.73 Lemma 98.40 UAS 87.28 LAS 84.78 LAS-full-labels 84.64
+ewt test raw text: Tokens 97.92 Sentences 78.43 Words 97.73 UPOS 93.63 XPOS 92.82 Lemmas 94.61 UAS 82.13 LAS 79.53
+gum test raw text: Tokens 99.33 Sentences 93.65 Words 99.32 UPOS 96.38 XPOS 96.11 Lemmas 97.78 UAS 85.92 LAS 83.48
+split test: 150 groups, 603 wordings, 159 distractors
+invariance: all wordings same frame 68/150 (45.3%); with fine event names 57 (38.0%); ignoring event name 74 (49.3%); pairs 64.0%
+invariant AND every wording exactly right: 63/150 (42.0%)
+per wording: exact frame 72.3%, all gold roles right 75.5%, numbers right 97.3%, no frame 0, extra roles 79
+distractors told apart from their group: 157/159 (98.7%); distractor gold roles right 82.4%
+   roles swapped     48/48
+   different event   52/52
+   different number  38/40
+   negated           19/19
+missing core roles by voice of the main frame: {'miss_theme_active': 26, 'miss_agent_active': 10, 'miss_theme_passive': 6, 'miss_agent_passive': 2}
+missing filler token positions:
+     15 theme:obj<PRED
+     10 goal:obl<PRED
+      8 recipient:nsubj<PRED
+      6 time:obl<PRED
+      6 recipient:compound<obj<PRED
+      6 location:obl<PRED
+      5 agent:nsubj<PRED
+      5 theme:nsubj:pass<PRED
+      5 recipient:obl<PRED
+      4 location:root<root<...
+      4 location:nmod<obj<PRED
+      4 beneficiary:obl<PRED
+      4 source:obl<advmod<PRED
+      3 theme:obl<PRED
+      3 amount:absent
+      3 theme:nmod<obj<PRED
+      3 instrument:obl<PRED
+      2 time:root<root<...
+      2 goal:obl<advcl<PRED
+      2 recipient:obj<PRED
+      2 recipient:iobj<PRED
+      2 recipient:amod<obj<PRED
+      2 location:nmod<obl<PRED
+      2 agent:obl:agent<PRED
+      1 theme:appos<iobj<PRED
+      1 time:nmod<obj<PRED
+      1 agent:nmod<obl<PRED
+      1 amount:nummod<compound<...
+      1 agent:discourse<PRED
+      1 recipient:nmod<obj<PRED
+      1 theme:iobj<PRED
+      1 time:nmod<nmod<...
+      1 theme:nsubj<PRED
+      1 amount:nummod<obj<PRED
+      1 theme:nmod<nsubj:pass<PRED
+      1 theme:obl<xcomp<PRED
+      1 time:nmod<obl:agent<PRED
+      1 location:nmod<nsubj<PRED
+      1 agent:nsubj<acl<...
+      1 source:obl<xcomp<PRED
+what happened to missed fillers attached to the predicate:
+     11 theme slot=obj vn=Destination -> goal
+      8 recipient slot=subj vn=Agent -> agent
+      6 goal slot=pp vn=Destination -> goal
+      5 recipient slot=pp vn=Destination -> goal
+      4 goal slot=pp vn=None -> recipient
+      4 location slot=pp vn=Asset -> amount
+      4 time slot=pp vn=None -> time
+      4 beneficiary slot=pp vn=None -> dropped:None
+      4 theme slot=obj vn=Recipient -> recipient
+      4 agent slot=subj vn=Stimulus -> theme
+      3 time slot=pp vn=None -> location
+      3 theme slot=obj vn=Theme -> theme
+      3 instrument slot=pp vn=None -> dropped:co-agent
+      2 recipient slot=obj vn=Theme -> theme
+      1 theme slot=pp vn=None -> location
+      1 agent slot=pp vn=Location -> collision:location
+      1 theme slot=iobj vn=None -> recipient
+      1 agent slot=subj vn=Patient -> theme
+      1 theme slot=subj vn=Agent -> agent
+      1 recipient slot=iobj vn=Beneficiary -> beneficiary
+      1 agent slot=subj vn=Theme -> theme
+      1 goal slot=pp vn=Co-Patient -> collision:theme
+      1 recipient slot=obj vn=Asset -> amount
+      1 theme slot=pp vn=None -> instrument
+      1 agent slot=obj vn=Theme -> theme
+      1 location slot=pp vn=Destination -> goal
+      1 location slot=pp vn=Location -> location
+      1 theme slot=npadj vn=None -> amount
+      1 goal slot=pp vn=Trajectory -> location
+      1 goal slot=subj vn=Agent -> agent
+where missing fillers sit: [('other:advcl main:root', 2), ('other:acl main:root', 1), ('other:xcomp main:acl', 1), ('other:root main:root', 1)]
+event-name conflicts within groups: [('communicate|transfer', 6), ('act_on|transfer', 4), ('consume|transfer', 2), ('act_on|communicate', 2), ('act_on|create', 2), ('create|transfer', 2), ('communicate|perceive|transfer', 1), ('act_on|communicate|weather', 1), ('communicate|perceive', 1), ('communicate|create', 1), ('create|perceive', 1), ('act_on|transfer|weather', 1)]
+extra roles by name: [('recipient', 20), ('goal', 19), ('location', 18), ('theme', 10), ('source', 7), ('beneficiary', 2), ('amount', 2), ('instrument', 1)]
+frames per wording 1.04
+role            gold  recall  precision  missing (in another frame) wrong_role wrong_filler
+  agent          603   96.0%    98.0%       12 (   1)     7     5
+  theme          518   91.1%    95.2%       32 (   0)     5     9
+  recipient      166   81.9%    86.6%       29 (   1)     0     1
+  beneficiary     24   75.0%    90.0%        6 (   0)     0     0
+  source          37   86.5%    82.1%        5 (   1)     0     0
+  goal           127   88.2%    85.5%       15 (   2)     0     0
+  instrument      69   88.4%    91.0%        3 (   0)     0     5
+  location        91   74.7%    75.6%       19 (   0)     0     4
+  time            99   84.8%   100.0%       15 (   0)     0     0
+  amount         127   84.3%    87.0%        6 (   0)     0    14
+by tag            groups invariant all-exact
+  passive          107   49.5%   49.5%
+  general           95   52.6%   52.6%
+  order             90   37.8%   36.7%
+  synonym           88   52.3%   55.7%
+  quantity          55   32.7%   34.5%
+  number_words      54   33.3%   35.2%
+  particle          33   45.5%   48.5%
+  converse          31   35.5%   35.5%
+  dative            28   42.9%   42.9%
+  pronoun           16   56.2%   56.2%
+  nominal           15   20.0%   20.0%
+  relative          10   10.0%   10.0%
+done
