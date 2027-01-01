@@ -43,8 +43,26 @@ def word_problem(ws, phrase):
     r = ws.cache[key]
     ws.trace.append(("maths", "word_problem", r))
     if r.get("value") is None:
+        r = canonical_retry(ws, text)
+    if r is None or r.get("value") is None:
         raise Fail("word problem not solved")
     return r["value"]
+
+
+def canonical_retry(ws, text):
+    """The structure layer's canonical rewording (nonneural-structure, frames -> 'Jo gave 3 apples to Kim.'),
+    solved with the strict solver; None unless the rewording changed something and the solver answered."""
+    from ws.settings import off
+    if off("structure"):
+        return None
+    c = workers.get("struct").call("canonical", timeout=60, text=text)
+    t = c.get("text")
+    if not t or t.strip() == text.strip():
+        return None
+    ws.stats["structure"] = ws.stats.get("structure", 0) + 1
+    r = workers.get("math").call("word_problem", text=t, strict=STRICT)
+    ws.trace.append(("structure", "canonical", {"text": t, "value": r.get("value")}))
+    return r if r.get("value") is not None else None
 
 
 @op("math.word_problem_guess", ins=("problem",), out="number",

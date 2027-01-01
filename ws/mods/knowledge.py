@@ -39,6 +39,12 @@ def choose_op(ws, phrase):
     opts, raw = options(phrase)
     if not opts:
         return None
+    r = qa(ws, "choice", question=_ground_question(ws, phrase), options=[[chr(97 + k), o] for k, o in enumerate(opts)])
+    if r:
+        a = r["answer"]
+        for o in opts:
+            if o.lower() in a.lower():
+                return o
     from ws import wiki
     i, scores = wiki.choose(label(ws), opts)
     ws.trace.append(("knowledge", "choose", f"{opts} {scores}"))
@@ -68,3 +74,41 @@ def condition(ws, clause):
     if i is None:
         return None
     return alts[i] == me
+
+
+# ---------------------------------------------------------------------------- the QA pipeline (nonneural-qa)
+def _ground_question(ws, q):
+    """'the tool in this picture' -> 'a chain saw': the QA pipeline reads text, so the photo's label goes in."""
+    if "image" not in ws.inputs:
+        return q
+    lab = label(ws)
+    art = "an" if lab[:1].lower() in "aeiou" else "a"
+    return re.sub(r"\b(?:the|this|that)\s+(?:[\w-]+\s+){0,2}?(?:in|from|shown in|pictured in|of) (?:this|the|my|that) (?:photo|picture|image|pic|photograph)\b"
+                  r"|\bthis (?:thing|object|animal|creature|instrument|vehicle|tool|machine|building|device|item)\b",
+                  f"{art} {lab}", q, flags=re.I)
+
+
+def qa(ws, method, **kw):
+    from ws.settings import off
+    if off("qa"):
+        return None
+    from ws import workers
+    r = workers.get("qa").call(method, timeout=120, **kw)
+    ws.trace.append(("qa", method, {k: r.get(k) for k in ("answer", "refused", "confidence", "citations", "why")}))
+    ws.stats["qa"] = ws.stats.get("qa", 0) + 1
+    if r.get("error") or r.get("refused") or not r.get("answer"):
+        return None
+    ws.citations = getattr(ws, "citations", []) + list(r.get("citations") or [])[:2]
+    return r
+
+
+@op("qa.answer", ins=("text",), out="word", cues="")
+def qa_answer(ws, phrase):
+    """A knowledge question nothing else reads ("What do people normally cut with the tool in this picture?"),
+    answered by the QA pipeline with a citation; refuses when the pipeline refuses."""
+    if not ws.decisions or ws.decisions[-1][0] != "clause":
+        return None
+    if not re.match(r"(?:what|which|who|where|when|why|how|is|are|does|do|can|name)\b", phrase.strip(), re.I):
+        return None
+    r = qa(ws, "answer", question=_ground_question(ws, phrase.strip().rstrip("?") + "?"))
+    return r["answer"] if r else None

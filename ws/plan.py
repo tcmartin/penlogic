@@ -346,15 +346,21 @@ class Workspace:
     def paraphrase_clause(self, raw):
         """Hook for the shared paraphrase normaliser (penlogic-math/normalise, ws/worker_norm.py): a clause
         nothing reads is rewritten to canonical wording and read once more. Inactive until it lands."""
-        if not on("paraphrase") or getattr(self, "in_paraphrase", False):
+        if getattr(self, "in_paraphrase", False):
             return None
         from ws import workers
-        w = workers.get("norm")
-        if w.info is not None and not w.info.get("normaliser"):
-            return None                              # the normaliser is not there yet
-        r = w.call("normalise", timeout=30, text=raw, domain="chat")
-        t = r.get("text")
-        if not t or t.strip() == raw.strip() or r.get("confidence", 0) < 0.5:
+        t = None
+        if on("paraphrase"):
+            w = workers.get("norm")
+            if w.info is None or w.info.get("normaliser"):
+                r = w.call("normalise", timeout=30, text=raw, domain="chat")
+                if r.get("text") and r.get("confidence", 0) >= 0.5:
+                    t = r["text"]
+        if not t and on("structure"):                 # the structure layer's canonical wording of the clause
+            t = workers.get("struct").call("canonical", timeout=60, text=raw).get("text")
+            if t and t.strip() != raw.strip():
+                self.stats["paraphrase_try"] = self.stats.get("paraphrase_try", 0) + 1
+        if not t or t.strip() == raw.strip():
             return None
         self.in_paraphrase = True
         try:
@@ -624,6 +630,8 @@ def run(ws):
               for w in [{"classify": "the photo's label", "digit": "the spoken digit"}.get(what)] if w]
     if unsure:
         out += " (" + " and ".join(sorted(set(unsure))).capitalize() + " may be wrong: the classifier was unsure.)"
+    if getattr(ws, "citations", None):                 # the QA pipeline's answers are shown with their sources
+        out += " (Source: " + "; ".join(dict.fromkeys(ws.citations)) + ".)"
     return out
 
 

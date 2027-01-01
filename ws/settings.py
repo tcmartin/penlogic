@@ -13,6 +13,8 @@ WS_OFF is a comma-separated list of pieces to turn off:
     learned_templates  chart operator templates learned from verified development answers (ws/learn_templates.py)
     gridread  grid examples in other layouts (input/output without colons, Before/After, dots, slashes, prose)
     facts   stated facts ("Remember: red is 3, green is 9", "my lucky number is 5") posted on the board
+    qa      the QA pipeline (nonneural-qa, qa-freeze-2, ws/worker_qa.py) for knowledge questions, with citations
+    structure  nonneural-structure (structure-freeze-1): canonical rewording of refused clauses and word problems
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
