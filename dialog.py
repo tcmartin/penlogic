@@ -147,3 +147,149 @@ def handle(messages, state, ask):
                     t = re.sub(ref + r"('s)?", lambda m: name(focus) + (m.group(1) or ""), t, flags=re.I)
                     return ask([{"role": "tool", "content": json.dumps(focus)}, {"role": "user", "content": t}], t)
     return None
+
+
+# --- record calculator: value search over tool records, asked when the core refuses
+COUNT = r"qty|quantity|items?|count|hours?|days?|nights?|visits?|sessions?|weeks?|months?|kg|litres?|people|adults?|kids?|tickets?|units?|reps|sets|walks|pizzas|beds|boxes"
+iscount = lambda ws: any(re.fullmatch(COUNT, w) for w in ws) and not set(ws) & {"per", "each", "rate", "price", "fee", "cost"}
+MAXW = "most highest largest biggest longest heaviest warmest hottest best top greatest more higher larger bigger longer heavier warmer hotter pricier dearer costlier".split()
+MINW = "least lowest smallest shortest lightest coldest coolest cheapest fewest less lower smaller shorter lighter colder cooler cheaper".split()
+CUE = {"sum": "total altogether combined sum all whole overall together spend spent", "diff": "difference gap more than less left remaining after minus rise change between apart",
+       "mul": "times cost costs owe pay bill price charge each per for total", "div": "per each average split how days",
+       "date": "when date day weekday arrive arrives due end ends leave return"}
+
+
+def words(s):
+    return [w for w in re.findall(r"[a-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", s).lower()) if len(w) > 1]
+
+
+def near_of(w):
+    from pipeline import neighbors
+    return {w[:4]} | {x[:4] for x in neighbors().get(w, [])[:8]}
+
+
+def near(w, lits, q):
+    """A word that names a number given in the question ("an income of 2400")."""
+    return any(re.search(r"\b" + w + r"\b(?: \w+){0,2} (?:of )?" + re.escape(str(x)) + r"\b|\b" + re.escape(str(x)) + r" " + w, q) for x in lits)
+
+
+def calc(recs, question, prev=None):
+    """Typed compositions of record fields; the one that explains every content word of the question."""
+    import spot
+    from datetime import date, timedelta
+    q = question.lower()
+    lits = [float(x) if "." in x else int(x) for x in re.findall(r"(?<![\w-])\d+(?:\.\d+)?(?![\w-])", q)]
+    stop = spot.ENDBAN | spot.QW | spot.CONN | spot.TOOLQ | {"much", "many", "what", "whats", "that", "this", "get", "tell", "give", "please"}
+    content = [w for w in re.findall(r"[a-z]+", q) if w not in stop and (w not in (spot.IGNORE or ()) or w in CUE["sum"] + CUE["diff"]) and len(w) > 2]
+    nums, cols, names, dates = [], [], [], []
+    for d in recs:
+        for p, v in leaves(d):
+            ws = [w for k in p for w in words(k)]
+            if isinstance(v, bool):
+                continue
+            if isinstance(v, (int, float)):
+                nums.append((v, ws, d))
+            elif isinstance(v, list) and v and all(isinstance(x, (int, float)) for x in v):
+                cols.append((v, ws, d))
+            elif isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                for c in v[0]:
+                    col = [x.get(c) for x in v]
+                    if all(isinstance(x, (int, float)) for x in col):
+                        cols.append((col, ws + words(c), d))
+                    elif all(isinstance(x, str) for x in col):
+                        names.append((col, ws + words(c), d))
+            elif isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v):
+                dates.append((date(*map(int, v.split("-"))), ws, d))
+        sub = [(k, v) for k, v in d.items() if isinstance(v, dict) and v and all(isinstance(x, (int, float)) for x in v.values())]
+        for k, v in sub:
+            cols.append((list(v.values()), words(k), d))
+            names.append((list(v.keys()), words(k), d))
+    if prev is not None and isinstance(prev, (int, float)):
+        nums.append((prev, ["that", "it", "result"], None))
+    cands = []
+
+    def add(v, ws, t, cue="", lit=0, k=1):
+        cands.append((v, set(ws), set(cue.split()), t, lit, k))
+    for v, ws, d in nums:
+        add(v, ws, "n")
+        for x in lits:
+            u = re.search(rf"\b{x} (\w+)", q)
+            if u and u.group(1) not in spot.NOISE and not any(u.group(1)[:3] == w[:3] for w in ws):
+                continue
+            add(v * x, ws, "n", CUE["mul"], 1)
+            add(v + x, ws, "n", "plus more add extra", 1)
+            add(x - v, ws, "n", CUE["diff"], 1)
+            if v and x % v == 0 or v and x > v:
+                add(x / v, ws, "n", CUE["div"], 1)
+    for (a, wa, da), (b, wb, db) in ((x, y) for x in nums for y in nums if x is not y):
+        if iscount(wa) or iscount(wb):
+            add(a * b, wa + wb, "n", CUE["mul"], 0, 2)
+        add(a + b, wa + wb, "n", CUE["sum"], 0, 2)
+        add(abs(a - b), wa + wb, "n", CUE["diff"], 0, 2)
+    for c, ws, d in cols:
+        add(sum(c), ws, "n", CUE["sum"])
+        add(max(c), ws, "n", " ".join(MAXW))
+        add(min(c), ws, "n", " ".join(MINW))
+        add(max(c) - min(c), ws, "n", CUE["diff"] + " most least highest lowest warmest coldest")
+        add(len(c), ws, "n", "how many number count")
+        for x in lits:
+            add(x - sum(c), ws, "n", CUE["diff"] + " all them", 1)
+            if sum(c) % x == 0:
+                add(sum(c) // x, ws, "n", CUE["div"] + " all them", 1)
+        for v, wv, dv in nums:
+            if dv is d:
+                add(v + sum(c), ws + wv, "n", "end final balance after", 0, 2)
+        for nm, wn, dn in names:
+            if dn is d and len(nm) == len(c):
+                add(nm[c.index(max(c))], ws + wn, "w", " ".join(MAXW))
+                add(nm[c.index(min(c))], ws + wn, "w", " ".join(MINW))
+    for dt, ws, d in dates:
+        for v, wv, dv in nums:
+            if dv is d:
+                for late in [0] + lits:
+                    add(dt + timedelta(v + late), ws + wv, "d", CUE["date"] + (" late later" if late else ""), bool(late))
+        for dt2, ws2, d2 in dates:
+            if dt2 > dt:
+                add((dt2 - dt).days, ws + ws2, "n", "days nights long how many between from")
+    if len(recs) == 2 and all(set(r) == set(recs[0]) for r in recs):
+        per = []
+        for d in recs:
+            ns = [(v, ws) for v, ws, dd in nums if dd is d]
+            per.append(ns)
+        nm = [next((v for p, v in leaves(d) if isinstance(v, str)), None) for d in recs]
+        for i in range(len(per[0])):
+            for j in range(i, len(per[0])):
+                for lit, plus in [(x, y) for x in [None] + lits for y in (0, 1)]:
+                    if plus and (i == j or not lit):
+                        continue
+                    if not plus and i != j and not (iscount(per[0][i][1]) or iscount(per[0][j][1])):
+                        continue  # a product needs a count: price times price is not a quantity
+                    u = re.search(rf"\b{lit} (\w+)", q) if lit else None
+                    if u and not any(u.group(1)[:3] == w[:3] for w in per[0][i][1]):
+                        continue  # "for 3 days" multiplies the field measured in days
+                    vals = [r[i][0] * lit + r[j][0] if plus else r[i][0] * (r[j][0] if j != i else 1) * (lit or 1) for r in per]
+                    ws = per[0][i][1] + (per[0][j][1] if j != i else [])
+                    if vals[0] != vals[1] and None not in nm:
+                        k = 1 + (j != i)
+                        add(nm[vals.index(max(vals))], ws, "w", " ".join(MAXW) + " which who", bool(lit), k)
+                        add(nm[vals.index(min(vals))], ws, "w", " ".join(MINW) + " which who", bool(lit), k)
+                        add(abs(vals[0] - vals[1]), ws, "n", CUE["diff"] + " much many save saving", bool(lit), k)
+    want = "w" if re.search(r"(?:^|[,.;:]\s*)\W*(?:which|who)\b", q) else "d" if re.search(r"\b(?:when|what (?:date|day)|which day|weekday)\b", q) else "n"
+    best, top = [], -1
+    for v, ws, cue, t, lit, k in cands:
+        if t != want or lits and not lit:
+            continue  # wrong kind of answer, or a number given in the question left unused
+        stems, cues = {w[:4] for w in ws}, {w[:5] for w in cue}
+        ok = [w for w in content if any(w[:4].startswith(x) for x in stems) or w[:5] in cues or near_of(w) & stems or near(w, lits, q)]
+        score = len(ok) * 10 + k  # explained words first, then the composition that uses more of the record
+        if len(ok) < len(content):
+            continue
+        if score > top:
+            best, top = [v], score
+        elif score == top and v not in best:
+            best.append(v)
+    if len(best) != 1:
+        return None
+    v = best[0]
+    import flow
+    return flow.show(flow.clean(v)) + "." if not isinstance(v, date) else flow.show(v) + "."
