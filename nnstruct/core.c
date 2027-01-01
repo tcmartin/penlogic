@@ -447,3 +447,15 @@ long parser_beam_pass(float *w, double *u, long long *c, u64 mask, int nlab, int
     free(sc); free(cost); free(cand); free(bp_par); free(bp_mv); free(gmoves); free(pmoves); free(gscore);
     return correct;
 }
+
+// load helper (no numpy needed): out[idx[i]] = half_to_float(val[i])
+static float h2f(uint16_t h) {
+    uint32_t s = (h >> 15) & 1, e = (h >> 10) & 31, m = h & 1023, f;
+    if (e == 0) { if (m == 0) f = s << 31; else { e = 127 - 15 + 1; while (!(m & 1024)) { m <<= 1; e--; } m &= 1023; f = (s << 31) | (e << 23) | (m << 13); } }
+    else if (e == 31) f = (s << 31) | (255 << 23) | (m << 13);
+    else f = (s << 31) | ((e - 15 + 127) << 23) | (m << 13);
+    float r; memcpy(&r, &f, 4); return r;
+}
+void scatter_f16(const uint32_t *idx, const uint16_t *val, long n, float *out) {
+    for (long i = 0; i < n; i++) out[idx[i]] = h2f(val[i]);
+}

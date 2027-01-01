@@ -7,8 +7,10 @@ WordNet and VerbNet.
 
 ## Install and call
 
-The library lives in `/home/trevor/Projects/Research/nonneural-structure`. It needs Python 3.9+,
-numpy and gcc (the C core compiles itself on first import). Models are in `nnstruct/models/`.
+The library lives in `/home/trevor/Projects/Research/nonneural-structure`. Inference needs only
+Python 3.9+ and its standard library (it also runs under `python3 -S`); the C core is prebuilt in
+`nnstruct/_core.so` and rebuilds itself with gcc if `core.c` is newer. Training needs numpy.
+Models are in `nnstruct/models/`.
 
 ```python
 import sys; sys.path.insert(0, "/home/trevor/Projects/Research/nonneural-structure")
@@ -45,8 +47,8 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
 - `signature(frame)` is a hashable normal form: two wordings of the same event should give the
   same signature. Use it to match a question's frame against stored facts.
 
-For other Python environments (penlogic runs with `-S` and only the standard library;
-penlogic-math's venv has no numpy), use the pipe interface:
+It imports directly into standard-library-only processes (penlogic's `python3 -S`, penlogic-math's
+venv). Where you'd rather not load 420 MB of tables into your own process, use the pipe interface:
 
 ```sh
 echo "Jo gave Kim 3 apples." | python3 -m nnstruct main     # JSON frame
@@ -56,7 +58,7 @@ python3 -m nnstruct serve   # one JSON request per line: {"op": "frames"|"parse"
 
 `serve` keeps the models loaded (loading takes a few seconds; parsing runs at about 10,000
 words a second of CPU and frames at about 3 ms a sentence; memory is about 420 MB).
-Run it with the Python that has numpy: `/home/trevor/anaconda3/envs/cool/bin/python3 -m nnstruct serve`.
+Any Python 3.9+ works: `python3 -m nnstruct serve` from the repo folder.
 
 ## What each consumer should do with it
 

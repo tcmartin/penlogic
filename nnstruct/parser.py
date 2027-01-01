@@ -3,9 +3,9 @@ exploration (Goldberg & Nivre 2013) and scored by an averaged perceptron (core.c
 import json
 import zlib
 
-import numpy as np
+import array
 
-from .perceptron import Table, lib, ptr
+from .perceptron import Table, lib, ptr, zeros, np
 from .tagger import norm
 from . import wordfeat
 
@@ -90,7 +90,7 @@ class Parser:
                 T.append(self.tidx.get(t, root_t + 1))
             W.append(_wh("<root>")); C.append(_wh("<root>")); T.append(root_t)
             offs.append(len(W))
-        return (np.array(W, np.uint64), np.array(C, np.uint64), np.array(T, np.int32), np.array(offs, np.int32))
+        return (array.array("Q", W), array.array("Q", C), array.array("i", T), array.array("i", offs))
 
     def _gold(self, sents):
         GH, GL = [], []
@@ -142,9 +142,9 @@ class Parser:
         beam = getattr(self, "beam", 0) if beam is None else beam
         W, C, T, offs = self._arrays(sents_forms, sents_tags)
         lib.set_fset(getattr(self, "fset", 0))
-        H = np.zeros(len(W), np.int32)
-        L = np.zeros(len(W), np.int32)
-        c = np.ones(1, np.int64)
+        H = zeros("i", len(W))
+        L = zeros("i", len(W))
+        c = array.array("q", [1])
         if beam:
             lib.parser_beam_pass(ptr(self.w), None, ptr(c), (1 << self.bits) - 1, len(self.labels), self.lidx["root"],
                                  ptr(W), ptr(C), ptr(T), ptr(offs), None, len(offs) - 1, None, None, ptr(H), ptr(L),

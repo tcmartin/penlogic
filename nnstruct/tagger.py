@@ -5,9 +5,9 @@ import os
 import re
 import zlib
 
-import numpy as np
+import array
 
-from .perceptron import Table, lib, ptr
+from .perceptron import Table, lib, ptr, zeros, np
 from . import wordfeat
 
 K = 32   # static feature slots per token
@@ -36,7 +36,7 @@ def sent_feats(forms, amb=None):
     n = len(forms)
     low = [norm(w) for w in forms]
     pad = ["<s2>", "<s1>"] + low + ["</s1>", "</s2>"]
-    out = np.zeros((n, K), np.uint64)
+    out = [[0] * K for _ in range(n)]
     cl = [wordfeat.cluster(w) for w in low]
     for i, w in enumerate(forms):
         lw = low[i]
@@ -96,7 +96,7 @@ class Tagger:
     # ------------------------------------------------------------- data prep
     def _prep(self, sents):
         feats = [sent_feats(s.form, self.amb) for s in sents]
-        S = np.ascontiguousarray(np.concatenate(feats)) if feats else np.zeros((0, K), np.uint64)
+        S = np.array([row for f in feats for row in f], np.uint64).reshape(-1, K)
         starts = np.zeros(len(sents) + 1, np.int32)
         starts[1:] = np.cumsum([len(s) for s in sents])
         return S, starts
@@ -105,10 +105,10 @@ class Tagger:
         return np.array([self.cidx.get(u + "|" + x, 0) for s in sents for u, x in zip(s.upos, s.xpos)], np.int32)
 
     def _run(self, w, S, starts, R=None, gold=None):
-        n = len(S)
-        pred = np.zeros(n, np.int32)
+        n = len(S) if np is not None and not isinstance(S, array.array) else len(S) // K
+        pred = zeros("i", n)
         use_right = R is not None
-        c = np.ones(1, np.int64)
+        c = array.array("q", [1])
         correct = lib.tagger_pass(ptr(w), None, ptr(c), (1 << self.bits) - 1, len(self.classes), ptr(S), K,
                                   ptr(starts), None, len(starts) - 1, ptr(gold), ptr(pred),
                                   ptr(R) if use_right else None, int(use_right), None)
@@ -189,9 +189,10 @@ class Tagger:
         feats = [sent_feats(f, self.amb) for f in sents_forms]
         if not feats:
             return []
-        S = np.ascontiguousarray(np.concatenate(feats))
-        starts = np.zeros(len(feats) + 1, np.int32)
-        starts[1:] = np.cumsum([len(f) for f in sents_forms])
+        S = array.array("Q", [x for f in feats for row in f for x in row])
+        starts = array.array("i", [0])
+        for f in sents_forms:
+            starts.append(starts[-1] + len(f))
         R, _ = self._run(self.w1, S, starts)
         P, _ = self._run(self.w2, S, starts, R=R)
         out = []
