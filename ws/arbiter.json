@@ -88,56 +88,39 @@
  ],
  "l2": 3.0,
  "threshold": 0.6666666666666666,
- "fitted_on": "r8b",
+ "fitted_on": "r9base",
  "cv_utility": 277,
  "base_utility": 276,
  "veto": {
-  "math_strict": [
-   27,
-   11
-  ],
   "math_guess": [
    14,
+   7
+  ],
+  "math_strict": [
+   27,
    8
-  ],
-  "speech_unsure": [
-   5,
-   3
-  ],
-  "settle": [
-   12,
-   6
-  ],
-  "resolved_late": [
-   2,
-   3
-  ],
-  "code_icl": [
-   5,
-   2
   ],
   "icl_disagree": [
    2,
-   2
-  ],
-  "vote_overrule": [
-   1,
    1
   ],
-  "knowledge": [
+  "speech_unsure": [
    4,
-   2
-  ],
-  "qa": [
-   3,
    3
   ],
-  "knowledge_weak": [
-   1,
+  "resolved_late": [
+   2,
    1
   ]
  },
- "veto_cut": 0.75,
+ "veto_cut": 0.8,
  "veto_fitted_on": "r8b",
- "mode": "veto"
+ "mode": "dev precision, pool cut",
+ "pool": [
+  "heldout6",
+  "wsblind7"
+ ],
+ "pool_fitted_on": "r9base",
+ "policy": "veto s=1",
+ "loso_utility": 2
 }
