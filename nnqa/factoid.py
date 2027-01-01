@@ -429,7 +429,7 @@ International Early Late List Lists Characters Articles Compositions Cultural Pr
 Military Physics Chemistry Medicine History Music Art Science Works Books Films Career Biography Legacy""".split())
 
 
-def evidence(q, cl, qw, n=10):
+def evidence(q, cl, qw, n=6):
     """Supporting-evidence search (DeepQA): re-query with each top candidate as a required term and
     measure how well the best sentence containing it aligns with the question."""
     W = search.wiki()

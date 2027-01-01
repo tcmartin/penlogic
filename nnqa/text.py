@@ -33,13 +33,23 @@ def stem(w):
 _tok = re.compile(r"[a-z0-9]+")
 
 
+@lru_cache(maxsize=200000)
+def _words(s):
+    return tuple(_tok.findall((fold(s) if not s.isascii() else s).lower()))
+
+
 def words(s):
-    return _tok.findall(fold(s).lower())
+    return list(_words(s))
+
+
+@lru_cache(maxsize=200000)
+def _content(s):
+    return tuple(stem(w) for w in _words(s) if w not in STOP and (len(w) > 1 or w.isdigit()))
 
 
 def content(s):
     """Stemmed content tokens (no stopwords, no single letters)."""
-    return [stem(w) for w in words(s) if w not in STOP and (len(w) > 1 or w.isdigit())]
+    return list(_content(s))
 
 
 _sent = re.compile(r"(?<=[.!?])[\"')\]]?\s+(?=[A-Z0-9\"'(])")
