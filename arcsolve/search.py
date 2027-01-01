@@ -94,7 +94,45 @@ def _apply(name, f, g):
 CHILD_ORDER = None  # optional: function(last_transform_name, transforms) -> reordered transforms
 
 
-def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=None, max_solutions=6, collect=None):
+def _load_value():
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "value.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+VALUE = _load_value()   # learned by gen/td_value.py: feature key -> value of a partial program
+TRAIN_EQUIV = True      # observational equivalence on the train inputs only (dynamic programming)
+
+
+def phi(state, train_out, n, last):
+    """Coarse features of a partial program's train outputs relative to the targets."""
+    shp = all(shape(z) == shape(t) for z, t in zip(state[:n], train_out))
+    if shp:
+        tot = eq = 0
+        for z, t in zip(state[:n], train_out):
+            for rz, rt in zip(z, t):
+                for a, b in zip(rz, rt):
+                    tot += 1
+                    eq += a == b
+        fr = eq / max(1, tot)
+        eqb = 0 if fr < 0.5 else 1 if fr < 0.8 else 2 if fr < 0.95 else 3 if fr < 1 else 4
+    else:
+        eqb = -1
+    need = {v for t in train_out for r in t for v in r}
+    have = {v for z in state[:n] for r in z for v in r}
+    cs = int(need <= have)
+    return (int(shp), eqb, cs, last)
+
+
+def value_of(key):
+    v = VALUE.get(repr(key))
+    if v is None:
+        v = VALUE.get(repr(key[:3]), 0.0)
+    return v
+
+
+def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=None, max_solutions=6, collect=None,
+           record=None):
     """Returns list of (cost, path, test_predictions)."""
     t0 = time.process_time()
     TF = transforms or TRANSFORMS
@@ -103,6 +141,7 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
     inputs = tuple(train_in) + tuple(test_in)
     sols = []
     seen = {inputs}
+    seen_train = {inputs[:n]}
     frontier = [((), inputs)]
     tgt0 = train_out[0]
     shp0 = shape(tgt0)
@@ -142,6 +181,8 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
         nxt = []
         last = depth == max_depth
         for path, state in frontier:
+            if record is not None:
+                record.append((path, "expanded"))
             order = CHILD_ORDER(path[-1], TF) if (CHILD_ORDER and path) else TF
             wrong0 = shape(state[0]) != shp0
             for name, f in order:
@@ -175,6 +216,16 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                 if new in seen:
                     continue
                 seen.add(new)
+                dup = False
+                if TRAIN_EQUIV:
+                    # dynamic programming over grid states: one partial program per distinct output on the
+                    # train inputs is expanded further; a duplicate may still be checked as a solution (its
+                    # test outputs can differ), but it is not expanded
+                    k = new[:n]
+                    if k in seen_train:
+                        dup = True
+                    else:
+                        seen_train.add(k)
                 if collect is not None and len(collect) < 5000 and shape(z0) == shp0 and all(shape(z) == s for z, s in zip(new[1:n], tshapes[1:])):
                     collect.append((path + (name,), new))
                 p = path + (name,)
@@ -183,8 +234,15 @@ def search(train_in, train_out, test_in, budget=8.0, max_depth=3, transforms=Non
                         STATS["first"] = STATS["nodes"]
                     if len(sols) >= max_solutions:
                         return sorted(sols, key=lambda s: s[0])
-                if not last:
+                if not last and not dup:
                     nxt.append((p, new))
+        if VALUE or record is not None:
+            keyed = [(phi(st, train_out, n, pth[-1]), pth, st) for pth, st in nxt]
+            if record is not None:
+                record.extend((pth, k) for k, pth, st in keyed)
+            if VALUE:
+                keyed.sort(key=lambda x: -value_of(x[0]))
+            nxt = [(pth, st) for k, pth, st in keyed]
         frontier = nxt
         if sols and depth >= 1:
             # stop after the first depth with a solution, but finish quickly
