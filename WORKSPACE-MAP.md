@@ -171,6 +171,9 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | Held-out 5, same questions, freeze-4 code (baseline) | once | | 4 / 10 / 106 | |
 | Held-out 6 (144), written blind by a separate agent | once, at `workspace-freeze-6` (77d39a6) | | 11 / 11 / 122 | |
 | Held-out 6, same questions, freeze-5 code (baseline) | once | | 7 / 3 / 134 | |
+| ws-blind-7 (191), written blind by a separate agent | once, at `workspace-freeze-7` (90ea7b5) | | 20 / 6 / 165 (weighted +8) | |
+| ws-blind-7, freeze-6 code | once | | 24 / 13 / 154 (weighted -2) | |
+| ws-blind-7, freeze-5 code | once | | 11 / 5 / 175 (weighted +1) | |
 
 Held-out 4 (scored Jan 1, 2027): freeze-4 8/95 against freeze-3 2/95 on the same questions (+6 right,
 +1 wrong, -7 refused). New passes: 6, each using the new core (board and chart: u23, u88; board and
@@ -377,6 +380,33 @@ the chart (x71), stated facts and settle (x75), ICL's memory fit (x79), grids (x
 combination (x115). More readers reach more questions, and each adds some wrong readings.
 **After the tag:** b0f18cf (not by this agent) re-pins QA at qa-freeze-4 and adds a guard; it is not part of
 freeze-6 and was not measured here.
+
+## 8e. Round eight: central arbitration (workspace-freeze-7)
+
+Weighted score = right - 2 x wrong (refusal 0). Merged: learn-frames-freeze-1 then learn-frames-freeze-2 (frame
+reader, request-sentence picking, structure-freeze-3 snapshot; core 88,518 of 90,000 bytes); QA pinned at
+qa-freeze-5 (d83207a) with b0f18cf's arithmetic and after-tool-result guard kept. Golden 158/168, 1 wrong, PASS.
+
+* **What the arbiter sees** (ws/arbiter.py): each answer's reader statistics (maths strict/guessed/expression,
+  code search or ICL and ICL's agreement with search, ICL's fit kind and leave-one-out confidence, ARC, grid
+  layouts, photo label, speech certainty, board, chart (and whether several readings agreed), settle and late
+  resolution, grounding, facts, knowledge (and weak option margins), QA, the kind of the final value).
+* **Calibration tried on development data, cross-validated by question (673 questions, utility +1/-2/0):**
+  no arbitration 346/35/292, utility 276. Logistic P(right) with "answer only above 2/3": best 345/34/294,
+  utility 277. Weakest-link over per-path precision: at best 276. A veto of low-precision paths: 262. So on
+  development data nothing beats answering everything: 91% of development answers are right because the
+  readers were built while looking at those questions. On held-out 6, which was never developed on, the
+  same readers were right on 11 of 22 answers.
+* **What froze:** a veto. An answer is refused if it used a path right less than 75% of the time on
+  development data (at least 2 answers): ICL programs (5/7), ICL disagreeing with search (2/4), the vote
+  (1/2), knowledge option choice (4/6, weak margin 1/2), QA (3/6), guessed and strict word problems (14/22,
+  27/38), settle deferrals (12/18) and late resolution (2/5), uncertain spoken digits (5/8). The cut sits
+  above the 2/3 break-even because development precision is inflated; it was chosen after seeing held-out
+  6's fresh precision (development data, scored once at freeze-6), never ws-blind-7.
+* **Measured:** on development data the veto costs utility (276 -> 267: 291/12/370); on held-out 6 it turns
+  11/11 (-11) into 9/2 (+5); on ws-blind-7, scored once, freeze-7 is 20/6/165 (+8) against freeze-6 24/13/154
+  (-2) and freeze-5 11/5/175 (+1). Of the 11 ws-blind-7 answers it vetoed, freeze-6 had 7 wrong and 4 right.
+* **Signature routing table:** not used. At clause level it predicts the grammar itself; nothing showed a gain.
 
 ## 9. Gaps
 
