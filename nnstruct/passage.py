@@ -29,7 +29,7 @@ GAIN = {"buy", "get", "receive", "find", "earn", "make", "bake", "pick", "collec
         "write", "add", "take", "gain", "score", "cook", "prepare", "plant", "raise", "rent", "adopt", "inherit",
         "accept", "steal", "grab", "fetch", "bring", "order", "download", "pick up", "sew", "paint", "fold", "brew",
         "lay", "hatch", "grow", "receive", "bake up", "mine", "fish", "hunt", "bag", "score"}
-LOSE = {"lose", "eat", "spend", "use", "drink", "break", "drop", "waste", "consume", "spill", "sell", "give away",
+LOSE = {"chew", "nibble", "sip", "swallow", "gobble", "snack", "lick", "use", "lose", "eat", "spend", "use", "drink", "break", "drop", "waste", "consume", "spill", "sell", "give away",
         "donate", "throw away", "use up", "pay", "burn", "destroy", "discard", "remove", "release", "crack", "pop",
         "return", "misplace", "devour", "tear", "ruin", "shed", "hand out", "give out", "pass out", "throw", "toss",
         "sell off", "eat up", "finish", "bite", "munch", "drink up", "lend"}
@@ -39,6 +39,8 @@ GIVE = {"share", "divide", "split", "distribute", "give", "hand", "pass", "send"
 MOVE = {"put", "place", "move", "carry", "take", "bring", "leave", "drop", "set", "hide", "store", "hang", "throw",
         "toss", "send", "pack", "stash", "slip", "lay", "shove", "kick", "roll", "return"}
 PERSON_KINDS = ("PERSON", "NAME", "ORG")
+NOT_KIND = {"more", "many", "few", "other", "remaining", "extra", "several", "same", "different", "new", "total", "whole",
+            "last", "first", "next", "left", "own", "additional", "only", "fewer", "much", "such", "equal", "entire"}
 # VerbNet class prefixes, as a fallback for verbs not in the lists above
 VN_KIND = [("give-13.1", "give"), ("contribute-13.2", "give"), ("future_having-13.3", "give"), ("exchange-13.6", "give"),
            ("fulfilling-13.4.1", "give"), ("equip-13.4.2", "give"),
@@ -81,12 +83,25 @@ class Entities:
         self.chains = chains or {}        # (sent, i) -> coreference chain number
         self.by_chain = {}
         self.last_thing = None
+        self.tree_of = {}
 
     def _new(self, name, kind):
         eid = "e%d" % (len(self.list) + 1)
         self.list.append({"id": eid, "name": name, "kind": kind, "mentions": []})
         self.by_name.setdefault(_low(name), eid)
         return eid
+
+    def modifier(self, f):
+        """A colour, size or material adjective, or a compound noun, that names a kind: "red" in "3 red pens"."""
+        T = self.tree_of.get(f.get("sent")) if f.get("sent") is not None else None
+        if T is None or not f.get("i") or f["i"] > len(T.w):
+            return None
+        for c in T.children(f["i"]):
+            if c.deprel == "amod" and c.lemma.lower() not in NOT_KIND and c.upos == "ADJ":
+                return c.lemma.lower()
+            if c.deprel == "compound" and c.upos == "NOUN":
+                return c.lemma.lower()
+        return None
 
     def get(self, eid):
         return next(e for e in self.list if e["id"] == eid)
@@ -108,7 +123,10 @@ class Entities:
         t = f.get("type")
         hl = _low(head)
         # elliptical or anaphoric things: "gave 5", "found 3 more", "the rest", "them", "it"
-        if kind_hint in ("thing", None) and (f.get("upos") == "NUM" or hl in ("rest", "remainder", "more", "some", "them", "they",
+        if kind_hint in ("thing", None) and f.get("num") is not None and hl in ("her", "him") and self.last_thing is not None:
+            self.by_key[key] = self.last_thing
+            return self.last_thing
+        if kind_hint in ("thing", None) and (f.get("upos") == "NUM" or hl in ("rest", "remainder", "more", "some", "them", "they", "hers", "his", "theirs", "mine", "ours", "yours",
                                                                                 "it", "others", "remaining", "ones", "one", "lot")) \
                 and self.last_thing is not None and f.get("upos") != "PROPN" and kind_hint != "person":
             eid = self.last_thing
@@ -130,6 +148,16 @@ class Entities:
             kind, name = ("thing" if kind_hint in (None, "person") else kind_hint), _low(head)
         if name in ("$", "dollar", "money", "cash") or name in MONEY_WORDS:
             name = "dollar"
+        mod = self.modifier(f)
+        if kind == "thing" and mod:
+            name = mod + " " + name
+        elif kind == "thing" and name not in self.by_name:
+            variants = [e["id"] for e in self.list if e["kind"] == "thing" and _low(e["name"]).endswith(" " + name)]
+            if len(variants) == 1:
+                eid = variants[0]
+                if f.get("sent") is not None and f.get("i"):
+                    self.by_key[key] = eid
+                return eid
         eid = self.by_name.get(_low(name)) if kind in ("thing", "place") or f.get("upos") == "PROPN" else None
         if eid is None and kind == "person" and _low(name) in self.by_name and f.get("upos") == "PROPN":
             eid = self.by_name[_low(name)]
@@ -177,6 +205,7 @@ def passage_state(text):
     E = Entities(chains)
     ants = coref(trees)
     tree_of = {T.w[0].sent: T for T in trees}
+    E.tree_of = tree_of
     events = []
     rels_by_sent = {}
     ctx = {}
@@ -301,6 +330,11 @@ def passage_state(text):
         if ev["type"] == "loses" and goal is not None and (base in GIVE or vn_kind(base) == "give") and (
                 goal.get("type") in PERSON_KINDS or goal.get("upos") == "PROPN" or goal.get("pron")):
             ev["type"], ev["recipient"] = "gives", E.of_filler(goal, "person")
+        # "Nora gave 1 book back": back to whoever last gave to her
+        if ev["type"] in ("loses", "gives") and ev["recipient"] is None and re.search(r"\bback\b", ev["text"]):
+            prev = [e for e in events if e["type"] == "gives" and e["recipient"] == ag and e["agent"] is not None]
+            if prev:
+                ev["type"], ev["recipient"] = "gives", prev[-1]["agent"]
         # "4 pencils to each of her 2 cousins": the recipient is the group; amounts are per member
         rf = ro.get("recipient")
         if rf and _low(rf.get("head")) in ("each", "every", "all", "both") and rf.get("sent") == fr["sent"] and rf.get("i"):
@@ -363,6 +397,8 @@ def passage_state(text):
                     cm = mention(T, c.i, ants)
                     if cm.get("num") is not None:
                         e2 = dict(ev); e2["amount"] = Fraction(str(cm["num"])); e2["amount_kind"] = "number"
+                        if cm.get("kind") != "money" and T[c.i].upos in ("NOUN", "PROPN"):
+                            e2["thing"] = E.of_filler(cm)     # "6 red pens and 4 blue pens"
                         events.append(e2)
     # ---- replay with linear expressions: an unknown stock is a variable; later statements give equations
     states, eqs = [], []
@@ -450,6 +486,7 @@ def passage_state(text):
                 else:
                     setq(o, t, add(stock.get((o, t), const(0)), rel_expr), s_)
                 ev["amount_kind"] = "relative"
+                ev["_amt"] = rel_expr
                 continue
         if ev["type"] == "has":
             if o is None:
@@ -486,8 +523,9 @@ def passage_state(text):
             if h is not None:
                 o = ev["agent"] = h if o is None or ev["type"] == "loses" else o
         if ev["type"] == "gains" and (o, t) not in stock and re.search(r"\bmore\b", ev.get("text", "")):
+            # "Mom added 8 more cookies to the jar", "the farmer bought 8 more": the container or place holding them gains
             h = holder(t, None)
-            if h is not None:
+            if h is not None and (o is None or E.get(h)["kind"] in ("place", "thing")):
                 o = ev["agent"] = h
         if o is not None and (o, t) not in stock:
             stock[(o, t)] = const(0) if ev["type"] == "gains" else var(o + t)
@@ -658,7 +696,24 @@ def _question(qtext, E, events, states, nsent):
         return out
     # quantity or event amount
     thing = None
-    if asks.get("type") == "NUMBER" and asks.get("lat"):
+    m_ = re.search(r"\bhow (many|much) ((?:[a-z]+ ){0,3}?[a-z]+)(?= (?:do|does|did|are|is|was|were|will|can|could|should|has|have|had|of|in|on|at)\b)", low)
+    if m_:
+        words = m_.group(2).split()
+        cands_ = []
+        for k_ in range(len(words)):
+            nm = " ".join(words[k_:])
+            forms_ = {nm, nm[:-1] if nm.endswith("s") else nm, nm[:-2] if nm.endswith("es") else nm,
+                      nm[:-3] + "y" if nm.endswith("ies") else nm}
+            for e in E.list:
+                if e["kind"] == "thing" and _low(e["name"]) in forms_ and e["id"] not in cands_:
+                    cands_.append(e["id"])
+        # "pieces of gum": the noun after "of" names the thing too
+        m2 = re.search(r"\bof ([a-z]+)", low[m_.end():m_.end() + 20])
+        if m2:
+            cands_ += [e["id"] for e in E.list if e["kind"] == "thing" and _low(e["name"]) in (m2.group(1), m2.group(1).rstrip("s"))]
+        withstate = [c for c in cands_ if any(st["thing"] == c for st in states)]
+        thing = (withstate or cands_ or [None])[0]
+    if thing is None and asks.get("type") == "NUMBER" and asks.get("lat"):
         thing = ent_of({"head": asks["lat"]}, ("thing",))
     if thing is None and th is not None and not th.get("wh"):
         thing = ent_of(th)

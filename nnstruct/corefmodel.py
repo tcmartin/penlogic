@@ -80,7 +80,7 @@ def _info(T, i, kind):
     name = " ".join([w.form] + [c.form for c in T.children(i) if c.deprel in ("flat", "flat:name")]).lower() if w.upos == "PROPN" else None
     from .roles import _gov_verb
     gv = _gov_verb(T, i) if w.deprel not in ("nsubj", "nsubj:pass") else (w.head or None)
-    return {"gov": (w.sent, gv) if gv else None, "subj": w.deprel in ("nsubj", "nsubj:pass"),
+    return {"head_of": w.head, "gov": (w.sent, gv) if gv else None, "subj": w.deprel in ("nsubj", "nsubj:pass"),
             "refl": low.endswith("self") or low.endswith("selves"), "poss": w.deprel.startswith("nmod:poss"),
             "i": i, "sent": w.sent, "kind": kind, "low": low, "lemma": w.lemma.lower(), "upos": w.upos, "rel": w.deprel,
             "plural": plural, "anim": anim, "gender": gender, "name": name,
@@ -154,6 +154,13 @@ def decide(ms, W, gold=None, update=None):
                     break
                 if ms[j]["subj"] and ms[j]["gov"] == m["gov"]:
                     banned.add(ent[j])
+        # "his brother" is not the person "his" refers to
+        if gold is None and m["kind"] == "poss":
+            for j in range(k - 1, -1, -1):
+                if ms[j]["sent"] != m["sent"]:
+                    break
+                if ms[j]["poss"] and ms[j].get("head_of") == m["i"]:
+                    banned.add(ent[j])
         cands = []
         for j in range(k - 1, -1, -1):
             a = ms[j]
@@ -201,6 +208,19 @@ REST = {"rest", "remainder", "other", "others", "each", "both", "all", "half", "
         "several", "majority", "third", "quarter", "fifth", "part", "remaining", "leftover", "one"}
 
 
+NOT_KIND = {"more", "many", "few", "other", "remaining", "extra", "several", "same", "different", "new", "total", "whole",
+            "last", "first", "next", "left", "own", "additional", "only", "fewer", "much", "such", "equal", "entire"}
+
+
+def _kind_mod(T, i):
+    for c in T.children(i):
+        if c.deprel == "amod" and c.upos == "ADJ" and c.lemma.lower() not in NOT_KIND:
+            return c.lemma.lower()
+        if c.deprel == "compound" and c.upos == "NOUN":
+            return c.lemma.lower()
+    return None
+
+
 def passage_links(trees, a):
     """Links for story passages, added to the model's: quantity words that point to a set ("the rest",
     "each of them", "3 of her friends", "half of the cookies") join the set they are part of, and a
@@ -221,10 +241,23 @@ def passage_links(trees, a):
                 a[key] = (w.sent, of[0].i)        # the part points to its whole; the whole is linked in turn
             elif lem in REST and key not in a and recent_plural:
                 a[key] = recent_plural[-1]
-            elif w.upos == "NOUN" and lem in last_by_lemma and key not in a:
-                a[key] = last_by_lemma[lem]
+            elif w.upos == "NOUN" and key not in a:
+                mod = _kind_mod(T, i)
+                if (lem, mod) in last_by_lemma:
+                    a[key] = last_by_lemma[(lem, mod)]
+                elif mod is None:
+                    variants = [k2 for k2 in last_by_lemma if k2[0] == lem]
+                    if len(variants) == 1:
+                        a[key] = last_by_lemma[variants[0]]
+            elif w.upos == "NOUN" and key in a and _kind_mod(T, i) is not None:
+                # the model linked "4 blue pens" to "6 red pens": different kinds stay apart
+                mod = _kind_mod(T, i)
+                if (lem, mod) not in last_by_lemma:
+                    a.pop(key)
+                else:
+                    a[key] = last_by_lemma[(lem, mod)]
             if w.upos == "NOUN" and lem not in REST:
-                last_by_lemma[lem] = key
+                last_by_lemma[(lem, _kind_mod(T, i))] = key
                 if w.xpos == "NNS" or any(c.upos == "NUM" for c in T.children(i)):
                     recent_plural.append(key)
     return a

@@ -179,7 +179,8 @@ def _subject(T, i, ants, poss=False):
     p = _pred(T, i)
     for c in T.children(p):
         if c.deprel in ("nsubj", "nsubj:pass", "nsubj:outer"):
-            if poss and c.upos == "NOUN":
+            from .roles import is_animate
+            if poss and c.upos == "NOUN" and not is_animate(T, c.i):    # "Ada's age", not "his brother"
                 o = _owner(T, c.i, ants)
                 if o:
                     return o, c.i

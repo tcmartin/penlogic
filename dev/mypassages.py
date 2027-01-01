@@ -33,3 +33,17 @@ P2 = [
  ("Kim earned $40 on Monday and $25 on Tuesday. She spent $30 on a jacket. How much money does Kim have left?", 35),
  ("Leah had 9 pencils. Her teacher gave her 6 more. She lost 2 pencils on the way home. How many pencils does Leah have?", 13),
 ]
+P3 = [
+ ("Rina had 15 stickers and her sister Mai had 8. Rina gave Mai 5 stickers. Then Mai gave 2 of hers to a friend. How many stickers does Mai have now?", 11),
+ ("Leon bought 3 packs of gum. Each pack had 5 pieces. He chewed 4 pieces. How many pieces of gum does Leon have left?", 11),
+ ("Bea had 12 eggs. She used half of them for a cake. Later she bought 6 more eggs. How many eggs does Bea have?", 12),
+ ("Theo and his friend Max collected 50 cans. Theo collected 28 of the cans. How many cans did Max collect?", 22),
+ ("Yara had 40 dollars. She spent 15 dollars on lunch. Her dad then gave her 10 dollars. How much money does Yara have?", 35),
+ ("There were 30 cookies in a jar. The kids ate 12 of them. Mom added 8 more cookies to the jar. How many cookies are in the jar now?", 26),
+ ("Sofia has 6 red pens and 4 blue pens. She gives 3 red pens to Ali. How many red pens does Sofia have now?", 3),
+ ("Omar had 20 marbles. He lost 5. Then he won 7 marbles in a game. How many marbles does he have now?", 22),
+ ("Jen baked 48 muffins. She sold 30 of them at the market. She gave the remaining muffins to her neighbours. How many muffins did the neighbours get?", 18),
+ ("Ava had 10 books. Her friend Nora had 7 books. Ava gave 3 books to Nora, and Nora gave 1 book back. How many books does Ava have now?", 8),
+ ("Tom picked 25 apples. His brother picked 10 more apples than Tom. How many apples did his brother pick?", 35),
+ ("Luis had 60 stamps. He gave a quarter of his stamps to his cousin. How many stamps does Luis have left?", 45),
+]
