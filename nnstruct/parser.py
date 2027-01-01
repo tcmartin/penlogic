@@ -1,0 +1,167 @@
+"""Arc-hybrid dependency parser with labelled moves, trained with a dynamic oracle and
+exploration (Goldberg & Nivre 2013) and scored by an averaged perceptron (core.c)."""
+import json
+import zlib
+
+import numpy as np
+
+from .perceptron import Table, lib, ptr
+from .tagger import norm
+from . import wordfeat
+
+
+def projectivize(heads):
+    """heads: 1-based list (0 = root). Lift non-projective arcs to the grandparent until
+    the tree is projective. Returns (new heads, number of lifts)."""
+    h = [0] + list(heads)
+    n = len(heads)
+    lifts = 0
+
+    def dominated(anc, k):
+        seen = 0
+        while k and seen <= n:
+            if k == anc:
+                return True
+            k = h[k]; seen += 1
+        return anc == 0
+
+    while True:
+        worst = None
+        for d in range(1, n + 1):
+            a = h[d]
+            lo, hi = min(a, d), max(a, d)
+            for k in range(lo + 1, hi):
+                if not dominated(a, k):
+                    if worst is None or hi - lo < worst[0]:
+                        worst = (hi - lo, d)
+                    break
+        if worst is None:
+            return h[1:], lifts
+        d = worst[1]
+        h[d] = h[h[d]]
+        lifts += 1
+
+
+def _wh(s):
+    return zlib.crc32(s.encode("utf-8", "surrogatepass")) | (1 << 40)
+
+
+class Parser:
+    def __init__(self, labels=None, tagset=None, bits=25):
+        self.labels = labels or []
+        self.lidx = {l: i for i, l in enumerate(self.labels)}
+        self.tagset = tagset or []
+        self.tidx = {t: i for i, t in enumerate(self.tagset)}
+        self.bits = bits
+        self.w = None
+
+    @property
+    def nmoves(self):
+        return 1 + 2 * len(self.labels)
+
+    def _arrays(self, sents_forms, sents_tags):
+        """Flat arrays with index 0 unused and ROOT at n+1 per sentence."""
+        offs = [0]
+        W, C, T = [], [], []
+        root_t = len(self.tagset)
+        for forms, tags in zip(sents_forms, sents_tags):
+            W.append(0); C.append(0); T.append(root_t)
+            for f, t in zip(forms, tags):
+                lw = norm(f)
+                W.append(_wh(lw))
+                cl = wordfeat.cluster(lw)
+                C.append(_wh("c:" + cl[1]) if cl else _wh("s:" + lw[-3:]))
+                T.append(self.tidx.get(t, root_t + 1))
+            W.append(_wh("<root>")); C.append(_wh("<root>")); T.append(root_t)
+            offs.append(len(W))
+        return (np.array(W, np.uint64), np.array(C, np.uint64), np.array(T, np.int32), np.array(offs, np.int32))
+
+    def _gold(self, sents):
+        GH, GL = [], []
+        lifts = 0
+        for s in sents:
+            n = len(s)
+            ph, k = projectivize(s.head)
+            lifts += k
+            GH.append(0); GL.append(0)
+            GH += [x if x else n + 1 for x in ph]
+            GL += [self.lidx.get(l, 0) for l in s.deprel]
+            GH.append(0); GL.append(0)
+        return np.array(GH, np.int32), np.array(GL, np.int32), lifts
+
+    def train(self, train, train_tags, dev=None, dev_tags=None, epochs=12, explore=0.9, seed=1, log=print, beam=0):
+        from collections import Counter
+        self.labels = [l for l, _ in Counter(l for s in train for l in s.deprel).most_common()]
+        self.lidx = {l: i for i, l in enumerate(self.labels)}
+        self.tagset = sorted({t for tags in train_tags for t in tags})
+        self.tidx = {t: i for i, t in enumerate(self.tagset)}
+        W, C, T, offs = self._arrays([s.form for s in train], train_tags)
+        GH, GL, lifts = self._gold(train)
+        log("train arrays ready; %d arcs lifted to projectivize" % lifts)
+        tab = Table(self.bits, self.nmoves)
+        rng = np.random.RandomState(seed)
+        rl = self.lidx["root"]
+        for ep in range(epochs):
+            order = rng.permutation(len(offs) - 1).astype(np.int32)
+            if beam:
+                corr = lib.parser_beam_pass(ptr(tab.w), ptr(tab.u), ptr(tab.c), tab.mask, len(self.labels), rl,
+                                            ptr(W), ptr(C), ptr(T), ptr(offs), ptr(order), len(order), ptr(GH),
+                                            ptr(GL), None, None, int(beam))
+            else:
+                corr = lib.parser_pass(ptr(tab.w), ptr(tab.u), ptr(tab.c), tab.mask, len(self.labels), rl,
+                                       ptr(W), ptr(C), ptr(T), ptr(offs), ptr(order), len(order), ptr(GH), ptr(GL),
+                                       None, None, float(explore if ep > 0 else 0.0), int(rng.randint(1, 1 << 30)))
+            msg = "parse ep %d train-UAS(proj) %.4f" % (ep, corr / (len(W) - 2 * (len(offs) - 1)))
+            if dev is not None:
+                self.w = tab.averaged()
+                heads, labs = self.parse_many([s.form for s in dev], dev_tags, beam=beam)
+                u, l, n = score(dev, heads, labs)
+                msg += " dev UAS %.4f LAS %.4f" % (u / n, l / n)
+            log(msg)
+        self.w = tab.averaged()
+        self.beam = beam
+
+    def parse_many(self, sents_forms, sents_tags, beam=None):
+        beam = getattr(self, "beam", 0) if beam is None else beam
+        W, C, T, offs = self._arrays(sents_forms, sents_tags)
+        H = np.zeros(len(W), np.int32)
+        L = np.zeros(len(W), np.int32)
+        c = np.ones(1, np.int64)
+        if beam:
+            lib.parser_beam_pass(ptr(self.w), None, ptr(c), (1 << self.bits) - 1, len(self.labels), self.lidx["root"],
+                                 ptr(W), ptr(C), ptr(T), ptr(offs), None, len(offs) - 1, None, None, ptr(H), ptr(L),
+                                 int(beam))
+        else:
+            lib.parser_pass(ptr(self.w), None, ptr(c), (1 << self.bits) - 1, len(self.labels), self.lidx["root"],
+                            ptr(W), ptr(C), ptr(T), ptr(offs), None, len(offs) - 1, None, None, ptr(H), ptr(L), 0.0, 1)
+        heads, labs = [], []
+        for i in range(len(offs) - 1):
+            a, b = offs[i] + 1, offs[i + 1] - 1
+            heads.append([int(x) for x in H[a:b]])
+            labs.append([self.labels[x] for x in L[a:b]])
+        return heads, labs
+
+    def save(self, path):
+        Table.save_weights(path + ".npz", self.w, self.bits, self.nmoves)
+        json.dump({"labels": self.labels, "tagset": self.tagset, "bits": self.bits, "beam": getattr(self, "beam", 0)},
+                  open(path + ".json", "w"))
+
+    @classmethod
+    def load(cls, path):
+        m = json.load(open(path + ".json"))
+        p = cls(m["labels"], m["tagset"], m["bits"])
+        p.w = Table.load(path + ".npz")[0].w
+        p.beam = m.get("beam", 0)
+        return p
+
+
+def score(sents, heads, labs, universal=True):
+    u = l = n = 0
+    for s, hh, ll in zip(sents, heads, labs):
+        for gh, gl, ph, pl in zip(s.head, s.deprel, hh, ll):
+            n += 1
+            if gh == ph:
+                u += 1
+                if (gl.split(":")[0] == pl.split(":")[0]) if universal else gl == pl:
+                    l += 1
+    return u, l, n
