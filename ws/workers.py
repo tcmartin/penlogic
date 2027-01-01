@@ -15,7 +15,7 @@ MEMO = {}
 MEM_LIMIT = int(os.environ.get("WS_WORKER_MEM_MB", "1500")) << 20
 
 
-AS_MB = {"worker_imagenet.py": 8000}     # torch reserves a large address space; its resident memory is ~0.5 GB
+AS_MB = {"worker_imagenet.py": 8000, "worker_qa.py": 65000}   # qa: its index server maps a large index     # torch reserves a large address space; its resident memory is ~0.5 GB
 
 
 def _limit(script=None):
