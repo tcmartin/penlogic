@@ -40,8 +40,12 @@ def _blocks(text):
     out, i = [], 0
     while i < len(lines):
         m = LABEL.match(lines[i])
-        if m:
+        if not m and re.match(r"^\s*[A-Za-z][\w\s,'-]{0,40}:\s*$", lines[i]) and i + 1 < len(lines) and _row(lines[i + 1], dots):
+            m = re.match(r"^\s*(.*?)\s*:()\s*$", lines[i])     # any short "...:" label over rows is the test grid
+            lab = "test"
+        elif m:
             lab = m.group(1).lower()
+        if m:
             role = "in" if lab in ("input", "before", "in") else "out" if lab in ("output", "after", "out") else "test"
             rows, j = [], i + 1
             while j < len(lines):
@@ -50,7 +54,7 @@ def _blocks(text):
                     break
                 rows.append(r)
                 j += 1
-            if m.group(2) or not rows:
+            if (m.lastindex and m.lastindex >= 2 and m.group(2)) or not rows:
                 out.append((role, None, i, j - 1))          # "After: ?" : the grid to find
             elif _grid_ok(rows):
                 out.append((role, rows, i, j - 1))
