@@ -53,3 +53,13 @@ mixture and a low-rank metric adapter as sufficient statistics; astra's chat "Le
 Adding each lesson's labelled examples (`update(word_rows, labels)`) makes the mixture and adapter improve across
 chats without forgetting earlier ones; results in RESULTS.md (weights section). The bank (512x512) is a running
 sum already; the 39-weight scorer becomes exact-continual by keeping its Gram matrix and Xᵀz (bench/weights_stream.py B).
+
+## Notes on the icl dependency
+- Pinned to nonneural-icl b541d14 (= icl-freeze-4 3f92f7a + the two hooks; no behaviour change unless the
+  hooks are used). icl-cand-5b (9054cf6) later put every op call under a 0.25 s CPU limit (SIGPROF) because
+  freeze-4's broad `except Exception` can swallow a caller's timeout. The stream scorer raises its 90 s timeout as
+  a BaseException, so it was not swallowed here; 1-2 of 900 calls per run hit it. Lifted library ops are
+  compositions of icl ops plus a view/back conversion, so they are as fast as the ops they wrap. Moving to a
+  v1.x release with the CPU limit only needs `ICL_PATH` pointed at a new export.
+- `continual.engine.LibFirstSolver` subclasses icl's ComposeSolver and overrides `states()` (one extra pass that
+  applies library ops to every state outside the 4,000-state cap). If icl's DP changes, this override must follow.
