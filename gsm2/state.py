@@ -116,10 +116,13 @@ def clause_bounds(prob, a):
     return lo, hi
 
 
-def annotate(prob):
-    """Give every quantity an owner, event, thing and (for comparisons) a referent."""
-    if "state" in prob:
-        return prob["state"]
+def annotate(prob, lex=None):
+    """Give every quantity an owner, event, thing and (for comparisons) a referent.
+    lex: optional extra gain / loss verbs (formal2's grown lexicon); cached separately."""
+    key = "state" if lex is None else "state_lex"
+    if key in prob:
+        return prob[key]
+    GAIN_, LOSS_ = (GAIN, LOSS) if lex is None else (GAIN | lex["gain"], LOSS | lex["loss"])
     low, sent = prob["low"], prob["sent"]
     ents = entities(prob)
     qstart = prob["qstart"]
@@ -139,7 +142,7 @@ def annotate(prob):
             lo -= 1
         prevq = max([qq["pos"][-1] + 1 for qq in prob["quants"] if qq["pos"][-1] < a] + [0])
         win = low[max(lo, prevq, before[-1][0] if before else 0):a]
-        if not any(w in GAIN or w in LOSS for w in win):
+        if not any(w in GAIN_ or w in LOSS_ for w in win):
             # "He sells the old card for $300": the verb may sit before a comma-free object phrase
             win = low[max(prevq, a - 8, before[-1][0] if before else 0):a]
         right = low[b + 1:b + 10]
@@ -154,8 +157,8 @@ def annotate(prob):
             k = right.index("than")
             other = next((kk for i, kk in after if i > b + 1 + k), None)
         else:
-            g = [w for w in win if w in GAIN]
-            l = [w for w in win if w in LOSS]
+            g = [w for w in win if w in GAIN_]
+            l = [w for w in win if w in LOSS_]
             if l and not g:
                 ev = "loss"
                 if [w for w in win if w in GIVE]:
@@ -171,7 +174,7 @@ def annotate(prob):
                 if re.search(r"\bfrom\b", " ".join(low[b + 1:b + 8])) and after:
                     ev, other = "get", after[0][1]
         # the owner is the subject: the nearest entity before the event verb, not an object after it
-        vpos = [i for i in range(max(0, a - 10), a) if sent[i] == s and (low[i] in GAIN or low[i] in LOSS or low[i] in
+        vpos = [i for i in range(max(0, a - 10), a) if sent[i] == s and (low[i] in GAIN_ or low[i] in LOSS_ or low[i] in
                                                                           ("has", "had", "have", "is", "was", "are", "were"))]
         if vpos and ev not in ("give",) and vpos[-1] > 0 and low[vpos[-1] - 1] in ("and", "then") and last_owner is not None:
             owner = last_owner  # "She gave 4 to her friend and bought 6 more": same subject
@@ -190,8 +193,8 @@ def annotate(prob):
     qw = [i for i in range(qstart, len(low)) if low[i] in ("how", "what", "calculate", "find")]
     qfrom = qw[-1] if qw else qstart
     qents = [k for i, k in ents if i >= qfrom] or [k for i, k in ents if i >= qstart]
-    prob["state"] = {"ann": ann, "qent": qents[-1] if qents else last_owner, "qents": list(dict.fromkeys(qents))}
-    return prob["state"]
+    prob[key] = {"ann": ann, "qent": qents[-1] if qents else last_owner, "qents": list(dict.fromkeys(qents))}
+    return prob[key]
 
 
 def simulate(prob):

@@ -62,21 +62,69 @@ def target_term(spec, qents, owners, ver, cur, qt, st):
     raise NoModel("target spec")   # strict patterns switched on (measured in test_formal2.py before being kept)
 
 
+def _real_den(prob, q):
+    """quant.py sometimes gives money an 'each' rate from a word in the previous sentence."""
+    low = prob["low"]
+    if q.get("den") not in ("item", "each"):
+        return bool(q.get("den"))
+    a, b = q["pos"][0], q["pos"][-1]
+    return any(prob["sent"][k] == q["sent"] and low[k] in ("each", "apiece", "per")
+               for k in range(max(0, a - 6), min(len(low), b + 4)))
+
+
+from state import GAIN as GAIN_W_ALL, LOSS as LOSS_W_ALL
+
+
+_LEX = [None]
+
+
+def lexicon():
+    if _LEX[0] is None:
+        import json, os
+        d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "lexicon_exp.json")))
+        _LEX[0] = {"gain": set(d["gain"]), "loss": set(d["loss"])}
+    return _LEX[0]
+
+
 def build(prob):
     """Return (solver, target term) or raise NoModel."""
-    st = annotate(prob)
+    st = annotate(prob, lexicon()) if "lex" in PATTERNS else annotate(prob)
     Q = prob["quants"]
     low = prob["low"]
     if not 1 <= len(Q) <= 8:
         raise NoModel("size")
     things = {a["thing"] for a in st["ann"] if a["thing"] and a["thing"] not in ("them", "it", "more", "time")}
-    money = any(q.get("cls") == "$" for q in Q)
-    units = {q.get("cls") for q in Q if q.get("cls") not in (None, "$") and not q["scalar"]}
+    # pattern "rate": "$12 an hour" times "5 hours" is one amount of money
+    rate_pairs = {}      # partner index -> rate index
+    eff = {i: q.get("cls") for i, q in enumerate(Q)}
+    if "rate" in PATTERNS:
+        real_den = lambda q: _real_den(prob, q)
+        for i, q in enumerate(Q):
+            if not q.get("den") or q["scalar"] or not real_den(q):
+                continue
+            cands = []
+            for j, p in enumerate(Q):
+                if j == i or p["scalar"] or (p.get("den") and real_den(p)) or j in rate_pairs:
+                    continue
+                thing = p.get("of_noun") or p.get("noun")
+                if q.get("den_cls") and p.get("cls") == q["den_cls"]:
+                    cands.append(j)
+                elif not q.get("den_cls") and (thing == q["den"] or (q["den"] in ("item", "each") and j == i - 1 and p["sent"] == q["sent"])):
+                    cands.append(j)
+            if len(cands) != 1:
+                raise NoModel("rate without a unique amount")
+            rate_pairs[cands[0]] = i
+            eff[cands[0]] = q.get("cls")
+            eff[i] = None
+        things = {t for k, t in enumerate(a["thing"] for a in st["ann"]) if t and t not in ("them", "it", "more", "time")
+                  and k not in rate_pairs}
+    money = any(eff[i] == "$" for i in range(len(Q)))
+    units = {eff[i] for i, q in enumerate(Q) if eff[i] not in (None, "$") and not q["scalar"] and i not in rate_pairs.values()}
     unit_words = ""
     if units:
         # pattern "unit": every measured amount is in one unit, and the question asks for that unit
         tdims = (prob.get("target") or {}).get("dims")
-        if "unit" not in PATTERNS or len(units) != 1 or money or any(q.get("cls") is None and not q["scalar"] for q in Q) \
+        if "unit" not in PATTERNS or len(units) != 1 or money or any(eff[i] is None and not q["scalar"] and i not in rate_pairs.values() for i, q in enumerate(Q)) \
                 or (tdims is not None and tdims != ((next(iter(units)), 1),)):
             raise NoModel("measured units")
         unit_words = next(iter(units))
@@ -85,7 +133,15 @@ def build(prob):
     guard = r"\b(each|per|every|batch(es)?|trips?|profit|worth|legs|heads|needs?|cost|costs|price|remain|wants?|if|would|could|can|hour|minute|day|week|month|year|times a)\b"
     if unit_words:
         body = re.sub(r"\b%ss?\b" % unit_words, " ", body)
-    pairs = {}
+    if rate_pairs:
+        body = re.sub(r"\b(each|per|every|an? (hour|day|week|month|year|minute))\b", " ", body)
+        for i in rate_pairs.values():
+            if Q[i].get("den"):
+                body = re.sub(r"\b%ss?\b" % re.escape(Q[i]["den"]), " ", body)
+        for j in rate_pairs:
+            if Q[j].get("cls"):
+                body = re.sub(r"\b%ss?\b" % re.escape(Q[j]["cls"]), " ", body)
+    pairs = dict(rate_pairs)
     if "each" in PATTERNS:
         for i, q in enumerate(Q):
             r = low[q["pos"][-1] + 1:q["pos"][-1] + 3]
@@ -127,12 +183,14 @@ def build(prob):
         x = Fraction(x)
         return z3.RealVal(str(x.numerator) + "/" + str(x.denominator)) if x.denominator != 1 else z3.IntVal(int(x))
 
-    skip = set()
+    skip = set(rate_pairs.values())
     ents_all = [k for i, k in __import__("state").entities(prob)]
     for qi, (q, an) in enumerate(zip(Q, st["ann"])):
         if qi in skip:
             continue
         ev = an["event"][2:] if an["event"].startswith("q:") else an["event"]
+        if ev == "rate" and "rate" in PATTERNS and not _real_den(prob, Q[qi]):
+            ev = "set"
         own = an["owner"]
         a, b = q["pos"][0], q["pos"][-1]
         right = low[b + 1:b + 12]
@@ -142,6 +200,15 @@ def build(prob):
                 raise NoModel("no owner")
             own = "_world"
         v = num(q["val"] / 100 if q["pct"] else q["val"])
+        if qi in rate_pairs:
+            ra = st["ann"][rate_pairs[qi]]
+            rev = ra["event"][2:] if ra["event"].startswith("q:") else ra["event"]
+            if rev in ("gain", "loss", "give", "get") and ev == "set":
+                ev, own = rev, ra["owner"] or own
+            if eff[qi] == "$" and ev == "gain":
+                a0 = q["pos"][0]
+                if set(low[max(0, a0 - 8):a0]) & {"buy", "buys", "bought", "purchase", "purchases", "purchased", "orders", "ordered"}:
+                    ev = "loss"      # buying things costs money
         if qi in pairs:
             v = v * num(Q[pairs[qi]]["val"])
             skip.add(pairs[qi])
@@ -162,7 +229,7 @@ def build(prob):
                     raise NoModel("total of one")
                 s.add(z3.Sum([cur(o) for o in group]) == v)
             elif own in ver:
-                if "twice" in PATTERNS:
+                if "twice" in PATTERNS or ("rate" in PATTERNS and len(ver[own]) > 1):
                     raise NoModel("owner stated twice")
                 s.add(cur(own) == v)
             else:
@@ -197,6 +264,20 @@ def build(prob):
             if w is None:
                 raise NoModel("comparison word")
             s.add(cur(own) == cur(ref) + (v if w in MORE_W else -v))
+        elif ev == "mod" and "pctstock" in PATTERNS and own in ver and "of" in right[:2] and \
+                (set(low[max(0, a - 6):a]) & (LOSS_W_ALL | GAIN_W_ALL)) and not (set(right[:6]) & {"as", "than"}):
+            # "she spends a quarter of her money", "loses 20% of them", "gives half of his cards to Ben"
+            lw = set(low[max(0, a - 6):a])
+            old = cur(own)
+            part = old * v
+            if lw & LOSS_W_ALL:
+                s.add(new(own) == old - part)
+                to = re.search(r"\bto ([a-z]+)", " ".join(low[b + 1:b + 10]))
+                if to and to.group(1) in ver and to.group(1) != own:
+                    o2 = cur(to.group(1))
+                    s.add(new(to.group(1)) == o2 + part)
+            else:
+                s.add(new(own) == old + part)
         elif ev == "mod":
             # "twice as many as Ann", "half as many as Ann", "20% more than Ann"
             names = [x["owner"] for x in st["ann"]] + [st["qent"]]

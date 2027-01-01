@@ -382,6 +382,41 @@ showed on the tune variants: variants share their source's wording, so they over
 how well a pattern carries to new wording. math-freeze-4 is the first version that beats
 the old solver on accuracy as well as precision on all of the test set.
 
+### Round 7: new fact kinds, checked on reworded problems (dev only, no new freeze)
+
+A separate agent rewrote 420 tune and dev-check problems in new wording: same numbers
+and answers, different sentence structure, vocabulary and names
+(`gsm2/reworded/reworded.jsonl`; `gsm2/eval_reworded.py` prints counts only, so the
+rewrites were never read while building anything). The set holds all 42 tune and
+dev-check problems the strict formaliser covered, plus 378 random ones.
+
+**How the frozen systems do on new wording (420 reworded problems):**
+
+| | Answered | Correct | Precision |
+|---|---|---|---|
+| math-freeze-3 | 18 | 10 | 56% |
+| math-freeze-4 | 24 | 13 | 54% |
+| formal2 alone (freeze-4 patterns) | 8 | 3 | 38% |
+
+On the original wording of the same problems formal2 forced 42 answers; reworded, only
+8, and 3 of those were right. The strict formaliser depends on the exact wording far more
+than the number-swapped variants showed (they keep the wording, so they measured 80%).
+
+**New fact kinds tried in `formal2.py`, each measured on tune variants, dev-train variants
+and the reworded set:**
+
+| Fact kind | Tune variants | Dev-train variants | Reworded |
+|---|---|---|---|
+| freeze-4 patterns | 36 / 45 | 44 / 47 | 3 / 8 |
+| + rate x amount ("$12 an hour" x "5 hours"; buying costs money) | 36 / 44 | 44 / 47 | 3 / 6 |
+| + verb lists grown from model word-neighbours (`gsm2/lexicon.py`) | 36 / 49 | 44 / 47 | 3 / 8 |
+| + percentage or fraction of an owner's own stock | built, blocked by the strict word guards | | |
+
+None raised correct answers on the reworded set, so none is switched on and there is no
+math-freeze-5. The reworded set (3% accuracy for freeze-4, the same as on GSM8K test)
+looks like a faithful preview of the test set, which makes it the right check for future
+rounds.
+
 ### Reproduce math-freeze-2
 
 ```sh
