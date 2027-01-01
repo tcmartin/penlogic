@@ -333,3 +333,30 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   "is a species of / dish / instrument"); plus subject-lead extraction for forward questions; and a
   collision guard (never answer from disambiguation, list or same-name band/show pages unless the
   question names them). Expected to reach most of the 58 + 25.
+
+## Round 6 (full Wikipedia, public benchmarks)
+
+- **The Hugging Face dump is the source of the gaps.** wikimedia/wikipedia 20231101.en (6,407,814 articles)
+  is the same dump the old shards came from (only ~100 titles differ) and itself lacks Autism, DNA, Isaac
+  Newton, Jane Austen, Moon, Paris, Photosynthesis, Volcano, Water… (English Wikipedia has ~6.8 M
+  articles). It was deleted.
+- **Supplement from Wikimedia's CirrusSearch content dump** (enwiki-20251222, 43 GB gz, plain text),
+  streamed through gunzip and a title filter (idx/cirrus_missing.py); only articles absent from the old
+  index are kept, written as ' = Title = ' shards with ~90-word paragraphs (Cirrus text has no paragraph
+  breaks; its opening_text becomes the first paragraph). The stream runs at ~120 MB/min of compressed
+  input (~6 h). Supplement index v1 = the first 594 MB of kept articles (18,745 articles, page-id order, so
+  the oldest and most central pages: Paris, Jane Austen, Photosynthesis, Isaac Newton, Moon ...);
+  index 161 MB at /srv/ai/projects/nonneural-qa-index2/idx. The client (nnqa/search.py `Multi`) queries the
+  main and supplement servers as one index (supplement ids offset by 10^9 passages / 10^8 articles).
+- **Server protocol 3:** lead-only search ("SL"); binaries kept per protocol in the index's bin/ folder.
+- **Title-from-lead candidates** (DeepQA's title-oriented source): 12 lead-only hits per question join the
+  passage pool; their titles become candidates; features lead_title, lead_cov (question coverage in that
+  lead), same_name_page (disambiguation, band, album, film, TV series, surname pages).
+- **Truecasing** for lower-case questions (NQ style): multi-word Wikipedia titles, and single words that
+  are names of people, places, organisations or works and not lower-case dictionary words.
+- **Structure layer:** structure-freeze-3 gives question frames for 353 of 358 dev factoids (freeze-2:
+  239), 321 with an explicit wh role (212). Its answer types are coarser than mine ("capital", "river" →
+  THING), so my analyzer keeps the answer type and freeze-3 supplies frames. Pinned as an export on the
+  Toshiba drive.
+- **Training data:** 900 TriviaQA-train + 900 NQ-open-train questions (plus dev, set 2, set 3) collected
+  with all features; TriviaQA validation and NQ-open validation (the standard NQ-open test set) untouched.
