@@ -446,6 +446,16 @@ def run(ws):
                 ws.names[d[1]] = d[2]
                 ws.trace.append(("settle", cl, f"context: {d[1]} = {d[2]}"))
                 continue
+            if d and d[0] == "value":                    # "Start from March 3, 2026": the value becomes "it"
+                try:
+                    v = fl.np(d[1])
+                except Fail:
+                    v = None
+                if v is not None:
+                    fl.hist.append(v)
+                    ws.board.post(cl, v, kind_of(v), "clause")
+                    ws.trace.append(("settle", cl, "context value"))
+                    continue
             if d and d[0] == "skip":
                 ws.trace.append(("settle", cl, "skipped: only points at an input"))
                 continue

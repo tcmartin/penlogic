@@ -65,6 +65,9 @@ def transform(ws, phrase):
     cues="days day after before from later earlier week weekday")
 def shift(ws, phrase):
     low = phrase.lower().strip()
+    k = re.match(r"(?:what|which) (?:date|day) (?:is|was|will it be|would it be|comes) ", low)
+    if k:
+        phrase, low = phrase.strip()[k.end():], low[k.end():]
     m = re.fullmatch(r"(?:the (?:day|date) )?(?:that is |which is )?(.+?) days? (after|before|from|later than|earlier than) (.+)", low)
     if not m:
         return None

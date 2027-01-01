@@ -202,6 +202,17 @@ def _splits(prefix, sep, suffix, s):
     return out
 
 
+def _nth_letters(ws, low):
+    m = re.fullmatch(r"(?:the )?(first|last) (\w+) (?:letters|characters) (?:of|in|from) (.+)", low)
+    if not m:
+        return None
+    n = literal(m.group(2))
+    x = resolve(ws, m.group(3))
+    if not isinstance(n, int) or not isinstance(x, str) or n <= 0:
+        return None
+    return x[:n] if m.group(1) == "first" else x[-n:]
+
+
 def read(ws, phrase):
     """Value of a phrase by span combination, or None. Raises nothing."""
     s = clean(phrase)
@@ -223,6 +234,10 @@ def read(ws, phrase):
                 vals.append(("bin", sep[:12], _tidy(v)))
         if vals:
             break
+    if not vals:
+        v = _nth_letters(ws, low)
+        if v is not None:
+            vals.append(("letters", "nth", v))
     if not vals:
         for rx, want, f in UNARY:
             m = re.compile(rx + r"$", re.I).match(low)
@@ -339,6 +354,9 @@ def directive(ws, raw):
     m = re.fullmatch(r"(?:if |suppose |say |given that |assume )?(?:today is|it is|it's) (monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: today)?", s)
     if m:
         return ("fact", "today", m.group(1))
+    m = re.fullmatch(r"(?:start|begin) (?:from|with|at) (.+)|(?:let's |let us )?(?:take|use|consider|pick) (?:the (?:number|date|word|value) )(.+)", s)
+    if m:
+        return ("value", m.group(1) or m.group(2))
     if ATTEND.fullmatch(s) and not re.search(r"\b(?:how|what|which|add|multiply|count|tell|is|are)\b", s.split(" ", 1)[-1]):
         return ("skip",)
     return None

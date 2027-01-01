@@ -43,6 +43,8 @@ def solved(ws):
     cues="output grid rule test apply solve puzzle predict become becomes result answer task same")
 def solve_op(ws, phrase):
     low = phrase.lower()
+    if re.fullmatch(r"(?:solve|do|work out|finish|complete) (?:it|this|that|this one|the task|the puzzle)", low):
+        return solved(ws)
     if not re.search(r"\b(?:grid|output|test|puzzle|rule|become|task)\b", low):
         return None
     if re.search(r"\b(?:how many|count|number of|sum|cells?)\b", low):

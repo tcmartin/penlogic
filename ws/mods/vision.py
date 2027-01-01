@@ -137,6 +137,8 @@ def count(ws, phrase):
     low = phrase.lower()
     if not re.search(r"\b(?:how many|count|number of)\b", low) or re.search(r"\b(?:letters?|vowels?|cells?)\b", low):
         return None
+    if not re.match(r"(?:(?:what is|what's|tell me|give me|find|work out) )?(?:the )?(?:total )?(?:how many|count|number of)\b", low):
+        return None                     # "the gcd of 18 and the number of shapes": the count is only part of the phrase
     if re.search(r"\bdifferent colou?rs\b|\bcolou?rs\b", low):
         return len({o["colour"] for o in objects(ws)})
     if not re.search(r"\b(?:shapes?|objects?|things?|items?|circles?|squares?|triangles?)\b", low):

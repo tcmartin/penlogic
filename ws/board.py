@@ -317,7 +317,8 @@ def _seed_grid(b, getg, name, bonus):
 
 
 # ---------------------------------------------------------------------------- grounding text for other modules
-MODAL = r"(?:this|the|that|my|your) (?:picture|image|photo|photograph|pic|recording|audio|clip|sound|voice|grid|output|output grid|test grid)"
+MODAL = (r"(?:this|the|that|my|your) (?:(?:audio|voice|sound|spoken|shape|shapes|test|output|input|colour|color) )?"
+         r"(?:picture|image|photo|photograph|pic|recording|audio|clip|sound|voice|grid|output|file|message|note)")
 
 
 def ground(ws, text):
