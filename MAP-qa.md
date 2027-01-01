@@ -360,3 +360,18 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   Toshiba drive.
 - **Training data:** 900 TriviaQA-train + 900 NQ-open-train questions (plus dev, set 2, set 3) collected
   with all features; TriviaQA validation and NQ-open validation (the standard NQ-open test set) untouched.
+- Speed: token and content analysis cached (9.3 s → 2.7 s for a cold factoid question), evidence
+  re-search for the top 6 candidates instead of 10.
+- Training (eval/train.py, TUNE_PREFIX=b2,b3): 326 TriviaQA-train + 491 NQ-open-train + 140 dev questions
+  for the ranker and calibrator (the TriviaQA/NQ collection was stopped at ~800 of 1,800 for time: each
+  question costs ~10 s on the loaded machine); sets 2 and 3 held out for thresholds. Tune (218 factoids of
+  sets 2–3): top-1 0.68; at confidence 0.6, 103 answered, 97 right (0.94). Train (TQA/NQ): candidate recall
+  0.57, top-1 0.27 — open-domain trivia is much harder than our sets.
+- Thresholds: per type from sets 2–3, with a floor of 0.6 for person/place/thing chosen on the common list.
+  Relational answer-type words ("capital", "symbol", "author") may not appear inside the answer
+  ("Australian Capital Territory", "chemical element").
+- Common list (116) with supplement v1: 56 answered, 51 right before the floor; at the chosen thresholds
+  47 answered, 45 right (round 5: 42 answered, 41 right). 34 of the right answers are questions whose
+  article was missing from the old index.
+- **qa-freeze-6** (dd72ed1): main index + supplement v1 (/srv/ai/projects/nonneural-qa-index2/idx, keep it
+  unchanged: the tag depends on it), protocol 3 binary (bin/qaidx-p3), structure-freeze-3 export.
