@@ -11,12 +11,15 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 TRIGGER = {"board": ("board_hits",), "soft": ("soft",), "chart": ("chart_read", "chart_clause", "chart_span"),
-           "settle": ("settle",), "icl": ("icl_calls",), "vote": ("icl_calls",), "ground": ("ground",)}
+           "settle": ("settle",), "icl": ("icl_calls",), "vote": ("icl_calls",), "ground": ("ground",), "iclfirst": ("icl_calls",)}
 
 
 def main():
     full, piece = sys.argv[1], sys.argv[2]
-    os.environ["WS_OFF"] = ",".join(sorted(set(os.environ.get("WS_OFF", "").split(",")) - {""} | {piece}))
+    if piece == "iclfirst":            # opt-in piece: the rerun switches it ON ("without" column = with it)
+        os.environ["WS_ON"] = piece
+    else:
+        os.environ["WS_OFF"] = ",".join(sorted(set(os.environ.get("WS_OFF", "").split(",")) - {""} | {piece}))
     sys.path.insert(0, str(HERE.parent))
     from ws import cases
     from ws.eval import grade, run_case
