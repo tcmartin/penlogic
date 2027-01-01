@@ -34,6 +34,7 @@ class Theory:
     def __init__(self):
         self.obs = {}  # class -> {state: Counter(outcome)}
         self.toggles = {}  # class -> set of classes that vanish when it is contacted
+        self.click_rules = {}  # class -> Counter(none, stencil, select, change, win)
         self.contacted_states = {}  # class -> set of agent states seen
         self.fixed = set()  # classes too common to be doors or exits (walls, floors)
         self.feat = {}  # class -> colour-free features (for the cross-game prior)
@@ -45,6 +46,12 @@ class Theory:
         self.stale_win = set()  # classes whose win failed since the world last changed
 
     VALUE = {"win": 3.0, "destroy": 1.0, "push": 0.2, "pass": 0.0, "block": -0.2, "kill": -3.0}
+
+    def prior_prob(self, cls, outcome):
+        if self.prior is None or cls not in self.feat:
+            return 0.0
+        c = self.prior.get(self.feat[cls])
+        return c[outcome] / sum(c.values()) if c else 0.0
 
     def prior_value(self, cls):
         """Expected value of contacting a class never contacted, from the cross-game prior."""
@@ -76,6 +83,13 @@ class Theory:
                 self.win_requires.setdefault(cls, set()).update(need)
                 return
         self.obs.setdefault(cls, {}).setdefault(state, Counter())[outcome] += 1
+
+    def observe_click(self, cls, outcome):
+        """Click rules live in the same theory: clicking a class does nothing, changes cells by a
+        stencil (the click model fits which), selects the thing the keys move, or ends the
+        level."""
+        if cls is not None:
+            self.click_rules.setdefault(cls, Counter())[outcome] += 1
 
     def observe_toggle(self, cls, gone):
         if cls is not None and gone:
@@ -151,6 +165,8 @@ class TheoryPlanner:
                     if explore:
                         if T.prior is None:
                             return path + [a], ("explore", cls)
+                        if T.prior_prob(cls, "kill") > 0.5:
+                            continue  # the prior says this kind of thing usually kills
                         cand.append((T.prior_value(cls) - 0.05 * (len(path) + 1), path + [a], cls))
                         if len(cand) >= 6:
                             break
@@ -162,7 +178,7 @@ class TheoryPlanner:
                 nremoved, nmoved, npicks, ngone = removed, moved, picks, gone
                 if out == "destroy":
                     nremoved = removed | {nxt}
-                    npicks = picks + 1
+                    npicks = (picks[0] + 1,) + tuple(picks[1:]) if isinstance(picks, tuple) else picks + 1
                 elif out == "push":
                     beyond = (nxt[0] + dy, nxt[1] + dx)
                     if beyond not in classes or self.cls_at(beyond, classes, removed, moved, gone, floor) != floor:

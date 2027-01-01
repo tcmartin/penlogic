@@ -253,6 +253,68 @@ pick-up count, so rules that depend on other state (a key's orientation, a selec
 contradictory; classes are single colours at lattice cells, which splits multi-colour objects;
 and exploring every unknown class costs more actions than the 5x budget leaves on easy levels.
 
+## Round 6b: the theory learner given a fair test
+
+Changes on top of round 6 (`agent.obj_map`, `class_at`, `t_state`, `theory_step`, `click_rule`):
+
+1. Object classes by appearance: 8-connected regions of uncommon colours (multi-colour shapes
+   included), matched by colour set and shape. A colour is common (floor, wall, background) when
+   it has at least six avatar-sized cells' worth of pixels. (The first cut used "15% of the
+   frame", which made a whole small maze one object.)
+2. Richer agent state: pick-ups, the avatar's appearance (orientation, colour), and the pictures
+   in indicator boxes, learned as places that change away from the avatar when it touches
+   something (a key display, a counter).
+3. Exploration under budget ("voi" mode): a predicted win is always taken; an exploratory contact
+   or pick-up only if its path is at most half the actions left in the level and the cross-game
+   prior does not expect a loss; otherwise the target-based navigator acts and the theory keeps
+   learning from its moves. "Exploit" mode plans with the theory only for a predicted win.
+4. Click rules in the same theory: each click records a rule for the clicked class (none,
+   stencil, select, change). Execution still goes through the click model's linear solver and
+   the selection code; this part is a shared record, not yet a single planner.
+
+Synthetic families, 10 games each (seeds 0-9):
+
+| | round 5 (no theory) | voi mode | exploit mode |
+|---|---|---|---|
+| keydoor / coins (train) | 27 / 27 | 41 / 37 | 30 / 23 |
+| push / energy / hazard (train) | 19 / 33 / 47 | 9 / 34 / 47 | 20 / 33 / 47 |
+| switch (held out) | 42 | 19 | 42 |
+| mixed (held out) | 34 | 34 | 34 |
+| rotkey (held out) | 30 | 20 | 30 |
+| select (held out) | 8 | 9 | 10 |
+| **held-out total** | **114** | **82** | **116** |
+
+On the real development games (seeds 0-1) exploit mode clears exactly what round 5 clears: 27
+levels, with no game different. Voi mode was not run on the real games because it lost badly on
+the held-out families. Neither mode gains on both measures, so no cross-validation was spent and
+there is no freeze-5. The theory stays off by default (`theory=False`; `theory_mode="voi"` when
+switched on).
+
+### Why the theory learner does not beat round 5
+
+- It wins where the rules it can express are the whole game: keys and doors, coins, hazards.
+  There it is better than target picking (keydoor 27 -> 41, coins 27 -> 37).
+- It loses where the level depends on something its theory cannot say. In switch a contact
+  changes other cells and the theory's agent state starts to include those cells, so every
+  rule has to be relearned in each new state, and the budget runs out. In rotkey the lock
+  depends on the key's orientation: with the indicator in the state this is learnable in
+  principle, but each orientation is a new state that needs its own test contact.
+- Exploring every class it cannot predict costs more actions than the 5x budget leaves. When
+  the exploration is left to the old navigator (exploit mode), the theory only adds planning
+  to known wins, and the result equals round 5.
+- On real games the real obstacles are different again: the failing development levels need
+  multi-step programs of clicks (tn36), editing towards a reference (sk48, tr87, sb26 later
+  levels), or actions with delayed effects (g50t). A contact-rule DSL does not express those.
+
+### Status: ARC-3 on hold
+
+Six rounds moved unseen-game levels from 27 to 29 (round 4) and no further; the held-out real
+games scored 3-4 of 82 on every freeze. The synthetic families showed large gains on the
+mechanics each round targeted and small ones on families held out from the design. The honest
+summary is that each added mechanism covers the games it was built for; neither the contact-rule
+theory learner nor the earlier heuristics found the structure of unseen real games within the
+5x action budget.
+
 ## Parts and how they connect
 
 ```
