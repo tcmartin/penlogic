@@ -4,3 +4,5 @@ data/*.bin
 data/big/
 *.pyc
 data/wordvec.npz
+data/nltk_data/
+data/wordnet_rel.json

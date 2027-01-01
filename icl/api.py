@@ -19,7 +19,7 @@ from . import sequences as _seq
 from . import grids as _grids
 from . import numeric as _num
 
-API_VERSION = "1.2"
+API_VERSION = "1.3"
 BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate after about this many seconds
 # thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
 T_RECOGNIZE = 0.0
@@ -41,7 +41,7 @@ def word_solver():
     return _WORD
 
 
-def compose_solver(depth=2, words=True, pool=True, ranker=False):
+def compose_solver(depth=3, words=True, pool=True, ranker=False):
     """v1.1: `pool` adds the round-2 operation pools (stdlib-mined ops, grid primitives, ARC-mined macros and
     costs when data/arc_mined.json exists); `ranker` uses the learned small-k ranker when data/ranker.json
     exists (its probability is then the confidence)."""
@@ -49,15 +49,15 @@ def compose_solver(depth=2, words=True, pool=True, ranker=False):
     key = (depth, words, pool, ranker)
     if key not in _COMPOSE:
         from . import compose as C
-        S = ComposeSolver(max_depth=depth, fit_depth=max(0, depth - 1), prefit=depth >= 2, threshold=T_COMPOSE)
+        S = ComposeSolver(max_depth=depth, fit_depth=min(1, max(0, depth - 1)), prefit=depth >= 2, threshold=T_COMPOSE)
         S.budget_s = BUDGET_S
         S.mdl = True
         if words:
             S.add_ops(C.word_relation_ops())
         if pool:
-            from .stdops import mined_ops
+            from .stdops import mined_ops_r4
             from . import gridops as GO
-            S.add_ops(mined_ops())
+            S.add_ops(mined_ops_r4())  # v1.3: + regex/string, int/binary, more_itertools pools
             mined = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "arc_mined.json")
             if os.path.exists(mined):
                 m = json.load(open(mined))
@@ -66,6 +66,7 @@ def compose_solver(depth=2, words=True, pool=True, ranker=False):
             else:
                 S.add_ops(GO.as_ops())
             S.add_ops(GO.numpy_ops())  # v1.2: grid ops mined from numpy
+            S.add_ops(GO.ndimage_ops())  # v1.3: grid ops mined from scipy.ndimage
         if ranker:
             from .ranker import Ranker, DEFAULT
             if os.path.exists(DEFAULT):
@@ -99,7 +100,7 @@ def _from_result(r):
                   refused=r.answer is None or r.confidence < t, candidates=r.ranking)
 
 
-def solve(examples, query, skill=None, depth=2, pool=True, ranker=False):
+def solve(examples, query, skill=None, depth=3, pool=True, ranker=False):
     """Answer `query` from (input, output) `examples`, in any skill.
 
     Order of routes: (1) task recognition (one known operation explains every example), (2) composition of known

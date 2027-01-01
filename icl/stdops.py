@@ -222,3 +222,173 @@ def mined_ops():
             seen_list.add(sig)
             ops["std:" + n] = v
     return ops
+
+
+# ---------------------------------------------------------------- round 4: more generic sources
+def _str_more():
+    """Regex and string-method transforms (the `re` module over a small pattern grammar), rotations, case."""
+    import re
+    C = {}
+    pats = {"(.)\\1+": "\\1", "(.)(.)": "\\2\\1", "([aeiou])": "\\1\\1", "(\\w)": "\\1\\1", "[aeiou]": "", "[^aeiou]": "",
+            "^(.)(.*)(.)$": "\\3\\2\\1", "^(.)": "", "(.)$": "", "([aeiou])": "*", "([^aeiou])": "\\1\\1"}
+    for p, r in pats.items():
+        C[f"re.sub({p!r},{r!r})"] = (lambda p, r: lambda s: re.sub(p, r, s))(p, r)
+    for k in (1, 2, 3):
+        C[f"rotl{k}"] = (lambda k: lambda s: s[k:] + s[:k] if len(s) > k else None)(k)
+        C[f"rotr{k}"] = (lambda k: lambda s: s[-k:] + s[:-k] if len(s) > k else None)(k)
+    C["mirror"] = lambda s: s + s[::-1]
+    C["palin"] = lambda s: s + s[-2::-1]
+    C["alt_case"] = lambda s: "".join(c.upper() if i % 2 == 0 else c.lower() for i, c in enumerate(s))
+    C["cap_last"] = lambda s: s[:-1] + s[-1:].upper()
+    C["middle"] = lambda s: s[len(s) // 2] if s else None
+    C["sort_desc"] = lambda s: "".join(sorted(s, reverse=True))
+    C["evens"] = lambda s: s[::2]
+    C["odds"] = lambda s: s[1::2]
+    C["halves_swap"] = lambda s: s[len(s) // 2:] + s[:len(s) // 2]
+    C["interleave_halves"] = lambda s: "".join(a + b for a, b in zip(s[:(len(s) + 1) // 2], s[(len(s) + 1) // 2:])) + (s[len(s) // 2] if len(s) % 2 else "")
+    C["letter_positions"] = lambda s: "".join(str(ord(c) - 96) for c in s.lower() if c.isalpha())
+    C["first_last"] = lambda s: s[0] + s[-1] if s else None
+    C["count_vowels"] = lambda s: sum(c in "aeiou" for c in s.lower())
+    C["count_consonants"] = lambda s: sum(c.isalpha() and c not in "aeiou" for c in s.lower())
+    C["ends_vowel"] = lambda s: int(s[-1:].lower() in "aeiou")
+    return C
+
+
+def _int_more():
+    """Binary and base formatting, digit rotations and divisor arithmetic."""
+    def digits(x):
+        return str(abs(x))
+    C = {
+        "bin_as_int": lambda x: int(bin(x)[2:]) if x >= 0 else None, "bin_str": lambda x: bin(x)[2:] if x >= 0 else None,
+        "from_binary_digits": lambda x: int(str(x), 2) if set(str(x)) <= {"0", "1"} else None,
+        "reverse_bits": lambda x: int(bin(x)[2:][::-1], 2) if x > 0 else None, "bit_length": lambda x: x.bit_length(),
+        "trailing_zeros_bin": lambda x: (x & -x).bit_length() - 1 if x > 0 else None,
+        "rotl_digits": lambda x: int(digits(x)[1:] + digits(x)[:1]) if x >= 10 else None,
+        "rotr_digits": lambda x: int(digits(x)[-1:] + digits(x)[:-1]) if x >= 10 else None,
+        "base3": lambda x: int(_base(x, 3)) if x >= 0 else None, "base8": lambda x: int(_base(x, 8)) if x >= 0 else None,
+        "is_pow2": lambda x: int(x > 0 and x & (x - 1) == 0), "next_pow2": lambda x: 1 << (x - 1).bit_length() if x > 0 else None,
+        "prev_pow2": lambda x: 1 << (x.bit_length() - 1) if x > 0 else None,
+        "n_divisors": lambda x: sum(1 for d in range(1, x + 1) if x % d == 0) if 0 < x <= 5000 else None,
+        "sum_divisors": lambda x: sum(d for d in range(1, x + 1) if x % d == 0) if 0 < x <= 5000 else None,
+        "largest_prime_factor": lambda x: _lpf(x) if 1 < x <= 10 ** 6 else None,
+        "n_prime_factors": lambda x: _npf(x) if 1 < x <= 10 ** 6 else None,
+        "alt_digit_sum": lambda x: sum(int(c) * (-1) ** i for i, c in enumerate(digits(x))),
+        "max_digit": lambda x: max(int(c) for c in digits(x)), "min_digit": lambda x: min(int(c) for c in digits(x)),
+        "first_digit": lambda x: int(digits(x)[0]), "drop_last_digit": lambda x: x // 10, "drop_first_digit": lambda x: int(digits(x)[1:] or 0),
+        "digital_root": lambda x: 0 if x == 0 else 1 + (abs(x) - 1) % 9, "double_digits": lambda x: int("".join(c + c for c in digits(x))),
+        "palindrome_of": lambda x: int(digits(x) + digits(x)[::-1]), "is_palindrome": lambda x: int(digits(x) == digits(x)[::-1]),
+        "count_odd_digits": lambda x: sum(int(c) % 2 for c in digits(x)), "fib_of": lambda x: _fib(x) if 0 <= x <= 80 else None,
+        "triangular_root": lambda x: (lambda r: r if r * (r + 1) // 2 == x else None)(int(((8 * x + 1) ** 0.5 - 1) / 2)) if x >= 0 else None,
+    }
+    return C
+
+
+def _base(x, b):
+    if x == 0:
+        return "0"
+    s = ""
+    while x:
+        s = str(x % b) + s
+        x //= b
+    return s
+
+
+def _lpf(x):
+    p, last = 2, 1
+    while p * p <= x:
+        while x % p == 0:
+            last, x = p, x // p
+        p += 1
+    return x if x > 1 else last
+
+
+def _npf(x):
+    p, n = 2, 0
+    while p * p <= x:
+        while x % p == 0:
+            n, x = n + 1, x // p
+        p += 1
+    return n + (x > 1)
+
+
+def _fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+
+def _list_mit():
+    """more_itertools functions with one iterable (and n in {2, 3}), followed by a per-chunk reducer when they return
+    chunks: mined by calling every public function on probe lists."""
+    C = {}
+    try:
+        import more_itertools as mit
+    except ImportError:
+        return C
+    red = {"flat": lambda ch: tuple(v for c in ch for v in c), "sum": lambda ch: tuple(sum(c) for c in ch),
+           "max": lambda ch: tuple(max(c) for c in ch), "min": lambda ch: tuple(min(c) for c in ch),
+           "rev": lambda ch: tuple(v for c in ch for v in reversed(c)), "len": lambda ch: tuple(len(c) for c in ch),
+           "first": lambda ch: tuple(c[0] for c in ch), "last": lambda ch: tuple(c[-1] for c in ch)}
+    for name in sorted(dir(mit)):
+        if name.startswith("_"):
+            continue
+        fn = getattr(mit, name)
+        if not callable(fn) or isinstance(fn, type):
+            continue
+        for argspec in ((), (2,), (3,)):
+            def call(l, fn=fn, argspec=argspec):
+                r = fn(list(l), *argspec)
+                if hasattr(r, "__iter__") and not isinstance(r, (str, bytes, dict)):
+                    r = [tuple(itertools.islice(x, 50)) if hasattr(x, "__iter__") and not isinstance(x, str) else x
+                         for x in itertools.islice(r, 60)]
+                return r
+            C[f"more_itertools.{name}{argspec}"] = (lambda call: lambda l: (lambda r: tuple(r) if isinstance(r, list) and all(isinstance(v, int) for v in r) else None)(call(l)))(call)
+            for rn, rf in red.items():
+                C[f"more_itertools.{name}{argspec}|{rn}"] = (lambda call, rf: lambda l: (lambda r: rf(r) if isinstance(r, list) and r and all(isinstance(v, tuple) and v for v in r) else None)(call(l)))(call, rf)
+    return C
+
+
+class _Slow(BaseException):
+    pass
+
+
+def _guarded_dedupe(cands, probes, k, limit_s=0.05):
+    """_dedupe with a per-candidate time limit (some library functions are combinatorial or infinite)."""
+    import signal
+    def alarm(*a):
+        raise _Slow
+    old = signal.signal(signal.SIGALRM, alarm)
+    ok = {}
+    try:
+        for n, f in cands.items():
+            signal.setitimer(signal.ITIMER_REAL, limit_s * len(probes))
+            try:
+                g = _safe(f)
+                for p in probes:
+                    g(p)
+                ok[n] = f
+            except _Slow:
+                pass
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+    finally:
+        signal.signal(signal.SIGALRM, old)
+    return _dedupe(ok, probes, k)
+
+
+@functools.lru_cache(None)
+def mined_ops_r4():
+    """Round 4 pool: everything in mined_ops() plus regex/string transforms, int/binary formatting and
+    more_itertools, each kept once per distinct behaviour (and only if distinct from the earlier pool)."""
+    ops = dict(mined_ops())
+    for kind_, cands, probes, prefix in (("str", _str_more(), PROBE_STR, "re:"), ("int", _int_more(), PROBE_INT, "intfmt:"),
+                                          ("list", _list_mit(), PROBE_LIST, "mit:")):
+        seen = {tuple(freeze(v[1](p)) for p in probes) for k, v in ops.items() if v[0] == kind_}
+        for n, v in _guarded_dedupe(cands, probes, kind_).items():
+            sig = tuple(freeze(v[1](p)) for p in probes)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            ops[prefix + n] = v
+    return ops

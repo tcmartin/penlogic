@@ -173,7 +173,7 @@ class WordOps:
     Recognition picks R when R's answers match every in-context example.
     """
 
-    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True, rules=True):
+    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True, rules=True, wordnet=True):
         self.ops = {}  # name -> (fn, source, cost)
         self.cheap = {}  # the same operations without embedding search, for compositions
         if strings:
@@ -214,10 +214,20 @@ class WordOps:
                     f = (lambda cyc, step: lambda w: cyc[(cyc.index(w) + step) % len(cyc)] if w in cyc else None)(cyc, step)
                     self.ops[f"cycle:{cname}{step:+d}"] = (f, "strings", 0.0)
                     self.cheap[f"cycle:{cname}{step:+d}"] = f
+        # round 4: WordNet relations (hypernym, hyponym, synonym, antonym, part/member, derivational forms, ...)
+        if wordnet:
+            try:
+                from .wordnet_rel import relations as _wnrel
+                for r, d in _wnrel().items():
+                    f = (lambda d: lambda w: d.get(w))(d)
+                    self.ops["wn:" + r] = (f, "wordnet", 0.01)
+                    self.cheap["wn:" + r] = f
+            except Exception:
+                pass
         # round 3: relations and cycles answer regardless of the input's capitalisation, and give the answer back
         # in the input's style ("france" -> "paris", "France" -> "Paris", "FRANCE" -> "PARIS")
         for k in list(self.ops):
-            if k.startswith(("rel:", "cycle:")):
+            if k.startswith(("rel:", "cycle:", "wn:")):
                 f, src, cost = self.ops[k]
                 self.ops[k] = (case_fold(f), src, cost)
                 if k in self.cheap:
@@ -630,3 +640,68 @@ def word_learners(spaces=("q08", "glim", "glimout"), rules=True, embed=True, lab
             L.append(FnLearner(f"offset@{s}", fit_embed_map(s, offset_only=True), cost=0.05))
         L.append(FnLearner("ridge@q08", fit_embed_map("q08", ridge=1.0), cost=0.06))
     return L
+
+
+# ---------------------------------------------------------------- round 4: ciphers that generalise to unseen letters
+ALPH = "abcdefghijklmnopqrstuvwxyz"
+
+
+def _letter_map(ex):
+    m = {}
+    for x, y in ex:
+        if not isinstance(x, str) or not isinstance(y, str) or len(x) != len(y):
+            return None
+        for a, b in zip(x.lower(), y.lower()):
+            if a.isalpha() != b.isalpha():
+                return None
+            if not a.isalpha():
+                if a != b:
+                    return None
+                continue
+            if m.setdefault(a, b) != b:
+                return None
+    return m
+
+
+def fit_cipher(ex):
+    """A letter cipher fitted to the examples that also covers letters the examples never show: a shift
+    (Caesar), an affine map (a*i + b mod 26), the reversed alphabet (atbash), or a keyword alphabet (the keyword's
+    letters first, then the rest of the alphabet in order). Simplest consistent family wins."""
+    m = _letter_map(ex)
+    if not m or len(m) < 2:
+        return None
+    idx = {c: i for i, c in enumerate(ALPH)}
+    cands = []
+    for a in (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25):
+        for b in range(26):
+            if all(ALPH[(a * idx[p] + b) % 26] == c for p, c in m.items()):
+                cands.append(("shift" if a == 1 else "affine", {p: ALPH[(a * i + b) % 26] for i, p in enumerate(ALPH)}))
+    if not cands:
+        # keyword alphabet: plain letter i maps to cipher alphabet position i, where the cipher alphabet is a keyword
+        # (distinct letters) followed by the unused letters in order. Try keyword lengths from short to long.
+        for L in range(1, 12):
+            head = [m.get(ALPH[i]) for i in range(L)]
+            if any(h is None for h in head) or len(set(head)) < L:
+                continue
+            rest = [c for c in ALPH if c not in head]
+            table = {ALPH[i]: (head[i] if i < L else rest[i - L]) for i in range(26)}
+            if all(table[p] == c for p, c in m.items()):
+                cands.append(("keyword", table))
+                break
+    if not cands:
+        return None
+    _, table = cands[0]
+
+    def pred(q):
+        if not isinstance(q, str):
+            return None
+        out = []
+        for ch in q:
+            lo = ch.lower()
+            if lo in table:
+                t = table[lo]
+                out.append(t.upper() if ch.isupper() else t)
+            else:
+                out.append(ch)
+        return "".join(out)
+    return pred

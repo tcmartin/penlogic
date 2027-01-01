@@ -543,3 +543,99 @@ def numpy_ops(cost=0.035):
         seen.add(sig)
         out["gnp:" + n] = ("grid", g, cost)
     return out
+
+
+# ---------------------------------------------------------------- round 4: grid ops mined from scipy.ndimage
+def _ndi_candidates():
+    """scipy.ndimage morphology, filters and labelling applied to the grid or its foreground mask, with the
+    result coloured back (mask ops: new cells take the majority foreground colour, kept cells keep theirs)."""
+    C = {}
+    try:
+        from scipy import ndimage as ndi
+    except ImportError:
+        return C
+    st4 = ndi.generate_binary_structure(2, 1); st8 = ndi.generate_binary_structure(2, 2)
+
+    def colour(a, m):
+        fg = a[a != 0]
+        maj = np.bincount(fg).argmax() if fg.size else 1
+        return np.where(m, np.where(a != 0, a, maj), 0)
+    for sn, st in (("4", st4), ("8", st8)):
+        for op in ("binary_dilation", "binary_erosion", "binary_opening", "binary_closing"):
+            C[f"{op}{sn}"] = (lambda f, st: lambda a: colour(a, f(a != 0, structure=st)))(getattr(ndi, op), st)
+        C[f"outline{sn}"] = (lambda st: lambda a: colour(a, (a != 0) & ~ndi.binary_erosion(a != 0, structure=st)))(st)
+        C[f"halo{sn}"] = (lambda st: lambda a: np.where((a == 0) & ndi.binary_dilation(a != 0, structure=st), 10, a))(st)
+        C[f"label_keep_largest{sn}"] = (lambda st: lambda a: _keep_label(a, st, "largest"))(st)
+        C[f"label_keep_smallest{sn}"] = (lambda st: lambda a: _keep_label(a, st, "smallest"))(st)
+        C[f"label_drop_largest{sn}"] = (lambda st: lambda a: _keep_label(a, st, "drop_largest"))(st)
+        C[f"label_size_color{sn}"] = (lambda st: lambda a: _label_size(a, st))(st)
+    C["binary_fill_holes"] = lambda a: colour(a, ndi.binary_fill_holes(a != 0))
+    C["holes_only"] = lambda a: np.where(ndi.binary_fill_holes(a != 0) & (a == 0), 10, a)
+    for k in (3,):
+        C[f"median_filter{k}"] = (lambda k: lambda a: ndi.median_filter(a, size=k, mode="constant"))(k)
+        C[f"maximum_filter{k}"] = (lambda k: lambda a: ndi.maximum_filter(a, size=k, mode="constant"))(k)
+        C[f"minimum_filter{k}"] = (lambda k: lambda a: ndi.minimum_filter(a, size=k, mode="constant"))(k)
+    C["mode_filter3"] = lambda a: ndi.generic_filter(a, lambda v: np.bincount(v.astype(int)).argmax(), size=3, mode="constant")
+    C["distance_to_fg"] = lambda a: np.minimum(ndi.distance_transform_cdt(a == 0), 9).astype(int)
+    C["center_of_mass_dot"] = lambda a: (lambda c: (lambda z: (z.__setitem__(c, a[a != 0].max()), z)[1])(np.zeros_like(a)))(tuple(int(round(v)) for v in ndi.center_of_mass(a != 0))) if (a != 0).any() else None
+    return C
+
+
+def _keep_label(a, st, mode):
+    from scipy import ndimage as ndi
+    lab, n = ndi.label(a != 0, structure=st)
+    if n < 2:
+        return None
+    sizes = np.bincount(lab.ravel())[1:]
+    if mode == "largest":
+        keep = lab == (np.argmax(sizes) + 1)
+    elif mode == "smallest":
+        keep = lab == (np.argmin(sizes) + 1)
+    else:
+        keep = (lab != (np.argmax(sizes) + 1)) & (lab != 0)
+    return np.where(keep, a, 0)
+
+
+def _label_size(a, st):
+    """Each object recoloured by its size (1-9): a mask a fitted colour map can turn into any size -> colour rule."""
+    from scipy import ndimage as ndi
+    lab, n = ndi.label(a != 0, structure=st)
+    if n == 0:
+        return None
+    sizes = np.bincount(lab.ravel())
+    return np.where(lab > 0, np.minimum(sizes[lab], 9), 0)
+
+
+def ndimage_ops(cost=0.035):
+    """name -> ('grid', fn, cost): scipy.ndimage candidates kept once per behaviour, distinct from the other pools."""
+    numpy_ops()  # fills the probes
+    seen = set()
+    for f in list(primitives().values()):
+        try:
+            seen.add(tuple(f(T(p)) for p in _PROBES))
+        except Exception:
+            pass
+    for k, (_, f, _) in numpy_ops().items():
+        seen.add(tuple(f(T(p)) for p in _PROBES))
+    out = {}
+    for n, fn in _ndi_candidates().items():
+        def g(grid, fn=fn):
+            try:
+                r = fn(A(grid))
+            except Exception:
+                return None
+            if r is None:
+                return None
+            r = np.asarray(r).astype(int)
+            if (r == 10).any():  # a fresh colour: the smallest colour not in the grid
+                free = [c for c in range(1, 10) if c not in A(grid)]
+                if not free:
+                    return None
+                r = np.where(r == 10, free[-1], r)
+            return T(r)
+        sig = tuple(g(T(p)) for p in _PROBES)
+        if all(x is None for x in sig) or sig in seen or all(x == T(p) for x, p in zip(sig, _PROBES)):
+            continue
+        seen.add(sig)
+        out["ndi:" + n] = ("grid", g, cost)
+    return out

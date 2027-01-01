@@ -229,7 +229,7 @@ def fit_map_elements(xs, ys):
 
 def fit_word_learner(name):
     from . import words as W
-    fn = {"suffix_rules": W.fit_suffix_rules, "prefix_rule": W.fit_prefix_rules, "charmap": W.fit_charmap,
+    fn = {"cipher": W.fit_cipher, "suffix_rules": W.fit_suffix_rules, "prefix_rule": W.fit_prefix_rules, "charmap": W.fit_charmap,
           "positions": W.fit_position_map, "label_feature": W.fit_label_by_feature, "word_number": W.fit_word_number}[name]
 
     def fit(xs, ys):
@@ -301,6 +301,7 @@ def fit_count_render(xs, ys):
 
 FITTERS = {  # name -> (fit, cost, input kinds)
     "modk": (fit_modk, 0.04, ("int",)),
+    "cipher": (fit_word_learner("cipher"), 0.04, ("str",)),
     "count_render": (fit_count_render, 0.04, ("grid",)),
     "lookup": (fit_lookup, 0.05, ("int", "float", "str", "list")),
     "affine": (fit_affine, 0.03, ("int", "float")),
@@ -318,6 +319,29 @@ FITTERS = {  # name -> (fit, cost, input kinds)
 
 
 # ---------------------------------------------------------------- the DP solver
+def _closeness(key, ys):
+    """How close a state's values are to the targets (beam pruning for deep compositions)."""
+    from collections import Counter
+    tot = 0.0
+    for a, b in zip(key, ys):
+        ka, kb = kind(a), kind(b)
+        if a == b:
+            tot += 3.0
+            continue
+        if ka != kb:
+            continue
+        if ka in ("int", "float"):
+            tot += 1.0 / (1.0 + abs(math.log1p(abs(a)) - math.log1p(abs(b))))
+        elif ka in ("str", "list"):
+            ca, cb = Counter(a), Counter(b)
+            inter = sum((ca & cb).values()); uni = sum((ca | cb).values()) or 1
+            tot += inter / uni + (len(a) == len(b))
+        elif ka == "grid":
+            A_, B_ = G(a), G(b)
+            tot += 1.0 + (A_ == B_).mean() if A_.shape == B_.shape else 0.3
+    return tot / len(ys)
+
+
 # ---------------------------------------------------------------- description length (round 3)
 def _bits_value(y):
     """Rough information content of one example output, in bits."""
@@ -339,12 +363,12 @@ def _bits_part(p):
     """Bits to name one step of a program: common hand-written ops are cheap, mined and grammar-generated ones
     cost more, fitted steps cost what their parameters cost."""
     if p.startswith("fit:"):
-        return {"affine": 6, "modk": 7, "lookup": 12, "poly2": 12, "map_elements": 8, "suffix_rules": 8, "prefix_rule": 6,
+        return {"cipher": 7, "affine": 6, "modk": 7, "lookup": 12, "poly2": 12, "map_elements": 8, "suffix_rules": 8, "prefix_rule": 6,
                 "charmap": 10, "positions": 6, "label_feature": 6, "word_number": 8, "grid_cells": 10, "numeric": 12,
                 "count_render": 8}.get(p[4:], 10)
     if p.startswith("gram:"):
         return 12  # a grammar op is itself a 3-part expression
-    if p.startswith("std:"):
+    if p.startswith(("std:", "re:", "intfmt:", "mit:", "ndi:", "wn:")):
         return 7
     if p.startswith(("rel:", "cycle:")):
         return 5
@@ -394,6 +418,7 @@ class ComposeSolver:
         self.ranker = None
         self.grid_fit_top = 8
         self.grid_beam = 20
+        self.beam = 60
         self.mdl = False       # round 3: confidence discounted by description length (on in api v1.2)
         self.budget_s = None   # round 3: anytime search; past this many seconds, return the best candidate so far
         self._deadline = None
@@ -483,6 +508,10 @@ class ComposeSolver:
                 break  # the targets are reached at this depth; deeper paths cost more and cannot win
             if ys is not None and self.grid_beam and len(layer) > self.grid_beam and all(kind(y) == "grid" for y in ys):
                 top = sorted(layer.items(), key=lambda kv: -self._grid_score(kv[0], ys))[:self.grid_beam]
+                layer = dict(top)
+            elif ys is not None and depth + 1 >= 3 and len(layer) > self.beam:
+                # round 4: depth 3 for every kind, expanding only the states closest to the targets (beam)
+                top = sorted(layer.items(), key=lambda kv: (-_closeness(kv[0], ys), kv[1][0]))[:self.beam]
                 layer = dict(top)
             if not layer:
                 break

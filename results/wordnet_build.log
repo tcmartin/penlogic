@@ -1,0 +1,21 @@
+{'hypernym': 48189, 'hypernym2': 49773, 'hyponym': 13955, 'synonym': 44306, 'antonym': 5190, 'part_of': 4077, 'has_part': 2243, 'member_of': 7892, 'has_member': 3402, 'substance_of': 390, 'deriv_noun': 11197, 'deriv_verb': 7305, 'deriv_adj': 7051, 'adverb_of': 2725, 'adj_of_adverb': 2673, 'category': 2888, 'entails': 225, 'cause': 156, 'similar': 7971, 'attribute': 4383}
+hypernym canine None area machine None
+hypernym2 carnivore None None None None
+hyponym puppy None None gear None
+synonym frump felicitous speedy None large
+antonym None unhappy None None little
+part_of None None None None None
+has_part flag None None rim None
+member_of pack None None None None
+has_member None None None None None
+substance_of None None None None None
+deriv_noun None happiness quickness None bigness
+deriv_verb None None None None None
+deriv_adj None None None None None
+adverb_of None happily quickly None None
+adj_of_adverb None None None None None
+category None None None None None
+entails None None None None None
+cause None None None None None
+similar None blissful None None sizable
+attribute None happiness None None size
