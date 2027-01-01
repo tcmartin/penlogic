@@ -50,6 +50,13 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
         left = budget - (time.process_time() - t0)
         if left <= 0.2:
             break
+        if si == 3 and SWITCH and not found and len(tin) >= 3:
+            # contextual rule selection: an indicator in the input picks one of 2-3 programs
+            from .switch import switch_search
+            dl = time.process_time() + left * 0.25
+            for cost, method, preds in switch_search(tin, tout, qs, dl, TRANSFORMS[:90], search.search):
+                add(30 + cost, tag + method, preds)
+            left = budget - (time.process_time() - t0)
         if si == 3 and PIECES and not found and len(tin) >= 2:
             # greedy layering of partial programs from the depth-2 stages (icecuber-style)
             from . import pieces
@@ -67,6 +74,7 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
 
 
 PIECES = True
+SWITCH = True
 TRANSPOSE = True
 NORM_SHARE = 0.5
 TIMES = []  # time spent in the families before the search starts (diagnostics)

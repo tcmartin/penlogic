@@ -712,6 +712,55 @@ def scale_to_frame(g):
     return G(out)
 
 
+def marker_move(g, away, step):
+    """Objects carrying one cell of a minority colour (a marker) move in the direction the marker points
+    (from the object's centre to the marker, or away): by one cell, by the object's own extent, or until
+    the border or another object. The marker is absorbed (takes the object's main colour)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 20:
+        return None
+    m = [list(r) for r in g]
+    plans = []
+    for o in obs:
+        cs = o.colors.most_common()
+        if len(cs) != 2 or cs[1][1] != 1:
+            continue
+        mc, main = cs[1][0], cs[0][0]
+        my, mx = [(y, x) for y, x in o.pts if g[y][x] == mc][0]
+        cy = sum(y for y, x in o.pts) / o.size
+        cx = sum(x for y, x in o.pts) / o.size
+        dy = (my > cy + 0.01) - (my < cy - 0.01)
+        dx = (mx > cx + 0.01) - (mx < cx - 0.01)
+        if away:
+            dy, dx = -dy, -dx
+        if not (dy or dx):
+            continue
+        plans.append((o, main, dy, dx))
+    if not plans:
+        return None
+    for o, main, dy, dx in plans:
+        for y, x in o.pts:
+            m[y][x] = bg
+    for o, main, dy, dx in plans:
+        if step == "one":
+            k = 1
+        elif step == "extent":
+            k = max(o.h if dy else 0, o.w if dx else 0)
+        else:
+            k = 0
+            while all(0 <= y + (k + 1) * dy < h and 0 <= x + (k + 1) * dx < w and m[y + (k + 1) * dy][x + (k + 1) * dx] == bg
+                      for y, x in o.pts):
+                k += 1
+        for y, x in o.pts:
+            a, b = y + k * dy, x + k * dx
+            if not (0 <= a < h and 0 <= b < w):
+                return None
+            m[a][b] = main
+    return G(m)
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -1973,6 +2022,8 @@ def build():
     ]
     L += make_obj_picks()
     L += [("stair_bar", stair_bar), ("max_obj_cols", max_objects_columns)]
+    L += [(f"mmove_{'away' if a else 'to'}_{st}", (lambda a, st: lambda g: marker_move(g, a, st))(a, st))
+          for a in (False, True) for st in ("one", "extent", "wall")]
     L += [("seed_stripes", seed_stripes), ("scale_to_frame", scale_to_frame)]
     L += [("into_holes", fit_into_holes), ("reflect_lines", lambda g: reflect_across_lines(g, False)),
           ("reflect_lines_keep", lambda g: reflect_across_lines(g, True)), ("scale_into_frame", scale_into_frame)]
