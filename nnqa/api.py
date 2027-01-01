@@ -39,7 +39,7 @@ def ok(route, text, conf, hits, quote=None):
         if c not in cits:
             cits.append(c)
     ans = text
-    out = {"answer": ans, "refused": False, "confidence": round(conf, 4), "citations": cits, "route": route}
+    out = {"answer": ans, "refused": False, "confidence": round(conf, 4), "citations": cits, "route": route, "short": text}
     if quote:
         # the short answer names its source; the supporting sentence travels alongside it
         out["answer"] = f"{text} [{cits[0]}]"
