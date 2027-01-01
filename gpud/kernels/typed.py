@@ -400,6 +400,12 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
         bad = torch.zeros(L["n"], dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~eq).long())
         return bad == 0
 
+    def host(v):
+        return {"k": ctx.np(v.k), "iv": ctx.np(v.iv), "L": ctx.np(v.L), "n": ctx.np(v.n)}
+
+    def dev_rows(h, r0, r1):
+        return V(ctx.t(h["k"][r0:r1]), ctx.t(h["iv"][r0:r1]), ctx.t(h["L"][r0:r1]), ctx.t(h["n"][r0:r1]))
+
     # depth 0: the inputs
     st_task = np.arange(T)
     L0 = layout(st_task)
@@ -410,98 +416,134 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
         done[i] = True
     h1, h2 = _hash(F, L0["slot"], L0["sidx"], T, ~L0["isq"])
     seen.add(h1 ^ (ctx.t(st_task) * mixT), h2)
-    answers_rows = {}
     f_task = st_task[~done]
-    keep = ctx.t(np.concatenate([np.arange(L0["off"][j], L0["off"][j + 1]) for j in f_task])) if len(f_task) else None
-    if keep is not None:
-        F = _take(F, keep)
+    keep = np.concatenate([np.arange(L0["off"][j], L0["off"][j + 1]) for j in f_task]) if len(f_task) else np.zeros(0, np.int64)
+    Fh = host(F)
+    Fh = {k_: v_[keep] for k_, v_ in Fh.items()}         # the frontier lives on the host
+    del F, allv
     f_ids = f_task.copy()
     fronts = [len(f_task)]
-    evals = 0
+    ev = {"n": 0}
+    M = vL.shape[1]
     for d in range(1, depth + 1):
         if len(f_task) == 0:
             break
-        L = layout(f_task)
-        nst = len(f_task)
         last = d == depth
-        kind_of_state = ctx.np(F.k[ctx.t(L["off"][:-1])])
-        child_valid, child_h1, child_h2, child_reach, child_ovf = [], [], [], [], []
-        outs = []
-        for k, fn in enumerate(ops):
-            ctx.checkpoint()
-            out, ok, ovf = fn(F, dev)
-            bad = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~ok).long())
-            sovf = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], ovf.long()) > 0
-            same = _equal(out, F) | L["isq"]
-            nsame = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~same).long())
-            applies = torch.from_numpy(kind_of_state == fn.kind).to(dev)
-            valid = applies & (bad == 0) & (nsame > 0) & ~sovf
-            a, b = _hash(out, L["slot"], L["sidx"], nst, ~L["isq"])
-            child_valid.append(valid); child_h1.append(a); child_h2.append(b)
-            child_reach.append(reach_check(out, L, f_task) & valid)
-            child_ovf.append(applies & sovf)
-            outs.append(out if not last else None)
-            evals += int(len(out.k))
-        Vt = torch.stack(child_valid, 1)
-        RC = ctx.np(torch.stack(child_reach, 1))
-        if not last:     # an unrepresentable state at the last depth can't reach the targets: no harm
-            OV = ctx.np(torch.stack(child_ovf, 1))
-            for j in np.flatnonzero(OV.any(1)):
-                overflow[int(f_task[j])] = True
-        # the first reaching child in breadth-first order is the DP's path (it is always new: the targets
-        # were not reached before, and the first occurrence of a tuple is the one the DP keeps)
-        flat = np.flatnonzero(RC.ravel())
-        if len(flat):
-            tj = f_task[flat // nops]
-            _, first = np.unique(tj, return_index=True)
-            for f in flat[first]:
-                j, k = int(f // nops), int(f % nops)
-                ti = int(f_task[j])
-                if not done[ti]:
-                    results[ti].update(reached=True, depth=d, program=program(d - 1, int(f_ids[j])) + [names[k]],
-                                       _src=(j, k))
-        nxt = []
-        if not last:
-            # breadth-first, first path wins (dedup on the example values, against every earlier depth), on the GPU
-            tt = ctx.t(np.repeat(f_task, nops))
-            c1 = torch.stack(child_h1, 1).view(-1) ^ (tt * mixT)
-            c2 = torch.stack(child_h2, 1).view(-1)
-            valid = Vt.view(-1) & ~ctx.t(np.repeat(done[f_task], nops))
-            newf = _first_new(c1, c2, valid, seen)
-            seen.add(c1[newf], c2[newf])
-            fl = ctx.np(torch.nonzero(newf).flatten())
-            nxt = list(zip((fl // nops).tolist(), (fl % nops).tolist()))
-        # answers of the reaching paths: the query value of that child
-        for ti in range(T):
-            src = results[ti].pop("_src", None)
-            if src is not None:
-                j, k = src
-                qrow = int(L["off"][j] + nex[f_task[j]])
-                out, ok, ovf = ops[k](_take(F, ctx.t(np.array([qrow]))), dev)
-                results[ti]["answer"] = int(out.iv[0]) if int(out.k[0]) == 0 else \
-                    [int(x) for x in ctx.np(out.L[0, :int(out.n[0])])]
-                done[ti] = True
-        if last or not nxt:
+        poff = np.concatenate([[0], np.cumsum(nslot[f_task])]).astype(np.int64)
+        kind_all = Fh["k"][poff[:-1]] if len(f_task) else np.zeros(0, np.int64)
+        acc = {"task": [], "par": [], "op": [], "rows": []}
+        snap = {}
+
+        def take_snapshot():
+            snap.update(seen=list(seen.blocks), acc={k_: len(v_) for k_, v_ in acc.items()}, ev=ev["n"],
+                        ovf=overflow.copy(), touched=[])
+
+        def rollback():
+            seen.blocks[:] = snap["seen"]
+            for k_, n_ in snap["acc"].items():
+                del acc[k_][n_:]
+            ev["n"] = snap["ev"]
+            overflow[:] = snap["ovf"]
+            for ti in snap["touched"]:
+                results[ti].update(reached=False, depth=None, program=None, answer=None)
+                done[ti] = False
+
+        def body(c0, c1):
+            take_snapshot()
+            ptask = f_task[c0:c1]
+            nst = c1 - c0
+            r0_, r1_ = int(poff[c0]), int(poff[c1])
+            F = dev_rows(Fh, r0_, r1_)
+            L = layout(ptask)
+            kos = kind_all[c0:c1]
+            child_valid, child_h1, child_h2, child_reach, child_ovf = [], [], [], [], []
+            for k, fn in enumerate(ops):
+                out, ok, ovf = fn(F, dev)
+                bad = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~ok).long())
+                sovf = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], ovf.long()) > 0
+                same = _equal(out, F) | L["isq"]
+                nsame = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~same).long())
+                applies = ctx.t(kos == fn.kind)
+                valid = applies & (bad == 0) & (nsame > 0) & ~sovf
+                if not last:
+                    a, b = _hash(out, L["slot"], L["sidx"], nst, ~L["isq"])
+                    child_h1.append(a); child_h2.append(b)
+                child_valid.append(valid)
+                child_reach.append(reach_check(out, L, ptask) & valid)
+                child_ovf.append(applies & sovf)
+                del out, ok, ovf
+            ev["n"] += (r1_ - r0_) * nops
+            ctx.occupancy((r1_ - r0_) * nops, (r1_ - r0_) * nops)
+            RC = ctx.np(torch.stack(child_reach, 1))
+            if not last:     # an unrepresentable state at the last depth can't reach the targets: no harm
+                OV = ctx.np(torch.stack(child_ovf, 1))
+                for j in np.flatnonzero(OV.any(1)):
+                    overflow[int(ptask[j])] = True
+            # the first reaching child in breadth-first order is the DP's path (it is always new: the targets
+            # were not reached before, and the first occurrence of a tuple is the one the DP keeps)
+            flat = np.flatnonzero(RC.ravel())
+            if len(flat):
+                tj = ptask[flat // nops]
+                _, first = np.unique(tj, return_index=True)
+                for f in flat[first]:
+                    j, k = int(f // nops), int(f % nops)
+                    ti = int(ptask[j])
+                    if done[ti]:
+                        continue
+                    qrow = int(L["off"][j] + nex[ti])
+                    out, _, _ = ops[k](_take(F, ctx.t(np.array([qrow]))), dev)
+                    ans = int(out.iv[0]) if int(out.k[0]) == 0 else [int(x) for x in ctx.np(out.L[0, :int(out.n[0])])]
+                    results[ti].update(reached=True, depth=d, program=program(d - 1, int(f_ids[c0 + j])) + [names[k]],
+                                       answer=ans)
+                    done[ti] = True
+                    snap["touched"].append(ti)
+            if not last:
+                # breadth-first, first path wins (dedup on the example values, against every earlier depth)
+                tt = ctx.t(np.repeat(ptask, nops))
+                c1h = torch.stack(child_h1, 1).view(-1) ^ (tt * mixT)
+                c2h = torch.stack(child_h2, 1).view(-1)
+                valid = torch.stack(child_valid, 1).view(-1) & ~ctx.t(np.repeat(done[ptask], nops))
+                newf = _first_new(c1h, c2h, valid, seen)
+                seen.add(c1h[newf], c2h[newf])
+                fl = ctx.np(torch.nonzero(newf).flatten())
+                ej, ek = fl // nops, fl % nops
+                # survivors: recompute each op on its surviving parents only, rows to the host, BFS order
+                pieces = {}
+                for k in np.unique(ek):
+                    js = ej[ek == k]
+                    rows = ctx.t(np.concatenate([np.arange(L["off"][j], L["off"][j + 1]) for j in js]))
+                    out, _, _ = ops[k](_take(F, rows), dev)
+                    pieces[k] = (js, host(out))
+                if len(fl):
+                    start, base = {}, 0
+                    for k in sorted(pieces):
+                        js = pieces[k][0]
+                        n_r = nslot[ptask[js]]
+                        st_ = base + np.concatenate([[0], np.cumsum(n_r)[:-1]])
+                        for j, s_ in zip(js, st_):
+                            start[(int(j), int(k))] = int(s_)
+                        base += int(n_r.sum())
+                    cat = {key: np.concatenate([pieces[k][1][key] for k in sorted(pieces)]) for key in ("k", "iv", "L", "n")}
+                    rows = np.concatenate([np.arange(start[(int(j), int(k))], start[(int(j), int(k))] + nslot[ptask[j]])
+                                           for j, k in zip(ej, ek)])
+                    acc["rows"].append({key: v_[rows] for key, v_ in cat.items()})
+                    acc["task"].append(ptask[ej]); acc["par"].append(f_ids[c0 + ej]); acc["op"].append(ek)
+        # bytes per parent state: each op over its rows (values are M int64 plus temporaries)
+        ctx.run_chunks(len(f_task), body, est=float(nslot[f_task].mean()) * (M * 8 * 12 + 256) + 64,
+                       fixed=seen.nbytes() * 3, on_oom=rollback)
+        if last or not acc["task"]:
             break
-        # next frontier (states of unfinished tasks), rows gathered in breadth-first order
-        nxt = [(j, k) for j, k in nxt if not done[int(f_task[j])]]
-        if not nxt:
-            break
-        sel_rows, par, opk = [], [], []
-        base = {k: 0 for k in range(nops)}
-        for j, k in nxt:
-            par.append(int(f_ids[j])); opk.append(k)
-        new_task = np.array([int(f_task[j]) for j, _ in nxt])
-        # gather: child (j, k) rows = rows of parent j in outs[k]
-        cat = V(torch.cat([o.k for o in outs]), torch.cat([o.iv for o in outs]), torch.cat([o.L for o in outs]),
-                torch.cat([o.n for o in outs]))
-        R = len(outs[0].k)
-        idx = np.concatenate([k * R + np.arange(L["off"][j], L["off"][j + 1]) for j, k in nxt])
-        F = _take(cat, ctx.t(idx))
-        hist.append((new_task, np.array(par), np.array(opk)))
-        f_task = new_task
-        f_ids = np.arange(len(nxt))
+        nt = np.concatenate(acc["task"]); npar = np.concatenate(acc["par"]); nop = np.concatenate(acc["op"])
+        allrows = {key: np.concatenate([r[key] for r in acc["rows"]]) for key in ("k", "iv", "L", "n")}
+        hist.append((nt, npar, nop))
+        keep = ~done[nt]                     # states of unfinished tasks only
+        roff = np.concatenate([[0], np.cumsum(nslot[nt])]).astype(np.int64)
+        kr = np.flatnonzero(keep)
+        rows = np.concatenate([np.arange(roff[j], roff[j + 1]) for j in kr]) if len(kr) else np.zeros(0, np.int64)
+        Fh = {key: v_[rows] for key, v_ in allrows.items()}
+        f_task, f_ids = nt[kr], kr
         fronts.append(len(f_task))
+    evals = ev["n"]
     for i, t in enumerate(tasks):
         if results[i]["reached"] and results[i]["depth"] == 0:
             q = slot_rows[i][-1]

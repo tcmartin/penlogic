@@ -15,6 +15,8 @@ def f(x, nd=2):
 
 print("| kernel | workload | identical | CPU (agent's code) | GPU run | speedup (CPU-s / GPU run) | peak MB | card free min MB |")
 print("|---|---|---|---|---|---|---|---|")
+failed = [r for r in latest.values() if r.get("failed")]
+latest = {k: r for k, r in latest.items() if not r.get("failed")}
 for k, r in latest.items():
     wl = []
     for name in ("tasks", "items", "games", "steps", "depth", "source", "k", "docs", "queries", "note"):
@@ -30,3 +32,15 @@ for k, r in latest.items():
     sp = r.get("speedup_run")
     print(f"| {r['kernel']} | {', '.join(wl)} | {ident} | {cpu} | {f(r.get('gpu_run_s'), 3)} s | {f(sp, 1)}x | "
           f"{f(r.get('peak_mb'))} | {f(r.get('free_min_mb'))} |")
+
+if failed:
+    print("\nFailed workloads:\n")
+    for r in failed:
+        print(f"- {r['kernel']} ({r.get('note', '')}): {r['failed']}")
+log = os.path.join(ROOT, "results", "qualify_all.log")
+if os.path.exists(log):
+    bad = [l.strip() for l in open(log) if l.startswith("== exit") and not l.startswith("== exit 0")]
+    if bad:
+        print("\nScripts that exited with an error (see results/qualify_all.log):\n")
+        for l in bad:
+            print("- " + l[3:])

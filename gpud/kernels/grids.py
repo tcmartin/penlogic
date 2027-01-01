@@ -276,33 +276,46 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                 if not demo[r]:
                     preds.append((t, len(sols[t]) - 1, tmn[r].reshape(S, S).astype(np.uint8), int(Hn[r]), int(Wn[r])))
 
-    # ---------------- depth 0: the inputs themselves
+    # ---------------- depth 0: the inputs themselves (tasks in chunks)
     st_task = np.arange(T)
-    L = tk.layout(ctx, st_task)
-    FX, FH, FW = tk.X[L["task_row"]], tk.H[L["task_row"]], tk.W[L["task_row"]]
-    ok0 = torch.ones(len(FX), dtype=torch.bool, device=dev)
-    hs = _hashes(FX, FH, FW, L)
-    tt = ctx.t(st_task)
-    c1, c2, d1, d2 = keys(hs, tt)
-    seen_full.add(c1, c2)
-    seen_train.add(d1, d2)
-    sol0 = ctx.np(_check(tk, FX, FH, FW, ok0, L))
     hist.append((st_task, np.full(T, -1), np.full(T, -1)))
-    if sol0.any():
-        js = np.flatnonzero(sol0)
-        Lj = tk.layout(ctx, st_task[js])
-        rows = ctx.t(np.concatenate([np.arange(L["off"][j], L["off"][j + 1]) for j in js]))
-        add_solutions(0, st_task[js], np.full(len(js), -1), np.full(len(js), -1), FX[rows], FH[rows], FW[rows], Lj)
+    snap0 = {}
+
+    def body0(t0, t1):
+        snap0.update(sf=list(seen_full.blocks), st=list(seen_train.blocks), sols=[len(x) for x in sols], preds=len(preds))
+        ts = st_task[t0:t1]
+        L = tk.layout(ctx, ts)
+        FX, FH, FW = tk.X[L["task_row"]], tk.H[L["task_row"]], tk.W[L["task_row"]]
+        ok0 = torch.ones(len(FX), dtype=torch.bool, device=dev)
+        c1, c2, d1, d2 = keys(_hashes(FX, FH, FW, L), ctx.t(ts))
+        seen_full.add(c1, c2)
+        seen_train.add(d1, d2)
+        sol0 = ctx.np(_check(tk, FX, FH, FW, ok0, L))
+        if sol0.any():
+            js = np.flatnonzero(sol0)
+            Lj = tk.layout(ctx, ts[js])
+            rows = ctx.t(np.concatenate([np.arange(L["off"][j], L["off"][j + 1]) for j in js]))
+            add_solutions(0, ts[js], np.full(len(js), -1), np.full(len(js), -1), FX[rows], FH[rows], FW[rows], Lj)
+
+    def undo0():
+        seen_full.blocks[:] = snap0["sf"]; seen_train.blocks[:] = snap0["st"]
+        for t, n_ in enumerate(snap0["sols"]):
+            del sols[t][n_:]
+        del preds[snap0["preds"]:]
+    ctx.run_chunks(T, body0, est=float(tk.nrows.mean()) * S * S * 150 if T else 1, on_oom=undo0)
     # like the CPU search, depth 1 is always explored (it stops after the first depth >= 1 with a solution)
-    done |= np.array([len(s) >= max_sol for s in sols], bool)
+    done |= np.array([len(x) >= max_sol for x in sols], bool)
     f_task = st_task[~done]
     f_ids = np.flatnonzero(~done)              # index of each frontier state in hist[d]
-    keep_rows = ctx.t(np.concatenate([np.arange(L["off"][j], L["off"][j + 1]) for j in f_ids])) if len(f_ids) else \
-        torch.zeros(0, dtype=torch.long, device=dev)
-    FX, FH, FW = FX[keep_rows], FH[keep_rows], FW[keep_rows]
+    rows0 = np.concatenate([np.arange(tk.start[t], tk.start[t] + tk.nrows[t]) for t in f_task]) if len(f_task) else \
+        np.zeros(0, np.int64)
+    Xall, Hall, Wall = ctx.np(tk.X), ctx.np(tk.H), ctx.np(tk.W)
+    FXn, FHn, FWn = Xall[rows0], Hall[rows0], Wall[rows0]
     fronts = [int(len(f_task))]
     evals = 0
 
+    # the frontier lives on the host (numpy) and goes to the GPU a chunk at a time
+    ev = {"n": 0}
     for d in range(1, depth + 1):
         last = d == depth
         n_par = len(f_task)
@@ -310,18 +323,26 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
             break
         prow = tk.nrows[f_task]
         poff = np.concatenate([[0], np.cumsum(prow)]).astype(np.int64)
-        # rows per chunk: one op's working set (about 40 bytes per cell across its temporaries) plus the
-        # hashing and check temporaries (~40 bytes per cell) must fit beside what we already hold
-        resident = FX.numel() * 4 + seen_full.nbytes() + seen_train.nbytes() + (16 << 20)
-        rpc = ctx.rows_for(bytes_per_row=S * S * 90, resident=resident, lo=64, hi=1 << 15)
-        nxt_task, nxt_par, nxt_op, nxt_X, nxt_H, nxt_W = [], [], [], [], [], []
-        c0 = 0
-        while c0 < n_par:
-            c1_ = int(np.searchsorted(poff, poff[c0] + rpc, side="right")) - 1
-            c1_ = min(max(c1_, c0 + 1), n_par)
-            ctx.checkpoint()
+        acc = {"task": [], "par": [], "op": [], "X": [], "H": [], "W": []}
+        snap = {}
+
+        def take_snapshot():
+            snap.update(sf=list(seen_full.blocks), st=list(seen_train.blocks), sols=[len(x) for x in sols],
+                        preds=len(preds), acc={k: len(v) for k, v in acc.items()}, ev=ev["n"])
+
+        def rollback():
+            seen_full.blocks[:] = snap["sf"]; seen_train.blocks[:] = snap["st"]
+            for t, n_ in enumerate(snap["sols"]):
+                del sols[t][n_:]
+            del preds[snap["preds"]:]
+            for k, n_ in snap["acc"].items():
+                del acc[k][n_:]
+            ev["n"] = snap["ev"]
+
+        def body(c0, c1_):
+            take_snapshot()
             r0, r1 = int(poff[c0]), int(poff[c1_])
-            PX, PH_, PW = FX[r0:r1], FH[r0:r1], FW[r0:r1]
+            PX, PH_, PW = ctx.t(FXn[r0:r1]), ctx.t(FHn[r0:r1]), ctx.t(FWn[r0:r1])
             ptask = f_task[c0:c1_]
             nst = c1_ - c0
             L = tk.layout(ctx, ptask)
@@ -334,7 +355,7 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                 for k, fn in enumerate(ops):
                     xo, ho, wo, oko = fn(PX[fr], PH_[fr], PW[fr])
                     CA[:, k] = _cand(tk, xo, ho, wo, oko, tg0.clamp(min=0)) & (tg0 >= 0)
-                evals += nst * nops
+                ev["n"] += nst * nops
                 cidx = ctx.np(torch.nonzero(CA.view(-1)).flatten())     # row-major = breadth-first order
                 nc = len(cidx)
                 V = torch.zeros(nc, dtype=torch.bool, device=dev)
@@ -352,7 +373,7 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                     V[st] = torch.zeros(len(js), dtype=torch.long, device=dev).index_add_(0, Lk["sidx"], (~oko).long()) == 0
                     HS[st] = _hashes(xo, ho, wo, Lk)
                     SO[st] = _check(tk, xo, ho, wo, oko, Lk)
-                    evals += len(rows)
+                    ev["n"] += len(rows)
                 ctx.occupancy(nc, nst * nops)
                 tt = ctx.t(ptask[cj])
                 a1, a2, b1, b2 = keys(HS, tt)
@@ -370,9 +391,9 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                     V[:, k] = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
                     HS[:, k] = _hashes(Xo, Ho, Wo, L)
                     SO[:, k] = _check(tk, Xo, Ho, Wo, oko, L)
-                evals += (r1 - r0) * nops
+                    del Xo, Ho, Wo, oko
+                ev["n"] += (r1 - r0) * nops
                 ctx.occupancy((r1 - r0) * nops, (r1 - r0) * nops)
-            if not last:
                 # duplicate detection in breadth-first order (row-major over [parent, op])
                 tt = ctx.t(np.repeat(ptask, nops))
                 a1, a2, b1, b2 = keys(HS.view(-1, 4), tt)
@@ -390,48 +411,46 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
             # solutions (rare): recompute their op on their parent's rows and record them in order
             if len(sol_idx):
                 sj, sk = sol_idx // nops, sol_idx % nops
-                Xs, Hs, Ws, tasks_s = [], [], [], []
+                Xs, Hs, Ws = [], [], []
                 for j, k in zip(sj, sk):
                     rr = slice(int(poff[c0 + j] - r0), int(poff[c0 + j + 1] - r0))
                     xo, ho, wo, _ = ops[k](PX[rr], PH_[rr], PW[rr])
                     Xs.append(xo); Hs.append(ho); Ws.append(wo)
                 Ls = tk.layout(ctx, ptask[sj])
                 add_solutions(d, ptask[sj], f_ids[c0 + sj], sk, torch.cat(Xs), torch.cat(Hs), torch.cat(Ws), Ls)
-            # survivors for the next depth: recompute each op on just its surviving parents (pass 2)
+            # survivors for the next depth: recompute each op on just its surviving parents (pass 2), to the host
             if len(exp_idx):
                 ej, ek = exp_idx // nops, exp_idx % nops
-                order = np.argsort(ek, kind="stable")
                 pieces = {}
                 for k in np.unique(ek):
                     js = ej[ek == k]
-                    rows = np.concatenate([np.arange(poff[c0 + j] - r0, poff[c0 + j + 1] - r0) for j in js])
-                    xo, ho, wo, _ = ops[k](PX[ctx.t(rows)], PH_[ctx.t(rows)], PW[ctx.t(rows)])
-                    pieces[k] = (js, xo, ho, wo)
+                    rows = ctx.t(np.concatenate([np.arange(poff[c0 + j] - r0, poff[c0 + j + 1] - r0) for j in js]))
+                    xo, ho, wo, _ = ops[k](PX[rows], PH_[rows], PW[rows])
+                    pieces[k] = (js, ctx.np(xo), ctx.np(ho), ctx.np(wo))
                 # back to breadth-first order (parent, op): gather rows child by child
-                cat_X = torch.cat([pieces[k][1] for k in sorted(pieces)])
-                cat_H = torch.cat([pieces[k][2] for k in sorted(pieces)])
-                cat_W = torch.cat([pieces[k][3] for k in sorted(pieces)])
+                cat_X = np.concatenate([pieces[k][1] for k in sorted(pieces)])
+                cat_H = np.concatenate([pieces[k][2] for k in sorted(pieces)])
+                cat_W = np.concatenate([pieces[k][3] for k in sorted(pieces)])
                 base, start = 0, {}
                 for k in sorted(pieces):
                     js = pieces[k][0]
                     n_r = prow[c0 + js]
-                    st = base + np.concatenate([[0], np.cumsum(n_r)[:-1]])
-                    for j, s_ in zip(js, st):
+                    st_ = base + np.concatenate([[0], np.cumsum(n_r)[:-1]])
+                    for j, s_ in zip(js, st_):
                         start[(int(j), int(k))] = int(s_)
                     base += int(n_r.sum())
                 rows = np.concatenate([np.arange(start[(int(j), int(k))], start[(int(j), int(k))] + prow[c0 + j])
                                        for j, k in zip(ej, ek)])
-                rt = ctx.t(rows)
-                nxt_X.append(cat_X[rt]); nxt_H.append(cat_H[rt]); nxt_W.append(cat_W[rt])
-                nxt_task.append(ptask[ej]); nxt_par.append(f_ids[c0 + ej]); nxt_op.append(ek)
-            c0 = c1_
-        done |= np.array([len(s) > 0 for s in sols], bool)
-        if last:
+                acc["X"].append(cat_X[rows]); acc["H"].append(cat_H[rows]); acc["W"].append(cat_W[rows])
+                acc["task"].append(ptask[ej]); acc["par"].append(f_ids[c0 + ej]); acc["op"].append(ek)
+        # bytes per parent: each op's temporaries over its rows (the op, hashing and check: ~150 B per cell)
+        ctx.run_chunks(n_par, body, est=float(prow.mean()) * S * S * 150 * (0.3 if last else 1.0),
+                       fixed=seen_full.nbytes() * 3 + seen_train.nbytes() * 3, on_oom=rollback)
+        done |= np.array([len(x) > 0 for x in sols], bool)
+        if last or not acc["task"]:
             break
-        if not nxt_task:
-            break
-        nt = np.concatenate(nxt_task); npar = np.concatenate(nxt_par); nop = np.concatenate(nxt_op)
-        NX, NH, NW = torch.cat(nxt_X), torch.cat(nxt_H), torch.cat(nxt_W)
+        nt = np.concatenate(acc["task"]); npar = np.concatenate(acc["par"]); nop = np.concatenate(acc["op"])
+        NX, NH, NW = np.concatenate(acc["X"]), np.concatenate(acc["H"]), np.concatenate(acc["W"])
         hist.append((nt, npar, nop))
         # drop finished tasks and cap each task's frontier (reported)
         keep = ~done[nt]
@@ -446,11 +465,11 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
         roff = np.concatenate([[0], np.cumsum(tk.nrows[nt])]).astype(np.int64)
         kr = np.flatnonzero(keep)
         rows = np.concatenate([np.arange(roff[j], roff[j + 1]) for j in kr]) if len(kr) else np.zeros(0, np.int64)
-        rt = ctx.t(rows)
-        FX, FH, FW = NX[rt], NH[rt], NW[rt]
+        FXn, FHn, FWn = NX[rows], NH[rows], NW[rows]
         f_task, f_ids = nt[kr], kr
         fronts.append(int(len(f_task)))
         del NX, NH, NW
+    evals += ev["n"]
     ctx.items += int(evals)
     ctx.notes["grid_evals"] = int(evals)
     ctx.notes["frontier"] = fronts
@@ -476,10 +495,11 @@ def apply(ctx, p, X, H, W):
     returns X', H', W', ok (ok False where the CPU transform returns None or a grid over 30 x 30)."""
     fn = dict(OPS)[p["op"]]
     n = len(X)
-    rows = ctx.rows_for(S * S * 64, lo=64, hi=1 << 16)
     outs = []
-    for s in range(0, n, rows):
-        ctx.checkpoint()
-        outs.append(fn(ctx.t(X[s:s + rows]), ctx.t(H[s:s + rows]), ctx.t(W[s:s + rows])))
+
+    def body(s, e):
+        r = fn(ctx.t(X[s:e]), ctx.t(H[s:e]), ctx.t(W[s:e]))
+        outs.append([ctx.np(x) for x in r])
+    ctx.run_chunks(n, body, est=S * S * 64)
     ctx.items += n
-    return {}, [ctx.np(torch.cat([o[i] for o in outs])) for i in range(4)]
+    return {}, [np.concatenate([o[i] for o in outs]) for i in range(4)]

@@ -88,7 +88,7 @@ if phase == "cpu":
     sys.exit(0)
 
 from gpud.client import GPU
-g = GPU("qualify-linalg", socket_path=sock, autostart=False, wait=60, fallback=False)
+g = GPU("qualify-linalg", socket_path=sock, autostart=False, wait=600, fallback=False)
 ref = pickle.load(open(CACHE, "rb"))
 
 
@@ -100,6 +100,14 @@ def rel(a, b):
 
 
 def run(name, key, items, unit, note, kernel, *args, post=lambda r: r, **params):
+    try:
+        _run(name, key, items, unit, note, kernel, *args, post=post, **params)
+    except Exception as e:                 # one failing kernel must not hide the others
+        rec = record(kernel=name, items=items, unit=unit, failed=repr(e)[:300], note=note)
+        print(json.dumps(rec), flush=True)
+
+
+def _run(name, key, items, unit, note, kernel, *args, post=lambda r: r, **params):
     g.call(kernel, *args, **params)       # warm
     best = None
     for _ in range(3):
@@ -114,7 +122,8 @@ def run(name, key, items, unit, note, kernel, *args, post=lambda r: r, **params)
     rec = record(kernel=name, items=items, unit=unit, cpu_wall_s=round(cw, 4), cpu_process_s=round(cc, 4),
                  gpu_run_s=m["run_s"], gpu_wall_s=round(w, 4), speedup_run=round(cc / m["run_s"], 2),
                  speedup_wall_vs_cpu_wall=round(cw / w, 2), rel_err=rel(post(r), cr), peak_mb=m["peak_mb"],
-                 free_min_mb=m["free_min_mb"], occupancy=m.get("occupancy"), cpu_load1=round(ref["load1"], 1), note=note)
+                 free_min_mb=m["free_min_mb"], occupancy=m.get("occupancy"), oom_retries=m.get("oom_retries"),
+                 chunks=m.get("chunks"), cpu_load1=round(ref["load1"], 1), note=note)
     print(json.dumps(rec), flush=True)
 
 

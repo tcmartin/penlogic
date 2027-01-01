@@ -25,12 +25,14 @@ import threading
 import time
 import traceback
 
+# fewer fragmentation failures under a small cap; read when the allocator starts, so before any CUDA call
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import numpy as np
 import torch
 
 from . import protocol
 from .memory import Governor, MB
-from .registry import KERNELS, Ctx, Cancelled
+from .registry import KERNELS, Ctx, Cancelled, SimCap
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAR = os.path.join(HERE, "var")
@@ -193,6 +195,11 @@ class Server:
         else:
             self.context_mb = 0
         pool_mb = max(32, self.args.budget_mb - max(self.context_mb, 0))
+        if self.args.sim_pool_mb:        # CPU-device rehearsal of the GPU budget: same pool, allocations counted
+            pool_mb = self.args.sim_pool_mb
+            self.simcap = SimCap(pool_mb * MB)
+        else:
+            self.simcap = None
         self.gov = Governor(self.device, pool_mb, self.args.floor_mb, log=self.log)
         self.gov.start()
         from . import kernels  # noqa: F401  (registers every kernel)
@@ -298,6 +305,10 @@ class Server:
         with self.worker_lock:
             before = dict(KERNELS)
             try:
+                # the registry too (job context, chunking); keep the same KERNELS dict object everyone holds
+                keep = registry.KERNELS
+                importlib.reload(registry)
+                registry.KERNELS = keep
                 for name in list(sys.modules):
                     if name.startswith("gpud.kernels.") and sys.modules[name] is not None:
                         importlib.reload(sys.modules[name])
@@ -390,7 +401,8 @@ class Server:
 
     def execute(self, k, group):
         g = self.gov
-        ctx = Ctx(self.device, g, cancelled=self.stopping.is_set)
+        from . import registry
+        ctx = registry.Ctx(self.device, g, cancelled=self.stopping.is_set, mem=self.simcap, sim=self.simcap is not None)
         t_start = time.time()
         if self.device.type == "cuda":
             torch.cuda.reset_peak_memory_stats(self.device)
@@ -398,11 +410,17 @@ class Server:
         try:
             if not g.wait_ok(self.stopping.is_set):
                 raise Cancelled("service shutting down")
-            if len(group) == 1:
-                results = [k.fn(ctx, group[0].params, *group[0].inputs)]
-            else:
-                results = k.run_batch(ctx, [(j.params, j.inputs) for j in group])
-            ctx.sync()
+            import contextlib
+            with (self.simcap if self.simcap is not None else contextlib.nullcontext()):
+                if self.simcap is not None:
+                    self.simcap.reset_peak()
+                if len(group) == 1:
+                    results = [k.fn(ctx, group[0].params, *group[0].inputs)]
+                else:
+                    results = k.run_batch(ctx, [(j.params, j.inputs) for j in group])
+                ctx.sync()
+                results = [(h, [a.detach().cpu().numpy() if isinstance(a, torch.Tensor) else a for a in arrs])
+                           for h, arrs in results]
             status, err = "ok", None
         except Cancelled as e:
             results, status, err = None, "shutdown", str(e)
@@ -410,13 +428,16 @@ class Server:
             results, status, err = None, "oom", str(e).split("\n")[0]
             g.release()
         except Exception as e:
-            results, status, err = None, "error", repr(e)
-            self.log("job_error", kernel=k.name, error=repr(e), trace=traceback.format_exc()[-2000:])
+            if type(e).__name__ == "Cancelled":       # the class from a reloaded registry
+                results, status, err = None, "shutdown", str(e)
+            else:
+                results, status, err = None, "error", repr(e)
+                self.log("job_error", kernel=k.name, error=repr(e), trace=traceback.format_exc()[-2000:])
         t_end = time.time()
         run_s = t_end - t_start
-        peak = torch.cuda.max_memory_allocated(self.device) // MB if self.device.type == "cuda" else 0
+        peak = max(ctx.job_peak, ctx.mem.peak()) // MB
         occ = ctx.used_slots / ctx.slots if ctx.slots else None
-        metrics = {"run_s": round(run_s, 6), "items": ctx.items, "items_per_s": round(ctx.items / run_s, 1) if run_s else None,
+        metrics = {"oom_retries": ctx.oom_retries, "run_s": round(run_s, 6), "items": ctx.items, "items_per_s": round(ctx.items / run_s, 1) if run_s else None,
                    "occupancy": None if occ is None else round(occ, 4), "chunks": ctx.chunks, "peak_mb": peak,
                    "reserved_mb": g.reserved() // MB, "free_mb": g.free // MB, "free_min_mb": g.free_min // MB,
                    "scale": g.scale, "batched_jobs": len(group)}
@@ -448,6 +469,8 @@ def main():
     ap.add_argument("--idle-exit", type=float, default=600, help="exit after this many idle seconds (0 = never)")
     ap.add_argument("--max-jobs", type=int, default=64)
     ap.add_argument("--max-queue-mb", type=int, default=1024)
+    ap.add_argument("--sim-pool-mb", type=int, default=0,
+                    help="CPU device only: rehearse the GPU pool (e.g. 278) by counting tensor memory and raising OOM past it")
     args = ap.parse_args()
     srv = Server(args)
     os.makedirs(os.path.dirname(args.socket), mode=0o700, exist_ok=True)

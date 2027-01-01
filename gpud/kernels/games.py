@@ -61,8 +61,8 @@ class Sim:
 
     def render(self):
         B, N = self.B, self.N
-        cells = torch.gather(self.palette, 1, self.g.flatten(1).clamp(max=15)).view(B, N, N)
-        f = cells.repeat_interleave(4, 1).repeat_interleave(4, 2)
+        cells = torch.gather(self.palette, 1, self.g.flatten(1).clamp(max=15)).view(B, N, N).to(torch.uint8)
+        f = cells.repeat_interleave(4, 1).repeat_interleave(4, 2)      # uint8 frames (values 0-15)
         y, x = self.p[:, 0] * 4, self.p[:, 1] * 4
         for dy in range(4):
             for dx in range(4):
@@ -89,19 +89,39 @@ def rollout(ctx, p, grids, pos, energy, keymap, actions=None, palette=None):
     dev = ctx.device
     steps = int(p.get("steps", 200))
     render = bool(p.get("render", False))
-    g0 = ctx.t(np.asarray(grids, np.int64)); p0 = ctx.t(np.asarray(pos, np.int64))
-    e0 = ctx.t(np.asarray(energy, np.int64)); km = ctx.t(np.asarray(keymap, np.int64))
-    pal = ctx.t(np.asarray(palette, np.int64)) if palette is not None else None
-    if render and pal is None:
+    grids = np.asarray(grids, np.int64); pos = np.asarray(pos, np.int64)
+    energy = np.asarray(energy, np.int64); keymap = np.asarray(keymap, np.int64)
+    if render and palette is None:
         raise ValueError("render needs a palette")
+    B, N = grids.shape[0], grids.shape[1]
+    if actions is None:     # drawn on the host so the result does not depend on how the games are chunked
+        actions = np.random.default_rng(int(p.get("seed", 0))).integers(0, 4, (steps, B))
+    actions = np.asarray(actions)
+    use_graph = bool(p.get("graph", True)) and dev.type == "cuda" and steps > 2
+    res = {"first": [], "g": [], "p": [], "e": [], "k": [], "cleared": 0}
+
+    def body(s, e):
+        out = _rollout(ctx, dev, grids[s:e], pos[s:e], energy[s:e], keymap[s:e], actions[:, s:e],
+                       None if palette is None else np.asarray(palette, np.int64)[s:e], steps, render, use_graph)
+        for key, v in zip(("first", "g", "p", "e", "k"), out[:5]):
+            res[key].append(v)
+        res["cleared"] += out[5]
+    # per game: state (grid, copies) in int64, one 72x72 uint8 frame and temporaries, and its column of actions
+    ctx.run_chunks(B, body, est=N * N * 8 * 8 + (72 * 72 * 6 if render else 0) + steps * 8 + 512)
+    ctx.items += B * steps
+    ctx.notes["graph"] = use_graph
+    out = [np.concatenate(res["first"])]
+    if p.get("return_state", False):
+        out += [np.concatenate(res[k]) for k in ("g", "p", "e", "k")]
+    return {"cleared": int(res["cleared"])}, out
+
+
+def _rollout(ctx, dev, grids, pos, energy, keymap, A_np, palette, steps, render, use_graph):
+    g0 = ctx.t(grids); p0 = ctx.t(pos); e0 = ctx.t(energy); km = ctx.t(keymap)
+    pal = ctx.t(palette) if palette is not None else None
     B = g0.shape[0]
     sim = Sim(dev, g0, p0, e0, km, pal)
-    if actions is not None:
-        A = ctx.t(np.asarray(actions, np.int64))
-    else:
-        gen = torch.Generator(device=dev).manual_seed(int(p.get("seed", 0)))
-        A = torch.randint(0, 4, (steps, B), device=dev, generator=gen)
-    use_graph = bool(p.get("graph", True)) and dev.type == "cuda" and steps > 2
+    A = ctx.t(A_np.astype(np.int64))
     a_buf = torch.zeros(B, dtype=torch.long, device=dev)
 
     def one():
@@ -111,10 +131,8 @@ def rollout(ctx, p, grids, pos, energy, keymap, actions=None, palette=None):
         sim.reset_dead()
         sim.t += 1
 
-    ctx.checkpoint()
     if use_graph:
-        # warm up on a side stream, then capture one step; state tensors are rebound each step, so the graph
-        # captures the whole update of the static buffers (assign results back into them in place)
+        # capture one step as a CUDA graph; state lives in static buffers that each replay updates in place
         state = [sim.g, sim.p, sim.e, sim.keys, sim.dead, sim.done, sim.first_done, sim.t]
 
         def one_inplace():
@@ -128,29 +146,21 @@ def rollout(ctx, p, grids, pos, energy, keymap, actions=None, palette=None):
             for dst, src in zip(state, [sim.g, sim.p, sim.e, sim.keys, sim.dead, sim.done, sim.first_done, sim.t]):
                 dst.copy_(src)
         a_buf.copy_(A[0])
-        s = torch.cuda.Stream(dev)
-        s.wait_stream(torch.cuda.current_stream(dev))
-        with torch.cuda.stream(s):
+        st = torch.cuda.Stream(dev)
+        st.wait_stream(torch.cuda.current_stream(dev))
+        with torch.cuda.stream(st):
             one_inplace()
-        torch.cuda.current_stream(dev).wait_stream(s)
+        torch.cuda.current_stream(dev).wait_stream(st)
         graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(graph):
             one_inplace()
         for i in range(1, steps):
             a_buf.copy_(A[i])
             graph.replay()
-            if i % 1000 == 0:
-                ctx.checkpoint()
         sim.g, sim.p, sim.e, sim.keys, sim.dead, sim.done, sim.first_done, sim.t = state
+        del graph
     else:
         for i in range(steps):
             a_buf.copy_(A[i])
             one()
-            if i % 1000 == 999:
-                ctx.checkpoint()
-    ctx.items += B * steps
-    ctx.notes["graph"] = use_graph
-    out = [ctx.np(sim.first_done)]
-    if p.get("return_state", False):
-        out += [ctx.np(sim.g), ctx.np(sim.p), ctx.np(sim.e), ctx.np(sim.keys)]
-    return {"cleared": int(sim.done.sum())}, out
+    return (ctx.np(sim.first_done), ctx.np(sim.g), ctx.np(sim.p), ctx.np(sim.e), ctx.np(sim.keys), int(sim.done.sum()))

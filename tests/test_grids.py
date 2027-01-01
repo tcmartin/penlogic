@@ -86,7 +86,7 @@ if mode == "search":
         sys.exit(0)
     ref = pickle.load(open(cache, "rb"))
     cpu_sets, cpu_s, cpu_wall = ref["sets"], ref["cpu_s"], ref["cpu_wall"]
-    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000)  # warm-up
+    g.call("grids.search", *pack_tasks(tasks[:20]), depth=depth, max_solutions=1000)  # warm-up (kernels, allocator)
     t0 = time.time()
     res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True)
     gpu_s = time.time() - t0

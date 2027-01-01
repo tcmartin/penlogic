@@ -22,7 +22,7 @@ def gram(ctx, p, X, Y=None, w=None):
     """XᵀX and XᵀY (optionally row-weighted): the sufficient statistics of least squares.
 
     inputs X [n, d], optional Y [n, k] or [n], optional row weights w [n]. params dtype.
-    returns A [d, d], B [d, k] (if Y), n. Rows stream through in chunks sized to the memory allowance."""
+    returns A [d, d], B [d, k] (if Y). Rows stream through in chunks sized from the live allowance."""
     dt = _dt(p)
     n, d = X.shape
     Y2 = None if Y is None else np.asarray(Y).reshape(n, -1)
@@ -30,27 +30,28 @@ def gram(ctx, p, X, Y=None, w=None):
     isz = torch.tensor([], dtype=dt).element_size()
     A = torch.zeros(d, d, dtype=dt, device=ctx.device)
     B = torch.zeros(d, max(k, 1), dtype=dt, device=ctx.device)
-    resident = (d * d + d * max(k, 1)) * isz
-    rows = ctx.rows_for(bytes_per_row=(d + k + 1) * isz * 2 + X.itemsize * d, resident=resident, lo=64, hi=1 << 20)
-    for s in range(0, n, rows):
-        ctx.checkpoint()
-        Xc = ctx.t(X[s:s + rows], dt)
+
+    def body(s, e):
+        Xc = ctx.t(X[s:e], dt)
         if w is not None:
-            wc = ctx.t(w[s:s + rows], dt).sqrt_().unsqueeze(1)
-            Xw = Xc * wc
-        else:
-            wc, Xw = None, Xc
-        A.addmm_(Xw.T, Xw)
+            wc = ctx.t(w[s:e], dt).sqrt_().unsqueeze(1)
+            Xc = Xc * wc
+        tA = Xc.T @ Xc                       # temporaries first, then add: a chunk that fails adds nothing
+        tB = None
         if k:
-            Yc = ctx.t(Y2[s:s + rows], dt)
-            if wc is not None:
+            Yc = ctx.t(Y2[s:e], dt)
+            if w is not None:
                 Yc = Yc * wc
-            B.addmm_(Xw.T, Yc)
-        ctx.occupancy(Xc.shape[0], rows)
+            tB = Xc.T @ Yc
+        A.add_(tA)
+        if tB is not None:
+            B[:, :k].add_(tB)
+        ctx.occupancy(e - s, e - s)
+    ctx.run_chunks(n, body, est=(X.itemsize + 3 * isz) * d + 3 * k * isz, fixed=d * d * isz * 2, lo=16)
     ctx.items += n
-    out = [ctx.np(A)]
+    out = [A]
     if k:
-        out.append(ctx.np(B[:, :k]))
+        out.append(B[:, :k])
     return {"n": int(n)}, out
 
 
@@ -61,56 +62,73 @@ def scatter(ctx, p, X, labels, groups=None):
     inputs X [n, d], labels [n] (int), optional groups [n] (episode id; default one episode).
     Per episode and class c with n_c rows: Sw += Σ (x - mean_c)(x - mean_c)ᵀ if n_c >= 2 (nw += n_c - 1);
     Sb += Σ_{i<j} (m_i - m_j)(m_i - m_j)ᵀ over the episode's class means (nb += pairs).
-    returns Sw [d, d], Sb [d, d], nw, nb."""
+    Episodes stream through in chunks. returns Sw [d, d], Sb [d, d]; header nw, nb."""
     dt = _dt(p)
     n, d = X.shape
+    isz = torch.tensor([], dtype=dt).element_size()
     labels = np.asarray(labels).astype(np.int64)
     groups = np.zeros(n, np.int64) if groups is None else np.asarray(groups).astype(np.int64)
-    # one id per (episode, class)
-    key = groups * (int(labels.max()) + 1 if n else 1) + labels
-    uniq, cls = np.unique(key, return_inverse=True)
-    ep_of_cls = uniq // ((int(labels.max()) + 1) if n else 1)
-    ncls = len(uniq)
-    Xt = ctx.t(X, dt)
-    ci = ctx.t(cls.astype(np.int64))
-    cnt = torch.zeros(ncls, dtype=dt, device=ctx.device).index_add_(0, ci, torch.ones(n, dtype=dt, device=ctx.device))
-    sums = torch.zeros(ncls, d, dtype=dt, device=ctx.device).index_add_(0, ci, Xt)
-    means = sums / cnt.unsqueeze(1)
-    D = Xt - means[ci]
-    keep = (cnt[ci] >= 2).to(dt).unsqueeze(1)
-    Dk = D * keep
-    Sw = Dk.T @ Dk
-    nw = int(np.sum(np.maximum(np.bincount(cls, minlength=ncls) - 1, 0)[np.bincount(cls, minlength=ncls) >= 2]))
-    # Σ_{i<j}(m_i - m_j)(m_i - m_j)ᵀ = C Σ m mᵀ - (Σ m)(Σ m)ᵀ within each episode
-    eps, ep_idx, c_per_ep = np.unique(ep_of_cls, return_inverse=True, return_counts=True)
-    ei = ctx.t(ep_idx.astype(np.int64))
-    C = ctx.t(c_per_ep.astype(np.float64), dt)
-    Msum = torch.zeros(len(eps), d, dtype=dt, device=ctx.device).index_add_(0, ei, means)
-    Sb = (means * C[ei].unsqueeze(1)).T @ means - Msum.T @ Msum
-    nb = int(np.sum(c_per_ep * (c_per_ep - 1) // 2))
+    order = np.argsort(groups, kind="stable")
+    eps, ep_start = np.unique(groups[order], return_index=True)
+    ep_off = np.concatenate([ep_start, [n]])
+    Sw = torch.zeros(d, d, dtype=dt, device=ctx.device)
+    Sb = torch.zeros(d, d, dtype=dt, device=ctx.device)
+    tot = {"nw": 0, "nb": 0}
+    L = int(labels.max()) + 1 if n else 1
+
+    def body(e0, e1):
+        rows = order[ep_off[e0]:ep_off[e1]]
+        g, lab = groups[rows], labels[rows]
+        uniq, cls = np.unique(g * L + lab, return_inverse=True)
+        ncls = len(uniq)
+        cntn = np.bincount(cls, minlength=ncls)
+        Xt = ctx.t(X[rows], dt)
+        ci = ctx.t(cls.astype(np.int64))
+        cnt = ctx.t(cntn.astype(np.float64), dt)
+        means = torch.zeros(ncls, d, dtype=dt, device=ctx.device).index_add_(0, ci, Xt) / cnt.unsqueeze(1)
+        Xt -= means[ci]
+        Xt *= (cnt[ci] >= 2).to(dt).unsqueeze(1)
+        tw = Xt.T @ Xt
+        del Xt
+        # Σ_{i<j}(m_i - m_j)(m_i - m_j)ᵀ = C Σ m mᵀ - (Σ m)(Σ m)ᵀ within each episode
+        _, ep_idx, c_per_ep = np.unique(uniq // L, return_inverse=True, return_counts=True)
+        ei = ctx.t(ep_idx.astype(np.int64))
+        C = ctx.t(c_per_ep.astype(np.float64), dt)
+        Msum = torch.zeros(len(c_per_ep), d, dtype=dt, device=ctx.device).index_add_(0, ei, means)
+        tb = (means * C[ei].unsqueeze(1)).T @ means - Msum.T @ Msum
+        Sw.add_(tw); Sb.add_(tb)
+        tot["nw"] += int(np.sum(cntn[cntn >= 2] - 1))
+        tot["nb"] += int(np.sum(c_per_ep * (c_per_ep - 1) // 2))
+    rows_per_ep = max(1, n // max(1, len(eps)))
+    ctx.run_chunks(len(eps), body, est=rows_per_ep * d * (X.itemsize + 3 * isz), fixed=2 * d * d * isz)
     ctx.items += n
-    return {"nw": nw, "nb": nb}, [ctx.np(Sw), ctx.np(Sb)]
+    return {"nw": tot["nw"], "nb": tot["nb"]}, [Sw, Sb]
 
 
 # ---------------------------------------------------------------- solves
 def _ridge_batch(ctx, p, As, Bs, lams):
+    """Solve (A_i + λ_i I) W_i = B_i for every i, a chunk of systems at a time. As may be a broadcast view."""
     dt = _dt(p)
-    A = ctx.t(As, dt)
-    B = ctx.t(Bs, dt)
-    d = A.shape[-1]
-    I = torch.eye(d, dtype=dt, device=ctx.device)
-    lam = ctx.t(np.asarray(lams, np.float64), dt).view(-1, 1, 1)
-    M = A + lam * I
-    method = p.get("method", "solve")
-    if method == "cholesky":
-        L, info = torch.linalg.cholesky_ex(M)
-        W = torch.cholesky_solve(B, L)
-        bad = info != 0
-        if bool(bad.any()):
-            W[bad] = torch.linalg.solve(M[bad], B[bad])
-    else:
-        W = torch.linalg.solve(M, B)
-    return W
+    m, d = len(lams), As.shape[-1]
+    isz = torch.tensor([], dtype=dt).element_size()
+    outs = [None] * m
+
+    def body(s, e):
+        A = ctx.t(np.ascontiguousarray(As[s:e]), dt)
+        A.diagonal(dim1=-2, dim2=-1).add_(ctx.t(np.asarray(lams[s:e], np.float64), dt).view(-1, 1))
+        B = ctx.t(np.ascontiguousarray(Bs[s:e]), dt)
+        if p.get("method", "solve") == "cholesky":
+            L, info = torch.linalg.cholesky_ex(A)
+            W = torch.cholesky_solve(B, L)
+            bad = info != 0
+            if bool(bad.any()):
+                W[bad] = torch.linalg.solve(A[bad], B[bad])
+        else:
+            W = torch.linalg.solve(A, B)
+        for i in range(e - s):
+            outs[s + i] = W[i]
+    ctx.run_chunks(m, body, est=4 * d * d * isz + 3 * d * Bs.shape[-1] * isz)
+    return torch.stack(outs)
 
 
 @kernel("linalg.ridge")
@@ -133,7 +151,7 @@ def ridge(ctx, p, A, B):
         As, Bs = A, B2
         if len(lams) == 1:
             lams = np.repeat(lams, len(As))
-    W = _ridge_batch(ctx, p, np.ascontiguousarray(As), np.ascontiguousarray(Bs), lams)
+    W = _ridge_batch(ctx, p, As, Bs, lams)
     ctx.items += len(lams)
     W = ctx.np(W)
     if single and np.ndim(lam) == 0:
@@ -241,21 +259,21 @@ def kernel_ridge(ctx, p, Fs, Y, Fq):
     rho = float(p.get("ridge", 0.15))
     B_, ns, D = Fs.shape
     nq = Fq.shape[1]
+    C = Y.shape[2]
     isz = torch.tensor([], dtype=dt).element_size()
-    per = (ns * D + nq * D + ns * ns * 3 + ns * Y.shape[2] + nq * ns + nq * Y.shape[2]) * isz
-    rows = ctx.rows_for(per, lo=1, hi=B_)
     outs = []
     I = torch.eye(ns, dtype=dt, device=ctx.device)
-    for s in range(0, B_, rows):
-        ctx.checkpoint()
-        fs = ctx.t(Fs[s:s + rows], dt)
-        y = ctx.t(Y[s:s + rows], dt)
-        fq = ctx.t(Fq[s:s + rows], dt)
+
+    def body(s, e):
+        fs = ctx.t(Fs[s:e], dt)
+        y = ctx.t(Y[s:e], dt)
+        fq = ctx.t(Fq[s:e], dt)
         K = fs @ fs.transpose(1, 2) + rho * I
-        outs.append(fq @ fs.transpose(1, 2) @ torch.linalg.solve(K, y))
-        ctx.occupancy(len(fs), rows)
+        outs.append(ctx.np(fq @ fs.transpose(1, 2) @ torch.linalg.solve(K, y)))
+        ctx.occupancy(e - s, e - s)
+    ctx.run_chunks(B_, body, est=((ns + nq) * D * (Fs.itemsize + 2 * isz) + (ns * ns * 4 + ns * C * 2 + nq * ns + nq * C) * isz))
     ctx.items += B_
-    return {}, [ctx.np(torch.cat(outs))]
+    return {}, [np.concatenate(outs)]
 
 
 @kernel("linalg.pool")
@@ -266,16 +284,23 @@ def pool(ctx, p, table, ids, offsets):
     params normalize (true), scale (1.0). Empty bags give zero rows. returns [B, D] float32."""
     scale = float(p.get("scale", 1.0))
     T = table if isinstance(table, torch.Tensor) else ctx.t(table)
-    ids_t = ctx.t(np.asarray(ids, np.int64))
     off = np.asarray(offsets, np.int64)
+    ids = np.asarray(ids, np.int64)
     Bn = len(off) - 1
-    bag = ctx.t(np.repeat(np.arange(Bn), np.diff(off)).astype(np.int64))
-    rows = T[ids_t].to(torch.float32) * scale
-    out = torch.zeros(Bn, T.shape[1], dtype=torch.float32, device=ctx.device).index_add_(0, bag, rows)
-    if p.get("normalize", True):
-        out = out / out.norm(dim=1, keepdim=True).clamp(min=1e-7)
+    outs = []
+
+    def body(b0, b1):
+        r0, r1 = off[b0], off[b1]
+        bag = ctx.t(np.repeat(np.arange(b1 - b0), np.diff(off[b0:b1 + 1])).astype(np.int64))
+        rows = T[ctx.t(ids[r0:r1])].to(torch.float32) * scale
+        out = torch.zeros(b1 - b0, T.shape[1], dtype=torch.float32, device=ctx.device).index_add_(0, bag, rows)
+        if p.get("normalize", True):
+            out = out / out.norm(dim=1, keepdim=True).clamp(min=1e-7)
+        outs.append(ctx.np(out))
+    per_bag = max(1, len(ids) // max(1, Bn))
+    ctx.run_chunks(Bn, body, est=per_bag * T.shape[1] * 12 + T.shape[1] * 8)
     ctx.items += len(ids)
-    return {}, [ctx.np(out)]
+    return {}, [np.concatenate(outs) if outs else np.zeros((0, T.shape[1]), np.float32)]
 
 
 # ---------------------------------------------------------------- perceptrons
@@ -286,20 +311,20 @@ def perceptron_score(ctx, p, W, X, b=None):
     dt = DT[p.get("dtype", "float32")]
     Wt = ctx.t(W, dt)
     n, d = X.shape
-    rows = ctx.rows_for((d + W.shape[0]) * 8, resident=Wt.numel() * 8, lo=256, hi=1 << 20)
     S_all, am = [], []
-    for s in range(0, n, rows):
-        ctx.checkpoint()
-        S = ctx.t(X[s:s + rows], dt) @ Wt.T
+
+    def body(s, e):
+        S = ctx.t(X[s:e], dt) @ Wt.T
         if b is not None:
             S += ctx.t(b, dt)
-        am.append(S.argmax(1))
+        am.append(ctx.np(S.argmax(1)))
         if p.get("return_scores", False):
-            S_all.append(S)
+            S_all.append(ctx.np(S))
+    ctx.run_chunks(n, body, est=(d * (X.itemsize + 4) + W.shape[0] * 8))
     ctx.items += n
-    out = [ctx.np(torch.cat(am))]
+    out = [np.concatenate(am)]
     if S_all:
-        out.insert(0, ctx.np(torch.cat(S_all)))
+        out.insert(0, np.concatenate(S_all))
     return {}, out
 
 
@@ -313,20 +338,23 @@ def perceptron_epoch(ctx, p, W, X, y, U=None):
     inputs W [C, d] float32, X [n, d], y [n] int; params lr (1.0), epochs (1), c0 (counter start).
     returns W, U (if given), mistakes per epoch."""
     dt = DT[p.get("dtype", "float32")]
-    Wt = ctx.t(W, dt).clone()
-    Ut = None if U is None else ctx.t(U, torch.float64).clone()
-    Xt = ctx.t(X, dt)
-    yt = ctx.t(np.asarray(y, np.int64))
+    st = {"W": ctx.t(W, dt).clone(), "U": None if U is None else ctx.t(U, torch.float64).clone(),
+          "c": int(p.get("c0", 0)), "m": 0}
     lr = float(p.get("lr", 1.0))
     bs = int(p.get("batch", 1))
-    c = int(p.get("c0", 0))
+    n, d = X.shape
+    y = np.asarray(y, np.int64)
     mistakes = []
-    n = len(X)
-    for ep in range(int(p.get("epochs", 1))):
-        ctx.checkpoint()
+    saved = {}
+
+    def body(s, e):                          # s, e in units of mini-batches
+        saved.update(W=st["W"].clone(), U=None if st["U"] is None else st["U"].clone(), c=st["c"], m=st["m"])
+        Xb = ctx.t(X[s * bs:min(n, e * bs)], dt)
+        yb_all = ctx.t(y[s * bs:min(n, e * bs)])
+        Wt, Ut, c = st["W"], st["U"], st["c"]
         m = torch.zeros((), dtype=torch.long, device=ctx.device)
-        for s in range(0, n, bs):
-            xb, yb = Xt[s:s + bs], yt[s:s + bs]
+        for i in range(0, len(Xb), bs):
+            xb, yb = Xb[i:i + bs], yb_all[i:i + bs]
             pred = (xb @ Wt.T).argmax(1)
             wrong = (pred != yb).to(dt).unsqueeze(1) * lr
             D = torch.zeros_like(Wt)
@@ -337,10 +365,19 @@ def perceptron_epoch(ctx, p, W, X, y, U=None):
                 Ut += c * D.to(torch.float64)
             m += (pred != yb).sum()
             c += len(xb)
-        mistakes.append(int(m))
+        st["c"] = c
+        st["m"] += int(m)
+
+    def undo():
+        st.update(W=saved["W"], U=saved["U"], c=saved["c"], m=saved["m"])
+    nb = (n + bs - 1) // bs
+    for ep in range(int(p.get("epochs", 1))):
+        st["m"] = 0
+        ctx.run_chunks(nb, body, est=bs * d * (X.itemsize + 12) + 1, fixed=4 * W.size * 8, on_oom=undo)
+        mistakes.append(st["m"])
     ctx.items += n * int(p.get("epochs", 1))
-    out = [ctx.np(Wt)] + ([ctx.np(Ut)] if Ut is not None else [])
-    return {"mistakes": mistakes, "c": c}, out
+    out = [st["W"]] + ([st["U"]] if st["U"] is not None else [])
+    return {"mistakes": mistakes, "c": st["c"]}, out
 
 
 # ---------------------------------------------------------------- hashed perceptron (the structure agent's core.c)
@@ -371,22 +408,22 @@ def hashed_score(ctx, p, w, feats, nf=None):
     mask = (1 << bits) - 1
     wt = w if isinstance(w, torch.Tensor) else ctx.t(w)
     n, F = feats.shape
-    rows = ctx.rows_for(F * 8 * (3 + K), resident=wt.numel() * 4, lo=256, hi=1 << 20)
-    S_all = []
     kk = torch.arange(K, device=ctx.device)
-    for s in range(0, n, rows):
-        ctx.checkpoint()
-        f = ctx.t(feats[s:s + rows].view(np.int64))
+    S_all = []
+
+    def body(s, e):
+        f = ctx.t(feats[s:e].view(np.int64))
         base = fin(f) & mask                                          # [r, F]
         vals = wt[base.unsqueeze(2) + kk]                              # [r, F, K]
         if nf is not None:
-            use = torch.arange(F, device=ctx.device).view(1, F) < ctx.t(np.asarray(nf[s:s + rows], np.int64)).view(-1, 1)
+            use = torch.arange(F, device=ctx.device).view(1, F) < ctx.t(np.asarray(nf[s:e], np.int64)).view(-1, 1)
             vals = vals * use.unsqueeze(2)
-        S_all.append(vals.sum(1))
-        ctx.occupancy(len(f), rows)
-    S = torch.cat(S_all)
+        S_all.append(ctx.np(vals.sum(1)))
+        ctx.occupancy(e - s, e - s)
+    ctx.run_chunks(n, body, est=F * (8 * 6 + K * 8 * 3))
+    S = np.concatenate(S_all)
     ctx.items += n
-    return {}, [ctx.np(S), ctx.np(S.argmax(1))]
+    return {}, [S, S.argmax(1)]
 
 
 @kernel("hashed.update")
@@ -397,15 +434,20 @@ def hashed_update(ctx, p, w, u, feats, cls, d, c, nf=None):
     mask = (1 << int(p["bits"])) - 1
     wt = ctx.t(w).clone()
     ut = ctx.t(u).clone()
-    f = ctx.t(np.asarray(feats).view(np.int64))
-    n, F = f.shape
-    idx = (fin(f) & mask) + ctx.t(np.asarray(cls, np.int64)).view(-1, 1)
-    dv = ctx.t(np.asarray(d, np.float32)).view(-1, 1).expand(n, F)
-    cd = (ctx.t(np.asarray(c, np.float64)) * ctx.t(np.asarray(d, np.float64))).view(-1, 1).expand(n, F)
-    if nf is not None:
-        use = torch.arange(F, device=ctx.device).view(1, F) < ctx.t(np.asarray(nf, np.int64)).view(-1, 1)
-        idx, dv, cd = idx[use], dv[use], cd[use]
-    wt.index_add_(0, idx.reshape(-1), dv.reshape(-1))
-    ut.index_add_(0, idx.reshape(-1), cd.reshape(-1))
+    feats = np.asarray(feats).view(np.int64)
+    n, F = feats.shape
+
+    def body(s, e):
+        f = ctx.t(feats[s:e])
+        idx = (fin(f) & mask) + ctx.t(np.asarray(cls[s:e], np.int64)).view(-1, 1)
+        dv = ctx.t(np.asarray(d[s:e], np.float32)).view(-1, 1).expand(e - s, F)
+        cd = (ctx.t(np.asarray(c[s:e], np.float64)) * ctx.t(np.asarray(d[s:e], np.float64))).view(-1, 1).expand(e - s, F)
+        if nf is not None:
+            use = torch.arange(F, device=ctx.device).view(1, F) < ctx.t(np.asarray(nf[s:e], np.int64)).view(-1, 1)
+            idx, dv, cd = idx[use], dv[use], cd[use]
+        idx, dv, cd = idx.reshape(-1), dv.reshape(-1).contiguous(), cd.reshape(-1).contiguous()
+        wt.index_add_(0, idx, dv)              # both adds are single ops after all allocations
+        ut.index_add_(0, idx, cd)
+    ctx.run_chunks(n, body, est=F * 8 * 10, fixed=(wt.numel() * 4 + ut.numel() * 8) // 4)
     ctx.items += n
-    return {}, [ctx.np(wt), ctx.np(ut)]
+    return {}, [wt, ut]

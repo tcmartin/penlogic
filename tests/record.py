@@ -1,6 +1,7 @@
 """Append one qualification record to results/qualify.jsonl."""
 import json, os, time
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "qualify.jsonl")
+OUT = os.environ.get("QUALIFY_OUT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                    "results", "qualify.jsonl")
 
 
 def record(**kw):

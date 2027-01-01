@@ -46,36 +46,38 @@ def ngram_counts(ctx, p, data):
     k = int(p["k"])
     dev = ctx.device
     n = len(data)
-    t = ctx.t(np.asarray(data, np.uint8)).long() + 1
+    data = np.asarray(data, np.uint8)
     # h_i = Σ_{j<k} t[i-k+j]·B^(k-1-j): k multiply-adds over shifted views (wrapping int64)
     m = n - k
     if m <= 0:
         z = np.zeros(0, np.int64)
         return {}, [z, np.zeros(0, np.uint8), z]
-    keys_all, byte_all = [], []
-    chunk = ctx.rows_for(8 * 6, lo=1 << 16, hi=1 << 26)
     Bp = [1]
     for _ in range(k):
         Bp.append(_to_i64((Bp[-1] * B) % (1 << 64)))
-    for s in range(0, m, chunk):
-        ctx.checkpoint()
-        e = min(m, s + chunk)
+    parts = []
+
+    def body(s, e):
+        t = ctx.t(data[s:e + k].astype(np.int64)) + 1
         h = torch.zeros(e - s, dtype=torch.long, device=dev)
         for j in range(k):
-            h = h + t[s + j:e + j] * Bp[k - 1 - j]
+            h = h + t[j:j + e - s] * Bp[k - 1 - j]
         key = _mix_t(h, k)
-        nb = (t[s + k:e + k] - 1)
-        comb = torch.stack([key, nb], 1)
+        comb = torch.stack([key, t[k:] - 1], 1)
         u, cnt = torch.unique(comb, dim=0, return_counts=True)
-        keys_all.append(u); byte_all.append(cnt)
-    u = torch.cat(keys_all)
-    c = torch.cat(byte_all)
-    if len(keys_all) > 1:   # merge chunk results
-        u2, inv = torch.unique(u, dim=0, return_inverse=True)
-        c = torch.zeros(len(u2), dtype=torch.long, device=dev).index_add_(0, inv, c)
-        u = u2
+        parts.append((ctx.np(u), ctx.np(cnt)))
+        ctx.occupancy(e - s, e - s)
+    ctx.run_chunks(m, body, est=8 * 24)
+    # merge the chunks' sorted counts on the host (the merged table can be far larger than the GPU pool)
+    if len(parts) == 1:
+        u, c = parts[0]
+    else:
+        u = np.concatenate([q[0] for q in parts]); c = np.concatenate([q[1] for q in parts])
+        u, inv = np.unique(u, axis=0, return_inverse=True)
+        c = np.bincount(inv.ravel(), weights=c, minlength=len(u)).astype(np.int64)
     ctx.items += m
-    return {}, [ctx.np(u[:, 0]), ctx.np(u[:, 1]).astype(np.uint8), ctx.np(c)]
+    ctx.notes["chunks_merged"] = len(parts)
+    return {}, [u[:, 0].copy(), u[:, 1].astype(np.uint8), c.astype(np.int64)]
 
 
 @kernel("text.bm25")
@@ -101,17 +103,16 @@ def bm25(ctx, p, indptr, indices, tf, qptr, qterms, idf):
     Q = len(qptr) - 1
     qi = ctx.t(np.repeat(np.arange(Q), np.diff(qptr)))
     qv = torch.ones(len(qi), dtype=torch.float32, device=dev)
-    rows = ctx.rows_for((D + V) * 4 * 2, resident=W.values().numel() * 16, lo=1, hi=Q)
     tops_i, tops_s = [], []
     qt = ctx.t(np.asarray(qterms, np.int64))
-    for s in range(0, Q, rows):
-        ctx.checkpoint()
-        e = min(Q, s + rows)
+
+    def body(s, e):
         m = (qi >= s) & (qi < e)
         Qd = torch.zeros(V, e - s, dtype=torch.float32, device=dev)
         Qd.index_put_((qt[m], qi[m] - s), qv[m], accumulate=True)
         S = (W @ Qd).T                      # [q, D]
         v, i = torch.topk(S, min(topk, D), dim=1)
-        tops_i.append(i); tops_s.append(v)
+        tops_i.append(ctx.np(i)); tops_s.append(ctx.np(v))
+    ctx.run_chunks(Q, body, est=(D + V) * 4 * 3)
     ctx.items += Q * D
-    return {}, [ctx.np(torch.cat(tops_i)), ctx.np(torch.cat(tops_s))]
+    return {}, [np.concatenate(tops_i), np.concatenate(tops_s)]
