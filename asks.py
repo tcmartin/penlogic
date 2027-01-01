@@ -244,6 +244,15 @@ def context(s):
 	return None
 
 
+def setleaf(t, word, v):
+	for k, x in (t or {}).items():
+		if isinstance(x, dict) and setleaf(x, word, v):
+			return True
+		if word in k.lower().replace("_", " ").split() and isinstance(x, (int, float)):
+			t[k] = v
+			return True
+
+
 def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	import json
 	users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
@@ -256,15 +265,24 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 		for s in sentences(u):
 			story_ += [re.sub(r"^\w", lambda c: c.group(0).upper(), event(e)).rstrip(".") + "." for e in events(s)[0]]
 		demos += [(tuple(int(x) for x in re.findall(r"-?\d+", a)), tuple(int(x) for x in re.findall(r"-?\d+", b))) for a, b in PAIR.findall(u)]
-	tool = None
-	for m in reversed(messages):
+	tools = []
+	for m in messages:
 		if m.get("role") == "tool":
 			try:
-				d = json.loads(m.get("content") or "{}")
-				tool = d if isinstance(d, dict) else None
+				tools.append(json.loads(m.get("content") or "{}"))
 			except (ValueError, TypeError):
 				pass
-			break
+	tools = [d for d in tools if isinstance(d, dict)]
+	tool = tools[-1] if len(tools) == 1 or tools and set(tools[-1]) != set(tools[0]) else {"records": tools} if tools else None
+	last_q = next((u for u in reversed(users[:-1]) if "?" in u), "")
+	for m in re.finditer(r"\b(?:the )?([a-z][a-z ]*?) (?:was|is|should be) actually (-?\d+(?:\.\d+)?)", text, re.I):
+		any(setleaf(tool, w.lower(), float(m.group(2)) if "." in m.group(2) else int(m.group(2))) for w in m.group(1).split()[::-1])
+	if last_q and re.search(r"\b(?:new (?:total|answer|cost|figure|result|price|count|number)|same question|(?:and|what about) now)\b", text, re.I):
+		text = last_q
+	m = re.fullmatch(r"\W*(?:and |ok,? |so )?what about (?:for )?([A-Z][a-z]+)\W*", text)
+	names = [w for w in re.findall(r"\b[A-Z][a-z]+\b", last_q) if w.lower() not in STOPN and w != last_q.split()[0]]
+	if m and names:
+		text = last_q.replace(names[0], m.group(1))
 	for m in reversed(messages):
 		tc = m.get("tool_calls") or []
 		if tc:
@@ -386,7 +404,7 @@ def edits(w, ok):
 
 
 import json, pathlib
-WORDS = json.loads((pathlib.Path(__file__).parent / "learned_words.json").read_text())
+WORDS = json.loads(__import__("pipeline").J["learned_words.json"])
 
 
 def spell(text, full=""):

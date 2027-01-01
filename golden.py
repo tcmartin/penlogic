@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 BASELINE = HERE / "golden_baseline.json"
-BUDGET = ["flow.py", "pipeline.py", "asks.py", "spot.py", "learned_spot.json", "learned_cues.json", "learned_lexicon.json", "learned_rules.json", "relations.z", "tables.z", "learned_words.json"]   # every file the grammar reads at run time
+BUDGET = ["flow.py", "pipeline.py", "asks.py", "spot.py", "learned_spot.json", "relations.z", "tables.z"]   # every file the grammar reads at run time
 TOTAL = 90_000          # bytes, all of BUDGET together (never raise it)
 SUITES = ["mixed_cases", "mixed_dev2", "mixed_sealed"]
 

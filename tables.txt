@@ -57,6 +57,9 @@ work	\bmy (?:occupation|job|profession)\s*(?::|is)\s*(?:an? )?([a-z]+)
 (?<!my )\b(?:bday|birthday)\b	my birthday
 \bto the (\d+)(?:st|nd|rd|th)(?: power)?\b	to the power of \1
 ,?\s*(?:not (?:in )?digits|in (?:digits|numerals|figures))\b	
+\b(\d+) years (?:after|later than) that\b	that plus \1
+\btak(?:e|ing) (?:the )?([a-z]+) off\b	minus the \1
+\s*before (?:the |any )?discounts?\b	
 =CONTEXT
 ^\s*\[.*\]\s*(?:->|→|=>)
 \b(?:always )?tells? the truth or (?:always )?lies?\b
@@ -71,3 +74,18 @@ after all always and are at before below both cheers context during each either 
 a an are at by count did do does field for from gave give gives has have how i in inside into is it its many me much my number of on reported result returned said says shows that the their them there they this to tool value was were what which whose with
 =FILLER
 a an at city current currently field for from her his home in its my now of on order result right s that the their this tool trip value
+=S
+CNT	(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| people| persons| ones| individuals)?(?: who| that)?(?: always)? 
+SYN	(?:(?:is|are) )?(?:a |the )?syn(?:onyms?)?(?: (?:of|for))?|means? the same(?: thing)?(?: as)?|(?:has |have |shares |carries |with )?(?:the )?same meaning(?: as)?|shares the meaning of|(?:is )?synonymous (?:with|to)|(?:is )?(?:closest|nearest|similar) (?:in meaning )?to|another word for|means?|meaning
+CAPS	(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)
+REV	backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip
+WDAY	(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)
+TW	(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)
+FW	(?:liars?|lying|knaves?|dishonest|lie|lies)
+AFTER	(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))
+MARK	(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|take|start|begin|work out|use|convert|put|compute|calculate)\b
+=W
+TOOLQ	a also an and are did do does i is it its me more my now of ok okay one please so the there was what where which who you
+ENDBAN	a an and are at be but by can could did do does for if in is me of on or please so the then to was we were will with would you
+QW	are can could did do does find give how is ok okay please q so tell um was what whats when where which who whose will would
+NOISE	about advise among answer appear appears been between calculate check cheers choose come comes compute confirm contain contains cool count day determine ended er establish fall falls figure finally get got great haha has have hello here hey hi hmm it's just kindly know land lands leave leaves let letters like list lol make makes many much name need next ngl nice number oh out pick place pls plus provide question quick result right rn room say select show sorry state sum take takes tbh thank thanks that this together total uh us value want well whichever word work write yeah yes

@@ -10,6 +10,7 @@ U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)
+S, Wd = dict(TAB["S"]), dict(TAB["W"])
 COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.8, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5, "uncov": 1.2}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
@@ -132,14 +133,14 @@ def same(f, a, b):
 		return Y("no")
 
 
-CNT = r"(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| people| persons| ones| individuals)?(?: who| that)?(?: always)? "
-SYN = r"(?:(?:is|are) )?(?:a |the )?syn(?:onyms?)?(?: (?:of|for))?|means? the same(?: thing)?(?: as)?|(?:has |have |shares |carries |with )?(?:the )?same meaning(?: as)?|shares the meaning of|(?:is )?synonymous (?:with|to)|(?:is )?(?:closest|nearest|similar) (?:in meaning )?to|another word for|means?|meaning"
-CAPS = r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)"
-REV = r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip"
-WDAY = r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)"
+CNT = S["CNT"]
+SYN = S["SYN"]
+CAPS = S["CAPS"]
+REV = S["REV"]
+WDAY = S["WDAY"]
 DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
-TW = r"(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)"
-FW = r"(?:liars?|lying|knaves?|dishonest|lie|lies)"
+TW = S["TW"]
+FW = S["FW"]
 # (cue, "args:out", function)
 DIFF = r"(?:the )?(?:number of|how many) cells(?: that)? (?:change|changed|differ|are different)(?: between| from)?"
 CELL = lambda g: [x for r in g for x in r]
@@ -196,6 +197,7 @@ OPS = [
 	(r"where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?(?:room|place)(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located", "w:w", lambda f, w: f.where(wd(w))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
+	(r"which \w+(?: \w+){0,3}? (?:the )?(most|least|highest|lowest|largest|smallest|biggest|cheapest|warmer|colder|more|less)", ":w", lambda f, m: best(f, m) if f.tool else None),
 	(r"(?:the )?(?:things|items|objects) (?:held|carried) by|what (?:is|was) (?=\w+ (?:holding|carrying))", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (
@@ -217,19 +219,19 @@ OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) fo
 POW = {OPS[k][2] for k, (p, _, _) in enumerate(OPS) if re.search(r"squared\|square|cubed", p.pattern)}  # powers bind before a prefix operation ("half of 3 cubed")
 LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2], OPS[-2][2], OPS[-1][2]}
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
-TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
-ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
+TOOLQ = set(Wd["TOOLQ"].split())
+ENDBAN = set(Wd["ENDBAN"].split())
 CONN = {"by", "to", "from", "and", "with", "into", "than", "of", "in", "for", "on"}
-QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
-NOISE = (ENDBAN | QW | CONN | TOOLQ) - {"into", "my", "q", "than", "whats"} | set("about advise among answer appear appears been between calculate check cheers choose come comes compute confirm contain contains cool count day determine ended er establish fall falls figure finally get got great haha has have hello here hey hi hmm it's just kindly know land lands leave leaves let letters like list lol make makes many much name need next ngl nice number oh out pick place pls plus provide question quick result right rn room say select show sorry state sum take takes tbh thank thanks that this together total uh us value want well whichever word work write yeah yes".split())
-AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
+QW = set(Wd["QW"].split())
+NOISE = (ENDBAN | QW | CONN | TOOLQ) - {"into", "my", "q", "than", "whats"} | set(Wd["NOISE"].split())
+AFTER = S["AFTER"]
 RN = r"(?:result|answer|number|word|spelling|day|room|place|name|person|total|sum|square|cube|figure|value|count|list|grid|synonym|weekday|location|amount|product|difference|outcome|results)"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)(?=\W*$| and\b| so\b)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+|the final (?:figure|result|answer|total|value)"
 		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
 QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y"), (r"what", "nwldmo")]
 OSTOP = ENDBAN | QW | {"these", "those", "them", "it", "from", "of", "among", "between", "means", "mean"}
-MARK = r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|take|start|begin|work out|use|convert|put|compute|calculate)\b"
+MARK = S["MARK"]
 
 
 def kind(v):
@@ -258,10 +260,9 @@ def marked(cl):
 REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by|to the power of) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
 
 
-IGNORE, BLOCK = [set(TAB[k][0][0].split()) if k in TAB else None for k in ("IGNORE", "BLOCK")]  # learned by learn_ignore.py, packed by build_tables.py
+IGNORE, BLOCK = [set(TAB[k][0][0].split()) if k in TAB else None for k in ("IGNORE", "BLOCK")]
 dropped = lambda toks, wop: [t for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
-Q = P.with_name("learned_cues.json")
-REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
+REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in TAB.get("CUES", [])]
 
 
 def clean_clause(s):
@@ -273,7 +274,29 @@ def clean_clause(s):
 def flat(t, pre=()):
 	for k, v in t.items():
 		ks = pre + tuple(re.findall(r"[a-z]+", k.lower()))
+		if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+			v = {c: [x.get(c) for x in v] for c in v[0]}
+		if isinstance(v, dict) and v and all(F.is_num(x) for x in v.values()):
+			yield ks, list(v.values())
 		yield from flat(v, ks) if isinstance(v, dict) else [(ks, v)]
+
+
+def best(f, m):
+	lo = m in ("least", "lowest", "fewest", "smallest", "cheapest", "colder", "less", "lower")
+	for ks, v in flat(f.tool):
+		if isinstance(v, list) and kind(v) == "l":
+			names = [x for k, x in flat(f.tool) if isinstance(x, list) and len(x) == len(v) and all(isinstance(y, str) for y in x)]
+			d = dict(zip(names[0], v)) if names else next((x for k, x in flat_d(f.tool) if list(x.values()) == v), None)
+			if d:
+				return (min if lo else max)(d, key=d.get)
+	return None
+
+
+def flat_d(t):
+	for k, v in t.items():
+		if isinstance(v, dict):
+			yield k, v
+			yield from flat_d(v)
 
 
 def tokens(f, s, text):

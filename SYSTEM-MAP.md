@@ -571,8 +571,31 @@ a clause holds several requests the earlier values go to the history. Flow.piece
 uses it). Flow.clause1, Flow.word_np and flow.CONTEXT are back. Checked in a throwaway clone of branch
 workspace with ws.plan.answer on six questions (memory, list rule, arithmetic, grid row, ARC cell change).
 
+### Toward learn-freeze-8: tool records and dialogue state (Jan 1)
+
+* Tool results are records: every tool message in the conversation is read (not only the last). Several
+  results with the same fields become one table ("records"), so columns can be compared. spot.flat turns a
+  list of records into one column per field ("fills[].litres" -> [53, 46, 32], so "in total" sums it) and a
+  record of numbers also into the list of its numbers ("litres_by_day").
+* "Which day used the most?", "which city is warmer": the key, or the name in a parallel column, of the largest
+  or smallest number (spot.best).
+* Derived quantities read nested fields: a count-like field (days, nights, hours, visits, kg, litres, items)
+  times a price-like field (price, rate, fee, "price per day"); a discount is taken off only when asked.
+* Dialogue state in asks.cross: the last question asked; a correction ("the end reading was actually 4248")
+  changes the record field named by one of its words; "new total", "same question", "and now" re-run the last
+  question; "What about Greer?" re-runs it with the name swapped. Memory corrections already go through
+  remember(). Rewrites: "N years after that" -> "that plus N", "taking the X off" -> "minus the X", "before the
+  discount" dropped.
+* Bytes: more regex strings and word sets (CNT, SYN, CAPS, REV, WDAY, TW, FW, AFTER, MARK, TOOLQ, ENDBAN, QW,
+  NOISE) and the small learned tables (learned_rules, learned_lexicon, learned_words, learned_cues,
+  learned_ignore, learned_block) are packed into tables.z by build_tables.py; rerun it after any learner
+  writes its JSON. Loaded values were checked equal to the in-code ones.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
+* `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.
+* `spot.py` `best`: "Which day used the most?": the key, or the name in a parallel column, of the largest or smallest number.
+* `asks.py` `setleaf`: a correction ("the end reading was actually 4248"): the first numeric field named by one of the words.
 * `spot.py` `chunks`: 'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028].
 * `spot.py` `norm`: Spoken numbers, dates and lists to digits; self-repairs ('42 um no 43'); terse story lines.
 * `spot.py` `Y`: A verdict; .v is the value it is about.

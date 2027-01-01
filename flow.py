@@ -300,11 +300,11 @@ class Flow:
 		return todate(v)
 
 	def derived(self, low, keys):
-		num = {k: as_num(v) for k, v in keys.items() if is_num(v)}
-		qty = next((num[k] for k in ("quantity", "items", "count", "qty", "units", "hours") if k in num), None)
-		price = next((num[k] for k in ("unit price", "price", "rate", "price each", "cost each") if k in num), None)
-		if re.search(r"\b(?:total|cost|price|bill|charge|owe|pay)\b", low) and qty is not None and price is not None and not re.search(r"\bunit\b", low):
-			return clean(qty * price + sum(num.get(k, 0) for k in ("fee", "shipping", "tax")) - num.get("discount", 0))
+		num = {" ".join(k): as_num(v) for k, v in __import__("spot").flat(self.tool) if is_num(v)}
+		q = [v for k, v in num.items() if re.search(r"\b(?:quantity|items|count|qty|units|hours|days|nights|visits|sessions|kg|litres)$", k)]
+		p = [v for k, v in num.items() if re.search(r"\b(?:price|rate|fee)(?: (?:per|each) \w+)?$", k) and not re.search(r"express|shipping|discount", k)]
+		if re.search(r"\b(?:total|cost|price|bill|charge|owe|pay)\b", low) and len(q) == len(p) == 1 and not re.search(r"\bunit\b", low):
+			return clean(q[0] * p[0] + sum(num.get(k, 0) for k in ("shipping", "tax")) - num.get("discount", 0) * bool(re.search(r"discount|after", low)))
 		dates = {k: todate(v) for k, v in keys.items() if isinstance(todate(v), date)}
 		if re.search(r"\b(?:nights?|days?|long|length|stay|duration)\b", low) and len(dates) == 2:
 			a, b = sorted(dates.values())
@@ -359,7 +359,7 @@ def split_clauses(q):
 
 
 import json, pathlib
-LEX = json.loads((pathlib.Path(__file__).parent / "learned_lexicon.json").read_text())
+LEX = json.loads(__import__("pipeline").J["learned_lexicon.json"])
 LAST_FAIL = [None, False]
 LAST_VALUES, LAST_PARTS = [], [0]
 
