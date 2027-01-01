@@ -127,6 +127,27 @@ def second_pass(task, prior=None, budget=10.0, loo_key=None):
     return cs
 
 
+ABSTAIN_FILE = None   # round 5: refuse when P(right) from abstain.py is below its threshold
+_AB = []
+
+
+def abstain_model():
+    if not _AB:
+        _AB.append(json.load(open(ABSTAIN_FILE)) if ABSTAIN_FILE and os.path.exists(ABSTAIN_FILE) else None)
+    return _AB[0]
+
+
+def p_right(task, scored, w=None):
+    """Calibrated probability that the top of `scored` (sorted by score2) is right, or None."""
+    m = abstain_model()
+    if m is None or not scored:
+        return None
+    import abstain
+    feats = [c["features2"] for c in scored]
+    _, g = abstain.pool_features(feats, scored, w or weights())
+    return abstain.prob(m, g)
+
+
 def choose(task, cands, w=None, sm=None, loo_key=None, gate=False):
     """Rank candidates; return (best or None, scored list). With gate, the best candidate that
     passes the hard checks is chosen when one exists."""

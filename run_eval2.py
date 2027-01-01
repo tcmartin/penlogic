@@ -22,6 +22,10 @@ _OPTS = {}
 
 ROUND3 = {"PLC_MINED_PRIOR": "data/mined/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined/index.pkl",
           "PLC_CODELM": "data/mined/codelm.pkl", "PLC_ALIGN": "data/mined/align.pkl"}
+ROUND5 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined4/index.pkl",
+          "PLC_CODELM": "data/mined4/codelm.pkl", "PLC_ALIGN": "data/mined4/align.pkl",
+          "PLC_SKETCH_LIB": "data/learned_sketches5.jsonl", "PLC_LEARNED_DOCS": "data/learned_docs5.jsonl",
+          "PLC_ICL_LIB": "/home/trevor/Projects/Research/nonneural-icl-freeze4"}
 ROUND4 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined4/index.pkl",
           "PLC_CODELM": "data/mined4/codelm.pkl", "PLC_ALIGN": "data/mined4/align.pkl",
           "PLC_SKETCH_LIB": "data/learned_sketches.jsonl"}
@@ -38,11 +42,17 @@ def _init(opts):
         import solve2
         solve2.WEIGHTS_FILE = os.path.join(here, "data", "rank_weights4.json" if opts.get("round4")
                                            else "rank_weights3.json")
+    if opts.get("round5"):
+        for k, v in ROUND5.items():
+            os.environ.setdefault(k, os.path.join(here, v) if not v.startswith("/") else v)
+        import solve2
+        solve2.WEIGHTS_FILE = os.path.join(here, "data", "rank_weights5.json")
+        solve2.ABSTAIN_FILE = os.path.join(here, "data", "abstain5.json")
     import prior
     import retrieve
     _PRIOR = prior.Prior.load()
     _RETR = retrieve.Retriever.load()
-    if opts.get("round4"):
+    if opts.get("round4") or opts.get("round5"):
         # load every table before the memory limit is set (round 3 loaded some lazily, inside the limit)
         import rank
         import solve2
@@ -53,7 +63,11 @@ def _init(opts):
         rank._align()
         import learned_sketch
         learned_sketch.library()
-    default = (1536 << 20) if opts.get("round4") else (850 << 20)  # round 4: 1.5 GB per worker
+        solve2.abstain_model()
+        if os.environ.get("PLC_ICL_LIB"):
+            import icl_fit
+            icl_fit._api2()
+    default = (1536 << 20) if (opts.get("round4") or opts.get("round5")) else (850 << 20)  # round 4: 1.5 GB per worker
     lim = int(os.environ.get("PLC_WORKER_MEM", default))
     resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
 
@@ -99,6 +113,17 @@ def _work(job):
         pr = _pool_dump(task, cands)
         rec["_pool"] = pr
         rec["_beh"] = {"key": pr["key"], "hash": rank_fit.pool_hash(pr["cands"]), "beh": solve2.LAST.get("beh")}
+    if best is not None and solve2.abstain_model() is not None:
+        order = [best] + [c for c in scored if c is not best]
+        p = solve2.p_right(task, order)
+        rec["p_right"] = round(p, 3) if p is not None else None
+        if p is not None and p < solve2.abstain_model().get("__threshold", 2 / 3):
+            rec.update(abstain=True, passed=False, refused=True, source=best["source"],
+                       expr=str(best.get("expr"))[:300])
+            if _OPTS.get("grade_refused"):  # dev/training only: would the refused answer have passed?
+                ok, _ = sandbox.run(tasks.test_program(task, best["code"]), timeout=15)
+                rec["refused_would_pass"] = ok
+            return rec
     if best is None:
         rec.update(abstain=True, passed=False)
         return rec
@@ -135,11 +160,17 @@ def main():
     ap.add_argument("--ids", default="")
     ap.add_argument("--dump", action="store_true")
     ap.add_argument("--second", action="store_true", help="search again when the verifier rejects the answer")
+    ap.add_argument("--round5", action="store_true", help="round 4 plus self-trained documents and sketches, "
+                    "the ICL oracle, and refusal below a calibrated P(right) of 2/3")
+    ap.add_argument("--grade-refused", action="store_true", help="dev/training only")
+    ap.add_argument("--blind", default="", help="path of a blind task file (MBPP format); bench name 'blind'")
     ap.add_argument("--round4", action="store_true", help="round 3 plus the larger mined corpus, learned "
                     "sketches, tables loaded before a 1.5 GB worker limit")
     ap.add_argument("--round3", action="store_true", help="mined prior, mined retrieval, code n-gram and alignment "
                     "features, round-3 ranker weights")
     a = ap.parse_args()
+    if a.blind:
+        os.environ["PLC_BLIND"] = os.path.abspath(a.blind)
     ts = [t for t in tasks.load(a.bench) if t.split == a.split]
     if a.ids:
         want = set(a.ids.split(","))
@@ -158,7 +189,8 @@ def main():
         n += 1
         ok += r["passed"]
         ab += r["abstain"]
-    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second, "round3": a.round3, "round4": a.round4}
+    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second, "round3": a.round3, "round4": a.round4,
+            "round5": a.round5, "grade_refused": a.grade_refused}
     pool_fh = open(a.out.replace(".jsonl", ".pool.jsonl"), "a") if a.dump else None
     beh_fh = open(a.out.replace(".jsonl", ".pool.beh.jsonl"), "a") if a.dump else None
     with open(a.out, "a") as fh, ProcessPoolExecutor(a.workers, initializer=_init, initargs=(opts,)) as ex:
@@ -178,6 +210,11 @@ def main():
             print(f"{rec['task_id']:>16} {'PASS' if rec['passed'] else ('----' if rec['abstain'] else 'fail')}"
                   f" {rec.get('source', '')} {str(rec.get('expr', ''))[:80]}", flush=True)
     print(f"{a.bench} {a.split}: pass@1 {ok}/{n} = {ok / max(n, 1):.3f}; abstained {ab}")
+    allr = [json.loads(l) for l in open(a.out)]
+    right = sum(r["passed"] for r in allr)
+    wrong = sum(1 for r in allr if not r["passed"] and not r["abstain"])
+    print(f"right {right}, wrong {wrong}, refused {len(allr) - right - wrong}; "
+          f"score right - 2*wrong = {right - 2 * wrong}")
 
 
 if __name__ == "__main__":

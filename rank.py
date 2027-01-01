@@ -100,6 +100,11 @@ def features(task, cands, beh, spec_pred):
     sizes = sorted({(cid, k) for cid, k in cl if cid >= 0}, key=lambda t: -t[1])
     top_size = sizes[0][1] if sizes else 0
     second = sizes[1][1] if len(sizes) > 1 else 0
+    icl2 = None
+    import os as _os
+    if _os.environ.get("PLC_ICL_LIB"):
+        import icl_fit
+        icl2 = icl_fit.oracle(task, [tuple(a) for a in inputs.args[len(task.examples):inputs.nbase]])
     icl = None
     if USE_ICL:
         import icl_fit
@@ -183,6 +188,14 @@ def features(task, cands, beh, spec_pred):
                     pass
             if tot:
                 f["icl_agree"] = agree / tot
+        if icl2:
+            outs = beh["outs"][i]
+            ok = 0
+            for k_in in range(len(task.examples), min(inputs.nbase, len(outs))):
+                key = repr(tuple(inputs.args[k_in]))
+                if key in icl2:
+                    ok += (not outs[k_in].startswith("!")) and verify.parse(outs[k_in]) == icl2[key]
+            f["icl_oracle"] = 1.0 if ok == len(icl2) else 0.0
         cid, k = cl[i]
         f["clu_log"] = math.log(1 + k)
         f["clu_share"] = k / norig

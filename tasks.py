@@ -331,7 +331,38 @@ def load_mbpp():
     return tasks
 
 
+def load_blind(path):
+    """A blind MBPP-format task file (task_id, text, code, test_list, test_imports); split "blind".
+    The solver sees the text and the first assert; the reference code is never used."""
+    out = []
+    for line in open(path):
+        r = json.loads(line)
+        fname, ex = parse_assert(r["test_list"][0])
+        if fname is None:
+            m = re.search(r"assert\s+(?:not\s+)?(?:set\()?(?:math\.isclose\()?([A-Za-z_]\w*)\(", r["test_list"][0])
+            fname = m.group(1) if m else "f"
+        arity = None
+        try:
+            for n in ast.walk(ast.parse(r["test_list"][0])):
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == fname:
+                    arity = len(n.args)
+                    break
+        except Exception:
+            pass
+        arity = arity if arity is not None else (len(ex.args) if ex else 1)
+        params = [f"arg{i}" for i in range(arity)] if arity != 1 else ["arg0"]
+        out.append(Task(bench="blind", task_id=str(r["task_id"]), split="blind",
+                        prompt=f'{r["text"]}\n{r["test_list"][0]}', name=fname, params=params,
+                        annotations={p: None for p in params}, returns=None, description=r["text"],
+                        examples=[ex] if ex else [],
+                        hidden={"tests": r["test_list"], "imports": r.get("test_imports") or []},
+                        _reference=None))
+    return out
+
+
 def load(bench):
+    if bench == "blind":
+        return load_blind(os.environ["PLC_BLIND"])
     return load_humaneval() if bench == "humaneval" else load_mbpp()
 
 

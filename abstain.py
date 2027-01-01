@@ -1,0 +1,122 @@
+"""When to refuse: a calibrated probability that the chosen answer is right.
+
+With a wrong answer scored -2 and a refusal 0, answering pays only when
+P(right) > 2/3. This fits a logistic model of P(right | the chosen candidate and
+its pool) on labelled training pools (MBPP training tasks; the chooser is the frozen
+ranker) and refuses below a threshold.
+
+Features: ranker score, margin to the runner-up, whether the runner-up behaves the
+same, hard-check flags, source, cluster share, property log-likelihood, crash rate,
+coincidence shape (literal subscripts, unexplained numbers), one-element position
+sensitivity, number of candidates and of distinct behaviours, yes/no task.
+
+usage: .venv/bin/python abstain.py fit TRAIN_POOLS --eval POOLS [--weights W.json] [--out data/abstain.json]
+"""
+import argparse
+import json
+import math
+import os
+
+import rank
+import rank_fit
+import specs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "data", "abstain.json")
+
+
+def pool_features(feats, cands, w, task=None):
+    """(index of the chosen candidate, feature dict) for one pool."""
+    import solve2
+    sc = [rank.score(f, w) for f in feats]
+    order = sorted(range(len(sc)), key=lambda k: -sc[k])
+    i = order[0]
+    f = feats[i]
+    g = {"bias": 1.0, "score": sc[i], "margin": (sc[i] - sc[order[1]]) if len(order) > 1 else 5.0,
+         "single": 1.0 if len(order) == 1 else 0.0, "flagged": 1.0 if solve2.flagged(f) else 0.0,
+         "log_ncands": math.log(1 + len(feats))}
+    for k in ("clu_share", "clu_log", "spec_llr", "err", "const_idx", "magic", "pos_sens", "type_bad",
+              "spec_conf_viol", "lm_bpt", "align_lift", "icl_oracle", "sim", "desc_const_used"):
+        if k in f:
+            g[k] = float(f[k])
+    g["src_" + rank.src_kind(cands[i]["source"]).split("-")[0]] = 1.0
+    if len(order) > 1:
+        # does the runner-up (a different program) agree with the choice on the generated inputs?
+        g["runner_same_cluster"] = 1.0 if feats[order[1]].get("clu_log") == f.get("clu_log") and \
+            abs(feats[order[1]].get("clu_share", 0) - f.get("clu_share", 0)) < 1e-9 else 0.0
+    return i, g
+
+
+def dataset(pools, w, sm):
+    X, y, keys = [], [], []
+    for key, feats, labels, cands in rank_fit.rows_for(pools, sm):
+        if not feats:
+            continue
+        i, g = pool_features(feats, cands, w)
+        X.append(g)
+        y.append(1.0 if labels[i] else 0.0)
+        keys.append(key)
+    return X, y, keys
+
+
+def fit(X, y, l2=1.0, iters=3000):
+    import numpy as np
+    names = sorted({k for x in X for k in x})
+    A = np.array([[x.get(k, 0.0) for k in names] for x in X])
+    mu, sd = A.mean(0), A.std(0) + 1e-6
+    mu[names.index("bias")], sd[names.index("bias")] = 0.0, 1.0
+    Z = (A - mu) / sd
+    t = np.array(y)
+    b = np.zeros(len(names))
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-(Z @ b)))
+        g = Z.T @ (p - t) / len(t) + l2 * b / len(t)
+        b -= 0.5 * g
+    coef = b / sd
+    coef[names.index("bias")] = b[names.index("bias")] - float((b / sd) @ mu)
+    return dict(zip(names, coef.tolist()))
+
+
+def prob(model, g):
+    z = sum(model.get(k, 0.0) * v for k, v in g.items())
+    return 1 / (1 + math.exp(-max(-30, min(30, z))))
+
+
+def blind_score(ps, ys, thr):
+    right = sum(1 for p, y in zip(ps, ys) if p >= thr and y)
+    wrong = sum(1 for p, y in zip(ps, ys) if p >= thr and not y)
+    return right, wrong, len(ps) - right - wrong, right - 2 * wrong
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd")
+    ap.add_argument("pools")
+    ap.add_argument("--eval", default="")
+    ap.add_argument("--weights", default=os.path.join(HERE, "data", "rank_weights4.json"))
+    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--l2", type=float, default=1.0)
+    a = ap.parse_args()
+    sm = specs.SpecModel.load()
+    w = json.load(open(a.weights))
+    X, y, _ = dataset(a.pools, w, sm)
+    model = fit(X, y, a.l2)
+    ps = [prob(model, g) for g in X]
+    print("train: tasks", len(y), "right", int(sum(y)))
+    for thr in (0.0, 0.5, 2 / 3, 0.75):
+        print(f"  threshold {thr:.2f}: right/wrong/refused/score", blind_score(ps, y, thr))
+    for k, v in sorted(model.items(), key=lambda kv: -abs(kv[1]))[:14]:
+        print(f"    {k:22} {v:+.3f}")
+    if a.eval:
+        for ep in a.eval.split(","):
+            Xe, ye, _ = dataset(ep, w, sm)
+            pe = [prob(model, g) for g in Xe]
+            print(ep, "tasks", len(ye), "right if always answering", int(sum(ye)))
+            for thr in (0.0, 0.5, 2 / 3, 0.75):
+                print(f"  threshold {thr:.2f}: right/wrong/refused/score", blind_score(pe, ye, thr))
+    model["__threshold"] = 2 / 3
+    json.dump(model, open(a.out, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

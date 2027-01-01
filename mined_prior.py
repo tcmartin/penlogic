@@ -33,7 +33,7 @@ def build(paths, out):
                 continue
             if not fs:
                 continue
-            ws = prior.words(r["desc"], r["name"])
+            ws = prior.doc_words(r["desc"], r["name"])
             c["n"] += 1
             c["op_n"].update(fs)
             c["w_n"].update(ws)
@@ -62,7 +62,7 @@ def evaluate(path, weight):
             continue
         code = t.prompt + t._reference if t.bench == "humaneval" else t._reference
         pos = prior.code_features(code)[0]
-        ws = prior.words(t.description, t.name)
+        ws = prior.doc_words(t.description, t.name)
         pr = P.probs(ws, exclude=f"{t.bench}/{t.task_id}")
         a = auc({o: math.log(v / (1 - v + 1e-9)) for o, v in pr.items()}, pos)
         if a is not None:

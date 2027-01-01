@@ -75,3 +75,52 @@ def predictions(task, inputs, min_conf=0.99):
     for a, p in zip(rows, pred):
         out[repr(tuple(a))] = float(p)
     return out, name, conf
+
+
+# ---------------------------------------------------------------- round 5: compositional ICL as an oracle
+
+_API2 = []
+
+
+def _api2():
+    """icl.api from a tagged export of nonneural-icl ($PLC_ICL_LIB, e.g. ../nonneural-icl-freeze4)."""
+    if not _API2:
+        p = os.environ.get("PLC_ICL_LIB", "")
+        api = None
+        if p and os.path.isdir(p):
+            try:
+                os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+                if p not in sys.path:
+                    sys.path.insert(0, p)
+                from icl import api as _a
+                _a.BUDGET_S = float(os.environ.get("PLC_ICL_BUDGET", "4"))
+                api = _a
+            except BaseException:
+                api = None
+        _API2.append(api)
+    return _API2[0]
+
+
+STATS2 = {"tasks": 0, "confident": 0}
+
+
+def oracle(task, queries, k=3):
+    """The ICL library's answers (DP over known operations, fitted steps, chosen by
+    leave-one-out on the examples) for up to k generated inputs of a one-argument task with
+    at least two examples. {repr(query args): answer} for confident answers, or None."""
+    api = _api2()
+    if api is None or len(task.examples) < 2 or len(task.params) != 1:
+        return None
+    exs = [(e.args[0], e.out) for e in task.examples]
+    STATS2["tasks"] += 1
+    out = {}
+    for q in queries[:k]:
+        try:
+            a = api.solve(exs, q[0])
+        except BaseException:
+            continue
+        if a is not None and not a.refused:
+            out[repr(tuple(q))] = a.answer
+    if out:
+        STATS2["confident"] += 1
+    return out or None

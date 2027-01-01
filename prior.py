@@ -29,6 +29,17 @@ if else when will should return returns list string number numbers using use whe
 one new can not do does""".split())
 
 
+def doc_words(text, name="", allow_parse=False):
+    """Plain words, plus frame tokens from the structure layer when $PLC_FRAMES is set
+    (frames_feat.py: predicate, roles and their heads, kept apart from modifiers)."""
+    ws = words(text, name)
+    if os.environ.get("PLC_FRAMES"):
+        import frames_feat
+        kinds = tuple(os.environ.get("PLC_FRAME_KINDS", "PR:,RH:,EV:,WH:,REL:,NEG").split(","))
+        ws = ws | {t for t in frames_feat.tokens(text, allow_parse=allow_parse) if t.startswith(kinds)}
+    return ws
+
+
 def words(text, name=""):
     t = text + " " + re.sub(r"([a-z])([A-Z])", r"\1 \2", name).replace("_", " ")
     out = set()
@@ -206,14 +217,14 @@ class Prior:
         docs = []
         for key, text, name, code in corpus(include_dev):
             fs, cs = code_features(code)
-            docs.append((key, words(text, name), fs, cs))
+            docs.append((key, doc_words(text, name), fs, cs))
         extra = extra if extra is not None else os.environ.get("PLC_LEARNED_DOCS", "")
         mined = os.environ.get("PLC_MINED_PRIOR", "")
         if extra and os.path.exists(extra):
             for line in open(extra):
                 r = json.loads(line)
                 fs, cs = code_features(r["code"])
-                docs.append((r["key"], words(r["text"], r.get("name", "")), fs, cs))
+                docs.append((r["key"], doc_words(r["text"], r.get("name", "")), fs, cs))
         p = cls(docs)
         if mined and os.path.exists(mined.split(":")[0]):
             path, _, w = mined.partition(":")
@@ -289,7 +300,7 @@ class Prior:
 
     def costs_for(self, task):
         key = f"{task.bench}/{task.task_id}" if task.split in ("dev", "train") else None
-        ws = words(task.description, task.name)
+        ws = doc_words(task.description, task.name, allow_parse=True)
         ps = self.probs(ws, exclude=key)
         base_p = self.base_probs()
         import synth
