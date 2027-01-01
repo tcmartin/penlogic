@@ -91,7 +91,8 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
             # contextual rule selection: an indicator in the input picks one of 2-3 programs
             from .switch import switch_search
             dl = time.process_time() + left * 0.25
-            for cost, method, preds in switch_search(tin, tout, qs, dl, TRANSFORMS[:90], search.search):
+            newest = [t for t in _TF[-45:] if t not in TRANSFORMS[:90]]   # recent transforms have no learned rank yet
+            for cost, method, preds in switch_search(tin, tout, qs, dl, TRANSFORMS[:90] + newest, search.search):
                 add(30 + cost, tag + method, preds)
             left = budget - (time.process_time() - t0)
         if si == 3 and ICLPROG and not found and len(tin) >= 2 and not tag:

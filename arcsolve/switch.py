@@ -56,8 +56,43 @@ def _indicators():
     def n_objects_parity(g):
         return len(objects(g, bg_of(g), True, False)) % 2
 
+    def lean(axis, which):
+        """Which way an indicator object leans (centre of mass versus the middle of its box)."""
+        def f(g):
+            bg = bg_of(g)
+            obs = objects(g, bg, True, False)
+            if len(obs) < 2:
+                return None
+            o = min(obs, key=lambda o: o.size) if which == "small" else max(obs, key=lambda o: o.size)
+            if axis == "x":
+                c = sum(x for y, x in o.pts) / o.size - (o.x0 + o.x1 - 1) / 2
+            else:
+                c = sum(y for y, x in o.pts) / o.size - (o.y0 + o.y1 - 1) / 2
+            return (c > 0.05) - (c < -0.05)
+        return f
+
+    def lean_colour(axis):
+        """Lean of the object of the least common non-background colour."""
+        def f(g):
+            bg = bg_of(g)
+            cnt = Counter(v for r in g for v in r if v != bg)
+            if len(cnt) < 2:
+                return None
+            c0 = cnt.most_common()[-1][0]
+            pts = [(y, x) for y, r in enumerate(g) for x, v in enumerate(r) if v == c0]
+            ys = [p[0] for p in pts]
+            xs = [p[1] for p in pts]
+            if axis == "x":
+                c = sum(xs) / len(xs) - (min(xs) + max(xs)) / 2
+            else:
+                c = sum(ys) / len(ys) - (min(ys) + max(ys)) / 2
+            return (c > 0.05) - (c < -0.05)
+        return f
+
     out = [("rarest", rarest), ("single", single_cell_colour), ("orient", orientation), ("axis", line_axis),
-           ("corner", corner_colour), ("nobj2", n_objects_parity)]
+           ("corner", corner_colour), ("nobj2", n_objects_parity),
+           ("lean_sx", lean("x", "small")), ("lean_sy", lean("y", "small")), ("lean_bx", lean("x", "big")),
+           ("lean_by", lean("y", "big")), ("lean_cx", lean_colour("x")), ("lean_cy", lean_colour("y"))]
     out += [("has%d" % c, present(c)) for c in range(10)]
     return out
 

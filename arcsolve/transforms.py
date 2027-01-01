@@ -761,6 +761,30 @@ def marker_move(g, away, step):
     return G(m)
 
 
+def mirror_copy_largest(g, side, pick="big"):
+    """The largest object gets a mirrored copy right next to it on one side (l, r, u, d)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, False)
+    if not obs:
+        return None
+    o = max(obs, key=lambda o: o.size) if pick == "big" else min(obs, key=lambda o: (o.y0, o.x0))
+    m = [list(r) for r in g]
+    for y, x in o.pts:
+        if side == "r":
+            a, b = y, 2 * o.x1 - 1 - x
+        elif side == "l":
+            a, b = y, 2 * o.x0 - 1 - x
+        elif side == "d":
+            a, b = 2 * o.y1 - 1 - y, x
+        else:
+            a, b = 2 * o.y0 - 1 - y, x
+        if not (0 <= a < h and 0 <= b < w):
+            return None
+        m[a][b] = g[y][x]
+    return G(m)
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -2024,6 +2048,8 @@ def build():
     L += [("stair_bar", stair_bar), ("max_obj_cols", max_objects_columns)]
     L += [(f"mmove_{'away' if a else 'to'}_{st}", (lambda a, st: lambda g: marker_move(g, a, st))(a, st))
           for a in (False, True) for st in ("one", "extent", "wall")]
+    L += [("mcopy_%s_%s" % (pk, sd), (lambda sd, pk: lambda g: mirror_copy_largest(g, sd, pk))(sd, pk))
+          for sd in "lrud" for pk in ("big", "top")]
     L += [("seed_stripes", seed_stripes), ("scale_to_frame", scale_to_frame)]
     L += [("into_holes", fit_into_holes), ("reflect_lines", lambda g: reflect_across_lines(g, False)),
           ("reflect_lines_keep", lambda g: reflect_across_lines(g, True)), ("scale_into_frame", scale_into_frame)]
