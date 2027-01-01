@@ -126,5 +126,23 @@ def qa_answer(ws, phrase):
     if getattr(ws.flow, "tool", None) or re.search(r"\b(?:sum|total|minus|plus|difference|product|average|times|divided|"
                                                    r"add|subtract|multiply|more than|less than)\b", phrase, re.I):
         return None                                  # a sum over a tool result or the conversation is not a fact to look up
-    r = qa(ws, "answer", question=_ground_question(ws, phrase.strip().rstrip("?") + "?"))
+    q = _ground_question(ws, phrase.strip().rstrip("?") + "?")
+    if not self_contained(ws, q):
+        ws.stats["qa_not_factoid"] = ws.stats.get("qa_not_factoid", 0) + 1
+        return None
+    r = qa(ws, "answer", question=q)
     return re.sub(r"\s*\[[^\]]*\]\s*$", "", r["answer"]) if r else None   # the source is shown once, at the end
+
+
+CONTEXT_REF = re.compile(r"\b(?:it|its|it's|that|this|these|those|them|they|the (?:result|answer|output|input|grid|list|number|"
+                         r"word|total|sum|function|rule|code|program|recording|clip|audio|digit|shape|shapes|square|squares|"
+                         r"circle|circles|triangle|triangles|cell|cells|row|column|picture|image|photo)|my|your|our|me|i)\b", re.I)
+
+
+def self_contained(ws, q):
+    """A question QA can answer is a lookup that stands on its own: no digits to compute with and nothing
+    that points back into the request (an earlier value, the grid, the list, the recording, the shapes);
+    a reference to the photo counts only after the photo's label was put into the question."""
+    if re.search(r"\d", q):
+        return False
+    return not CONTEXT_REF.search(q)
