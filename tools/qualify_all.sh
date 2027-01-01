@@ -4,7 +4,9 @@
 cd /home/trevor/Projects/Research/nonneural-gpu
 S=${S:-/run/user/1001/nonneural-gpu/gpud.sock}
 NG=${NG:-400}; NG3=${NG3:-60}; NGEN3=${NGEN3:-200}   # grid task counts (smaller for the CPU-device rehearsal)
-py() { PHASE=${PHASE:-gpu} PYTHONPATH=$PWD nice -n 10 /srv/ai/venvs/pytorch/bin/python "$@"; echo "== exit $? : $*"; }
+# ONLY="games text" runs just the lines whose command mentions one of those words
+py() { if [ -n "$ONLY" ] && ! echo "$*" | grep -qE "$(echo $ONLY | tr ' ' '|')"; then return; fi
+       PHASE=${PHASE:-gpu} PYTHONPATH=$PWD nice -n 10 /srv/ai/venvs/pytorch/bin/python "$@"; echo "== exit $? : $*"; }
 py -m tests.test_linalg $S | tail -3
 py -m tests.test_grids ops $S | tail -1
 py -m tests.test_typed $S 2000 2 11 | tail -2

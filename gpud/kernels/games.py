@@ -64,9 +64,11 @@ class Sim:
         cells = torch.gather(self.palette, 1, self.g.flatten(1).clamp(max=15)).view(B, N, N).to(torch.uint8)
         f = cells.repeat_interleave(4, 1).repeat_interleave(4, 2)      # uint8 frames (values 0-15)
         y, x = self.p[:, 0] * 4, self.p[:, 1] * 4
+        if not hasattr(self, "avatar"):     # a device tensor: a Python scalar would be copied from the host,
+            self.avatar = torch.full((B,), 15, dtype=torch.uint8, device=self.dev)   # which graph capture forbids
         for dy in range(4):
             for dx in range(4):
-                f[self.b, y + dy, x + dx] = 15
+                f.index_put_((self.b, y + dy, x + dx), self.avatar)
         self.frames = f
 
     def reset_dead(self):
@@ -124,14 +126,29 @@ def _rollout(ctx, dev, grids, pos, energy, keymap, A_np, palette, steps, render,
     A = ctx.t(A_np.astype(np.int64))
     a_buf = torch.zeros(B, dtype=torch.long, device=dev)
 
-    def one():
+    if use_graph:
+        try:
+            return _rollout_graph(ctx, dev, sim, A, a_buf, steps, render)
+        except RuntimeError as e:
+            if isinstance(e, torch.OutOfMemoryError):
+                raise
+            # capture failed: start this chunk again without a graph (same results, more launches)
+            ctx.notes["graph_error"] = repr(e)[:200]
+            torch.cuda.synchronize(dev)
+            sim = Sim(dev, g0, p0, e0, km, pal)
+            a_buf = torch.zeros(B, dtype=torch.long, device=dev)
+    for i in range(steps):
+        a_buf.copy_(A[i])
         sim.step(a_buf)
         if render:
             sim.render()
         sim.reset_dead()
         sim.t += 1
+    return (ctx.np(sim.first_done), ctx.np(sim.g), ctx.np(sim.p), ctx.np(sim.e), ctx.np(sim.keys), int(sim.done.sum()))
 
-    if use_graph:
+
+def _rollout_graph(ctx, dev, sim, A, a_buf, steps, render):
+    if True:   # noqa: SIM108 (kept indented as in the original single function)
         # capture one step as a CUDA graph; state lives in static buffers that each replay updates in place
         state = [sim.g, sim.p, sim.e, sim.keys, sim.dead, sim.done, sim.first_done, sim.t]
 
@@ -159,8 +176,4 @@ def _rollout(ctx, dev, grids, pos, energy, keymap, A_np, palette, steps, render,
             graph.replay()
         sim.g, sim.p, sim.e, sim.keys, sim.dead, sim.done, sim.first_done, sim.t = state
         del graph
-    else:
-        for i in range(steps):
-            a_buf.copy_(A[i])
-            one()
     return (ctx.np(sim.first_done), ctx.np(sim.g), ctx.np(sim.p), ctx.np(sim.e), ctx.np(sim.keys), int(sim.done.sum()))
