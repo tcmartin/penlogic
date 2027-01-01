@@ -788,6 +788,16 @@ template shared by 3 or more questions with one frame key (90%) is kept (section
 | dev-train (451) | 158 / 33 / 260 | 158 / 33 / 260 (no case changed) |
 | dev story cases (110) | 34 / 16 / 60 | 34 / 16 / 60 |
 
+**Blind set 7** (218 reworded requests, 117 of them in 38 same-meaning groups; written and checked by a
+separate agent, never seen by me; its scorer prints totals only). Scored once at learn-frames-freeze-1
+(6e83afe), and once at the commit before frames (5906bce) for comparison:
+
+| blind set 7 | right | wrong | refused | right - 2 x wrong | groups all right |
+|---|---|---|---|---|---|
+| before frames (5906bce) | 133 | 13 | 72 | 107 | 13 / 38 |
+| learn-frames-freeze-1 | 142 | 10 | 66 | 122 | 15 / 38 |
+| grouped cases only, before / after | 71 / 77 | 5 / 3 | 41 / 37 | 61 / 71 | |
+
 Probes I wrote by hand (not a test set): a passive take, a converse "received", a new question verb
 ("possesses") and a passive hand-over were all refused before and answered right after.
 Coverage on dev-train questions (397 sampled): 230 get a frame, 116 have the asked-for thing as a
