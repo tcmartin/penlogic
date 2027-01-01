@@ -79,5 +79,25 @@ generated families, stages lists -> strings -> numbers -> grids -> words -> inte
 (2) WordNet category stream for the numeric weights (domains = top-level noun categories);
 (3) blind stream written by a separate agent (nonneural-continual-blind/stream1), scored once at the freeze.
 
-## 5. Status and open questions
-(kept current below as measurements come in)
+## 5. Status and open questions (kept current)
+
+Built (Jan 1, morning): store, library versions, mining + anti-unification + constant lifting + carriers,
+count priors, replay gate with rollback and culprit removal, re-wake of refused episodes, sufficient-statistic
+category learner (mixture + adapter) with astra's frozen learner as the starting point, the answer checker,
+the weight streams A (WordNet domains) and B (SciQ topics), the dev stream, the analysis script.
+
+Things the first runs taught (fixed):
+- The icl search is anytime on wall-clock time and the machine runs at load 35-45 on 4 cores, so the same task
+  can come out differently twice. The first gate failed on such noise. Regressed items are now re-run twice for
+  both versions and judged by majority.
+- A list op lifted to grid rows produced negative cells; icl's grid beam assumes colours 0-9 and crashed, so
+  every grid task was refused in under a second. Lifted grid ops now return only valid ARC grids.
+- Pruning by age deleted cross-domain lifts before their domain ever arrived (a list op lifted to grids was
+  "unused for two sleeps" during the strings and numbers stages). An entry is now judged only after 24 stored
+  episodes of its target kind.
+
+Open:
+- Cross-domain lifting works mechanically (dev: a lists program, lifted to digits and to grid rows, answered
+  number and grid tasks the baseline refused), but on dev I wrote both the families and the carriers: the blind
+  stream is the real test.
+- Lifted single ops mostly duplicate what the target domain has; they are filtered by behaviour signature.
