@@ -2,13 +2,54 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Round 4 (tag `code-freeze-4`, below):** memory fix, more mining (125,391 pairs), self-training on new tasks each round with a growing sketch library; held-out MBPP 36/109, HumanEval 13/74.
+**Round 5 (tag `code-freeze-5`, below):** scored on a fresh blind set of 175 MBPP-style tasks written by a separate agent: 24 right, 8 wrong, 143 refused (score +8 with a wrong answer at -2), thanks to calibrated refusal.
+
+**Round 4 (tag `code-freeze-4`):** memory fix, more mining (125,391 pairs), self-training on new tasks each round with a growing sketch library; held-out MBPP 36/109, HumanEval 13/74.
 
 **Round 3 (tag `code-freeze-3`):** a description-to-code corpus mined from local Python (75,157 pairs) trained the search prior, a code n-gram model and phrase alignments; held-out MBPP rose to 40/109, HumanEval stayed at 11/74.
 
 **Round 2 (tag `code-freeze-2`):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 5 (tag `code-freeze-5`)
+
+MBPP and HumanEval had been scored several times, so round 5 was measured on a fresh blind set. A separate agent wrote 175 small Python tasks in MBPP style, each with 3 asserts, and checked every reference solution. It kept them where this project never read them (`../penlogic-code-blind/blind_tasks.jsonl`, sha256 `1718d983…c6b4f2a1`). The solver saw each task's text and first assert, exactly as with MBPP, and the set was scored once at `code-freeze-5`. A wrong answer counts -2, a refusal 0, a right answer +1.
+
+| blind set (175 tasks) | right | wrong | refused | score (right - 2 x wrong) |
+|---|---:|---:|---:|---:|
+| freeze-5 | 24 | 8 | 143 | **+8** |
+
+Of the 143 refusals, 128 came from the calibrated rule (P(right) below 2/3) and 15 from having no candidate that fits the example. The 32 answers were right 75% of the time; the model had predicted 84% on average, so it is somewhat overconfident. Of the 24 right answers, 17 came from retrieval (MBPP training solutions, templates, stdlib) and 7 from the search; the 8 wrong ones were 5 search programs (one from the second pass) and 3 retrieved functions. The second pass ran on 44 tasks. We did not grade the refused answers, to keep the single scoring clean, so we cannot say how many "answer always" would have got right. On dev that policy scored -112 on MBPP against +16 with refusals.
+
+In plain terms: on new MBPP-style tasks, the system answers about one task in five and is right on three quarters of those answers. It solves 14% of the set outright, in line with 30-37% on MBPP held-out, where the training corpus's near-duplicates help retrieval.
+
+### What was built
+
+1. **Reading the description with the structure layer** (`frames_feat.py`, nonneural-structure at tag `structure-freeze-2`, run from an exported copy, read-only). Each description's frames become tokens: predicate, event class, role heads (the thing asked for, kept apart from its modifiers), words inside each role, wh-focus, quantity relations. We parsed 22,944 descriptions (all benchmark and training tasks plus part of the mined corpus) and added the tokens to the word-to-operation prior. Dev op-ranking AUC (corpus-only prior, 231 dev tasks): words only 0.8781; all frame tokens 0.8709; predicates and role heads 0.8751; role heads 0.8772; predicates 0.8775; theme-phrase words 0.8782; event, wh, relations 0.8787. **No variant helps**, because the words already carry what the frames add at this level. Frame tokens are therefore off in freeze-5 (`PLC_FRAMES` unset). We did not finish parsing the 108,000 mined descriptions after the corpus-only test came out flat. We did not build the frame-to-sketch mapping either: with under 100 verified sketch programs there was nothing to learn it from.
+2. **The ICL library as an oracle** (nonneural-icl at tag `icl-freeze-4`, API 1.3, exported read-only; `icl_fit.oracle`). For tasks with at least two examples and one argument, `icl.api.solve` (dynamic programming over known operations and fitted steps, chosen by leave-one-out on the examples) predicts the outputs of three generated inputs. A candidate that matches every confident prediction gets the ranker feature `icl_oracle` (hand-set weight +1). On the 30 dev HumanEval tasks it applies to, it was confident on 11. Among those tasks' candidates, 40 of the 55 that agreed with it were right, against 12 of the 42 that did not. It cannot fire on MBPP-style tasks: one example leaves nothing for leave-one-out. It stays an oracle, not a candidate source, because its programs are compositions inside the library, not Python we can run in the sandbox.
+3. **Refusing when an answer is probably wrong** (`abstain.py`). With wrong = -2, answering pays only when P(right) > 2/3. A logistic model estimates P(right) for the chosen answer from the ranker score and margin, cluster support, property evidence, crash rate, coincidence shape, source, and candidate counts. Fitted on the 473 MBPP training pools only and tested on dev (round-3 system pools):
+
+   | dev | answer always: right / wrong / score | refuse below 2/3: right / wrong / refused / score |
+   |---|---:|---:|
+   | MBPP (137 with candidates) | 54 / 83 / -112 | 30 / 7 / 100 / **+16** |
+   | HumanEval (55 with candidates) | 19 / 36 / -53 | 13 / 5 / 37 / **+3** |
+
+   The frozen model (`data/abstain5.json`) was refitted on the training pools plus those dev pools.
+4. **Self-training passes** (`selftrain5.sh`). Every verified program becomes a prior document and a learned sketch; then the solver runs again (10 s search, 4 s sketches) on training tasks that had none. Verified means the task's hidden checks pass, and for MBPP search programs agreement with the reference on generated inputs.
+
+   | pass | what ran | newly verified | documents | learned sketches |
+   |---|---|---:|---:|---:|
+   | 0 | harvest of every earlier labelled training pool (1,004 tasks) | 449 tasks (292 kept; 100 MBPP programs passed the asserts but disagreed with the reference) | 292 | 220 |
+   | 1 | 50 unverified MBPP training tasks + 27 unverified curriculum tasks | 9 tasks (3 kept as documents) | 295 | 223 |
+   | 2 | the same 77 tasks, with pass 1's additions | 0 new (the same 9) | 295 | 223 |
+
+   Pass 1 added 9 verified tasks: 4 came from mined retrieval, 2 from learned sketches, 3 from the search. Pass 2 added nothing, because new documents and sketches only help when new tasks arrive (round 4 showed the same). Freeze-5 uses pass 1's documents and sketches.
+5. Memory: the round-4 fix carries over (tables loaded before the 1.5 GB limit, search bank freed before retrieval). The blind run recorded 28 caught MemoryErrors on 13 tasks, all search-limit stops, and no fatal errors.
+
+### What freeze-5 is
+
+The round-4 system, with the self-trained documents and sketches, the ICL oracle feature, and refusal below P(right) = 2/3. Frame tokens are off (they did not help).
 
 ## Round 4 (tag `code-freeze-4`)
 

@@ -1,0 +1,177 @@
+            B001 ---- search len(set(arg0[1:]))
+            B002 fail search (2 * sum(arg0))
+            B003 ---- retrieval-corpus mbpp-train/3
+            B004 ----  
+            B005 ---- search statistics.median(arg0)
+            B006 ---- search (arg0 & 2)
+            B007 ---- retrieval-corpus mbpp-train/902
+            B008 ---- search list(range(len(arg0)))[::2]
+            B009 ---- retrieval-corpus mbpp-train/848
+            B010 ---- retrieval-corpus mbpp/281
+            B011 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/utilities
+            B012 ---- search int(math.sqrt(arg0))
+            B013 ---- search (min(arg0) // 2)
+            B014 ---- mined mined:_ToCamelCase
+            B015 ---- search math.factorial(len(str((-arg0))))
+            B016 ---- sketch-first first[value]:(len(el) < pos)|{'a': ['apple', 'avocado'], 'b': ['banana', 'bluebe
+            B017 PASS retrieval-library /usr/lib/python3.12/calendar.py:isleap
+            B018 ---- search (3 ^ (arg0 + arg0))
+            B019 ---- search arg0[1::2][:-1]
+            B020 ---- search sum(x for x in range(1, arg0 + 1))
+            B021 ---- search max(arg0[1:].split())
+            B022 ---- retrieval-stdlib math.sumprod
+            B023 PASS search (arg0 == sorted(arg0))
+            B024 ---- search min(list(zip(sorted(arg0), sorted(arg0, reverse=True))))
+            B025 PASS search dict(collections.Counter(arg0.split()))
+            B026 ---- retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/transformers/mo
+            B027 ---- search (arg0 < arg1)
+            B028 ---- mined mined:get_fibonacci_sequence
+            B029 ---- search len(str(arg0))
+            B030 PASS retrieval-corpus mbpp-train/604
+            B031 fail retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/numpy/ma/extras
+            B032 PASS search (arg0 * arg1)
+            B033 ---- search (arg0 != arg0.lower())
+            B034 ----  
+            B035 ---- search arg0[-1]
+            B036 fail search2 list(itertools.accumulate(sorted(arg0)))
+            B037 ---- search arg0[len(arg0.split())].strip()
+            B038 ---- search sorted((set(arg0) & set(arg1)))
+            B039 ---- search2 len(str((-sum(arg0))))
+            B040 PASS retrieval-corpus mbpp-train/958
+            B041 ---- retrieval-corpus mbpp-train/961
+            B042 ---- search (2 + int((arg0 < arg1)))
+            B043 ---- search (2 in arg0)
+            B044 ---- search len(arg0)
+            B045 ----  
+            B046 ---- retrieval-stdlib math.dist
+            B047 ---- retrieval-corpus mbpp-train/521
+            B048 ---- search ('equilateral' * (arg0 // arg1))
+            B049 ---- search sum(1 for x in arg0 if x.isupper())
+            B050 ---- search [x for x in range(arg0) if (all(x % k for k in range(2, int(x ** 0.5) + 1)) and 
+            B051 PASS retrieval-corpus humaneval/HumanEval/25
+            B052 ---- retrieval-corpus mbpp-train/714
+            B053 ---- search math.lcm(arg0, arg1)
+            B054 PASS retrieval-corpus mbpp/64
+            B055 PASS retrieval-corpus mbpp-train/705
+            B056 ---- search sorted(arg0)[::2]
+            B057 ---- retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_ven
+            B058 ---- search (2, len(set(arg0)))
+            B059 ---- retrieval-corpus mbpp/165
+            B060 ---- search abs((arg0 + ((-arg1) ** arg2)))
+            B061 ---- sketch-fold fold[1]:(acc + (x % 2))
+            B062 ---- sketch-first first[value]:(el == pos)|[(1, 5), (2, 4)]
+            B063 PASS retrieval-corpus mbpp-train/921
+            B064 ---- sketch-first first[value]:(2 < pos)|[1, 'a', 2, 'b', 3]
+            B065 ---- retrieval-corpus mbpp-train/871
+            B066 ---- search (arg1 < arg0)
+            B067 ----  
+            B068 fail search statistics.mean(arg0)
+            B069 ---- search statistics.mean(arg0)
+            B070 ---- search min(arg0)
+            B071 PASS retrieval-corpus mbpp/18
+            B072 ----  
+            B073 ---- retrieval-stdlib statistics.mode
+            B074 ---- retrieval-corpus mbpp-train/598
+            B075 ---- retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/transformers/mo
+            B076 ---- search (str(arg0) + str(arg0))
+            B077 PASS search int(arg0, 2)
+            B078 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/torch/_inductor
+            B079 ---- search2 (arg0 ^ (arg1 + 1))
+            B080 ---- retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/mpmath/libmp/li
+            B081 ---- retrieval-corpus mbpp-train/671
+            B082 PASS retrieval-stdlib math.comb
+            B083 ----  
+            B084 ---- retrieval-stdlib unicodedata.decimal
+            B085 ---- search (arg0 + (2 + (arg0 + 10)))
+            B086 ----  
+            B087 ---- search (arg2 + (arg1 * (arg2 ** arg0)))
+            B088 ---- search (arg0 < arg1)
+            B089 ---- search arg0[-1]
+            B090 ---- search (arg1 - arg0)
+            B091 ---- search (2 * len(list(range(2, arg0))))
+            B092 ---- search int(max(str(arg0)))
+            B093 fail search int(str(arg0)[::-1])
+            B094 ---- search (arg0 != 0)
+            B095 ---- retrieval-template1 mbpp-train/797
+            B096 ---- search ((arg0 * (arg1 + arg2)) - 2)
+            B097 ---- search (2 + (arg0 / 1))
+            B098 ---- retrieval-corpus mbpp/72
+            B099 PASS search [d for d in range(1, arg0 + 1) if arg0 % d == 0]
+            B100 ---- retrieval-stdlib statistics.bisect_right
+            B101 ---- search (max(arg0) - arg1)
+            B102 ---- search (arg1 + arg0[-1])
+            B103 ---- retrieval-stdlib math.prod
+            B104 ---- search (1 + arg0[0])
+            B105 PASS retrieval-corpus mbpp-train/632
+            B106 ----  
+            B107 ---- sketch-first first[value]:(el < pos)|[24, 12, 8, 6]
+            B108 PASS search list(dict.fromkeys(arg0))
+            B109 PASS retrieval-corpus mbpp-train/588
+            B110 ---- search all(arg0)
+            B111 ---- retrieval-stdlib heapq.nsmallest
+            B112 ---- sketch-first first[value]:(min(el) == pos)|[[1, 4], [2, 5], [3, 6]]
+            B113 ---- search sum(statistics.mean(x) for x in arg0)
+            B114 ---- retrieval-stdlib max
+            B115 ---- sketch-first first[value]:(sum(el) == pos)|[[19, 22], [43, 50]]
+            B116 ---- retrieval-stdlib re.split
+            B117 ---- retrieval-corpus mbpp/395
+            B118 ----  
+            B119 ----  
+            B120 ---- retrieval-corpus mbpp-train/771
+            B121 ---- retrieval-corpus mbpp/247
+            B122 ---- search (3 != len(arg0))
+            B123 ----  
+            B124 ---- retrieval-corpus mbpp-train/892
+            B125 ---- search arg0[5:]
+            B126 ---- search2 len(str((-len(arg0))))
+            B127 PASS retrieval-corpus mbpp-train/965
+            B128 ---- search (arg0[1:] < arg0)
+            B129 PASS retrieval-corpus mbpp-train/877
+            B130 ----  
+            B131 ---- retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/pygments/regexo
+            B132 ---- search (len(arg0) // 2)
+            B133 ---- search arg0[1::2]
+            B134 ---- sketch-first first[value]:(el == pos)|(5, 7, 9)
+            B135 ---- retrieval-corpus mbpp-train/653
+            B136 ---- search (len(arg0) ** 2)
+            B137 ---- search (2 in arg0)
+            B138 ---- search list((set(arg0) ^ set(arg1)))
+            B139 fail retrieval-corpus mbpp-train/651
+            B140 ---- search (1 + len(arg0))
+            B141 PASS retrieval-corpus mbpp-train/796
+            B142 ---- search min(sorted(arg0)[1:])
+            B143 ---- search (list(arg0)[1:] + list(arg0)[:1])
+            B144 ---- search dict(collections.Counter(arg0.lower()[:-1]))
+            B145 ---- sketch-first first[value]:(2 < pos)|{'a': 1, 'c': 3}
+            B146 ---- search (1 + len(arg0))
+            B147 ---- search sum([int(x) for x in re.findall(r'\d+', str(arg0))])
+            B148 ---- retrieval-corpus mbpp-train/803
+            B149 ---- retrieval-corpus mbpp-train/707
+            B150 ----  
+            B151 ---- search (arg0 < arg0[1:])
+            B152 ---- search (arg0 ** arg0)
+            B153 PASS retrieval-corpus humaneval/HumanEval/155
+            B154 fail retrieval-template1 mbpp-train/555
+            B155 ---- search (sum(arg0) % arg1)
+            B156 ---- search (arg0 == arg0[::-1])
+            B157 ----  
+            B158 ---- search len(str(len(arg0)))
+            B159 fail search max(arg0)
+            B160 ---- sketch-fold fold[first]:(x + (acc // 2))
+            B161 ---- search (arg1 < arg0[0])
+            B162 PASS search sorted([(x * x) for x in arg0])
+            B163 ---- retrieval-stdlib statistics.median
+            B164 ---- search [(x + arg1) for x in arg0]
+            B165 ---- search (arg0[0] - 2)
+            B166 ---- retrieval-template1 mbpp/256
+            B167 ---- sketch-first first[value]:(len(el) < pos)|['Apple', 'Grape']
+            B168 ---- search (arg0 != 0)
+            B169 ---- search (arg0[-1] - 1)
+            B170 ----  
+            B171 ---- search [len(x) for x in arg0.split()]
+            B172 ---- search (sum(arg0) < 0)
+            B173 ---- search int((arg0[1:][0] + min(arg1)))
+            B174 ---- search (2 + len(arg0))
+            B175 ---- search2 len(arg0[::2])
+blind blind: pass@1 24/175 = 0.137; abstained 143
+right 24, wrong 8, refused 143; score right - 2*wrong = 8
