@@ -397,6 +397,8 @@ def clause(ws, raw):
     if v is None and hm:
         what = hm.group("X") + (" in " + hm.group("W") if hm.group("W") else "") + (" in " + hm.group("S") if hm.group("S") else "")
         v = resolve(ws, "the number of " + what, "number")
+    if v is None and re.match(r"(?:what|which|where|who)\b", low):
+        v = ws.board.find(low)                      # "which sport is this thing used for" -> a board entry
     if v is None:
         return None
     return v, True, None
