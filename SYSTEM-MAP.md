@@ -838,6 +838,21 @@ The first try (keep only positives, no parts check) got 170 / 50 / 231 (70): it 
 answered only some of them. Rambling and narrative went from 9 to 16 right of 131. These numbers are
 in-sample (the classifier was labelled on dev-train); blind set 8 is the held-out check.
 
+**Blind set 8** (200 cases, written and checked by a separate agent, never seen by me; heavy on rambling,
+narrative and story styles and "is" questions; its scorer prints totals per style only). Scored once at
+learn-frames-freeze-2 (2f8fdc1), and once at learn-frames-freeze-1 for comparison:
+
+| blind set 8 | right | wrong | refused | score |
+|---|---|---|---|---|
+| learn-frames-freeze-1 | 103 | 8 | 89 | 87 |
+| learn-frames-freeze-2 | 107 | 7 | 86 | 93 |
+| rambling (45), before / after | 6 / 9 | 1 / 1 | 38 / 35 | 4 / 7 |
+| narrative (35), before / after | 6 / 6 | 3 / 3 | 26 / 26 | 0 / 0 |
+| formal (15), before / after | 10 / 11 | 1 / 0 | 4 / 4 | 8 / 11 |
+
+Every other style is unchanged. Narrative messages still fail, mostly because the values sit in
+narrative sentences the grammar cannot read, which picking sentences does not fix.
+
 **structure-freeze-3.** New read-only snapshot penlogic-data/nnstruct-freeze3 (git archive of tag
 ba15841, plus the untracked _core.so, gclusters.json and train_tags.json from the working tree at that
 commit, core.c mtime kept older than _core.so so nothing rebuilds). `pipeline.st` now uses it. Frames now
