@@ -10,3 +10,4 @@ bbh-source/
 *.sqlite-*
 ws/results/
 __pycache__/
+ws/icl-pinned/

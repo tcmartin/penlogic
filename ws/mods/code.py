@@ -36,6 +36,11 @@ def program(ws):
         ex = ws.inputs.get("examples")
         if not ex:
             raise Fail("no examples")
+        if on("icl") and on("iclfirst"):
+            probe = icl(ws, icl_examples(ws)[0][0])
+            if not probe.get("error") and probe.get("kind") and not probe.get("refused"):
+                ws.cache["program"] = ICLProgram(probe.get("program"))
+                return ws.cache["program"]
         r = workers.get("code").call("write", timeout=90, examples=ex, description=ws.rest)
         ws.trace.append(("code", "write", {k: r.get(k) for k in ("source", "error")}))
         ws.cache["program"] = Program(r["code"], r["name"], r.get("source", "")) if r.get("code") else None
@@ -43,7 +48,7 @@ def program(ws):
             # in-context learning as the second path: is there a mapping that explains the examples,
             # checked by leave-one-out? (probe with the first example's input; the answer is not used)
             probe = icl(ws, icl_examples(ws)[0][0])
-            if not probe.get("error") and probe.get("kind") and probe.get("confidence", 0) >= 0.5:
+            if not probe.get("error") and probe.get("kind") and not probe.get("refused"):
                 ws.cache["program"] = ICLProgram(probe.get("program"))
     if ws.cache["program"] is None:
         raise Fail("no program fits the examples")

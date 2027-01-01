@@ -13,7 +13,12 @@ WS_OFF is a comma-separated list of pieces to turn off:
 import os
 
 
+OPT_IN = {"iclfirst"}      # off unless listed in WS_ON: iclfirst = ask nonneural-icl before program search
+
+
 def off(piece):
+    if piece in OPT_IN:
+        return piece not in {p.strip() for p in os.environ.get("WS_ON", "").split(",") if p.strip()}
     return piece in {p.strip() for p in os.environ.get("WS_OFF", "").split(",") if p.strip()}
 
 

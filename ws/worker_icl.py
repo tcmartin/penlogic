@@ -7,13 +7,18 @@ first word task) and so a slow search can be killed.
 """
 import json, os, subprocess, sys, warnings
 warnings.filterwarnings("ignore")
-ICL = "/home/trevor/Projects/Research/nonneural-icl"
+LIVE = "/home/trevor/Projects/Research/nonneural-icl"
+PINNED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icl-pinned")   # tag icl-freeze-1 (ws/pin_icl.sh)
+ICL = PINNED if os.path.exists(os.path.join(PINNED, "COMMIT")) else LIVE
 sys.path.insert(0, ICL)
 os.chdir(ICL)
 
 from icl import api  # noqa: E402
 
-COMMIT = subprocess.run(["git", "-C", ICL, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+if ICL == PINNED:
+    COMMIT = open(os.path.join(PINNED, "COMMIT")).read().strip()[:7] + " (icl-freeze-1)"
+else:
+    COMMIT = subprocess.run(["git", "-C", ICL, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 
 
 def _plain(v):
