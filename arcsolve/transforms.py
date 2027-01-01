@@ -355,6 +355,109 @@ def sweep_pointer(g, away, trail):
     return G(m) if ch else None
 
 
+def complete_templates(g, views=False):
+    """Partial copies of a multi-colour template are completed: the largest multi-colour objects are the
+    templates; every other object whose cells all match a template placed at some offset (and, with
+    views=True, under one of the 8 symmetries) gets the template's missing cells."""
+    from .g import VIEWS
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 30:
+        return None
+    tpls = [o for o in obs if len(o.colors) >= 2 and o.size <= 16]
+    if not tpls or len(tpls) > 6 or h * w > 600:
+        return None
+    shapes = []
+    for o in tpls:
+        cells = {(y - o.y0, x - o.x0): g[y][x] for y, x in o.pts}
+        grid = [[bg] * o.w for _ in range(o.h)]
+        for (y, x), v in cells.items():
+            grid[y][x] = v
+        base = tuple(tuple(r) for r in grid)
+        for V in (VIEWS if views else VIEWS[:1]):
+            z = V(base)
+            shapes.append({(y, x): v for y, r in enumerate(z) for x, v in enumerate(r) if v != bg})
+    # candidate placements: every offset where the template overlaps some non-background cells and
+    # agrees with every non-background cell under it; greedy by the number of agreeing cells, a single
+    # agreeing cell only counts if it is the template's unique (core) colour
+    tmpl_cells = {(y, x) for o in tpls for y, x in o.pts}
+    cands = []
+    for T in shapes:
+        from collections import Counter as _C
+        cc = _C(T.values())
+        core = {v for v, n in cc.items() if n == 1}
+        for (ty, tx), tv in T.items():
+            for y in range(h):
+                for x in range(w):
+                    if g[y][x] != tv:
+                        continue
+                    dy, dx = y - ty, x - tx
+                    place = {(a + dy, b + dx): v for (a, b), v in T.items()}
+                    if not all(0 <= a < h and 0 <= b < w for a, b in place):
+                        continue
+                    agree = 0
+                    bad = False
+                    for (a, b), v in place.items():
+                        u = g[a][b]
+                        if u == bg:
+                            continue
+                        if u != v:
+                            bad = True
+                            break
+                        agree += 1
+                    if bad or agree == len(place):
+                        continue
+                    if agree == 1 and tv not in core:
+                        continue
+                    cands.append((-agree, sorted(place.items())))
+    cands.sort()
+    m = [list(r) for r in g]
+    used = set(tmpl_cells)
+    ch = False
+    for neg, place in cands:
+        occupied = [(a, b) for (a, b), v in place if g[a][b] != bg]
+        if any(p in used for p in occupied):
+            continue
+        used.update(occupied)
+        for (a, b), v in place:
+            if m[a][b] == bg:
+                m[a][b] = v
+                ch = True
+    return G(m) if ch else None
+
+
+def cut_through(g):
+    """A single cell of another colour inside a solid band (a hole or a dot) is extended across the band,
+    perpendicular to the band's long side, in the dot's colour."""
+    from .g import color_regions
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    ch = False
+    reg = {}
+    for c, pts in color_regions(g):
+        for p in pts:
+            reg[p] = (c, pts)
+    for y in range(h):
+        for x in range(w):
+            v = g[y][x]
+            nb = [reg.get((y + a, x + b)) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            if any(n is None for n in nb) or len({id(n[1]) for n in nb}) != 1 or nb[0][0] == v:
+                continue
+            c, pts = nb[0]
+            if len(pts) < 6:
+                continue
+            ys = [p[0] for p in pts]
+            xs = [p[1] for p in pts]
+            y0, y1, x0, x1 = min(ys), max(ys), min(xs), max(xs)
+            line = [(yy, x) for yy in range(y0, y1 + 1)] if (x1 - x0) >= (y1 - y0) else [(y, xx) for xx in range(x0, x1 + 1)]
+            for p, q in line:
+                if g[p][q] == c:
+                    m[p][q] = v
+                    ch = True
+    return G(m) if ch else None
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -1615,6 +1718,8 @@ def build():
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
+    L += [("complete_tpl", lambda g: complete_templates(g, False)), ("complete_tpl8", lambda g: complete_templates(g, True)),
+          ("cut_through", cut_through)]
     L += [("shoot1", lambda g: shoot_to_contact(g, 1)), ("shoot3", lambda g: shoot_to_contact(g, 3)),
           ("point_line", lambda g: sweep_pointer(g, False, False)), ("point_line_away", lambda g: sweep_pointer(g, True, False)),
           ("point_sweep", lambda g: sweep_pointer(g, False, True)), ("point_sweep_away", lambda g: sweep_pointer(g, True, True))]
