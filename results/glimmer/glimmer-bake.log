@@ -1,0 +1,16 @@
+tensors 731 tokens 202048
+lexicon 15731
+token_embd.weight ([6656, 202048], <GGMLQuantizationType.Q4_K: 12>, 769591392)
+blk.0.attn_k.weight (256, 6656) rms 0.012257259861653646
+blk.26.attn_k.weight (256, 6656) rms 0.01225725867444573
+blk.51.attn_k.weight (256, 6656) rms 0.01225725689363364
+raw example the [-0.04714966 -0.04714966  0.03695679  0.03695679  0.03695679  0.03695679] 5.246755123138428
+done token_embd.weight
+output.weight ([6656, 202048], <GGMLQuantizationType.Q4_K: 12>, 13123680)
+raw example the [-0.07581711  0.06956863  0.02110672 -0.07581711  0.09379959 -0.02735519] 5.1361541748046875
+done output.weight
+0 (15731, 512)
+1 (15731, 256)
+2 (15731, 256)
+3 (15731, 256)
+4 (15731, 512)

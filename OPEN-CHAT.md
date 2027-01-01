@@ -78,3 +78,16 @@ The optional science collection excludes the withheld hash bucket and contains
 The diagnostic in open_eval.py checks for expected terms and includes made-up
 subjects. An extract can mention the right term while answering a different
 question. Inspect the actual sentences before drawing conclusions.
+
+## Workspace checks
+
+In a paired run on the local workspace, bypassing the new chat wrapper gave
+155 passes, one wrong answer and 12 refusals. Enabling the wrapper gave 159
+passes, one wrong answer and eight refusals. The public adaptive-chat branch
+uses an older dispatcher and its separate log reports two wrong answers.
+
+On the handwritten open questions, 13 of 25 responses matched an expected
+term, three missed and nine declined. All six invented subjects were declined.
+One hit described a project named haikU instead of defining the poem. Another
+response confused the two world wars. This reader still needs better checks
+that a sentence actually answers the question.
