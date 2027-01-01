@@ -1,88 +1,46 @@
-stats {'pid': 3520644, 'jobs': 20, 'failed': 0, 'queued': 0, 'connections': 1, 'free_mb': 1355, 'free_min_mb': 1351, 'reserved_mb': 42, 'allowance_mb': 278, 'scale': 1.0, 'paused': False, 'shrinks': 0, 'context_mb': 322, 'cache_keys': 0, 'cache_mb': 0, 'status': 'ok', 'arrays': []}
+stats {'pid': 4071803, 'jobs': 20, 'failed': 0, 'queued': 0, 'connections': 1, 'free_mb': 1289, 'free_min_mb': 1285, 'reserved_mb': 42, 'allowance_mb': 278, 'scale': 1.0, 'paused': False, 'shrinks': 0, 'context_mb': 322, 'sim_live_mb': None, 'allocated_mb': 16, 'cache_keys': 0, 'cache_mb': 0, 'status': 'ok', 'arrays': []}
 FAILURES 0
 == exit 0 : -m tests.test_linalg /run/user/1001/nonneural-gpu/gpud.sock
 == exit 0 : -m tests.test_grids ops /run/user/1001/nonneural-gpu/gpud.sock
-tasks 2000 depth 2: identical 1999 (reached 897), different 0, skipped/overflow 1; cpu 7.53 CPU-s (266 tasks/CPU-s); service run 2.13 s (938 tasks/s), wall 2.16 s; metrics {'run_s': 2.133125, 'items': 5314680, 'items_per_s': 2491500.0, 'occupancy': None, 'chunks': 76, 'peak_mb': 140, 'reserved_mb': 182, 'free_mb': 1213, 'free_min_mb': 1213, 'scale': 1.0, 'batched_jobs': 1, 'value_evals': 5314680, 'frontier': [1881, 26091], 'queue_s': 0.000218}
+tasks 2000 depth 2: identical 1999 (reached 897), different 0, skipped/overflow 1; cpu 7.53 CPU-s (266 tasks/CPU-s); service run 2.56 s (781 tasks/s), wall 2.74 s; metrics {'oom_retries': 0, 'run_s': 2.55919, 'items': 5314680, 'items_per_s': 2076704.1, 'occupancy': 1.0, 'chunks': 3, 'peak_mb': 81, 'reserved_mb': 100, 'free_mb': 1229, 'free_min_mb': 1229, 'scale': 1.0, 'batched_jobs': 1, 'value_evals': 5314680, 'frontier': [1881, 26091], 'queue_s': 0.000316}
 == exit 0 : -m tests.test_typed /run/user/1001/nonneural-gpu/gpud.sock 2000 2 11
-tasks 300 depth 3: identical 300 (reached 148), different 0, skipped/overflow 0; cpu 9.36 CPU-s (32 tasks/CPU-s); service run 1.17 s (257 tasks/s), wall 1.20 s; metrics {'run_s': 1.168075, 'items': 7142290, 'items_per_s': 6114581.2, 'occupancy': None, 'chunks': 114, 'peak_mb': 196, 'reserved_mb': 230, 'free_mb': 1165, 'free_min_mb': 1165, 'scale': 1.0, 'batched_jobs': 1, 'value_evals': 7142290, 'frontier': [287, 4011, 33293], 'queue_s': 0.001078}
+tasks 300 depth 3: identical 300 (reached 148), different 0, skipped/overflow 0; cpu 9.36 CPU-s (32 tasks/CPU-s); service run 1.71 s (175 tasks/s), wall 1.73 s; metrics {'oom_retries': 0, 'run_s': 1.711091, 'items': 7142290, 'items_per_s': 4174114.5, 'occupancy': 1.0, 'chunks': 4, 'peak_mb': 80, 'reserved_mb': 98, 'free_mb': 1231, 'free_min_mb': 1229, 'scale': 1.0, 'batched_jobs': 1, 'value_evals': 7142290, 'frontier': [287, 4011, 33293], 'queue_s': 0.000448}
 == exit 0 : -m tests.test_typed /run/user/1001/nonneural-gpu/gpud.sock 300 3 12
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_typed.py", line 79, in <module>
-    gpu.call("typed.search", *arrays, depth=depth)   # warm-up
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: typed.search: oom: CUDA out of memory. Tried to allocate 2.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.08 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.29 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 632.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 235.58 MiB is allocated by PyTorch, and 50.42 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : -m tests.test_typed /run/user/1001/nonneural-gpu/gpud.sock 1000 3 13
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_grids.py", line 89, in <module>
-    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000)  # warm-up
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: grids.search: oom: CUDA out of memory. Tried to allocate 44.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.09 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.29 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 628.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 241.38 MiB is allocated by PyTorch, and 40.62 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 train
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_grids.py", line 89, in <module>
-    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000)  # warm-up
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: grids.search: oom: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.09 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.29 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 626.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 248.26 MiB is allocated by PyTorch, and 31.74 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 /home/trevor/Projects/Research/penlogic/arc/gen/data/train-s0.jsonl
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_grids.py", line 89, in <module>
-    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000)  # warm-up
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: grids.search: oom: CUDA out of memory. Tried to allocate 22.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.08 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.60 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 632.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 242.38 MiB is allocated by PyTorch, and 43.62 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 60 3 train
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_grids.py", line 89, in <module>
-    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000)  # warm-up
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: grids.search: oom: CUDA out of memory. Tried to allocate 18.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.09 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.35 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 630.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 220.63 MiB is allocated by PyTorch, and 63.37 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 200 3 /home/trevor/Projects/Research/penlogic/arc/gen/data/train-s0.jsonl
-Traceback (most recent call last):
-  File "/home/trevor/Projects/Research/nonneural-gpu/tools/qualify_linalg.py", line 121, in <module>
-    run("linalg.gram f64", "gram", 20000, "rows", "d=1792 fp64 vs agent SuffRidge.update", "linalg.gram", X, Y)
-  File "/home/trevor/Projects/Research/nonneural-gpu/tools/qualify_linalg.py", line 103, in run
-    g.call(kernel, *args, **params)       # warm
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: linalg.gram: oom: CUDA out of memory. Tried to allocate 102.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.15 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.72 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 566.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 209.65 MiB is allocated by PyTorch, and 10.35 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : tools/qualify_linalg.py /run/user/1001/nonneural-gpu/gpud.sock
+tasks 1000 depth 3: identical 999 (reached 477), different 0, skipped/overflow 1; cpu 33.10 CPU-s (30 tasks/CPU-s); service run 6.24 s (160 tasks/s), wall 6.35 s; metrics {'oom_retries': 0, 'run_s': 6.243684, 'items': 24739710, 'items_per_s': 3962358.1, 'occupancy': 1.0, 'chunks': 5, 'peak_mb': 125, 'reserved_mb': 164, 'free_mb': 1165, 'free_min_mb': 1165, 'scale': 1.0, 'batched_jobs': 1, 'value_evals': 24739710, 'frontier': [948, 13560, 115701], 'queue_s': 0.007422}
+== exit 0 : -m tests.test_typed /run/user/1001/nonneural-gpu/gpud.sock 1000 3 13
+tasks 399 depth 2: identical 399, different 0; cpu 15.8 CPU-s (wall 94.6 s), service run 9.715103 s, wall 10.44 s, metrics {'oom_retries': 0, 'run_s': 9.715103, 'items': 622320, 'items_per_s': 64057.0, 'occupancy': 0.1304, 'chunks': 9, 'peak_mb': 157, 'reserved_mb': 192, 'free_mb': 1137, 'free_min_mb': 1137, 'scale': 1.0, 'batched_jobs': 1, 'grid_evals': 622320, 'frontier': [399, 11671], 'queue_s': 8.2e-05}
+== exit 0 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 train
+tasks 400 depth 2: identical 400, different 0; cpu 10.5 CPU-s (wall 60.8 s), service run 10.315356 s, wall 10.99 s, metrics {'oom_retries': 0, 'run_s': 10.315356, 'items': 454428, 'items_per_s': 44053.5, 'occupancy': 0.1851, 'chunks': 8, 'peak_mb': 140, 'reserved_mb': 172, 'free_mb': 1157, 'free_min_mb': 1137, 'scale': 1.0, 'batched_jobs': 1, 'grid_evals': 454428, 'frontier': [400, 7997], 'queue_s': 0.002001}
+== exit 0 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 /home/trevor/Projects/Research/penlogic/arc/gen/data/train-s0.jsonl
+tasks 60 depth 3: identical 60, different 0; cpu 44.6 CPU-s (wall 256.5 s), service run 11.575603 s, wall 11.66 s, metrics {'oom_retries': 0, 'run_s': 11.575603, 'items': 1800332, 'items_per_s': 155528.1, 'occupancy': 0.2119, 'chunks': 16, 'peak_mb': 161, 'reserved_mb': 192, 'free_mb': 1137, 'free_min_mb': 1137, 'scale': 1.0, 'batched_jobs': 1, 'grid_evals': 1800332, 'frontier': [60, 1833, 30729], 'queue_s': 6.8e-05}
+== exit 0 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 60 3 train
+tasks 200 depth 3: identical 200, different 0; cpu 78.4 CPU-s (wall 395.8 s), service run 49.816178 s, wall 50.55 s, metrics {'oom_retries': 0, 'run_s': 49.816178, 'items': 3880560, 'items_per_s': 77897.6, 'occupancy': 0.2288, 'chunks': 29, 'peak_mb': 167, 'reserved_mb': 194, 'free_mb': 1135, 'free_min_mb': 1135, 'scale': 1.0, 'batched_jobs': 1, 'grid_evals': 3880560, 'frontier': [200, 4046, 64922], 'queue_s': 8.6e-05}
+== exit 0 : -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 200 3 /home/trevor/Projects/Research/penlogic/arc/gen/data/train-s0.jsonl
+{"t": "2027-01-01T13:56:27", "load1": 31.7, "kernel": "linalg.gram f64", "items": 20000, "unit": "rows", "cpu_wall_s": 7.4067, "cpu_process_s": 3.4647, "gpu_run_s": 0.489787, "gpu_wall_s": 1.5703, "speedup_run": 7.07, "speedup_wall_vs_cpu_wall": 4.72, "rel_err": 1.6499517521612503e-15, "peak_mb": 98, "free_min_mb": 1135, "occupancy": 1.0, "oom_retries": 0, "chunks": 16, "cpu_load1": 50.9, "note": "d=1792 fp64 vs agent SuffRidge.update"}
+{"t": "2027-01-01T13:56:34", "load1": 31.6, "kernel": "linalg.gram f32", "items": 20000, "unit": "rows", "cpu_wall_s": 7.4067, "cpu_process_s": 3.4647, "gpu_run_s": 0.188437, "gpu_wall_s": 1.3099, "speedup_run": 18.39, "speedup_wall_vs_cpu_wall": 5.65, "rel_err": 7.833496061931981e-07, "peak_mb": 125, "free_min_mb": 1135, "occupancy": 1.0, "oom_retries": 0, "chunks": 3, "cpu_load1": 50.9, "note": "d=1792, fp32 on GPU vs fp64 CPU"}
+{"t": "2027-01-01T13:56:36", "load1": 31.6, "kernel": "linalg.ridge", "items": 1, "unit": "solves", "cpu_wall_s": 2.0473, "cpu_process_s": 0.9684, "gpu_run_s": 0.199288, "gpu_wall_s": 0.4393, "speedup_run": 4.86, "speedup_wall_vs_cpu_wall": 4.66, "rel_err": 3.601681158261185e-15, "peak_mb": 81, "free_min_mb": 1135, "occupancy": null, "oom_retries": 0, "chunks": 1, "cpu_load1": 50.9, "note": "d=1792 vs SuffRidge.solve"}
+{"t": "2027-01-01T13:56:44", "load1": 32.0, "kernel": "linalg.ridge sweep", "items": 8, "unit": "solves", "cpu_wall_s": 15.4729, "cpu_process_s": 7.6581, "gpu_run_s": 1.486344, "gpu_wall_s": 1.8138, "speedup_run": 5.15, "speedup_wall_vs_cpu_wall": 8.53, "rel_err": 4.995550125157396e-15, "peak_mb": 130, "free_min_mb": 1135, "occupancy": null, "oom_retries": 0, "chunks": 5, "cpu_load1": 50.9, "note": "d=1792, 8 lambdas"}
+{"t": "2027-01-01T13:57:03", "load1": 32.1, "kernel": "linalg.scatter", "items": 2000, "unit": "episodes", "cpu_wall_s": 1640.5985, "cpu_process_s": 410.8868, "gpu_run_s": 0.75022, "gpu_wall_s": 2.996, "speedup_run": 547.69, "speedup_wall_vs_cpu_wall": 547.59, "rel_err": 1.224672813952633e-14, "peak_mb": 181, "free_min_mb": 1107, "occupancy": null, "oom_retries": 0, "chunks": 7, "cpu_load1": 50.9, "note": "2000 support sets x 10 rows, d=1792 vs Scatter.update"}
+{"t": "2027-01-01T13:57:08", "load1": 32.0, "kernel": "linalg.adapter", "items": 1, "unit": "adapters", "cpu_wall_s": 98.2352, "cpu_process_s": 48.727, "gpu_run_s": 0.477593, "gpu_wall_s": 1.0881, "speedup_run": 102.03, "speedup_wall_vs_cpu_wall": 90.28, "rel_err": 3.6771950122783576e-13, "peak_mb": 230, "free_min_mb": 1085, "occupancy": null, "oom_retries": 0, "chunks": 0, "cpu_load1": 50.9, "note": "d=1792 vs Scatter.adapter (|W|)"}
+{"t": "2027-01-01T13:57:42", "load1": 31.1, "kernel": "linalg.kernel_ridge", "items": 5000, "unit": "episodes", "cpu_wall_s": 3.1361, "cpu_process_s": 0.4312, "gpu_run_s": 0.604769, "gpu_wall_s": 5.6138, "speedup_run": 0.71, "speedup_wall_vs_cpu_wall": 0.56, "rel_err": 3.9001105536346215e-07, "peak_mb": 154, "free_min_mb": 1085, "occupancy": 1.0, "oom_retries": 0, "chunks": 11, "cpu_load1": 50.9, "note": "10 support x 1792 vs kernel_ridge_predict per episode"}
+{"t": "2027-01-01T13:57:47", "load1": 30.6, "kernel": "linalg.rls", "items": 20000, "unit": "rows", "cpu_wall_s": 68.4991, "cpu_process_s": 34.8542, "gpu_run_s": 0.391572, "gpu_wall_s": 0.7171, "speedup_run": 89.01, "speedup_wall_vs_cpu_wall": 95.52, "rel_err": 1.0451763614944418e-13, "peak_mb": 41, "free_min_mb": 1085, "occupancy": null, "oom_retries": 0, "chunks": 79, "cpu_load1": 50.9, "note": "d=512, blocks of 256 (numpy reference)"}
+{"t": "2027-01-01T13:57:54", "load1": 30.2, "kernel": "hashed.score", "items": 50000, "unit": "rows", "cpu_wall_s": 105.4589, "cpu_process_s": 13.4157, "gpu_run_s": 0.164945, "gpu_wall_s": 0.2156, "speedup_run": 81.33, "speedup_wall_vs_cpu_wall": 489.17, "rel_err": 3.6588240261509327e-07, "peak_mb": 163, "free_min_mb": 1085, "occupancy": 1.0, "oom_retries": 0, "chunks": 33, "cpu_load1": 50.9, "note": "80 features x 80 classes, 2^22 table, numpy reference"}
+stats {'pid': 4071803, 'jobs': 116, 'failed': 0, 'queued': 0, 'connections': 1, 'free_mb': 1141, 'free_min_mb': 1085, 'reserved_mb': 186, 'allowance_mb': 278, 'scale': 1.0, 'paused': False, 'shrinks': 0, 'context_mb': 322, 'sim_live_mb': None, 'allocated_mb': 48, 'cache_keys': 1, 'cache_mb': 16, 'status': 'ok', 'arrays': []}
+== exit 0 : tools/qualify_linalg.py /run/user/1001/nonneural-gpu/gpud.sock
 Traceback (most recent call last):
   File "<frozen runpy>", line 198, in _run_module_as_main
   File "<frozen runpy>", line 88, in _run_code
   File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_games.py", line 39, in <module>
     g.call("games.rollout", grids, pos, energy, keymap, A[:20], pal, steps=20, render=True)   # warm-up
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: games.rollout: oom: CUDA out of memory. Tried to allocate 162.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.21 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.47 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 498.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 114.99 MiB is allocated by PyTorch, and 17.01 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 207, in call
+    raise KernelError(f"{kernel}: {h.get('error')}")
+gpud.client.KernelError: games.rollout: RuntimeError('Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.')
 == exit 1 : -m tests.test_games /run/user/1001/nonneural-gpu/gpud.sock 4096 200
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_text.py", line 23, in <module>
-    g.call("text.ngram_counts", data, k=k)
-  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 222, in call
-    raise GPUUnavailable(f"{kernel}: {last_err}")
-gpud.client.GPUUnavailable: text.ngram_counts: oom: CUDA out of memory. Tried to allocate 48.00 MiB. GPU 0 has a total capacity of 23.58 GiB of which 1.09 GiB is free. Process 4525 has 19.16 MiB memory in use. Process 4520 has 21.03 MiB memory in use. Process 5670 has 54.60 MiB memory in use. Process 7226 has 42.66 MiB memory in use. Process 62319 has 61.41 MiB memory in use. Process 78111 has 138.66 MiB memory in use. Process 335854 has 21.29 GiB memory in use. Including non-PyTorch memory, this process has 624.00 MiB memory in use. 286.00 MiB allowed; Of the allocated memory 233.25 MiB is allocated by PyTorch, and 24.75 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
-== exit 1 : -m tests.test_text /run/user/1001/nonneural-gpu/gpud.sock 8
+ngram k=3: identical True, 35399 distinct; numpy 41.77 s wall; gpu run 0.857 s (9 MB/s), wall 0.97 s
+ngram k=6: identical True, 88320 distinct; numpy 41.81 s wall; gpu run 0.933 s (9 MB/s), wall 1.04 s
+ngram k=11: identical True, 131489 distinct; numpy 38.22 s wall; gpu run 1.328 s (6 MB/s), wall 1.40 s
+ngram k=24: identical True, 173451 distinct; numpy 39.39 s wall; gpu run 1.973 s (4 MB/s), wall 2.12 s
+bm25 500 queries x 20000 docs: scores equal True; python/numpy 62.71 s; gpu run 0.163 s, wall 0.21 s
+== exit 0 : -m tests.test_text /run/user/1001/nonneural-gpu/gpud.sock 8
 qualify_all done
