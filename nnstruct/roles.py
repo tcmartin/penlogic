@@ -1024,6 +1024,24 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
                     if nf.get("num") is None and f.get("num") is not None and not light:
                         break
                     fill[r] = nf; break
+    # adjuncts the parser hung lower in the clause: a time phrase or a place phrase anywhere in it
+    used_i = {(f.get("sent"), f.get("i")) for f in fill.values() if f}
+    if "time" not in fill or ("location" not in fill and base not in PLACEMENT):
+        for k2 in sorted(_clause_tokens(T, v.i)):
+            x = T[k2]
+            if (x.sent, x.i) in used_i or x.i == v.i:
+                continue
+            cs = [g.form.lower() for g in T.children(x.i) if g.deprel == "case"]
+            if x.upos in ("NOUN", "PROPN", "NUM") and cs and cs[0] in ("on", "in", "at", "during", "before", "after", "since", "until", "by", "over") \
+                    and "time" not in fill and _timey(x) and not any(d.form.lower() in ("a", "an", "each", "every", "per") for d in T.children(x.i)):
+                fill["time"] = mention(T, x.i, antecedents); continue
+            if x.upos in ("ADV", "NOUN") and x.deprel in ("advmod", "obl:tmod", "nmod:tmod", "obl:npmod") and x.form.lower() in (
+                    "yesterday", "today", "tomorrow", "tonight", "earlier", "later", "recently") and "time" not in fill:
+                fill["time"] = mention(T, x.i, antecedents); continue
+            if x.upos in ("NOUN", "PROPN") and cs and cs[0] in ("in", "at", "near", "inside", "outside", "behind", "under", "beside", "on") \
+                    and "location" not in fill and base not in PLACEMENT and (noun_cats(x) & {"location", "structure"} or (
+                        x.upos == "PROPN" and x.form[:1].isupper())) and not _timey(x):
+                fill["location"] = mention(T, x.i, antecedents)
     # slots that got no role but carry a number of time units: "for 3 hours"
     used_i = {f.get("i") for f in fill.values() if f}
     for k, i in sl.items():
