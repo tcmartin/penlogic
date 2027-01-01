@@ -14,9 +14,9 @@ class Slow(BaseException):
     pass
 
 
-def tasks(per, first):
+def tasks(per, first, rounds=(2, 3, 4)):
     out = []
-    for r in (2, 3, 4):
+    for r in rounds:
         fam = collections.defaultdict(list)
         for l in open(f"{BLIND}/round{r}/tasks.jsonl"):
             t = json.loads(l); fam[t["family"]].append(t)
@@ -135,7 +135,55 @@ def tune(path):
     return P
 
 
+def run6(out, per=2, first=12):
+    """Round 6: also the representation-fit route, and which candidates agree with it."""
+    from icl import api
+    from icl.repfit import fit_any
+    api.word_solver()
+    T = tasks(per, first, rounds=(2, 3, 4, 5))
+    done = set()
+    if os.path.exists(out):
+        done = {json.loads(l)["id"] for l in open(out)}
+    signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(Slow()))
+    with open(out, "a") as fo:
+        for t in T:
+            if t["id"] in done:
+                continue
+            gold = norm(t["answer"])
+            rec = {"id": t["id"], "round": t["round"], "skill": t["skill"], "family": t["family"]}
+            t0 = time.time()
+            signal.alarm(80)
+            try:
+                if not t["examples"]:
+                    r = api.solve([], t["query"])
+                    rec.update(kind="sequence", ok=norm(r.answer) == gold if r.answer is not None else None, conf=r.confidence, program=r.program)
+                else:
+                    ex = t["examples"]
+                    words_in = all(isinstance(x, str) for x, _ in ex) and isinstance(t["query"], str)
+                    S = api.compose_solver(3, words=words_in)
+                    c = S.solve(ex, t["query"])
+                    ra, ri = (None, {}) if words_in else fit_any(ex, t["query"])
+                    rec["rep"] = {"ok": (norm(ra) == gold) if ra is not None else None, "conf": ri.get("confidence", 0.0), "route": ri.get("route")}
+                    rec["cands"] = [{k: (v if k != "answer" else None) for k, v in f.items()} |
+                                    {"ok": norm(f["answer"]) == gold, "agree_rep": ra is not None and norm(f["answer"]) == ra} for f in c.features]
+                    if words_in:
+                        w = api.word_solver().solve([tuple(e) for e in ex], t["query"])
+                        rec["word"] = {"ok": (w.answer == gold) if w.answer is not None else None, "conf": w.confidence, "kind": w.kind,
+                                       "method": w.method}
+            except Slow:
+                rec["timeout"] = True
+            except Exception as e:
+                rec["error"] = str(e)[:100]
+            finally:
+                signal.alarm(0)
+            rec["secs"] = round(time.time() - t0, 1)
+            fo.write(json.dumps(rec, default=str) + "\n"); fo.flush()
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "run6":
+        run6(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2, int(sys.argv[4]) if len(sys.argv) > 4 else 12)
+        sys.exit(0)
     if sys.argv[1] == "run":
         run(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2, int(sys.argv[4]) if len(sys.argv) > 4 else 10)
     else:

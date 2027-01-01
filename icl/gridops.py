@@ -639,3 +639,54 @@ def ndimage_ops(cost=0.035):
         seen.add(sig)
         out["ndi:" + n] = ("grid", g, cost)
     return out
+
+
+# ---------------------------------------------------------------- round 6: the ARC agent's transform library
+def arc_ops(cost=0.035):
+    """The 292 grid transforms of penlogic/arc/arcsolve at tag arc-freeze-4 (extracted read-only into
+    data/vendor/arcsolve by `git archive`), as compose operations, minus those that behave like one already in
+    the pools on the probe grids."""
+    import sys, os
+    vend = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "vendor")
+    if not os.path.isdir(os.path.join(vend, "arcsolve")):
+        return {}
+    if vend not in sys.path:
+        sys.path.insert(0, vend)
+    try:
+        from arcsolve import transforms as AT
+    except Exception:
+        return {}
+    numpy_ops()
+    seen = set()
+    for f in list(primitives().values()):
+        try:
+            seen.add(tuple(f(T(p)) for p in _PROBES))
+        except Exception:
+            pass
+    from .compose import base_ops
+    base_grid = {k: v for k, v in base_ops().items() if v[0] == "grid"}
+    for pool in (numpy_ops(), ndimage_ops(), base_grid):
+        for k, (_, f, _) in pool.items():
+            try:
+                seen.add(tuple(f(T(p)) for p in _PROBES))
+            except Exception:
+                pass
+    out = {}
+    for n, fn in AT.TRANSFORMS:
+        def g(grid, fn=fn):
+            try:
+                r = fn(tuple(tuple(int(v) for v in row) for row in grid))
+            except Exception:
+                return None
+            if r is None:
+                return None
+            a = A(r)
+            if a.ndim != 2 or a.size == 0 or a.max() > 9 or a.min() < 0:
+                return None
+            return T(a)
+        sig = tuple(g(T(p)) for p in _PROBES)
+        if all(x is None for x in sig) or sig in seen:
+            continue
+        seen.add(sig)
+        out["arc:" + n] = ("grid", g, cost)
+    return out

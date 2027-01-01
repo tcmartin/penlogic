@@ -434,6 +434,7 @@ class Answer:
     loo: tuple = (0, 0)
     candidates: list = field(default_factory=list)
     features: list = field(default_factory=list)   # v1.1: per-candidate features (for learned rankers), best first
+    routes: dict = field(default_factory=dict)      # v1.5: what each route (programs, representation fit, words) said
 
     def __repr__(self):
         a = "REFUSED" if self.refused else repr(self.answer)

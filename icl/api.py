@@ -19,7 +19,7 @@ from . import sequences as _seq
 from . import grids as _grids
 from . import numeric as _num
 
-API_VERSION = "1.4"
+API_VERSION = "1.5"
 BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate after about this many seconds
 # thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
 T_RECOGNIZE = 0.0
@@ -28,6 +28,11 @@ T_COMPOSE = 0.5   # round 5: tuned on the round 2-3 blind sets (dev), weighting 
 T_COMPOSE_LEARN = 0.43  # after round 5: back to the earlier value (0.3, tuned on rounds 2-3, let wrong cell rules through on round 5)
 # round 5 confidence rule (data/conf_rule.json): sigmoid((data bits - program bits in the explored space - margin) / scale)
 MDL_MARGIN, MDL_SCALE, AGREE_PENALTY = -6.0, 2.0, 1.0
+# round 6: representation fitting (icl.repfit) next to the program search
+ARC_OPS = True
+T_REP = 0.6        # answer from the representation fit alone
+T_REP_VETO = 0.3   # a representation fit at least this confident that disagrees with the program refuses it
+REP_AGREE_BONUS = 0.15
 T_RANKER = 0.74  # tuned on the ranker's training families (bench/train_ranker.py)
 
 _WORD = None
@@ -71,6 +76,8 @@ def compose_solver(depth=3, words=True, pool=True, ranker=False):
                 S.add_ops(GO.as_ops())
             S.add_ops(GO.numpy_ops())  # v1.2: grid ops mined from numpy
             S.add_ops(GO.ndimage_ops())  # v1.3: grid ops mined from scipy.ndimage
+            if ARC_OPS:
+                S.add_ops(GO.arc_ops())  # v1.5: the ARC agent's transforms (arc-freeze-4, read-only copy)
         if _EXTRA_OPS:
             S.add_ops(_EXTRA_OPS)
         S.cost_overrides = dict(_COST_OVERRIDES)
@@ -107,7 +114,7 @@ def _from_result(r):
                   refused=r.answer is None or r.confidence < t, candidates=r.ranking)
 
 
-def solve(examples, query, skill=None, depth=3, pool=True, ranker=False):
+def solve(examples, query, skill=None, depth=3, pool=True, ranker=False, rep=True):
     """Answer `query` from (input, output) `examples`, in any skill.
 
     Order of routes: (1) task recognition (one known operation explains every example), (2) composition of known
@@ -133,6 +140,8 @@ def solve(examples, query, skill=None, depth=3, pool=True, ranker=False):
         else:
             t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_COMPOSE_LEARN if comp.kind == "learn" else T_RECOGNIZE)
             comp.refused = comp.confidence < t
+    if rep and not words_in:
+        comp = _combine_rep(comp, ex, query)
     if words_in:
         w = _from_result(word_solver().solve(ex, query))
         # prefer the single-step word solver unless the composition explains the examples better
@@ -192,3 +201,32 @@ def set_cost_overrides(costs=None, bits=None):
             S.cost_overrides = dict(_COST_OVERRIDES)
     if bits is not None:
         C.BITS_OVERRIDES.clear(); C.BITS_OVERRIDES.update(bits)
+
+
+def _combine_rep(comp, ex, query):
+    """Round 6: the representation fit (ridge on fixed feature maps) runs next to the program search.
+    Agreement raises confidence; a confident disagreement refuses; alone it answers above T_REP."""
+    from .repfit import fit_any
+    from .compose import freeze
+    try:
+        ans, info = fit_any(ex, query)
+    except Exception:
+        ans, info = None, {}
+    comp.routes["rep"] = {"answer": ans, **{k: v for k, v in info.items() if k in ("route", "loo", "dof", "confidence")}}
+    rc = info.get("confidence", 0.0)
+    if ans is None:
+        return comp
+    if comp.answer is not None and freeze(comp.answer) == ans:
+        comp.confidence = min(0.99, max(comp.confidence, rc) + REP_AGREE_BONUS)
+        comp.refused = comp.confidence < T_COMPOSE_LEARN
+        comp.routes["agreement"] = True
+        return comp
+    if comp.answer is not None and not comp.refused:
+        if rc >= T_REP_VETO:
+            comp.refused = True
+            comp.routes["agreement"] = False
+        return comp
+    if rc >= T_REP:
+        return Answer(answer=thaw(ans), confidence=rc, program=f"rep:{info.get('route')}", kind="rep", loo=info.get("loo", (0, 0)),
+                      refused=False, candidates=comp.candidates, features=comp.features, routes=comp.routes)
+    return comp
