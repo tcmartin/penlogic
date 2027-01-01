@@ -439,3 +439,31 @@ A small gain in right answers (+3.5 points) paid for with more wrong ones (+2.8)
   closest to the targets, and allows up to 60,000 states below the first layer.
 On the two regressed families (dev now) sum at even positions is back to right (`list:sum . list:evens_pos`)
 and drop min/max then sum is refused instead of wrong. These need the next fresh blind round to count.
+
+# Round 5 (Jan 1): controlling coincidental fits
+
+Trevor's weighting: score = right - 2 x wrong. By it, freeze-4 was slightly behind freeze-3 on round 4
+(12.6 vs 14.7).
+
+## R5.1 Changes (candidate icl-cand-5, API v1.4)
+- **Description length in the search space actually explored.** A known step costs log2(number of operations
+  of its input kind), a fitted step log2(number of fitters) plus its parameter bits; confidence = leave-one-out
+  accuracy x sigmoid((bits in the example outputs - program bits - margin) / scale).
+- **Agreement between routes** (different first operation or fitter giving the same answer) is computed for every
+  candidate; as a penalty for deep or mined-op answers it did not pay on dev and is off (factor 1.0).
+- **WordNet by sense selection**: a fitter tries 20 relations, collects every candidate answer over all senses
+  in WordNet's frequency order, and picks the relation and rank that explain every example; none -> no answer.
+  The fixed first-sense lookups from round 4 are removed from the search.
+- Post-freeze-4 fixes kept: deterministic-only mining, cheapest-first search, beam on every layer after the first.
+
+## R5.2 Tuning on dev (rounds 2-4 blind sets; 2 unused tasks per family, 276 tasks; `bench/dev_rounds.py`)
+Margin, scale, agreement penalty and thresholds chosen on rounds 2-3, checked on round 4:
+
+| | right | wrong | weighted |
+|---|---|---|---|
+| rounds 2-3, without the rule | 80.4% | 1.6% | 77.2 |
+| rounds 2-3, tuned rule | 82.6% | 0.5% | 81.5 |
+| round 4 (check), without the rule | 27.2% | 13.0% | 1.1 |
+| round 4 (check), tuned rule | 27.2% | 7.6% | 12.0 |
+
+Tuned values: margin -6 bits, scale 2, agreement penalty off, compose threshold 0.5, single fitted step 0.3.
