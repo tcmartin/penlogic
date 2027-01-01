@@ -1385,10 +1385,11 @@ def _ok(g):
         all(isinstance(v, int) and 0 <= v <= 9 for r in g for v in r)
 
 
-def make_task(name, level, seed, n_train=None, noise=0.0):
+def make_task(name, level, seed, n_train=None, noise=0.0, registry=None):
     """Returns a task dict {"train": [...], "test": [...]} or None."""
+    reg = registry if registry is not None else GENS
     rng = random.Random(f"{name}:{level}:{seed}")
-    made = GENS[name][1](rng, level)
+    made = reg[name][1](rng, level)
     if made is None:
         return None
     sampler, rule, meta = made
@@ -1424,5 +1425,5 @@ def make_task(name, level, seed, n_train=None, noise=0.0):
         return None
     if len({str(p["output"]) for p in pairs}) == 1 and len(pairs) > 2:
         return None
-    return {"train": pairs[:n], "test": pairs[n:], "gen": name, "family": GENS[name][0], "level": level, "seed": seed,
+    return {"train": pairs[:n], "test": pairs[n:], "gen": name, "family": reg[name][0], "level": level, "seed": seed,
             "parts": meta.get("chain", [name])}
