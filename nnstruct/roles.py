@@ -149,6 +149,8 @@ def num_value(w, T=None):
     v = _num_value(w)
     if v is not None and T is not None:
         for c in T.children(w.i):
+            if c.deprel == "conj" and c.form.lower() in ("dozen", "hundred", "thousand", "million") and c.i == w.i + 1:
+                v = v * (_num_value(c) or 1)
             if c.deprel in ("nummod", "compound") and c.i < w.i:
                 m = _num_value(c)
                 if m is not None:
@@ -474,6 +476,17 @@ def slots(T, v):
         elif r in ("advmod", "obl:npmod") and c.form.lower() in ("home", "here", "there", "downtown", "abroad",
                                                                   "away", "back", "upstairs", "downstairs"):
             out.setdefault("pp:to" if c.form.lower() in ("home", "downtown", "abroad") else "advloc", c.i)
+    # "ate 4 of them" parsed as two siblings: the number and the of-phrase
+    for k_, i_ in list(out.items()):
+        if T[i_].upos == "NUM" and k_ in ("obj", "npadj"):
+            ofs = [c for c in kids if c.i == i_ + 2 and prep_of(T, c) == "of"]
+            if ofs:
+                # repair the tree: the of-phrase belongs to the number ("4 of them")
+                o_ = ofs[0]
+                T.kids[o_.head].remove(o_.i); o_.head = i_; o_.deprel = "nmod"; T.kids[i_].append(o_.i)
+                out.pop("pp:of", None)
+                if k_ == "npadj" and "obj" not in out:
+                    out["obj"] = out.pop("npadj")
     # an unmarked nominal that is really the object ("gave 3 of them to Kim" parsed as obl:unmarked)
     if "npadj" in out and "obj" not in out:
         w = T[out["npadj"]]
