@@ -57,6 +57,13 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
             for cost, method, preds in switch_search(tin, tout, qs, dl, TRANSFORMS[:90], search.search):
                 add(30 + cost, tag + method, preds)
             left = budget - (time.process_time() - t0)
+        if si == 3 and ICLPROG and not found and len(tin) >= 2 and not tag:
+            # the ICL library's program search (its grid ops + ours), with its own confidence
+            from .fit import fit_icl_program
+            dl = time.process_time() + left * 0.3
+            for pri, method, preds in fit_icl_program(tin, tout, qs, dl):
+                add(pri, tag + method, preds)
+            left = budget - (time.process_time() - t0)
         if si == 3 and PIECES and not found and len(tin) >= 2:
             # greedy layering of partial programs from the depth-2 stages (icecuber-style)
             from . import pieces
@@ -75,6 +82,7 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
 
 PIECES = True
 SWITCH = True
+ICLPROG = False   # measured separately (candidate with it on)
 TRANSPOSE = True
 NORM_SHARE = 0.5
 TIMES = []  # time spent in the families before the search starts (diagnostics)

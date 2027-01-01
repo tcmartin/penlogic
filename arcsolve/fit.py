@@ -635,3 +635,73 @@ def fit_icl(tin, tout, qs, deadline):
         return
     hits, tries = info.get("loo", (0, 0))
     yield (24 if tries and hits == tries else WEAK + 4), "fit:icl" + ("" if tries and hits == tries else "-weak"), preds
+
+
+USE_ICL_PROGRAMS = True
+_ICL_S = None
+
+
+def _icl_solver():
+    """The ICL library's composition search (nonneural-icl icl-freeze-4, API v1.3, copied read-only into
+    third_party/icl_f4), with this solver's first transforms (learned order) added as grid primitives."""
+    global _ICL_S
+    if _ICL_S is None:
+        import os, sys
+        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", "icl_f4")
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        if _numpy() is None:
+            _ICL_S = False
+            return _ICL_S
+        try:
+            from icl import api
+            S = api.compose_solver(3, words=False, pool=True)
+        except Exception:
+            _ICL_S = False
+            return _ICL_S
+        from .transforms import TRANSFORMS
+
+        def wrap(f):
+            def g(x):
+                try:
+                    z = f(tuple(tuple(r) for r in x))
+                except Exception:
+                    return None
+                if z is None or not z or len(z) > 30 or len(z[0]) > 30 or any(v > 9 for r in z for v in r):
+                    return None
+                return z
+            return g
+        S.add_ops({"arc:" + n: ("grid", wrap(f), 0.05) for n, f in TRANSFORMS[:40]})
+        _ICL_S = S
+    return _ICL_S
+
+
+def fit_icl_program(tin, tout, qs, deadline):
+    """Program search by the ICL library over its grid operations plus ours: each demonstration pair is data
+    to fit; confidence = leave-one-out times a description-length factor (the library's own rule)."""
+    if not USE_ICL_PROGRAMS or len(tin) < 2:
+        return
+    S = _icl_solver()
+    if not S:
+        return
+    ex = [(list(map(list, a)), list(map(list, b))) for a, b in zip(tin, tout)]
+    preds = []
+    progs = []
+    strong = True
+    for q in qs:
+        left = deadline - time.process_time()
+        if left < 0.3:
+            return
+        S.budget_s = max(0.3, left / len(qs))
+        try:
+            a = S.solve(ex, list(map(list, q)))
+        except Exception:
+            return
+        if a.answer is None:
+            return
+        z = tuple(tuple(int(v) for v in r) for r in a.answer)
+        preds.append(z)
+        progs.append(a.program)
+        hits, tries = a.loo if a.loo else (0, 1)
+        strong = strong and hits == tries and (a.confidence or 0) >= 0.5
+    yield (26 if strong else WEAK + 6), ("fit:iclprog" if strong else "fit:iclprog-weak") + ":" + str(progs[0])[:50], preds
