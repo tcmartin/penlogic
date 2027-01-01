@@ -143,7 +143,7 @@ for g in rows:
         C["roles_all_ok"] += ok_all
         C["exact"] += ok_all and not extra and num_ok
         if fr is not None and fr.get("confidence") is not None:
-            CONF.append((fr["confidence"], int(ok_all and not extra and num_ok)))
+            CONF.append((fr["confidence"], int(ok_all and num_ok)))   # label: every gold role right (extras aside)
     inv = len(set(sigs)) == 1 and sigs[0] is not None
     from nnstruct.roles import COARSE
     known = set(COARSE.values()) | {"be", "weather"}
@@ -193,14 +193,14 @@ if CONF:
         rank[k] = r_ + 1
     npos = sum(ys); nneg = len(ys) - npos
     auc = (sum(rank[k] for k in range(len(ys)) if ys[k]) - npos * (npos + 1) / 2) / max(1, npos * nneg)
-    print("frame confidence: AUC %.3f; mean confidence %.3f vs share exactly right %.3f" % (auc, sum(ps) / len(ps), npos / len(ys)))
+    print("frame confidence (label: every gold role right): AUC %.3f; mean confidence %.3f vs share right %.3f" % (auc, sum(ps) / len(ps), npos / len(ys)))
     for lo, hi in ((0, .3), (.3, .5), (.5, .7), (.7, .85), (.85, 1.01)):
         sel = [y for p, y in CONF if lo <= p < hi]
         if sel:
-            print("   confidence %.2f-%.2f: %4d wordings, %.1f%% exactly right" % (lo, min(hi, 1), len(sel), 100 * sum(sel) / len(sel)))
+            print("   confidence %.2f-%.2f: %4d wordings, %.1f%% right" % (lo, min(hi, 1), len(sel), 100 * sum(sel) / len(sel)))
     for t in (0.5, 0.7):
         sel = [y for p, y in CONF if p >= t]
-        print("   confidence >= %.1f: %d of %d kept, %.1f%% exactly right" % (t, len(sel), len(CONF), 100 * sum(sel) / max(1, len(sel))))
+        print("   confidence >= %.1f: %d of %d kept, %.1f%% right" % (t, len(sel), len(CONF), 100 * sum(sel) / max(1, len(sel))))
 print("missing core roles by voice of the main frame:", {k: v for k, v in C.items() if k.startswith("miss_")})
 print("missing filler token positions:")
 for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("pos:")), key=lambda x: -x[1])[:40]:

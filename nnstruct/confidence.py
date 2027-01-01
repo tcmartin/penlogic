@@ -1,4 +1,5 @@
-"""Per-frame confidence: the estimated probability that a frame's roles are exactly right.
+"""Per-frame confidence: the estimated probability that every role the event has is found with the
+right filler (an extra role the gold frame leaves out doesn't count against it).
 
 A logistic model over signals of trouble: the parser's beam margin for the sentence, how many
 words had several candidate tags, unknown words, sentence length, the kind of frame (verb,

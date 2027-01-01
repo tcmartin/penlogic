@@ -86,10 +86,13 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
   -> count(operand thing, restriction = the relative clause's frame)). In a question the main frame
   is the most specific frame holding the wh-phrase (operation, then relation, then verb, then be).
   Yes/no questions get `asks = {"type": "YESNO"}`.
-- Confidence (round 3): every frame has `confidence`, the estimated probability that its roles are
-  exactly right, from a logistic model over the parser's beam margin, tag ambiguity, unknown words,
+- Confidence (round 3): every frame has `confidence`, the estimated probability that every role the
+  event has is found with the right filler (an extra role doesn't count against it), from a logistic model over the parser's beam margin, tag ambiguity, unknown words,
   sentence length, frame kind, VerbNet coverage, pronoun fillers and how close optional roles were
-  to the attach threshold. Trained on the used blind sets, Platt-scaled on blind set 3's dev half;
+  to the attach threshold, and whether the beam's runner-up tree gives the same frame (set
+  NNSTRUCT_NOALT=1 to skip that second pass, which doubles frame time). It is only moderately
+  discriminative (cross-validated AUC 0.65 on blind dev; frames above 0.8 were right 83% of the time,
+  all frames 67%). Trained on the used blind sets plus blind set 3's dev half, Platt-scaled there;
   held-out calibration is in results/structure-freeze-3.txt. Use it to refuse: keep frames above a
   threshold you pick from that table.
 - Optional roles (round 3): place, goal, source, instrument, beneficiary and recipient phrases pass

@@ -6,6 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "eval"))
 import numpy as np
+import functools
+print = functools.partial(print, flush=True)
 from nnstruct import confidence
 from nnstruct.pipeline import parse, _models
 from nnstruct.roles import Tree, frames_from_trees, main_frame
@@ -32,7 +34,9 @@ def collect(paths, split=None):
                     continue
                 T = [t for t in trees if t.w[0].sent == fr["sent"]][0]
                 roles = {r: f for r, f in fr["roles"].items() if r in CORE}
-                ok = all(match(v, roles.get(r)) for r, v in gold["roles"].items()) and not [r for r in roles if r not in gold["roles"]]
+                ok = all(match(v, roles.get(r)) for r, v in gold["roles"].items())
+                if os.environ.get("CONF_LABEL", "exact") == "exact":
+                    ok = ok and not [r for r in roles if r not in gold["roles"]]
                 nums = {k.lower(): float(v) for k, v in fr["numbers"].items()}
                 ok = ok and all(nums.get(k.lower()) == float(v) for k, v in gold.get("numbers", {}).items())
                 ok = ok and bool(fr["neg"]) == bool(gold.get("negated", False))
