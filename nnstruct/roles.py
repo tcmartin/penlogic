@@ -745,7 +745,8 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             if k == "pp:for" and r in fill and not is_money(T, idx_of[r]):
                 fill["theme"] = fill.pop(r)
     # converse verbs: a named giver becomes the agent, the receiver the recipient
-    if base in SWAP_ONLY_IF_GIVER or lemma in ("take from",):
+    if base in SWAP_ONLY_IF_GIVER or lemma in ("take from",) or (
+            base not in TAKE_VERBS and (ev == "transfer" and wn.lexname(base, "v") == "verb.possession")):
         src = None
         for r in ("source", "agent_from"):
             if r in fill:
@@ -781,8 +782,19 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     if ev != "move" and "goal" in fill and "recipient" not in fill and fill_is_person(T, fill["goal"]) and slot_of.get("goal") in ("pp:to", "iobj", "pp:toward", "pp:towards"):
         fill["recipient"] = fill.pop("goal")
     if ev in ("transfer", "communicate") and slot_of.get("theme") == "obj" and "recipient" not in fill \
-            and "theme" in fill and fill_is_person(T, fill["theme"]) and base in COMM_ADDRESS | {"feed", "reward", "tip", "thank", "bribe", "fine", "charge", "reimburse", "compensate"}:
+            and "theme" in fill and fill_is_person(T, fill["theme"]) and (
+                base in COMM_ADDRESS | {"feed", "reward", "tip", "thank", "bribe", "fine", "charge", "reimburse", "compensate"}
+                or ev == "communicate" or "amount" in fill or "instrument" in fill):
         fill["recipient"] = fill.pop("theme")
+        if "instrument" in fill and slot_of.get("instrument") == "pp:with":
+            fill["theme"] = fill.pop("instrument")     # "supplied Kim with food"
+        for r, k in list(slot_of.items()):
+            if k in ("pp:about", "pp:on", "pp:regarding") and r in fill and "theme" not in fill:
+                fill["theme"] = fill.pop(r)
+    # handing over a message, story or news is communication, whatever the verb
+    if ev == "transfer" and "theme" in fill and fill["theme"].get("upos") == "NOUN" and \
+            wn.lexname((fill["theme"].get("head") or "").lower(), "n") == "noun.communication":
+        ev = "communicate"
     # amounts as numbers
     if "amount" in fill:
         a = fill["amount"]
@@ -797,6 +809,10 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     return {"event": ev, "pred": lemma, "vn": cid, "roles": {r: f for r, f in fill.items() if f},
             "numbers": numbers, "neg": neg, "voice": "passive" if passive else "active",
             "sent": v.sent, "i": v.i, "_dbg": {k: (sl[k], a, b) for k, (a, b) in dbg.items()}}
+
+
+TAKE_VERBS = {"take", "steal", "grab", "snatch", "rob", "withdraw", "remove", "seize", "swipe", "pinch", "nick",
+              "pocket", "confiscate", "extract", "pull", "pick", "collect", "buy", "purchase", "rent", "hire"} - SWAP_ONLY_IF_GIVER
 
 
 def fill_is_person(T, f):

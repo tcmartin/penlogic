@@ -16,7 +16,7 @@ def frames(text, main_only=False):
     last sentence only (a single frame or None)."""
     from .pipeline import parse as _p
     from .roles import Tree, frames_from_trees, main_frame
-    trees = [Tree(s) for s in _p(text) if s]
+    trees = [Tree(s) for s in _p(text, repair=True) if s]
     fs = frames_from_trees(trees)
     return main_frame(fs, trees) if main_only else fs
 

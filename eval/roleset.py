@@ -44,7 +44,7 @@ for g in rows:
         try:
             from nnstruct.roles import main_frame, Tree, frames_from_trees
             from nnstruct.pipeline import parse as _p
-            _trees = [Tree(x) for x in _p(s) if x]
+            _trees = [Tree(x) for x in _p(s, repair=True) if x]
             allf = frames_from_trees(_trees)
             fr = main_frame(allf, _trees)
         except Exception as e:
@@ -68,7 +68,7 @@ for g in rows:
                     if elsewhere:
                         roleC[r]["in_other_frame"] += 1
                         other = elsewhere[0]
-                        trees = [Tree(x) for x in _p(s) if x]
+                        trees = [Tree(x) for x in _p(s, repair=True) if x]
                         T2 = trees[-1] if trees else None
                         def rel_of(f2):
                             for T in trees:
@@ -119,7 +119,9 @@ for g in rows:
         C["roles_all_ok"] += ok_all
         C["exact"] += ok_all and not extra and num_ok
     inv = len(set(sigs)) == 1 and sigs[0] is not None
-    evs = sorted({x[0] for x in sigs if x is not None})
+    from nnstruct.roles import COARSE
+    known = set(COARSE.values()) | {"be", "weather"}
+    evs = sorted({(x[0] if x[0] in known else "<other>") for x in sigs if x is not None})
     if len(evs) > 1:
         C["evconf:" + "|".join(evs)] += 1
     inv_ne = len(set(sigs_ne)) == 1 and sigs_ne[0] is not None

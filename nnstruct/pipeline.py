@@ -32,10 +32,27 @@ class Word:
         return {a: getattr(self, a) for a in self.__slots__}
 
 
-def parse_words(sents_forms, spans=None):
+def verbless_repair(forms, tags, on=True):
+    """A sentence tagged without any verb ("The pen cost Kim $2") gets its most plausible
+    verb: the first word after a noun phrase that WordNet knows as a verb."""
+    up, xp = list(tags[0]), list(tags[1])
+    if not on or len(forms) < 3 or any(u in ("VERB", "AUX") for u in up):
+        return up, xp
+    from . import wordnet as wn
+    for i in range(1, len(forms)):
+        lw = forms[i].lower()
+        if up[i] in ("NOUN", "PROPN", "ADJ") and up[i - 1] in ("NOUN", "PROPN", "PRON") and lw.isalpha() and wn.morphy(lw, "v"):
+            up[i] = "VERB"
+            xp[i] = "VBZ" if lw.endswith("s") and wn.morphy(lw, "v") != lw else "VBD"
+            break
+    return up, xp
+
+
+def parse_words(sents_forms, spans=None, repair=False):
     """Tag, lemmatise and parse pre-tokenised sentences (lists of word forms)."""
     m = _models()
     tags = m["tagger"].tag_many(sents_forms)
+    tags = [verbless_repair(f, t, repair) for f, t in zip(sents_forms, tags)]
     joint = [[u + "|" + x for u, x in zip(up, xp)] for up, xp in tags]
     heads, labs = m["parser"].parse_many(sents_forms, joint)
     out = []
@@ -50,9 +67,11 @@ def parse_words(sents_forms, spans=None):
     return out
 
 
-def parse(text):
+def parse(text, repair=False):
     """Tokenise, tag, lemmatise and parse raw text. Returns a list of sentences,
-    each a list of Word (1-based i; head 0 = root)."""
+    each a list of Word (1-based i; head 0 = root). repair=True gives a verbless sentence its
+    most plausible verb (used for frames; off for treebank-style parsing, where verbless
+    fragments are common)."""
     sents = tok.tokenise(text)
     forms, spans = [], []
     for s in sents:
@@ -63,7 +82,7 @@ def parse(text):
                 f.append(w)
                 sp.append((t["start"], t["end"]))
         forms.append(f); spans.append(sp)
-    return parse_words(forms, spans)
+    return parse_words(forms, spans, repair=repair)
 
 
 def to_conllu(sents):

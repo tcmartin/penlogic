@@ -136,7 +136,7 @@ def covered(T, fr):
 def canonical(text):
     """Rewrite what frames can say plainly; keep the rest. Returns (text, n rewritten)."""
     text = re.sub(r"\s+", " ", text.strip())
-    P = parse(text)
+    P = parse(text, repair=True)
     trees = [Tree(x) for x in P if x]
     frames = frames_from_trees(trees)
     out, n = [], 0

@@ -282,7 +282,7 @@ def each_rate(T, fr):
 
 def solve(text):
     narrative, qs = split_question(text)
-    trees = [Tree(s) for s in parse(narrative) if s]
+    trees = [Tree(s) for s in parse(narrative, repair=True) if s]
     if not trees:
         raise Refuse("empty")
     if re.search(r"%|\bpercent\b|/\d|\bratio\b|\baverage\b|\brate\b|\btimes (more|less|fewer)\b|\bprofit\b|\bchange\b|\bremainder\b|\bdiscount\b|\binterest\b|\btax\b", text):
@@ -521,7 +521,7 @@ def answer(qs, events, ver, first, S, owners, ants):
     if re.match(r"^how much (is|are|was|were|does|did|do|will)\b", low) and not re.search(r"\b(have|has|had|left|spend|spent|pay|paid|earn|earned|make|made|save|saved)\b", low):
         raise Refuse("price question")
     rest = m.group(3)
-    qp = [w for s in parse(qs) for w in s]
+    qp = [w for s in parse(qs, repair=True) for w in s]
     verbs = [w.lemma.lower() for w in qp if w.upos in ("VERB",) or (w.upos == "AUX" and w.lemma in ("have", "do"))]
     q_owners = []
     for w in qp:
@@ -614,7 +614,7 @@ def forced_value(text):
 def trace(text):
     """Debug view of what the formaliser read (for dev-train problems only)."""
     narrative, qs = split_question(text)
-    trees = [Tree(s) for s in parse(narrative) if s]
+    trees = [Tree(s) for s in parse(narrative, repair=True) if s]
     for fr in frames_from_trees(trees):
         print(fr["pred"], fr["event"], {r: (f.get("head"), f.get("num")) for r, f in fr["roles"].items()}, fr["neg"])
     print("Q:", qs)
