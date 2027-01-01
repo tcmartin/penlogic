@@ -128,10 +128,14 @@ def Counter_(l):
 def _dedupe(cands, probes, k):
     out, seen = {}, {}
     for n, f in cands.items():
+        if "random" in n.lower() or "spy" in n.lower():
+            continue  # post-freeze-4 fix: nondeterministic or stateful library functions are not operations
         g = _safe(f)
         vals = tuple(freeze(g(p)) for p in probes)
         if all(v is None for v in vals):
             continue
+        if tuple(freeze(g(p)) for p in probes) != vals:
+            continue  # not deterministic
         if vals in seen:
             continue
         seen[vals] = n

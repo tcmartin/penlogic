@@ -403,3 +403,39 @@ Pool sizes now: 711 list/int/str operations (round 3: 425), 122 grid operations 
 79.0% right, 2.2% wrong. On the 138 round-3 tasks: freeze-3 had 60% right, freeze-4 71% (17 refused -> right,
 2 right -> refused, 1 refused -> wrong). Newly right: swap adjacent pairs, trim then reverse, rotate digits
 left, write in binary, number of divisors, size to colour, denoise then crop.
+
+## R4.3 Fresh blind families, round 4, scored once
+690 new tasks, 46 families, written by a separate agent; scored once at icl-freeze-4 with the unchanged scorer,
+freeze-3 on the same tasks for comparison. No timeouts. This set is much harder than rounds 2-3 (freeze-3
+scores 25% here against 60% on round 3).
+
+| Skill | icl-freeze-3 right / wrong | icl-freeze-4 right / wrong |
+|---|---|---|
+| grids (180) | 23.9% / 5.6% | 23.3% / 6.7% |
+| lists (150) | 20.7% / 2.0% | 16.7% / **10.0%** |
+| words (120) | 14.2% / 7.5% | **28.3%** / 10.0% |
+| numbers (120) | 40.0% / 6.7% | **51.7%** / 8.3% |
+| sequences (120) | 28.3% / 5.0% | 28.3% / 5.0% |
+| **all (690)** | **25.1% / 5.2%** | **28.6% / 8.0%** |
+
+A small gain in right answers (+3.5 points) paid for with more wrong ones (+2.8). Per family:
+- Gains from the generic sources: largest prime factor 7 -> 100% (int formatting pool), double each letter
+  0 -> 100% (regex pool), even positions reversed and doubled 0 -> 53% (depth 3).
+- WordNet did little: synonym 0 -> 7% right (13 -> 20% wrong), noun -> adjective 13% right / 40% wrong,
+  kind -> category and part -> whole 0%. The blind writer's pairs and WordNet's most-frequent-sense answers
+  often differ, and several relations (part/whole) rarely hold for the chosen sense.
+- Regressions, found after scoring: sum at even positions 100% -> 0% and drop min/max then sum 0% right ->
+  67% wrong. Two causes: (1) the more_itertools mining kept nondeterministic and stateful functions
+  (`random_product`, `spy`), which produced spurious fits; (2) with 711 operations the depth-2 layer hit the
+  4,000-state cap after expanding only a few first-layer states, so plain two-step programs (sum after
+  even positions) were never reached, and fitted steps after odd operations won instead.
+- Lesson: a bigger pool helps only if the search still reaches the simple programs and the pool holds only
+  deterministic functions; the description-length discount did not stop the wrong answers, because the
+  spurious programs were short too.
+
+## R4.4 Fixes after scoring (in the working tree after icl-freeze-4; not yet blind-validated)
+- Mining drops nondeterministic functions (called twice on the probes) and `random*` / `spy` names.
+- The DP expands the cheapest states and operations first, prunes every layer after the first to the 80 states
+  closest to the targets, and allows up to 60,000 states below the first layer.
+On the two regressed families (dev now) sum at even positions is back to right (`list:sum . list:evens_pos`)
+and drop min/max then sum is refused instead of wrong. These need the next fresh blind round to count.

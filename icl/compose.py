@@ -422,7 +422,7 @@ class ComposeSolver:
         self.grid_fit_top = 8
         self.grid_beam = 20
         self.cost_overrides = {}  # hook: op name or "fit:<fitter>" -> cost, used instead of the op's own cost
-        self.beam = 60
+        self.beam = 80
         self.mdl = False       # round 3: confidence discounted by description length (on in api v1.2)
         self.budget_s = None   # round 3: anytime search; past this many seconds, return the best candidate so far
         self._deadline = None
@@ -491,10 +491,12 @@ class ComposeSolver:
         best = dict(layer)
         for depth in range(1, self.max_depth + 1):
             nxt = {}
-            for key, (cost, path, vals) in layer.items():
+            ops_sorted = sorted(self.ops.items(), key=lambda kv: self.cost_overrides.get(kv[0], kv[1][2]))
+            cap = self.max_states if depth == 1 else max(self.max_states, 60000)
+            for key, (cost, path, vals) in sorted(layer.items(), key=lambda kv: kv[1][0]):
                 if self._late(0.5):
                     break
-                for name, (k, fn, c) in self.ops.items():
+                for name, (k, fn, c) in ops_sorted:  # post-freeze-4: cheapest states and ops first
                     if any(kind(v) != k for v in vals[:-1]):
                         continue
                     nv = self._apply(fn, vals)
@@ -505,7 +507,7 @@ class ComposeSolver:
                     if nk in best and best[nk][0] <= nc:
                         continue  # a cheaper path already reaches these values: keep only the best (Bellman)
                     best[nk] = nxt[nk] = (nc, path + (name,), nv)
-                    if len(best) > self.max_states:
+                    if len(best) > cap:
                         break
             layer = nxt
             if ys is not None and tuple(ys) in best:
@@ -513,7 +515,7 @@ class ComposeSolver:
             if ys is not None and self.grid_beam and len(layer) > self.grid_beam and all(kind(y) == "grid" for y in ys):
                 top = sorted(layer.items(), key=lambda kv: -self._grid_score(kv[0], ys))[:self.grid_beam]
                 layer = dict(top)
-            elif ys is not None and depth + 1 >= 3 and len(layer) > self.beam:
+            elif ys is not None and depth + 1 >= 2 and len(layer) > self.beam:
                 # round 4: depth 3 for every kind, expanding only the states closest to the targets (beam)
                 top = sorted(layer.items(), key=lambda kv: (-_closeness(kv[0], ys), kv[1][0]))[:self.beam]
                 layer = dict(top)
