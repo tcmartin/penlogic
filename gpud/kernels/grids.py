@@ -742,3 +742,24 @@ def fused_selftest(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
             bad[name] = f
         ctx.items += L["n"]
     return {"ops": len(OPS), "states": int(L["n"]), "mismatches": bad}, []
+
+
+@kernel("grids.profile")
+def profile(ctx, p, *inputs):
+    """grids.search under torch.profiler: where the time goes (CUDA kernel time by op, host time, launches)."""
+    from torch.profiler import profile as tprof, ProfilerActivity
+    acts = [ProfilerActivity.CPU] + ([ProfilerActivity.CUDA] if ctx.device.type == "cuda" else [])
+    import time as _t
+    t0 = _t.time()
+    with tprof(activities=acts) as pr:
+        h, _ = search(ctx, p, *inputs)
+        ctx.sync()
+    wall = _t.time() - t0
+    ev = pr.key_averages()
+    dev_attr = "device_time_total" if hasattr(ev[0], "device_time_total") else "cuda_time_total"
+    gpu_total = sum(getattr(e, "self_device_time_total", 0) or 0 for e in ev) / 1e6
+    top = sorted(ev, key=lambda e: -(getattr(e, "self_device_time_total", 0) or 0))[:15]
+    launches = sum(e.count for e in ev if e.key.startswith("cuda") and "Launch" in e.key)
+    return {"wall_s": wall, "gpu_busy_s": gpu_total, "kernel_launches": launches,
+            "top_gpu": [(e.key[:60], round((getattr(e, "self_device_time_total", 0) or 0) / 1e6, 3), e.count) for e in top],
+            "solutions": len(h["solutions"])}, []
