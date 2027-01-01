@@ -19,7 +19,7 @@ from ws import cases  # noqa: E402
 from ws.eval import grade, run_case  # noqa: E402
 from ws.core import Router  # noqa: E402
 
-DEV_SPLITS = "dev,probes,heldout,heldout2,heldout3,heldout4,probes4,regress"
+DEV_SPLITS = "dev,probes,heldout,heldout2,heldout3,heldout4,probes4,heldout5,regress"
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
     splits = DEV_SPLITS
     if "--splits" in sys.argv:
         splits = sys.argv[sys.argv.index("--splits") + 1]
-    assert "heldout5" not in splits, "held-out 5 is scored once, at the freeze"
+    assert "heldout6" not in splits, "held-out 6 is scored once, at the freeze"
     router = Router.load(learned="--plain" not in sys.argv)
     out = HERE / "results" / "ablate"
     out.mkdir(parents=True, exist_ok=True)
