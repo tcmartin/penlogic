@@ -72,7 +72,7 @@ def count(ws, phrase):
     low = phrase.lower()
     C = "|".join(COLOUR)
     low = re.sub(r"\b(?:count|number of) (?:its|their|all|all the|all of its|the output's|the result's)\b", "count the", low)
-    neg = re.search(r"cells (?:that |which )?(?:are not|aren't|is not|isn't) (\d|\w+)", low)
+    neg = re.search(r"cells (?:(?:in|of) (?:the |your |its |that )?\w+(?: grid)? )?(?:that |which )?(?:are not|aren't|is not|isn't) (\d|\w+)", low)
     if neg and re.search(r"\b(?:how many|count|number of)\b", low):
         c = neg.group(1)
         v = int(c) if c.isdigit() else COLOUR.get(c, 0 if c == "zero" else None)
@@ -85,7 +85,7 @@ def count(ws, phrase):
     m = (re.search(r"\b(?:how many|count|number of)\b(?: the)? cells (?:in (?:it|the \w+(?: grid)?) )?(?:are|that are|which are|equal to|with value|with colour|of colour|coloured) (\d|" + C + r")\b(.*)", low)
          or re.search(r"\b(?:how many|count|number of)\b(?: the)? (\d)'?s\b(.*)", low)
          or re.search(r"\b(?:how many|count|number of)\b(?: the)? cells (?:of|in) (the \w+(?: grid)?|it) (?:hold|holds|contain|contains|have|has|are|is|show|shows) (?:a |an |the )?(\d|empty|blank|zero|" + C + r")\b()", low)
-         or re.search(r"\b(?:how many|count|number of)\b(?: the)?\s*(non-?zero|non-black|coloured|colored|empty|blank|" + C + r")?\s*cells\b(?!.*\b(?:are|is) (?:empty|blank|zero|\d)\b)(.*)", low)
+         or re.search(r"\b(?:how many|count|number of)\b(?: the)?\s*(non-?zero|non-black|coloured|colored|empty|blank|" + C + r")?\s*cells\b(?!.*\b(?:are|is) (?:not |n't )?(?:empty|blank|zero|\d)\b)(?!.*\b(?:are not|aren't|is not|isn't)\b)(.*)", low)
          )
     if not m:
         return None
@@ -122,3 +122,22 @@ def rows(ws, phrase):
         g = which_grid(ws, low)
         return [v for r in g for v in r]
     return None
+
+
+
+GRID_SETUP = set("solve do work out find figure apply the a an this that these those it same change rule transformation "
+                 "pattern grid grids puzzle puzzles test case input last final new one above below given example examples "
+                 "first then now please to after solving solved output answer".split())
+
+
+@op("arc.setup", ins=("grid_demos",), out="grid", cues="solve apply work find figure do")
+def grid_setup(ws, phrase):
+    """A clause that only asks for the grid task to be done ("Solve the test case", "Apply the same change to the
+    last grid", "After solving the puzzle", "First solve the grid puzzle"): solve it now."""
+    if getattr(ws, "cur_level", None) != "clause":
+        return None
+    words = set(re.findall(r"[a-z]+", phrase.lower()))
+    if not words or not words <= GRID_SETUP:
+        return None
+    ws.stats["grid_setup"] = ws.stats.get("grid_setup", 0) + 1
+    return solved(ws)

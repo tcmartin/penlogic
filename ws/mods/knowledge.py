@@ -119,7 +119,7 @@ def qa(ws, method, **kw):
 def qa_answer(ws, phrase):
     """A knowledge question nothing else reads ("What do people normally cut with the tool in this picture?"),
     answered by the QA pipeline with a citation; refuses when the pipeline refuses."""
-    if not ws.decisions or ws.decisions[-1][0] != "clause":
+    if getattr(ws, "cur_level", None) != "clause":
         return None
     if not re.match(r"(?:what|which|who|where|when)\b", phrase.strip(), re.I):
         return None                                  # factoid questions only (the pipeline answers one fact)

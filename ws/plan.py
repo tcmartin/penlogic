@@ -434,6 +434,7 @@ class Workspace:
                         arg = re.sub(r"^(?:(?:then|and|now|so|also|please|finally|next|after that)\b[,\s]*)+", "",
                                      phrase.strip().rstrip("?.!").strip(), flags=re.I)
                         self.consume_stack.append([])
+                        self.cur_level = level                 # the level of the phrase this op is reading
                         try:
                             v = o.fn(self, arg)
                         finally:

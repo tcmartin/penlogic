@@ -107,11 +107,14 @@ ARG = r"(?:for|on|to|at|with)\s+(.+)"
     cues="run apply use evaluate return returns give gives output result function program code it")
 def run(ws, phrase):
     low = phrase.lower().strip()
-    m = (re.fullmatch(r"(?:what (?:does|will|would) (?:it|the function|the program|the code|f) (?:return|give|output|produce)|"
-                      r"(?:what is )?(?:its|the function's|the program's) (?:output|result|value)|"
-                      r"(?:run|apply|use|evaluate|call) (?:it|the function|the program|the code|that function|f)|"
-                      r"(?:run|apply|use) (?:the )?(?:function|program|code) (?:on|to))\s+" + ARG, low)
-         or re.fullmatch(r"(?:what is |what's )?f\((.+)\)(?: in words)?", low))
+    FN = r"(?:it|this|that|the function|the program|the code|the rule|this rule|that rule|the same rule|the pattern|" \
+         r"that function|this function|the mapping|[a-z]|the same function|the learned rule)"
+    m = (re.fullmatch(r"(?:what (?:does|will|would|do) " + FN + r" (?:return|give|output|produce|make|turn into|map to|become)|"
+                      r"(?:what is )?(?:its|the function's|the program's|the rule's) (?:output|result|value|answer)|"
+                      r"(?:now |then )?(?:run|apply|use|evaluate|call|feed|try|put|pass) " + FN + r"|"
+                      r"(?:run|apply|use) (?:the )?(?:function|program|code|rule) (?:on|to))\s+" + ARG, low)
+         or re.fullmatch(r"(?:now |then )?(?:feed|give|pass|put) (.+?) (?:to|into|through) " + FN, low)
+         or re.fullmatch(r"(?:what is |what's )?[a-z]\((.+)\)(?: in words)?", low))
     if not m:
         return None
     arg_text = phrase.strip()[m.start(m.lastindex):m.end(m.lastindex)]
@@ -160,3 +163,23 @@ def next_term(ws, phrase):
     if r.get("error") or r.get("refused") or r.get("answer") is None:
         raise Fail("no rule for the sequence")
     return r["answer"]
+
+
+
+SETUP = set("learn figure work out find write code make build get infer discover crack deduce up the a an this that these those "
+            "it rule function program pattern mapping examples example from above below given following secret word game "
+            "same then first now please here is s there what transformation shown f g h code".split())
+
+
+@op("code.setup", ins=("examples",), out="program", cues="learn write figure work code make find crack solve use apply")
+def setup(ws, phrase):
+    """A clause that only sets the task up ("Learn this from the examples", "Figure out f", "Code this up",
+    "Examples of a secret code", "Here's a word rule"): learn the function now."""
+    from ws.board import words_of
+    if getattr(ws, "cur_level", None) != "clause":
+        return None
+    words = set(re.findall(r"[a-z]+", phrase.lower()))
+    if not words or not words <= SETUP or re.search(r"\b(?:grid|puzzle|output)\b", phrase, re.I):
+        return None
+    ws.stats["setup"] = ws.stats.get("setup", 0) + 1
+    return program(ws)

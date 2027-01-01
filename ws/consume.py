@@ -16,7 +16,7 @@ from ws.board import words_of
 COLOURS = "red green blue yellow orange purple black brown pink grey gray white magenta azure maroon cyan"
 SHAPES = "shape shapes circle circles square squares triangle triangles object objects thing things item items"
 IMG = "picture image photo photograph pic shown here there this"
-ALL = {"vision.classify", "speech.digit", "math.word_problem", "math.word_problem_guess", "math.expression",
+ALL = {"code.setup", "arc.setup", "vision.classify", "speech.digit", "math.word_problem", "math.word_problem_guess", "math.expression",
        "math.variable", "code.write", "code.show", "seq.next", "grid.rows", "date.shift", "ref.last", "number.digits",
        "number.digit_sum", "number.combine", "word.letters", "compare.count", "word.count_its", "compare.longer",
        "compare.letters", "weekday.shift"}
