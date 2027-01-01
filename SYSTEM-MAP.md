@@ -681,6 +681,73 @@ are outside the skills), while sealed3 follows the example files, where multi-sk
 questions dominate and freeze-7's gains show. The blind sets are a stress test, not a sample of the target
 distribution; both numbers are honest, for different distributions.
 
+### One grammar for the workspace (Jan 1, afternoon)
+
+The workspace (branch `workspace`) builds answers by letting its operations (board, vision, speech, code,
+maths, dates) read noun phrases inside the grammar's parse, through `WFlow.np` and `ws.route`. The old
+grammar called `np` on every argument it found, so a module could fill any slot. Spot never did: it called
+`f.np` only for short spans with an allowed first word, and read everything else with its own cues. Used as
+the workspace grammar unchanged it cost 20 to 50 passes per split, so the workspace kept the freeze-4 grammar
+in ws/legacy. This round makes spot speak the workspace's contract, so legacy can go.
+
+What changed (all of it only runs when the Flow has a `ws`, i.e. inside the workspace, except the last three
+items):
+
+* **Host spans (`Flow.ext`, spot.tokens).** Before spot's own value search at each word, the host's
+  operations get the longest span first: `ws.route(span, "np", Flow.no)` (the grammar itself is excluded, so
+  only a module can claim it). A span is offered if it starts with a determiner or question word (or a
+  digit, quote, bracket, number word, or a one-letter variable such as `x` or `f(9)`), or if it is the whole
+  clause after leading "then/and/so"; it may not end on a function word, cross a comma before a word, start
+  or end inside an operation cue, or stop right before "of"/"in". A claimed span becomes one value token.
+  Spans ending the clause that start with "the" and contain no cue may also be read by the board or chart
+  (`ws.fallback_np`).
+* **Phrases as expressions (`Flow.sub`).** When the host routes a sub-phrase back to the grammar (a module
+  asking for its argument, e.g. `code.run` asking for "[3, 4]" or "the digits of the result") and no atomic
+  reading fits, Flow.np parses it with spot as an expression, saving and restoring the parse state. Tried
+  outside the workspace too: it cost golden 4 regressions and train 454 to 447, so it stays host-only.
+* **Clauses with nothing to ask (`Flow.clause`).** When spot finds no request, the host's clause-level
+  operations are tried (`ws.route(raw, "clause", Flow.no)`); if none reads it, a host value of its own type
+  named in the clause (a program) is returned, otherwise the clause fails as the old grammar's did (so the
+  workspace's settle step can read it as context). A which/what question that spot cannot parse is offered
+  to the board before failing.
+* **Everywhere:** "x" only means "times" between number words (it had turned "if x is" into "if times is");
+  "f(9)" no longer splits a clause at "(9)"; a one-letter variable next to an operator that nothing reads
+  makes spot refuse instead of dropping it ("7^n + 12" had become 7 + 12); "the remainder when A is divided
+  by B" reads as A mod B (new op at the end of OPS; LOW/HIGH precedence sets re-pointed, since they are
+  indexed from the end).
+* **Spelling vocabulary fix.** asks.vocab() read the grammar's words from the raw strings in the .py files,
+  and regex fragments like "colou" (from `colou?r`) counted as words, so "colour" was "corrected" to "colou"
+  and memory statements such as "I love the colour teal" stopped being recognised. It now also reads the
+  packed tables and skips fragments followed by "?". Train 444 to 454 (10 memory cases), golden unchanged.
+* **Bytes.** 51 long regex strings moved from the .py files into tables.txt section S (names Q1..Q51), read
+  as S["Qn"]; that freed about 4.4 KB. Total 89,236 of 90,000.
+
+Measured in a throwaway clone of workspace 04a610c with `ws/plan.py` importing this flow.py instead of
+ws/legacy, and `WS_OFF=td,spot` (TD off as in the workspace's r5c run; the `parser.spot` op is off because
+spot is now the grammar). Pass / wrong / refused:
+
+| Split | freeze-4 code (run full6) | merged, spot unchanged (r5pre) | freeze-5, legacy grammar (r5c) | this round, no legacy (u7) |
+|---|---|---|---|---|
+| Dev (55) | 52 / 3 / 0 | 44 | 52 / 3 / 0 | 53 / 2 / 0 |
+| Probes (62) | 59 / 3 / 0 | 47 | 59 / 3 / 0 | 59 / 3 / 0 |
+| Held-out 1 (57) | 50 / 7 / 0 | 38 | 50 / 7 / 0 | 50 / 7 / 0 |
+| Held-out 2 (60) | 59 / 0 / 1 | 44 | 59 / 0 / 1 | 58 / 1 / 1 |
+| Held-out 3 (60) | 55 / 4 / 1 | 36 | 55 / 4 / 1 | 55 / 4 / 1 |
+| Held-out 4 (95) | 8 / 6 / 81 (at its freeze) | | 10 / 3 / 82 | 15 / 5 / 75 |
+| Probes 4 (20) | | | 16 / 1 / 3 | 16 / 0 / 4 |
+| Total (409) | 299 / 24 / 86 | | 301 / 21 / 87 | 306 / 22 / 81 |
+| Regression checks (28) | 27 / 1 | | 27 / 1 | 27 / 1 |
+
+Changed cases against r5c: dev v4 wrong to pass (a photo-label case that flips between runs); h8 pass to
+wrong (below); held-out 4 gains u1, u21, u61, u69, u89, u93 and loses u88 to a refusal, with two new wrong
+answers (u17 breed vowels, u78 reverse of three results); probes 4 q14 pass to refusal, q15 wrong to pass.
+learn's own sets: golden PASS (153 / 1 / 14, no regressions), train 454 / 2 / 32 (was 444), dev-train 158
+(unchanged).
+
+h8 is the one loss: the workspace's `normalise` rewrites "the number of letters in the label as a word" to
+"... in the word for the label", which the old grammar could not read (so the workspace fell back to the
+wording as written) and spot can (12, not "twelve"). That is a workspace rule, not a parser gap.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.

@@ -28,6 +28,7 @@ work	\bmy (?:occupation|job|profession)\s*(?::|is)\s*(?:an? )?([a-z]+)
 \bwhere am i (?:originally )?from\b|\bwhere did i grow up\b	where i'm from
 \bmy age in years\b	my age
 =REWRITE
+\b(?:the )?remainder (?:when|after|if) (.+?) (?:is )?divided by	\1 mod
 ^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$	
 ,?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)	
 \b(what|where|who|that|it|there|here|how)'s\b	\1 is
@@ -51,7 +52,7 @@ work	\bmy (?:occupation|job|profession)\s*(?::|is)\s*(?:an? )?([a-z]+)
 \bto the (?:second|2nd) power\b	squared
 ^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$	
 \b(?:the )?(?:sum|total) of ([^,;.]+?) and 	\1 plus 
-(?<=[a-z])\s+x\s+(?=\w)	 times 
+(?<=[a-z])\s+x\s+(?=(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a hundred)\b)	 times 
 \b(?:fav|fave)\b	favorite
 \b(\d+) more\b	plus \1
 (?<!my )\b(?:bday|birthday)\b	my birthday
@@ -84,6 +85,57 @@ TW	(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)
 FW	(?:liars?|lying|knaves?|dishonest|lie|lies)
 AFTER	(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))
 MARK	(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|take|start|begin|work out|use|convert|put|compute|calculate)\b
+Q1	(?:are|is|were|:|list|options?|choices?|between|from|these|of|among)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,:]|$)))
+Q2	(?:^|[,:;]\s)\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b
+Q3	ed$|^(?:went|took|got|put|left|gave|ran|came|to|the|and|then|after|that|down|back|over|into|later|next)$
+Q4	\b(?:want(?:s)? to know|need to know|tell me|let me know|i'?d like|could you|can you|would you|please|kindly)\b|^so:
+Q5	|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))
+Q6	(?:result|answer|number|word|spelling|day|room|place|name|person|total|sum|square|cube|figure|value|count|list|grid|synonym|weekday|location|amount|product|difference|outcome|results)
+Q7	(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$
+Q8	(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that |whoever )?(?:is |always )?
+Q9	(?:the )?(?:things|items|objects) (?:held|carried) by|what (?:is|was) (?=\w+ (?:holding|carrying))
+Q10	which \w+(?: \w+){0,3}? (?:the )?(most|least|highest|lowest|largest|smallest|biggest|cheapest|warmer|colder|more|less)
+Q11	who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)
+Q12	where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?(?:room|place)(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located
+Q13	(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count
+Q14	(?:largest|biggest|max(?:imum)?|highest|greatest|winning|top|best)(?: one| number| value| score)?
+Q15	how many (?:numbers|values|items|elements|entries)|(?:the )?(?:number|count) of (?:numbers|values|items|elements|entries)|length
+Q16	what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|give(?=\W*$)|(?:that|the same) way|maps? to|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out
+Q17	(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for
+Q18	(?:the )?(first|last) (two|three|four|five|\d+)(?: numbers| entries| items| elements)?(?: of| in)?
+Q19	digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits
+Q20	(?:in|into) words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for
+Q21	(?:how many times (?:does |do )?|(?:the )?number of (?:times )?|count (?:of )?(?:the )?)?(?:(?:the )?letter ['\"]?([a-z])['\"]?|['\"]([a-z])['\"]|([a-z])'s)(?:s)?(?: appears?| occurs?| shows? up)?
+Q22	(?:letter|character|char) ?count|(?:the )?(?:number of |how many |count (?:of )?(?:the )?)?(?:letters|characters|chars)|how long|length
+Q23	cells(?: that are| equal to| with| containing| are| equal| contain| have)?(?: colou?r| the value)? (\d+)
+Q24	(?:the )?(?:number of|how many) cells(?: that)? (?:change|changed|differ|are different)(?: between| from)?
+Q25	\b(?:\d+|the (?:(?:um|uh|er) )?\w+)( years old)?,? (?:(?:um|uh|er|oh)\s+)*(?:actually,? |wait,? )*(?:no|sorry|i mean)[,\s]+(?:(?:it'?s|i'?m|the) )?(\d+|the \w+)(?: sorry)?\b
+Q26	first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth
+Q27	\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b
+Q28	|\b(?:take|add|subtract|multiply|divide|write|spell|count|what|how|which|start with|begin with|work out|pick|give|find|name)\b
+Q29	\W*(?:what|how|which|who|where|when|is|are|does|do|can|could|would|tell|count|take|start|begin|add|subtract|multiply|divide|write|spell|give|find|pick|choose|work|compute|calculate|use|apply|double|halve|square|reverse|say|let|please|i'?d like|i want|i need)\b
+Q30	\[([-\d,\s]*)\]\s*(?:->|→|=>|⇒|:|\b(?:becomes|turns into|gives|maps to|goes to|yields|is turned into|is mapped to|produces|outputs|returns|became|turned into|gave)\b)\s*\[([-\d,\s]*)\]
+Q31	\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(?\b\d\)|\bq\d\b|\bsame rule\b
+Q32	\b(?:backwards?|reversed?|reverse|capitals?|caps|uppercase|words?|letters?|vowels?|digits?|squared|cubed|doubled|halved|even|odd|plus|minus|times)\b
+Q33	(?:the )?(?:name of )?(?:(?:who|whoever|which|the (?:only )?(?:one|person) who)(?: one| person)?(?: of them| of the \w+)?(?: is)?(?: the only one)?(?: the)?|the(?: only)?) (t|f)(?: one)?(?:'s name)?
+Q34	(?:how many|how much|count|the number of|number of)(?: the)?(?: of (them|.+?))?(?: people| persons)?(?: are| is)?(?: (?:all|both))? (t|f|ts|fs)(?: are| is)?
+Q35	(?<= )(?!(?:tells?|says?|claims?|insists?|states?|told|reckons?|thinks?|swore|goes)\b)[a-z]{3,} (?=(?!(?:us|is|was|has|this|his|its|as|yes)\b)\w+s |said |swore |goes )
+Q36	(?<=[.?!;\n])\s*|:\s+|\s+(?=(?:(?:okay|ok|so|and|um|like)\s+)*(?:who'?s|what'?s|which|how many|where)\b)
+Q37	\b(?:(?:honest|truthful) (?:people|ones|persons)|truth[- ]?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b
+Q38	\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest|untruthful)\b
+Q39	\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth[- ]?tellers?|knights?)\b
+Q40	\bis it (?:true|the case) that |'s (?=(?:an? |always )?(?:liar|honest|truth|lying|knight|knave|dishonest|telling))
+Q41	,? \(?(?:for the record|by the way|btw|we know that much|incidentally|mind you|given)\)?,?(?=[ .,]|$)|,? both (?:honest|truthful|truth[- ]?tellers) or both (?:liars|lying|dishonest)
+Q42	(?<=[.?!;])\s+|\s+(?=what do you get\b)|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=
+Q43	(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)
+Q44	\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))
+Q45	(?:the |my |its |his |her |their )?(.+?)(?: (?:from|in|of|on) (?:the |my |that )?(?:\w+ ?){1,2})?
+Q46	(?:the )?(?:word|thing|food|one|drink|sport|animal|colou?r) (?:that )?i (like|love|enjoy|hate|dislike|prefer|adore|detest|loathe|can't stand|cannot stand|don't like)
+Q47	my (?:favou?rite|fave) (\w+(?: \w+)?)|(?:the )?(word|food|animal|colou?r|number) (?:that )?i (?:like|love|prefer|adore)
+Q48	(?:the )?(?:place|city|town) (?:where )?i (?:live|reside)(?: in)?(?: now)?|where i live|my (?:city|town|home)
+Q49	(?:the )?(?:place|city|town|country) i'?m (?:originally )?from|where i'?m (?:originally )?from|where i come from|my (?:hometown|home town|birthplace)
+Q50	(?:that|the|this) (?:day|weekday|word|place|room|location|city|person)'s name|(?:that|this) (?:day|weekday|word|city)
+Q51	[,\s]+(?:now|right now|for me|please|then|again|instead|at the moment|currently|(?:at|in|by) the (?:very )?end)$
 =W
 TOOLQ	a also an and are did do does i is it its me more my now of ok okay one please so the there was what where which who you
 ENDBAN	a an and are at be but by can could did do does for if in is me of on or please so the then to was we were will with would you

@@ -7,6 +7,7 @@ from datetime import date
 import asks
 
 from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, MON, TAB
+S = dict(TAB["S"])
 
 
 NEG = ("hate", "dislike", "detest", "loathe", "can't stand", "cannot stand", "don't like")
@@ -66,12 +67,44 @@ class Flow:
 		return spot.parse(self, raw, self.text, self.ctx)
 
 	def clause(self, raw):  # the workspace's contract (ws/plan.py): one (value, is_output, verdict)
-		r = self.pieces(raw)
+		self.xv, w = None, getattr(self, "ws", 0)
+		try:
+			r = self.pieces(raw)
+		except Fail:
+			try:
+				v = w.fallback_np(raw.strip(" ?.!")) if w and re.match(r"\W*(?:which|what)\b", raw, re.I) else None
+			except ERRS:
+				v = None
+			if v is None:
+				raise
+			return v, True, None  # a question no reading covers, answered from the host's board
 		for v, *_ in r[:-1]:
 			self.hist += [v] if v is not None else []
+		if not r and w and self.xd != raw and re.search(r"\w", raw):  # nothing to ask here: let a host operation read the clause
+			self.xd = raw
+			try:
+				return w.route(raw, "clause", self.no)
+			except Fail:
+				if self.xv is None:
+					raise
+				return self.xv, False, None  # a host value of its own kind (a program, a picture) named here
+			finally:
+				self.xd = None
 		return r[-1] if r else (None, False, "__skip__")
 
-	clause1 = clause
+	clause1, xd, inp, xv = clause, None, frozenset(), None
+
+	def no(self):
+		raise Fail("host only")
+
+	def ext(self, s, whole=0):  # a host's own operations read a span (the workspace: board, perception, modules)
+		w = getattr(self, "ws", 0)
+		if not w or s.strip().lower() in self.inp:
+			return
+		try:
+			return w.route(s, "np", self.no)
+		except ERRS:
+			return w.fallback_np(s) if whole else None
 
 	def word_np(self, t):  # workspace compatibility
 		try:
@@ -116,7 +149,7 @@ class Flow:
 	def np(self, s):
 		s = s.strip().strip("?.!,;:").strip()
 		s = re.sub(r"^(?:the value of|the answer to|exactly)\s+", "", s, flags=re.I)
-		s = re.sub(r"[,\s]+(?:now|right now|for me|please|then|again|instead|at the moment|currently|(?:at|in|by) the (?:very )?end)$", "", s, flags=re.I)
+		s = re.sub(S["Q51"], "", s, flags=re.I)
 		s = re.sub(r"^(?:the result of|the answer to|the value of|the outcome of)\s+(?=.*[\d\[])", "", s, flags=re.I)
 		if not s:
 			raise Fail("empty phrase")
@@ -129,7 +162,7 @@ class Flow:
 		r = self.ref(low)
 		if r is not None:
 			return r
-		if re.fullmatch(r"(?:that|the|this) (?:day|weekday|word|place|room|location|city|person)'s name|(?:that|this) (?:day|weekday|word|city)", low):
+		if re.fullmatch(S["Q50"], low):
 			return self.last(str)
 		m = re.fullmatch(r"['\"‘“]([^'\"’”]+)['\"’”]", s)
 		if m:
@@ -170,7 +203,31 @@ class Flow:
 			v = f(s, low)
 			if v is not None:
 				return v
+		if getattr(self, "ws", 0) and low not in self.inp:
+			return self.sub(s, low)
 		raise Fail(f"unknown phrase: {s}")
+
+	def sub(self, s, low):  # in a host, a phrase nothing above reads is parsed as an expression by spot
+		import spot
+		try:
+			if s[0] in "[(":
+				return __import__("ast").literal_eval(s)
+		except (ValueError, SyntaxError):
+			pass
+		K = "asked cur ctx chatter start qt strict".split()
+		keep, self.inp, self.strict = [getattr(self, k, None) for k in K], self.inp | {low}, 0
+		self.ctx = self.ctx if hasattr(self, "ctx") else ()
+		try:
+			t = spot.tokens(self, s, self.text)
+			r = [(t[0][3],)] if len(t) == 1 and t[0][2] == "v" and t[0][1] - t[0][0] == len(s) else spot.parse(self, s, self.text, self.ctx)
+		finally:
+			self.inp -= {low}
+			for k, v in zip(K, keep):
+				setattr(self, k, v)
+		r = [x[0] for x in r if x[0] is not None]
+		if not r:
+			raise Fail("no value")
+		return r[-1]
 
 	def memory(self, s, low):
 		f = self.facts
@@ -181,8 +238,8 @@ class Flow:
 				raise Fail(f"no memory of {k}")
 			return f[k]
 		for p, k in ((r"my name|what i'?m called", "name"), (r"my (?:current )?age|how old i am", "age"),
-					 (r"(?:the )?(?:place|city|town|country) i'?m (?:originally )?from|where i'?m (?:originally )?from|where i come from|my (?:hometown|home town|birthplace)", "origin"),
-					 (r"(?:the )?(?:place|city|town) (?:where )?i (?:live|reside)(?: in)?(?: now)?|where i live|my (?:city|town|home)", "home"),
+					 (S["Q49"], "origin"),
+					 (S["Q48"], "home"),
 					 (r"my (?:job|work|occupation|profession|career)", "work")):
 			if re.fullmatch(p, low):
 				v = need(k)
@@ -191,7 +248,7 @@ class Flow:
 		if m:
 			d = parse_date(need("birthday"), int(m.group(1)) if m.group(1) else None)
 			return d if d is not None else need("birthday")
-		m = re.fullmatch(r"my (?:favou?rite|fave) (\w+(?: \w+)?)|(?:the )?(word|food|animal|colou?r|number) (?:that )?i (?:like|love|prefer|adore)", low)
+		m = re.fullmatch(S["Q47"], low)
 		if m and (m.group(1) or asks.kind(m.group(2)) in f.get("favorite", {})):
 			fav = f.get("favorite", {})
 			k = asks.kind(m.group(1) or m.group(2))
@@ -200,7 +257,7 @@ class Flow:
 			v = fav[k]
 			n = asks.wnum(v)
 			return n if n is not None else as_num(v) if is_num(v) else v
-		m = re.fullmatch(r"(?:the )?(?:word|thing|food|one|drink|sport|animal|colou?r) (?:that )?i (like|love|enjoy|hate|dislike|prefer|adore|detest|loathe|can't stand|cannot stand|don't like)", low)
+		m = re.fullmatch(S["Q46"], low)
 		if m:
 			tastes = f.get("taste", [])
 			want = m.group(1)
@@ -258,7 +315,7 @@ class Flow:
 		if not self.tool:
 			return None
 		keys = {k.lower().replace("_", " "): v for k, v in self.tool.items()}
-		m = (re.fullmatch(r"(?:the |my |its |his |her |their )?(.+?)(?: (?:from|in|of|on) (?:the |my |that )?(?:\w+ ?){1,2})?", low))
+		m = (re.fullmatch(S["Q45"], low))
 		cands = []
 		for k, v in keys.items():
 			for pat in (rf"(?:the |my |its |his |her |their |this )?{re.escape(k)}(?: (?:from|in|of|on|for) (?:the |my |that |this )?[\w ]+)?",
@@ -345,12 +402,12 @@ def split_clauses(q):
 	prot = re.sub(r"\[[^\]]*\]", lambda m: m.group(0).replace(",", "\u0001"), q.strip())
 	prot = re.sub(r"(?<=\d),(?=\d{3}\b)", "", prot)
 	prot = re.sub(r":\s*([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)", lambda m: ": " + m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
-	prot = re.sub(r"\b([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)\b(?=[,?.!:]|\s+(?:pick|choose|which|select))", lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
-	verbs = r"(?:add|subtract|multiply|divide|double|triple|halve|square|cube|count|tell|say|write|spell|reverse|give|take|is|check|find|apply|sum|work|what|how|which|who|where|turn|convert|put|then|let|pick|choose|use|report|state|show|whether)"
+	prot = re.sub(S["Q44"], lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
+	verbs = S["Q43"]
 	prot = re.sub(r"(?:^|(?<=[.;?!] ))(\[[^\]]*\])\s*(?:->|→|=>)(?!\s*\[)", r"the output for \1 then", prot)
 	prot = re.sub(r"\s*(?:->|→|=>)\s*", ". ", prot)
-	parts = re.split(r"(?<=[.?!;])\s+|\s+(?=what do you get\b)|:\s*(?=(?:what|how|which|is)\b)|,\s*(?:and\s+)?(?:then\s+)?(?=" + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)"
-					 r"|,?\s*(?:and\s+)?(?:also\s+)?\((?:\d|i{1,3}|iv)\)\s*|(?:[,;]\s*(?:and\s+)?|\s+and\s+)\([a-e]\)\s*|,\s*(?:and\s+)?(?:also\s+)?(?=[a-z]+\s+(?:me|us|whether|if|how|what|which|who|where)\b)", prot, flags=re.I)
+	parts = re.split(S["Q42"] + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)"
+					 r"|,?\s*(?:and\s+)?(?:also\s+)?(?<!\w)\((?:\d|i{1,3}|iv)\)\s*|(?:[,;]\s*(?:and\s+)?|\s+and\s+)\([a-e]\)\s*|,\s*(?:and\s+)?(?:also\s+)?(?=[a-z]+\s+(?:me|us|whether|if|how|what|which|who|where)\b)", prot, flags=re.I)
 	out = []
 	for p in parts:
 		if p and p.strip():
