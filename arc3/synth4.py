@@ -22,11 +22,13 @@ import numpy as np
 
 from synth import GameState, Obs, carve_maze, far_cells, free_cells, DIRS, FLOOR, WALL, EXIT, BOX, TARGET, KeyLevel
 
-TRAIN4 = ["cross", "actuator", "multipush", "mirror2"]
+TRAIN4 = ["cross", "actuator", "multipush", "mirror2", "marked", "pick"]
 HELD4 = ["rowcol", "rotkey", "select"]
 FAMILIES4 = TRAIN4 + HELD4
+# Fixed order for game seeds, so adding a family never changes the games of the others.
+SEED_ORDER = ["cross", "actuator", "multipush", "mirror2", "rowcol", "rotkey", "select", "marked", "pick"]
 SOURCES = {"cross": ["ft09"], "actuator": ["ft09", "tn36"], "multipush": [], "mirror2": ["ar25"],
-           "rowcol": ["ft09"], "rotkey": ["ls20"], "select": ["ka59", "cn04"]}
+           "rowcol": ["ft09"], "rotkey": ["ls20"], "select": ["ka59", "cn04"], "marked": ["ft09"], "pick": ["ka59", "cn04"]}
 
 
 # ---------------------------------------------------------------- click boards
@@ -41,7 +43,16 @@ class Board:
         self.k = 2 if d < 2 or rng.random() < 0.5 else 3
         tiles = [(r, c) for r in range(n) for c in range(n)]
         self.buttons = []
-        if kind == "cross":
+        self.marked = set()
+        if kind == "marked":
+            # Plain tiles change themselves; tiles drawn with a dot change their four neighbours
+            # as well (ft09's mixed tiles).
+            for t in tiles:
+                if rng.random() < 0.35:
+                    self.marked.add(t)
+            self.eff = {t: ({(t[0] + dy, t[1] + dx) for dy, dx in [(0, 0)] + DIRS
+                             if 0 <= t[0] + dy < n and 0 <= t[1] + dx < n} if t in self.marked else {t}) for t in tiles}
+        elif kind == "cross":
             self.eff = {t: {(t[0] + dy, t[1] + dx) for dy, dx in [(0, 0)] + DIRS
                             if 0 <= t[0] + dy < n and 0 <= t[1] + dx < n} for t in tiles}
         elif kind == "rowcol":
@@ -192,17 +203,71 @@ class SelectLevel:
         return all(p == t for p, t in zip(s["pieces"], self.targets))
 
 
+SHAPES = [{(0, 0), (1, 0), (1, 1)}, {(0, 0), (0, 1), (0, 2)}, {(0, 0), (0, 1), (0, 2), (1, 1)},
+          {(0, 0), (1, 0), (2, 0), (2, 1)}, {(0, 1), (1, 0), (1, 1), (1, 2)}]
+
+
+class PickLevel:
+    """Training sibling of 'select' with other visuals: pieces of different shapes and colours;
+    a click chooses the piece the keys move; each piece must cover the grey copy of its shape."""
+
+    def __init__(self, rng, d):
+        self.H, self.W = 9 + d, 11 + d
+        g = np.zeros((self.H, self.W), np.int16)
+        g[0, :] = g[-1, :] = WALL
+        g[:, 0] = g[:, -1] = WALL
+        self.grid = g
+        m = 2 + (d >= 2)
+        kinds = rng.permutation(len(SHAPES))[:m].tolist()
+        self.shapes = [SHAPES[k] for k in kinds]
+        used = set()
+
+        def place(shape):
+            for _ in range(200):
+                y, x = int(rng.integers(1, self.H - 3)), int(rng.integers(1, self.W - 3))
+                cells = {(y + a, x + b) for a, b in shape}
+                if all(1 <= cy < self.H - 1 and 1 <= cx < self.W - 1 for cy, cx in cells) and not (cells & used):
+                    used.update(cells)
+                    return (y, x)
+            return None
+        self.pieces0 = [place(sh) for sh in self.shapes]
+        self.targets = [place(sh) for sh in self.shapes]
+        if None in self.pieces0 or None in self.targets:
+            raise ValueError("no room")
+        self.opt = sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(self.pieces0, self.targets)) + m
+
+    def cells(self, i, anchor):
+        return {(anchor[0] + a, anchor[1] + b) for a, b in self.shapes[i]}
+
+    def start(self):
+        return dict(pieces=list(self.pieces0), sel=0)
+
+    def move(self, s, d):
+        s = dict(s, pieces=list(s["pieces"]))
+        i = s["sel"]
+        y, x = s["pieces"][i]
+        na = (y + DIRS[d][0], x + DIRS[d][1])
+        new = self.cells(i, na)
+        others = set().union(*[self.cells(j, p) for j, p in enumerate(s["pieces"]) if j != i]) if len(s["pieces"]) > 1 else set()
+        if all(self.grid[c] == FLOOR for c in new) and not (new & others):
+            s["pieces"][i] = na
+        return s
+
+    def done(self, s):
+        return all(p == t for p, t in zip(s["pieces"], self.targets))
+
+
 # ---------------------------------------------------------------- game
 class Game4:
     def __init__(self, family, seed, levels=None):
         self.family = family
-        rng = np.random.default_rng(seed + 7919 * (FAMILIES4.index(family) + 1))
+        rng = np.random.default_rng(seed + 7919 * (SEED_ORDER.index(family) + 1))
         self.rng = rng
         self.nlev = int(levels or rng.integers(3, 6))
         cols = rng.permutation(16).tolist()
         self.bg, self.wall_c, self.floor_c, self.bar_c, self.av_c, self.mark_c = cols[:6]
         self.pal = cols[6:]
-        self.click = family in ("cross", "actuator", "rowcol")
+        self.click = family in ("cross", "actuator", "rowcol", "marked")
         perm = list(range(4)) if rng.random() < 0.5 else rng.permutation(4).tolist()
         self.keymap = {a + 1: perm[a] for a in range(4)}
         self.cs = int(rng.integers(3, 5))
@@ -213,6 +278,14 @@ class Game4:
                 n = lv.opt
             elif family == "select":
                 lv = SelectLevel(rng, d)
+                n = lv.opt
+            elif family == "pick":
+                lv = None
+                while lv is None:
+                    try:
+                        lv = PickLevel(rng, d)
+                    except ValueError:
+                        lv = None
                 n = lv.opt
             else:
                 lv, n = None, None
@@ -226,7 +299,7 @@ class Game4:
                         lv, n = make_key_level(rng, "mirror", d + 1)
             self.levels.append(lv)
             self.baselines.append(int(1.3 * n + 2))
-        self.actions = [6] if self.click else ([1, 2, 3, 4, 6] if family == "select" else [1, 2, 3, 4])
+        self.actions = [6] if self.click else ([1, 2, 3, 4, 6] if family in ("select", "pick") else [1, 2, 3, 4])
         self.level = 0
         self.s = self.levels[0].start()
         self.used = 0
@@ -240,6 +313,8 @@ class Game4:
             self.render_board(f, lv)
         elif self.family == "select":
             self.render_select(f, lv)
+        elif self.family == "pick":
+            self.render_pick(f, lv)
         else:
             self.render_key(f, lv)
         for i in range(self.level):
@@ -257,6 +332,8 @@ class Game4:
         for r in range(n):
             for c in range(n):
                 f[oy + r * (cs + 1):oy + r * (cs + 1) + cs, ox + c * (cs + 1):ox + c * (cs + 1) + cs] = self.pal[int(self.s["g"][r, c])]
+                if (r, c) in lv.marked:
+                    f[oy + r * (cs + 1) + cs // 2, ox + c * (cs + 1) + cs // 2] = self.mark_c
         for r in range(n):  # reference, 2-pixel cells, top left
             for c in range(n):
                 f[4 + 2 * r:6 + 2 * r, 3 + 2 * c:5 + 2 * c] = self.pal[int(lv.target[r, c])]
@@ -307,6 +384,23 @@ class Game4:
                 if pic[i, j]:
                     f[y + i * k:y + (i + 1) * k, x + j * k:x + (j + 1) * k] = col
 
+    def render_pick(self, f, lv):
+        cs = 3
+        oy, ox = 10, (64 - lv.W * cs) // 2
+        self.sel_at = (oy, ox, cs)
+        f[oy:oy + lv.H * cs, ox:ox + lv.W * cs] = self.floor_c
+        for y, x in np.argwhere(lv.grid == WALL):
+            f[oy + y * cs:oy + (y + 1) * cs, ox + x * cs:ox + (x + 1) * cs] = self.wall_c
+        for i, t in enumerate(lv.targets):
+            for (y, x) in lv.cells(i, t):
+                f[oy + y * cs:oy + (y + 1) * cs, ox + x * cs:ox + (x + 1) * cs] = self.pal[7]
+        for i, p in enumerate(self.s["pieces"]):
+            for (y, x) in lv.cells(i, p):
+                f[oy + y * cs:oy + (y + 1) * cs, ox + x * cs:ox + (x + 1) * cs] = self.pal[i]
+            if i == self.s["sel"]:
+                y, x = p
+                f[oy + y * cs + 1, ox + x * cs + 1] = self.mark_c
+
     def render_select(self, f, lv):
         cs = 4
         oy, ox = 8, (64 - lv.W * cs) // 2
@@ -348,12 +442,16 @@ class Game4:
                 if by <= y < by + 4 and bx <= x < bx + 4:
                     self.s = dict(g=lv.apply(self.s["g"], i))
             done = lv.done(self.s)
-        elif self.family == "select":
+        elif self.family in ("select", "pick"):
             if a == 6:
                 oy, ox, cs = self.sel_at
                 cell = ((y - oy) // cs, (x - ox) // cs)
-                if cell in self.s["pieces"]:
+                if self.family == "select" and cell in self.s["pieces"]:
                     self.s = dict(self.s, sel=self.s["pieces"].index(cell))
+                elif self.family == "pick":
+                    for i, p in enumerate(self.s["pieces"]):
+                        if cell in lv.cells(i, p):
+                            self.s = dict(self.s, sel=i)
             elif a in self.keymap:
                 self.s = lv.move(self.s, self.keymap[a])
             done = lv.done(self.s)

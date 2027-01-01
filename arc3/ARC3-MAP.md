@@ -179,6 +179,39 @@ contact-value prior learned from 168 self-play games (5,130 contacts; rarest col
 untouched +0.25, avatar colour -0.22) changed nothing on held-out families (205 vs 204), so it
 is off by default.
 
+## Round 5 (not frozen): evidence carried across levels, selection, marked tiles
+
+| Version | Dev levels | Unseen-game levels |
+|---|---|---|
+| freeze-4 | 69 | 29 |
+| round-5 candidate a | 64 | 28 |
+| round-5 candidate b (carry only from earlier levels, selection widening gated) | 69 | 29 |
+
+Candidate a lost lf52 seed 1 (unseen) because the appearance memory was also applied within
+the level, and sc25 dev levels because the wider piece selection fired there. Candidate b fixes
+both and matches freeze-4 exactly on development games, so there is no freeze-5.
+
+Synthetic games (20 per family, seeds 0-19):
+
+| Family | freeze-4 | round 5 |
+|---|---|---|
+| select (held out) | 0 | 17 / 78 |
+| rowcol (held out) | 8 | 24 / 72 |
+| rotkey (held out) | 58 | 58 / 77 |
+| switch (round-3 held out) | 78 | 78 / 90 |
+| mixed (round-3 held out) | 60 | 56 / 90 |
+| marked (train, ft09 mixed tiles) | - | 49 / 78 |
+| pick (train, ka59/cn04 selection) | - | 7 / 82 |
+
+What changed: (1) the volatile mask and a position-free click-appearance memory carry from
+earlier levels, and the effect model resets a colour's evidence when a confident prediction
+fails; (2) the click model learns a separate stencil for tiles drawn with a mark (by
+appearance), probes untested kinds and plain tiles, and retries goals when new evidence
+arrives; (3) piece selection: pieces may be single-colour regions, any piece with a place of its
+shape (or its box's outline) can be chosen, places' colours are learned and never chosen, a
+placed piece is left alone and another selected, and the avatar is re-learned after a selection
+click. The wider selection only turns on after a piece has been placed in this game.
+
 ## Parts and how they connect
 
 ```

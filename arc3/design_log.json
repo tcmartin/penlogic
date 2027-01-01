@@ -221,13 +221,14 @@
    "synthetic": [
     "lights",
     "cross",
-    "actuator"
+    "actuator",
+    "marked"
    ],
    "params": {
     "clickmodel": false
    },
    "since": "round 4",
-   "note": "priors.ClickModel: online fit of a click stencil (offsets changed, with opportunity counts for edges), a colour cycle and per-button effects; probes an interior tile and untested buttons; solves the board as a linear system mod the cycle length towards a reference picture or a uniform board. Gated in freeze-4 (no avatar; stencil verified on one click) after it took sc25 from 4 to 0 levels."
+   "note": "priors.ClickModel: online fit of a click stencil (offsets changed, with opportunity counts for edges), a colour cycle and per-button effects; probes an interior tile and untested buttons; solves the board as a linear system mod the cycle length towards a reference picture or a uniform board. Gated in freeze-4 (no avatar; stencil verified on one click) after it took sc25 from 4 to 0 levels. Round 5: tiles drawn with a mark get their own stencil by appearance (tile-dependent stencils, from the marked family, source ft09); untested kinds and plain tiles are probed; goals are retried when new evidence arrives."
   },
   "multipush": {
    "games": [],
@@ -286,6 +287,29 @@
    },
    "since": "round 4",
    "note": "Cross-game prior for the value iteration: Monte-Carlo/TD returns (discounted level clear) of every contact in self-play, regressed on colour-free features. Off: 205 vs 204 levels on held-out families."
+  },
+  "carry": {
+   "games": [],
+   "synthetic": [],
+   "params": {
+    "carry": false
+   },
+   "since": "round 5",
+   "note": "In-context evidence kept from level to level: the volatile mask and the click-response memory by local appearance (position-free). The effect model resets a colour's evidence when a confident prediction fails. (The effect, walk and click models were already game-level.) Designed without tracing any game."
+  },
+  "select_model": {
+   "games": [
+    "ka59",
+    "cn04"
+   ],
+   "synthetic": [
+    "pick"
+   ],
+   "params": {
+    "select_model": false
+   },
+   "since": "round 5",
+   "note": "Click-to-select: pieces are single-colour regions too (touching pieces), any piece with a place of its shape (or the outline of its box) elsewhere can be selected, places' colours are learned and never selected, a placed piece is left and another selected, and the avatar is re-learned after a selection click. Tuned on the pick family (sources ka59, cn04); the select family stays held out."
   }
  },
  "rejected": {

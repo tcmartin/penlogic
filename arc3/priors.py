@@ -322,7 +322,12 @@ class EffectModel:
     def observe(self, colour, outcome):
         if colour is None:
             return
-        self.n.setdefault(int(colour), Counter())[outcome] += 1
+        c = self.n.setdefault(int(colour), Counter())
+        if sum(c.values()) >= 3 and self.prob(colour, outcome) < 0.1:
+            # A confident prediction failed (a new level changed what this colour does):
+            # start this colour's evidence again.
+            c.clear()
+        c[outcome] += 1
 
     def count(self, colour):
         return sum(self.n.get(int(colour), Counter()).values())
@@ -390,6 +395,9 @@ class ClickModel:
         self.cycle_next = {}  # colour -> next colour
         self.verified = 0  # tile clicks in a row whose effect the model predicted
         self.actuators = {}  # object key -> Counter(tile -> steps)
+        self.kind_eff = {}  # appearance of a special tile -> Counter(offset) (tile-dependent stencils)
+        self.kind_n = Counter()
+        self.kind_chance = {}
         self.new_level()
 
     def new_level(self):
@@ -406,6 +414,8 @@ class ClickModel:
         self.obj_probes = 0
         self.clicked_objs = set()
         self.actuators = {}
+        self.special = {}  # lattice position -> appearance, for tiles drawn with a mark
+        self.special_probes = 0
 
     # ---- board reading ----
     def read(self, f, vol):
@@ -424,15 +434,32 @@ class ClickModel:
             rows = max(r for r, c in cells) + 1
             cols = max(c for r, c in cells) + 1
             self.geom = (s, p, rows, cols, y0, x0, sorted(cells))
+            # Tiles at lattice positions drawn with a mark: they may have their own stencil.
+            bg = Counter(f.ravel().tolist()).most_common(1)[0][0]
+            for r in range(rows):
+                for c in range(cols):
+                    if (r, c) in cells:
+                        continue
+                    crop = f[y0 + r * p:y0 + r * p + s, x0 + c * p:x0 + c * p + s]
+                    if crop.shape != (s, s) or vol[y0 + r * p:y0 + r * p + s, x0 + c * p:x0 + c * p + s].any():
+                        continue
+                    maj = Counter(crop.ravel().tolist()).most_common(1)[0][0]
+                    if maj == bg or (crop == maj).all():
+                        continue
+                    self.special[(r, c)] = np.packbits(crop != maj).tobytes()
         s, p, rows, cols, y0, x0, cells = self.geom
-        return {(r, c): int(f[y0 + r * p + s // 2, x0 + c * p + s // 2]) for r, c in cells}
+        out = {(r, c): int(f[y0 + r * p + s // 2, x0 + c * p + s // 2]) for r, c in cells}
+        for (r, c) in self.special:
+            crop = f[y0 + r * p:y0 + r * p + s, x0 + c * p:x0 + c * p + s]
+            out[(r, c)] = Counter(crop.ravel().tolist()).most_common(1)[0][0]
+        return out
 
     def tile_at(self, x, y):
         if self.geom is None:
             return None
         s, p, rows, cols, y0, x0, cells = self.geom
         r, c = (y - y0) // p, (x - x0) // p
-        if y < y0 or x < x0 or (y - y0) % p >= s or (x - x0) % p >= s or (r, c) not in set(cells):
+        if y < y0 or x < x0 or (y - y0) % p >= s or (x - x0) % p >= s or ((r, c) not in set(cells) and (r, c) not in self.special):
             return None
         return (r, c)
 
@@ -449,7 +476,21 @@ class ClickModel:
         changed = {t: (b0[t], b1[t]) for t in b0 if b1.get(t) is not None and b0[t] != b1[t]}
         for c0, c1 in changed.values():
             self.cycle_next.setdefault(c0, Counter())[c1] += 1
+        before = (self.stencil_set(), len(self.kind_eff))
         t = self.tile_at(x, y)
+        if t is not None and t in self.special:
+            app = self.special[t]
+            self.kind_n[app] += 1
+            eff = self.kind_eff.setdefault(app, Counter())
+            ch = self.kind_chance.setdefault(app, Counter())
+            for u in b0:
+                ch[(u[0] - t[0], u[1] - t[1])] += 1
+            for u in changed:
+                eff[(u[0] - t[0], u[1] - t[1])] += 1
+            t = None
+            special_click = True
+        else:
+            special_click = False
         if t is not None:
             st = self.stencil_set()
             if st:
@@ -464,12 +505,16 @@ class ClickModel:
                 self.stencil[(u[0] - t[0], u[1] - t[1])] += 1
         else:
             self.clicked_objs.add(self.obj_key(f0, x, y, vol))
-        if t is None and changed:
+        if t is None and changed and not special_click:
             key = self.obj_key(f0, x, y, vol)
             eff = Counter()
             for u in changed:
                 eff[u] += 1
             self.actuators[key] = (eff, (x, y))
+        if (self.stencil_set(), len(self.kind_eff)) != before:
+            # New evidence about what clicks do: goals that failed may be reachable now.
+            self.off = False
+            self.goals_tried = []
         if self.pending is not None:
             exp, self.pending = self.pending, None
             if set(changed) != exp:
@@ -547,9 +592,9 @@ class ClickModel:
                 continue
             g, k, _ = cellgrid(f[B[0]:B[1] + 1, B[2]:B[3] + 1])
             if g.shape == (rows, cols) and set(g.ravel().tolist()) <= set(order):
-                out.append(("ref", {(r, c): int(g[r, c]) for r, c in tl}))
+                out.append(("ref", {(r, c): int(g[r, c]) for r, c in board}))
         for col in sorted(order, key=lambda c: -sum(v == c for v in board.values())):
-            out.append(("uniform", {t: col for t in tl}))
+            out.append(("uniform", {t: col for t in board}))
         return out
 
     def plan(self, f, vol, legal):
@@ -565,6 +610,12 @@ class ClickModel:
             return (6, int(x), int(y))
         st = self.stencil_set()
         order = self.cycle()
+        untested = [t for t, app in sorted(self.special.items()) if app not in self.kind_eff]
+        if untested and (st or self.kind_eff) and self.special_probes < 6:
+            # A marked tile of a new kind: its effect is unknown, so click it once.
+            t = untested[0]
+            self.special_probes += 1
+            return (6,) + tuple(int(v) for v in self.centre(t))
         if st and self.unknown_near() and self.probes < 2:
             t = self.probe_tile(board)
             if t is not None:
@@ -579,7 +630,13 @@ class ClickModel:
                 self.obj_probes += 1
                 self.clicked_objs.add(k)
                 return (6, int(x), int(y))
-        if st is None and self.actuators:
+        plain = [t for t in sorted(board) if t not in self.special]
+        if st is None and plain and (self.actuators or self.kind_eff) and self.probes < 2:
+            # Plain tiles have never been clicked: their effect is unknown, so test one.
+            t = self.probe_tile({t: 0 for t in plain}) or plain[len(plain) // 2]
+            self.probes += 1
+            return (6,) + tuple(int(v) for v in self.centre(t))
+        if st is None and (self.actuators or self.kind_eff):
             st = set()
         if st and self.verified < 1:
             return None  # the stencil has not predicted a click correctly yet
@@ -592,11 +649,21 @@ class ClickModel:
         if any(v not in idx for v in board.values()):
             return None
         tiles = sorted(board)
-        cols_ = [(t, {(t[0] + d[0], t[1] + d[1]) for d in st if (t[0] + d[0], t[1] + d[1]) in board}) for t in tiles]
+        cols_ = []
+        for t in tiles:
+            if t in self.special:
+                app = self.special[t]
+                if app not in self.kind_eff:
+                    continue
+                ch = self.kind_chance.get(app, Counter())
+                offs = {d for d, k in self.kind_eff[app].items() if k >= 0.5 * ch[d]}
+            else:
+                offs = st
+            cols_.append((t, {(t[0] + d[0], t[1] + d[1]) for d in offs if (t[0] + d[0], t[1] + d[1]) in board}))
         for key, (eff, xy) in self.actuators.items():
             cols_.append((xy, set(eff)))
         if not st:
-            cols_ = [c for c in cols_ if not (c[0] in board)]  # tiles do nothing
+            cols_ = [c for c in cols_ if not (c[0] in board and c[0] not in self.special)]  # plain tiles do nothing
         for name, target in self.goals(f, vol, board, order):
             gk = (name, tuple(sorted(target.items())))
             if gk in self.goals_tried:

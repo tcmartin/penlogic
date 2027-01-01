@@ -183,7 +183,7 @@ class Agent:
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
                            unknown_cost=3.0, target_patience=40, odd_bonus=0.0, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=False, dock=True, pattern=True, deadly=True, select=True, indicator=True, minimap=True, slotfill=True,
                            vol_strict=True, reset_cost=6.0, reset_fallback=False, replay=True, replay_bonus=0.5,
-                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5, clickmodel=True, multipush=True, mirror_plan=False, vi_nav=True, vi_mode="fallback", vi_gamma=0.93, contact_values=False, cv_weight=1.0,
+                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5, clickmodel=True, multipush=True, mirror_plan=False, select_model=True, vi_nav=True, vi_mode="fallback", vi_gamma=0.93, contact_values=False, cv_weight=1.0, carry=True,
                            cv_file=str(Path(__file__).resolve().parent / "contact_values.json"),
                            lt_file=str(Path(__file__).resolve().parent / "learned_targets.json"))
         if params:
@@ -209,6 +209,7 @@ class Agent:
         self.legal_simple = set()
         self.guess_ok = {}
         self.trace = []  # features of options used in this level, newest last
+        self.place_cols = set()  # colours of places pieces go to (learned in the game)
         self.contacts = []  # (colour features, action index) of contacts in this level
         self.level_steps = 0
         self.bar_dec = Counter()  # colour -> steps on which its count in the status area fell a little
@@ -295,7 +296,9 @@ class Agent:
         self.patch = {}
         self.obj_of = {}  # (state, click) -> id of the multi-colour object it hits
         self.memo = {}
-        self.vol = np.zeros((64, 64), bool)
+        self.memo_prev = dict(getattr(self, "memo_look", {}))  # only what earlier levels showed
+        prev_vol = getattr(self, "vol", None)
+        self.vol = prev_vol.copy() if (self.params["carry"] and prev_vol is not None) else np.zeros((64, 64), bool)
         self.thin = Counter()
         self.start = None
         self.since_reset = 0
@@ -330,6 +333,8 @@ class Agent:
         self.mirror_calls = 0
         self.revisits = 0
         self.since_revisit = 0
+        self.placed = set()
+        self.want_select = False
         self.touch_out = {}  # colour -> {"vanished", "stayed", "refused"} seen this level
         self.touch_pending = []  # (colour, box) reached; judged once the avatar steps off
         self.death_times = []  # actions since the last reset at each death
@@ -401,8 +406,15 @@ class Agent:
 
     def memo_value(self, s, a):
         k = self.patch.get((s, a))
-        if not self.params["memo"] or k is None or k not in self.memo:
+        if not self.params["memo"] or k is None:
             return 0.0
+        if k not in self.memo:
+            # Carried from earlier levels: the same-looking spot, anywhere.
+            g = getattr(self, "memo_prev", {}).get(k[2]) if self.params["carry"] else None
+            if g is None:
+                return 0.0
+            tries, hits = g
+            return 0.05 if hits else -0.3
         tries, hits = self.memo[k]
         return 0.1 if hits else -0.6
 
@@ -892,6 +904,10 @@ class Agent:
                 self.forget_blocks(f)
             if isinstance(self.goal[0][0], int):
                 self.touch_pending.append((self.goal[0][0], self.goal[1][:4]))
+            if self.params["select_model"] and self.goal[0][:2] == ("coin", "self"):
+                # A piece sits on its place: leave it there and take control of another piece.
+                self.placed.add(tuple(self.av_pos))
+                self.want_select = True
             self.visited.add(self.goal[0])
             self.goal = None
             self.interact = 2
@@ -912,6 +928,11 @@ class Agent:
                 self.goal = None
                 self.why = "push"
                 return (a,)
+        if getattr(self, "want_select", False) and self.goal is None:
+            self.want_select = False
+            a = self.safe("select", self.select_other, f)
+            if a is not None:
+                return a
         if self.params["vi_nav"] and self.params["vi_mode"] == "first" and self.goal is None:
             a = self.safe("vi_nav", self.vi_step, f)
             if a is not None:
@@ -931,6 +952,12 @@ class Agent:
                         continue  # cannot get there before the timer runs out
                     if path:
                         self.goal = (key, box, feats)
+                        if key[:2] == ("coin", "self"):
+                            # The colour of a place a piece should cover: such things are places,
+                            # not pieces to select.
+                            reg = f[box[0]:box[1] + 1, box[2]:box[3] + 1][~self.avatar_mask(self.av_pos)[box[0]:box[1] + 1, box[2]:box[3] + 1]]
+                            if reg.size:
+                                self.place_cols.add(Counter(reg.tolist()).most_common(1)[0][0])
                         self.goal_steps = 0
                         self.goal_pos = set()
                         self.trace.append(feats)
@@ -984,32 +1011,74 @@ class Agent:
             if total[c] < 0.05 * f.size:
                 self.blocking[c] = 0
 
+    def has_place(self, f, m, lab):
+        """Is there a still object elsewhere with this piece's shape, or the outline of its box?"""
+        ys, xs = np.nonzero(m)
+        crop = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        h, w = crop.shape
+        ring = np.ones_like(crop)
+        ring[1:-1, 1:-1] = False
+        for c in components(f, self.vol):
+            if (c["y1"] - c["y0"] + 1, c["x1"] - c["x0"] + 1) != (h, w):
+                continue
+            if m[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1].any():
+                continue
+            cm = f[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1] == c["color"]
+            if (cm == crop).all() and c["color"] not in set(f[m].tolist()):
+                return True
+            if crop.all() and min(h, w) >= 3 and (cm == ring).all():
+                return True
+        return False
+
     def select_other(self, f):
         """Control identification. When the controlled object has nothing left to reach, click
         another object that shares its colours (another piece, a copy of the avatar): in many
         games a click chooses which object the keys move. The avatar is then re-learned by
         moving, and targets are recomputed for the new object."""
-        if not self.params["select"] or 6 not in self.legal or self.avatar is None or self.selects >= 6:
+        if not self.params["select"] or 6 not in self.legal or self.avatar is None or self.selects >= (12 if self.params["select_model"] else 6):
             return None
         floor = Counter(f.ravel().tolist()).most_common(1)[0][0]
         own = self.avatar_mask(self.av_pos)
+        background = (f == floor)
+        widen = self.params["select_model"] and bool(self.place_cols)
+        if widen:
+            # The floor the pieces stand on, and walls, are not pieces.
+            ring = binary_dilation(own, iterations=2) & ~own
+            local = Counter(f[ring].tolist()).most_common(1)[0][0] if ring.any() else floor
+            background = (f == floor) | (f == local)
+            for c in set(f.ravel().tolist()):
+                if self.blocking[c] > self.passable[c]:
+                    background |= f == c
         avcols = set(self.avatar[1].tolist()) - {floor}
         n = int(own.sum())
-        lab, k = label((f != floor) & ~self.vol, structure=EIGHT)
+        lab, k = label(~background & ~self.vol, structure=EIGHT)
+        masks = [lab == i for i in range(1, k + 1)]
+        if widen:
+            # Pieces that touch each other: also try each single-colour region on its own.
+            for c in set(f[~background & ~self.vol].tolist()):
+                lc, kc = label((f == c) & ~self.vol)
+                masks += [lc == i for i in range(1, kc + 1)]
         best = None
-        for i in range(1, k + 1):
-            m = lab == i
+        for m in masks:
             if (m & own).any():
                 continue
             a = int(m.sum())
-            if not 0.3 * n <= a <= 3 * n or not (set(f[m].tolist()) & avcols):
-                continue
             ys, xs = np.nonzero(m)
+            same_box = (ys.max() - ys.min() + 1, xs.max() - xs.min() + 1) == self.avatar[0].shape
+            if self.params["select_model"] and set(f[m].tolist()) <= self.place_cols:
+                continue  # a place, not a piece
+            shares = bool(set(f[m].tolist()) & avcols) or same_box
+            if not 0.3 * n <= a <= 3 * n:
+                continue
+            if not shares and not (widen and self.has_place(f, m, lab)):
+                continue
             key = (int(ys.mean()) // 4, int(xs.mean()) // 4)
-            if key in self.select_tried:
+            if key in self.select_tried or (int(ys.min()), int(xs.min())) in getattr(self, "placed", set()):
                 continue
             j = ((ys - ys.mean()) ** 2 + (xs - xs.mean()) ** 2).argmin()
             d = abs(ys.mean() - self.av_pos[0]) + abs(xs.mean() - self.av_pos[1])
+            if widen and not self.has_place(f, m, lab):
+                d += 100  # pieces with somewhere to go first (a hole or outline of their shape)
             if best is None or d < best[0]:
                 best = (d, key, int(xs[j]), int(ys[j]))
         if best is None:
@@ -1018,6 +1087,9 @@ class Agent:
         self.selects += 1
         self.why = "select"
         self.visited = set()
+        if widen:
+            # The keys may now move the clicked piece: learn the avatar again from the next move.
+            self.avatar, self.av_pos, self.goal = None, None, None
         return (6, best[2], best[3])
 
     # ---------------- online effect model ----------------
@@ -1233,7 +1305,8 @@ class Agent:
         amask = self.avatar[0]
         own = self.avatar_mask(self.av_pos)
         shapes = []
-        shapes.append(("self", amask, None)) if not amask.all() else None
+        if not amask.all() or (self.params["select_model"] and min(amask.shape) >= 3):
+            shapes.append(("self", amask, None))
         r = self.comp_ratio() if self.comp is not None and self.comp_pos is not None else None
         if r is not None:
             shapes.append(("comp", self.comp[0], r))
@@ -1249,7 +1322,9 @@ class Agent:
                 ring = np.ones_like(mask)
                 ring[1:-1, 1:-1] = False
                 # Same shape, or the outline of a solid block (a frame it should fill).
-                same = (crop == mask).all() or (kind == "comp" and mask.all() and min(h, w) >= 3 and (crop == ring).all())
+                solid_self = kind == "self" and mask.all()
+                same = ((crop == mask).all() and not solid_self) or \
+                    ((kind == "comp" or (solid_self and self.params["select_model"])) and mask.all() and min(h, w) >= 3 and (crop == ring).all())
                 if not same or own[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1].any():
                     continue
                 if kind == "self":
@@ -1713,6 +1788,10 @@ class Agent:
         if pk is not None:
             tr, hi = self.memo.get(pk, (0, 0))
             self.memo[pk] = (tr + 1, hi + int(changed))
+            if not hasattr(self, "memo_look"):
+                self.memo_look = {}
+            tr, hi = self.memo_look.get(pk[2], (0, 0))
+            self.memo_look[pk[2]] = (tr + 1, hi + int(changed))
         # A key that returns to the previous state right after a click is an undo key. (Arrow
         # keys also return after their opposite, so only clicks count as evidence.)
         if a[0] != 6 and changed and t == self.prev_state and self.prev_action[0] == 6:
