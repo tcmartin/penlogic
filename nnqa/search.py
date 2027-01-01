@@ -2,20 +2,46 @@
 import json, os, subprocess, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "idx", "target2", "release", "qaidx")
-if not os.path.exists(BIN):
-    BIN = os.path.join(ROOT, "idx", "target", "release", "qaidx")
 WIKI_DIR = os.environ.get("NNQA_WIKI", "/srv/ai/projects/nonneural-qa-index")
 DOCS_DIR = os.environ.get("NNQA_DOCS", "/srv/ai/projects/nonneural-qa-index/docs")
 MAXPID = 4294967295
+PROTO = 2  # server protocol this client speaks (see PROTO in idx/src/main.rs)
+
+
+def binaries():
+    """Server binaries to try, most specific first. A frozen copy per protocol lives with the index, so a
+    tagged checkout keeps working while the live build changes."""
+    out = []
+    if os.environ.get("NNQA_BIN"):
+        out.append(os.environ["NNQA_BIN"])
+    out.append(os.path.join(WIKI_DIR, "bin", f"qaidx-p{PROTO}"))
+    out.append(os.path.join(ROOT, "idx", "target2", "release", "qaidx"))
+    out.append(os.path.join(ROOT, "idx", "target", "release", "qaidx"))
+    return [b for b in out if os.path.isfile(b) and os.access(b, os.X_OK)]
 
 
 class Server:
     def __init__(self, path, source):
         self.source = source
-        self.p = subprocess.Popen([BIN, "serve", path], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, text=True, bufsize=1)
-        hello = json.loads(self.p.stdout.readline())
+        tried = []
+        for b in binaries():
+            p = subprocess.Popen([b, "serve", path], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            line = p.stdout.readline()
+            try:
+                hello = json.loads(line)
+            except ValueError:
+                hello = {}
+            if hello.get("proto") == PROTO:
+                self.p = p
+                self.bin = b
+                break
+            tried.append(f"{b} (protocol {hello.get('proto')})")
+            p.kill()
+            p.wait()
+        else:
+            raise RuntimeError(f"no qaidx server speaking protocol {PROTO}; tried: {tried or 'none found'}. "
+                               f"Build idx/ with cargo or set NNQA_BIN.")
         self.np, self.na = hello["np"], hello["na"]
         self.lock = threading.Lock()
         self.cache = {}
@@ -27,7 +53,12 @@ class Server:
         with self.lock:
             self.p.stdin.write(line + "\n")
             self.p.stdin.flush()
-            r = json.loads(self.p.stdout.readline())
+            line = self.p.stdout.readline()
+            if not line:
+                raise RuntimeError(f"qaidx server ({self.bin}) exited")
+            r = json.loads(line)
+            if "error" in r:
+                raise RuntimeError(f"qaidx server rejected a request: {r['error']} (protocol {PROTO})")
         if len(self.cache) > 20000:
             self.cache.clear()
         self.cache[line] = r
