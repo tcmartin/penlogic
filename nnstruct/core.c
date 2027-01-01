@@ -102,7 +102,7 @@ long tagger_pass(float *w, double *u, long long *c, u64 mask, int nclass,
 // 2+2l RIGHT-l. LEFT attaches s0 to b0; RIGHT attaches s0 to s1. LEFT onto ROOT only
 // when the stack holds one word (single root); the label is then forced to root_label.
 #define MAXN 512
-#define PF_MAX 112
+#define PF_MAX 120
 
 typedef struct {
     int n;
@@ -147,6 +147,8 @@ static void apply_move(State *s, int mv, int root_label) {
     else add_arc(s, s->stack[s->sp - 1], s0, l);
 }
 
+static int FSET = 0;
+void set_fset(int f) { FSET = f; }
 #define V(p, x) ((p) ? (u64)(x) : 0x55ULL)
 static int parse_feats(const State *s, u64 *f) {
     int s0 = S_(s, 0), s1 = S_(s, 1), s2 = S_(s, 2), n0 = B_(s, 0), n1 = B_(s, 1), n2 = B_(s, 2);
@@ -193,6 +195,10 @@ static int parse_feats(const State *s, u64 *f) {
     F3(96, s0t, L_(s0l1), n0t); F3(97, s0t, L_(s0r1), n0t); F3(98, s1t, L_(s1r1), s0t);
     F3(99, s0w, n0t, n1t); F3(100, s0t, n0w, n1t); F4(101, s1t, s0t, n0t, n1t);
     F2(102, s0t, L_(s0l1)); F3(103, n0w, n0t, L_(n0l1)); F3(104, s1w, s0t, n0t);
+    if (FSET >= 1) {   // preposition affinities for PP attachment
+        F3(105, s1w, W_(s0l1), s0t); F2(106, s1w, W_(s0l1)); F3(107, s1t, W_(s0l1), s0w);
+        F2(108, W_(s0l1), n0t); F3(109, W_(s0l1), s0w, n0w); F3(110, s2w, W_(s0l1), s1t);
+    }
     return k;
 }
 

@@ -20,6 +20,7 @@ dt = [[u + "|" + x for u, x in zip(*r)] for r in tg.tag_many([s.form for s in de
 log("tags ready")
 p = Parser(bits=bits)
 p.ctype = os.environ.get("NNSTRUCT_CLUSTER", "basin")
+p.fset = int(os.environ.get("NNSTRUCT_FSET", "0"))
 p.train(train, tt, dev, dt, epochs=epochs, explore=explore, log=log, beam=beam)
 p.save(out)
 for corp in ("ewt", "gum"):

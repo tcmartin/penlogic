@@ -29,6 +29,8 @@ lib.parser_pass.argtypes = [P, P, P, ctypes.c_uint64, ctypes.c_int, ctypes.c_int
 lib.parser_beam_pass.restype = ctypes.c_long
 lib.parser_beam_pass.argtypes = [P, P, P, ctypes.c_uint64, ctypes.c_int, ctypes.c_int, P, P, P, P, P, ctypes.c_int,
                                  P, P, P, P, ctypes.c_int]
+lib.set_fset.restype = None
+lib.set_fset.argtypes = [ctypes.c_int]
 lib.average.restype = None
 lib.average.argtypes = [P, P, ctypes.c_longlong, ctypes.c_long, P]
 

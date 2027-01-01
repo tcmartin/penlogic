@@ -116,6 +116,7 @@ class Parser:
         log("train arrays ready; %d arcs lifted to projectivize" % lifts)
         tab = Table(self.bits, self.nmoves)
         rng = np.random.RandomState(seed)
+        lib.set_fset(getattr(self, "fset", 0))
         rl = self.lidx["root"]
         for ep in range(epochs):
             order = rng.permutation(len(offs) - 1).astype(np.int32)
@@ -140,6 +141,7 @@ class Parser:
     def parse_many(self, sents_forms, sents_tags, beam=None):
         beam = getattr(self, "beam", 0) if beam is None else beam
         W, C, T, offs = self._arrays(sents_forms, sents_tags)
+        lib.set_fset(getattr(self, "fset", 0))
         H = np.zeros(len(W), np.int32)
         L = np.zeros(len(W), np.int32)
         c = np.ones(1, np.int64)
@@ -160,7 +162,7 @@ class Parser:
     def save(self, path):
         Table.save_weights(path + ".npz", self.w, self.bits, self.nmoves)
         json.dump({"labels": self.labels, "tagset": self.tagset, "bits": self.bits, "beam": getattr(self, "beam", 0),
-                   "ctype": getattr(self, "ctype", "basin")},
+                   "ctype": getattr(self, "ctype", "basin"), "fset": getattr(self, "fset", 0)},
                   open(path + ".json", "w"))
 
     @classmethod
@@ -170,6 +172,7 @@ class Parser:
         p.w = Table.load(path + ".npz")[0].w
         p.beam = m.get("beam", 0)
         p.ctype = m.get("ctype", "basin")
+        p.fset = m.get("fset", 0)
         return p
 
 
