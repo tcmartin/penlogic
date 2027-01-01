@@ -45,6 +45,27 @@ def extra_features(g):
         for x, v in enumerate(r):
             pos.setdefault(v, []).append((y, x))
     cols = sorted(c for c in pos if c != bg)
+    from collections import Counter
+    pd, pr, pa = {}, {}, {}
+    for y in range(h):
+        for x in range(w):
+            v = g[y][x]
+            if y + 1 < h and g[y + 1][x] not in (v, bg):
+                pd.setdefault(v, Counter())[g[y + 1][x]] += 1
+            if x + 1 < w and g[y][x + 1] not in (v, bg):
+                pr.setdefault(v, Counter())[g[y][x + 1]] += 1
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    if (a or b) and 0 <= y + a < h and 0 <= x + b < w and g[y + a][x + b] not in (v, bg):
+                        pa.setdefault(v, Counter())[g[y + a][x + b]] += 1
+
+    def top(cnt, v):
+        c = cnt.get(v)
+        if not c:
+            return -1
+        m = c.most_common(2)
+        return m[0][0] if len(m) == 1 or m[0][1] > m[1][1] else -1
+    partners = {v: (top(pd, v), top(pr, v), top(pa, v)) for v in pos}
     rowc = [sum(1 for v in r if v != bg) for r in g]
     colc = [sum(1 for y in range(h) if g[y][x] != bg) for x in range(w)]
     out = []
@@ -58,11 +79,12 @@ def extra_features(g):
                 d = min(max(abs(y - a), abs(x - b)) for a, b in pos[c] if (a, b) != (y, x)) if len(pos[c]) > 1 or pos[c][0] != (y, x) else -1
                 ds.append(min(d, 6))
             mir = (g[y][w - 1 - x], g[h - 1 - y][x], g[x][y] if h == w else -1, g[h - 1 - y][w - 1 - x])
-            out.append(tuple(ds) + mir + (min(rowc[y], 6), min(colc[x], 6), len(cols)))
+            out.append(tuple(ds) + mir + (min(rowc[y], 6), min(colc[x], 6), len(cols)) + partners[g[y][x]])
     return out
 
 
-EXTRA_NAMES = ["d%d" % c for c in range(10)] + ["mlr", "mud", "mT", "m180", "rowc", "colc", "ncols"]
+EXTRA_NAMES = ["d%d" % c for c in range(10)] + ["mlr", "mud", "mT", "m180", "rowc", "colc", "ncols",
+                                              "partner_below", "partner_right", "partner_any"]
 
 
 def features(g):
@@ -75,7 +97,7 @@ def features(g):
 def _color_feats():
     from .families import COLOR_FEATS, FEAT_NAMES
     n = len(FEAT_NAMES)
-    return list(COLOR_FEATS) + [n + 10, n + 11, n + 12, n + 13]
+    return list(COLOR_FEATS) + [n + 10, n + 11, n + 12, n + 13, n + 17, n + 18, n + 19]
 
 
 def _names():
