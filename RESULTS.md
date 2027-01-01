@@ -68,6 +68,28 @@ that damage is present from the first stage on (forward transfer, not forgetting
 variant that helps on average here (+0.3). This is why the icl stream commits weights through the replay gate,
 and why the next run below gates the deployed weights on seen domains' dev episodes.
 
+**A2, run 2: gating the deployed weights.** Statistics always accumulate (nothing is dropped); the *deployed*
+function switches to mixture / adapter / both only if no seen domain's dev accuracy drops, on dev episodes from a
+quarter of the training groups held out for this (first try used episodes from the training groups themselves:
+92% dev vs 43% test, useless). Fewer training groups than run 1 and different test episodes, so compare within
+the run. Final row, accuracy %:
+
+| System | artifact | person | act | communication | cognition | ACC | BWT | FWT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| frozen | 40.8 | 43.2 | 51.4 | 38.0 | 56.3 | 45.9 | 0 | 0 |
+| mixture only | 41.2 | 44.6 | 51.2 | 36.6 | 55.9 | 45.9 | +0.6 | -1.1 |
+| adapter only | 41.5 | 44.9 | 51.8 | 38.1 | 57.1 | 46.7 | +0.1 | +0.3 |
+| mixture + adapter | 42.9 | 46.3 | 51.6 | 37.2 | 56.8 | **47.0** | +0.8 | -0.5 |
+| refit on latest only | 41.4 | 44.1 | 51.1 | 37.6 | 55.4 | 45.9 | -0.5 | -0.4 |
+| gated deployment | 42.9 | 44.6 | 50.7 | 35.7 | 53.9 | 45.5 | +0.2 | -1.4 |
+
+The gate chose the adapter after stage 1 and mixture + adapter after stage 2, then refused every later update
+because some seen domain's dev score dipped (40 dev episodes = 600 decisions per domain: dips of a point are
+noise). So it froze an early solution and ended below the ungated learner. A strict "no domain may drop" rule on
+a small dev set is too conservative; it needs a noise margin or much more dev data. In this run mixture +
+adapter is the best variant (+1.0 ACC, positive BWT), unlike run 1, so which variant helps depends on the data
+split: the effects here are about a point, near the noise.
+
 ## 3. The correlation bank and the 39-weight ridge scorer, streamed over SciQ topics (part B)
 
 astra's SciQ features (features.npz, pooled.npz; questions split by astra's hash parts: parts 1+ train, part 0
