@@ -1,0 +1,78 @@
+# nonneural-gpu: one shared GPU service for the no-neural system
+
+The no-neural agents do a lot of array work (sufficient statistics, program search, game simulation) on a
+4-core CPU that runs at load 30-50, while the RTX 3090 beside Glimmer sits at a few per cent. Each Python
+process that touches the GPU costs about 300 MB of CUDA context, and only about 1.2-2 GB is free beside
+Glimmer. gpud is one persistent process with one CUDA context that takes batched jobs from every agent over a
+Unix socket. No neural network runs in it: the kernels are linear algebra, grid and value programs, game rules
+and counting.
+
+## Design
+
+```
+agents (any Python with numpy)                         gpud (one process, one CUDA context)
+  gpud.client.GPU.call(kernel, arrays, params)  ──►  socket ─► connection threads ─► bounded job queue
+        │  retries while starting / busy / restarting                                 (backpressure:
+        │  CPU fallback (gpud.cpu) if the service                                      64 jobs, 1 GB)
+        │  can't be reached in time                                                      │
+        │  resident inputs (Ref): re-sent if lost                                 one GPU worker thread
+        ▼                                                                        (merges small queued jobs
+  results + metrics (run time, items/s, occupancy,                               of the same kind: ridge)
+  peak memory, free-memory minimum)                                                      │
+                                                          memory governor ◄── watchdog (free memory, 2/s)
+                                                          chunk sizes, pause, release  │
+                                                          var/jobs.jsonl  var/events.jsonl  var/status.json
+```
+
+* **Launch.** Only through `nonneural-lm/jobs/gpu_run.sh 700 ...` (it waits until Glimmer is healthy and
+  NEED_MB + 1024 MB is free, and reserves the memory for the first 120 s). `python -m gpud.client start` does
+  this in the background; the client also does it by itself on the first call when the service is down.
+  NEED_MB = 700 is honest: the CUDA context with cuBLAS/cuSOLVER loaded measured 330-350 MB on this card, and
+  the pool is capped at the rest with `torch.cuda.set_per_process_memory_fraction`.
+* **Memory beside Glimmer.** The work allowance is `min(pool, held + free_on_card - 600 MB - 64 MB) × scale`,
+  so the service only grows into memory that leaves 600 MB free. A watchdog reads free memory twice a second:
+  below 600 MB it empties the cache and halves `scale`; if the allowance falls under 16 MB, kernels pause at
+  their next chunk boundary until memory returns; `scale` recovers slowly with hysteresis. Every kernel sizes
+  its chunks from the allowance. After 5 s idle the cache is released (only the context stays); after 10 min
+  idle the process exits.
+* **Jobs.** Each request names a kernel, its params and its input arrays (raw bytes, no pickle). Kernels are
+  pure functions of their inputs, so a request can be resent after a restart; state (XᵀX, RLS P, weights) stays
+  with the client. Large inputs used repeatedly can be kept on the GPU by content hash (`gpu.ref`).
+* **Shutdown and notification.** SIGTERM/SIGINT, an idle timeout or a `shutdown` request stop the listener; an
+  in-flight job stops at its next chunk boundary and queued jobs are answered `shutdown` (the client resends
+  after a restart). Every job's outcome (ok / error / oom / shutdown) goes back to its caller and into
+  `var/jobs.jsonl`; start, stop, crash, pause, shrink and resume go to `var/events.jsonl`; `var/status.json`
+  says ready / stopped / crashed with the reason.
+* **Instrumentation.** Every job is measured in the service's normal path: run time, queue time, items and
+  items/s (kernel-defined: rows, grid evaluations, value evaluations, game steps), batch occupancy, chunks,
+  peak allocated memory, the card's free-memory minimum, and the governor's scale. The numbers in
+  INTEGRATION.md come from these records (`results/qualify.jsonl` holds the CPU side of each comparison).
+
+## Kernels
+
+| | kernel | what it does |
+|---|---|---|
+| a | `linalg.gram` | XᵀX, XᵀY (row weights optional), streamed in chunks; float64 by default |
+| a | `linalg.scatter` | within/between-class scatter for many labelled episodes at once (closed form for the between part) |
+| a | `linalg.ridge` | (A + λI)⁻¹B for one system, a λ sweep, or a batch; small queued ridge jobs are merged |
+| a | `linalg.rls` | recursive least squares by Woodbury blocks (exactly ridge on all rows so far) |
+| a | `linalg.adapter` | the continual agent's scatter adapter (two eigh + cholesky) |
+| a | `linalg.kernel_ridge` | few-shot kernel ridge for thousands of episodes in one batched solve |
+| a | `linalg.pool` | bag-of-rows pooling of table rows (astra's encode) |
+| a | `linalg.perceptron_score`, `linalg.perceptron_epoch` | dense multi-class perceptron scoring and (mini-)batch updates |
+| a | `hashed.score`, `hashed.update` | the structure parser's hashed averaged perceptron (core.c fin/score/update) |
+| b | `grids.search` | breadth-first search over the ARC agent's 46 grid ops for many tasks at once, same semantics as arcsolve.search |
+| b | `grids.apply` | one op on many grids |
+| c | `typed.search` | the ICL DP (icl.compose states) over 38 int/list ops for many tasks at once |
+| d | `games.rollout` | the ARC-3 agent's synthetic keyboard games, sync-free step captured as a CUDA graph |
+| e | `text.ngram_counts` | exact (context, next byte) counts with the byte LM's context hash |
+| e | `text.bm25` | BM25 top-k for many queries over a sparse document block |
+
+Agent-facing usage, CPU fallbacks and measured speedups: INTEGRATION.md.
+
+## Files
+
+`gpud/server.py` (service), `gpud/memory.py` (governor), `gpud/protocol.py` (framing), `gpud/registry.py`
+(kernel registry, job context), `gpud/client.py` (client, start/stop/status CLI), `gpud/cpu.py` (numpy
+fallbacks), `gpud/kernels/*.py`, `tests/` (each kernel against the agent's own CPU code), `tools/`
+(qualification on the agents' real sizes), `results/qualify.jsonl`, `var/` (logs, status; not committed).
