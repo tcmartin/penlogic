@@ -2,7 +2,7 @@
 clause, drop other words, and search for compositions that use them all; refuse when near plans disagree."""
 import json, pathlib, re
 from itertools import product
-from datetime import date
+from datetime import date, timedelta
 import asks, flow as F
 from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS
 
@@ -154,8 +154,6 @@ OPS = [
 	(NC + r"cells(?: that are| equal to| with| containing| are| equal| contain| have)?(?: colou?r| the value)? (\d+)" + OF + r"|how many (empty|blank) cells", "g:n", lambda f, a, b, g: CELL(g).count(int(a or 0))),
 	(NC + r"cells" + IN, "g:n", lambda f, g: len(CELL(g))),
 	(r"(?:the )?(?:sum|total) of (?:all )?(?:the )?(?:cells|values)" + OF, "g:n", lambda f, g: sum(CELL(g))),
-	(r"(?:flipped|mirrored|reflected) (?:horizontally|left to right|left-right)|(?:the )?mirror image of", "g:g", lambda f, g: [r[::-1] for r in g]),
-	(r"(?:flipped|turned|reflected) (?:vertically|upside down|top to bottom)|upside down", "g:g", lambda f, g: g[::-1]),
 	(DIFF, "gg:n", lambda f, a, b: dif(a, b)), (DIFF, "g:n", lambda f, a: next(filter(None.__ne__, (dif(a, b) for b in f.ctx if kind(b) == "g")), None)),
 	(r"(?:letter|character|char) ?count|(?:the )?(?:number of |how many |count (?:of )?(?:the )?)?(?:letters|characters|chars)|how long|length", "w:n", lambda f, w: F.letters(wd(w))),
 	(r"(?:how many times (?:does |do )?|(?:the )?number of (?:times )?|count (?:of )?(?:the )?)?(?:(?:the )?letter ['\"]?([a-z])['\"]?|['\"]([a-z])['\"]|([a-z])'s)(?:s)?(?: appears?| occurs?| shows? up)?", "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
@@ -179,7 +177,7 @@ OPS = [
 	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
 	(r"(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
 	(r"(?:the )?(plural|past tense)(?: form)?(?: of| for)?", "w:w", lambda f, k, w: relword(k[:2], wd(w))),
-	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
+	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|give(?=\W*$)|maps? to|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
 	(r"(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added", "l:n", lambda f, l: sum(lst(l))),
 	(r"how many (?:numbers|values|items|elements|entries)|(?:the )?(?:number|count) of (?:numbers|values|items|elements|entries)|length", "l:n", lambda f, l: len(lst(l))),
@@ -189,10 +187,12 @@ OPS = [
 	(r"(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
 	(WDAY, "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None), (WDAY, "w:w", lambda f, w: w if w.lower() in DAYS else None),
 	(r"(?:in|after) (\d+) days?(?: time)?|(\d+) days? (?:later|after(?: that)?|from (?:now|then|today))", "w:w", lambda f, a, b, w: DAYS[(DAYS.index(wd(w).lower()) + int(a or b)) % 7].capitalize()),
+	(r"(\d+) days? (after|before|from)", "d:d", lambda f, n, a, d: d + timedelta(int(n) * (-1 if a[0] == "b" else 1))),
 	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: abs((b - a).days) if a != b and isinstance(a, date) and isinstance(b, date) else None),
 	(r"where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?(?:room|place)(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located", "w:w", lambda f, w: f.where(wd(w))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
+	(r"(?:the )?(?:things|items|objects) (?:held|carried) by|what (?:is|was) (?=\w+ (?:holding|carrying))", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (  # the truth-teller puzzle, for each kind
 	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
@@ -257,7 +257,7 @@ REWRITE = [(r"^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same
 		   (r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age"),
 		   (r"\bwhere am i\b", "where is my name"), (r"\bthe name i (?:gave|told) you\b", "my name"),
 		   (r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out"),
-		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "), (r"\breverse the digits of\b", "reverse"), (r"\bto the (?:third|3rd) power\b", "cubed"), (r"\bto the (?:second|2nd) power\b", "squared"), (r"^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$", ""), (r"\b(?:the )?(?:sum|total) of ([^,;.]+?) and ", r"\1 plus "),
+		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "), (r"\breverse the digits of\b", "reverse"), (r"\breverse its digits\b", "reverse it"), (r"\bto the (?:third|3rd) power\b", "cubed"), (r"\bto the (?:second|2nd) power\b", "squared"), (r"^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$", ""), (r"\b(?:the )?(?:sum|total) of ([^,;.]+?) and ", r"\1 plus "),
 		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\b(?:fav|fave)\b", "favorite"), (r"\b(\d+) more\b", r"plus \1"),
 		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
 
@@ -304,7 +304,7 @@ def tokens(f, s, text):
 	people = {w.lower() for w in f.people()} | {w.lower() for w in f._puzzle or {}}
 	things = {w for l in f.c.story for w in re.findall(r"\b[a-z]{3,}\b", l) if not re.search(r"ed$|^(?:went|took|got|put|left|gave|ran|came|to|the|and|then|after|that|down|back|over|into|later|next)$", w)}
 	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
-	tw = {w for k in f.tool for w in re.split(r"[_\s]+", k.lower())} - CONN - ENDBAN
+	tw = {w for k, _ in flat(f.tool) for w in k} - CONN - ENDBAN
 	ops = []
 	for p, sig, fn in OPS:
 		for m in filter(None, (p.match(low, q.start()) for q in re.finditer(r"(?<![\w'])\S", low))):
@@ -317,7 +317,7 @@ def tokens(f, s, text):
 		for j in range(min(len(wl), i + 14), i, -1):
 			b = wl[j - 1][1]
 			w0 = low[a:b].split()[0]
-			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0 in tw or re.search(r"\w", w0) and asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for m in re.finditer(r"(?<![\w'])" + REFS + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
+			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0.split("-")[0] in tw or re.search(r"\w", w0) and asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for m in re.finditer(r"(?<![\w'])" + REFS + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
 				continue
 			if j > i + 1 and (POST.search(low[a:b]) or INFIX.search(low[a:b], 1) or not f.strict and set(low[a:b].split()) & CONN - {"of", "in"}):
 				continue
@@ -333,7 +333,7 @@ def tokens(f, s, text):
 			v = None if isinstance(v, str) and v.lower() in (NOISE | OSTOP) & set(low[a:b].split()) else v
 			if not kind(v) and f.strict:
 				ws = set(re.findall(r"[a-z]+", low[a:b])) - {"the", "of", "in", "my", "its", "from"}
-				v = next((x for k, x in flat(f.tool) if ws and ws == set(k)), None)
+				v = next((x for k, x in flat(f.tool) if ws and ws == set(k[-len(ws):])), None)
 			if kind(v) and not (j == i + 1 and s[a:b][0] == "["):
 				got = (a, b, "v", v, "lit" if (re.fullmatch(r"[-\d.,\s]+|['\"].*['\"]", s[a:b]) or asks.wnum(s[a:b]) is not None) else "np")
 				break
