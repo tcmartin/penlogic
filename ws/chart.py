@@ -213,6 +213,60 @@ def _nth_letters(ws, low):
     return x[:n] if m.group(1) == "first" else x[-n:]
 
 
+_LT = None
+
+
+def learned_templates():
+    """Templates learned from verified development answers (ws/learn_templates.py), keyed by word bags."""
+    global _LT
+    if _LT is None:
+        import json
+        from pathlib import Path
+        p = Path(__file__).parent / "templates_learned.json"
+        _LT = {}
+        if p.exists():
+            from ws.learn_templates import BIN_OPS, UN_OPS
+            for r in json.loads(p.read_text()):
+                key = (r["kind"], frozenset(r["prefix"]), frozenset(r["sep"]), frozenset(r["suffix"]))
+                _LT.setdefault(key, set()).add(r["op"])
+            _LT = {k: (BIN_OPS if k[0] == "bin" else UN_OPS)[next(iter(v))] for k, v in _LT.items() if len(v) == 1}
+    return _LT
+
+
+def read_learned(ws, low):
+    from ws.settings import on
+    T = learned_templates() if on("learned_templates") else {}
+    if not T:
+        return []
+    from ws.board import words_of
+    toks = low.split()
+    n = len(toks)
+    bag = lambda a, b: frozenset(words_of(" ".join(toks[a:b])))
+    vals = []
+    for i in range(n):
+        for j in range(i + 1, min(n, i + 9) + 1):
+            pre, suf = bag(0, i), bag(j, n)
+            f = T.get(("un", pre, frozenset(), suf))
+            if f:
+                a = resolve(ws, " ".join(toks[i:j]), "number")
+                if a is not None:
+                    v = f(as_num(a))
+                    if v is not None:
+                        vals.append(("learned", "un", _tidy(v)))
+            for k in range(j + 1, n):
+                sep = bag(j, k)
+                for l in range(k + 1, min(n, k + 9) + 1):
+                    f = T.get(("bin", pre, sep, bag(l, n)))
+                    if not f:
+                        continue
+                    a, b = resolve(ws, " ".join(toks[i:j]), "number"), resolve(ws, " ".join(toks[k:l]), "number")
+                    if a is not None and b is not None:
+                        v = f(as_num(a), as_num(b))
+                        if v is not None:
+                            vals.append(("learned", "bin", _tidy(v)))
+    return vals
+
+
 def read(ws, phrase):
     """Value of a phrase by span combination, or None. Raises nothing."""
     s = clean(phrase)
@@ -234,6 +288,8 @@ def read(ws, phrase):
                 vals.append(("bin", sep[:12], _tidy(v)))
         if vals:
             break
+    if not vals:
+        vals = read_learned(ws, low)
     if not vals:
         v = _nth_letters(ws, low)
         if v is not None:
