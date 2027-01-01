@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ws.legacy import flow_v4 as flow  # noqa: E402  (the grammar the workspace was built on; see ws/legacy)
+import flow  # noqa: E402
 from flow import Fail  # noqa: E402
-from ws.legacy.flow_v4 import show as flow_show  # noqa: E402
+from flow import show as flow_show  # noqa: E402
 from ws.core import Image, Audio, Grid, Program, Router, NUMBER_HEAD, kind_of  # noqa: E402
 from ws.settings import on  # noqa: E402
 from ws import board as wboard, chart, consume  # noqa: E402
@@ -191,8 +191,13 @@ def normalise(s):
     s = re.sub(r"\bhow many (\w+) (it|that|this|that word|that number|the word) (?:has|have|contains)\b", r"how many \1 does \2 have", s, flags=re.I)
     s = re.sub(r"\bhow many (letters|vowels|consonants) does (.+?) have written out\b", r"how many \1 are in \2 written out", s, flags=re.I)
     # "letters in X written out": the spelling applies to X, not to the count
+    # only when X is a number ("that number written out"); for a word X ("the label ... as a word") the
+    # spelling applies to the count, i.e. to the answer
     s = re.sub(r"\b(how many (?:letters|vowels|consonants) (?:are )?(?:there )?in|(?:the )?number of (?:letters|vowels|consonants) in) (.+?),? (?:written out|in words|as a word|spelled out)(?=\s*[?.!]?$)",
-               r"\1 the word for \2", s, flags=re.I)
+               lambda m: (m.group(1) + " the word for " + m.group(2))
+               if re.search(r"\b(?:number|digit|answer|result|sum|total|product|count|it|that)\b", m.group(2), re.I)
+               and not re.search(r"\b(?:label|name|word|class|colou?r|shape|thing|object)\b", m.group(2), re.I) else m.group(0),
+               s, flags=re.I)
     return s
 
 
