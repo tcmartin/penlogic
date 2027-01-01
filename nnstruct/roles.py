@@ -1329,12 +1329,19 @@ def light_verb_frame(T, v, ants):
                 extra.setdefault("obj", c.i)      # "placed an order for six chairs" -> ordered six chairs
             elif p:
                 extra["pp:" + p] = c.i
+    excl_extra = ()
+    if "obj" not in extra and o.lemma.lower() in ("order", "request", "search", "application", "demand", "bid",
+                                                  "reservation", "booking", "appeal", "hunt"):
+        fo = [c for c in T.children(v.i) if c.deprel.startswith("obl") and prep_of(T, c) == "for"]
+        if fo:
+            extra["obj"] = fo[0].i
+            excl_extra = (fo[0].i,)
     io = T.child(v.i, "iobj")
     if io is not None and v.lemma.lower() == "give" and vb not in ("pay", "give", "tip", "donate", "present", "offer"):
         # "gave the ball a kick" = kicked the ball; "gave Kim a call" = called Kim
         extra["obj"] = io.i
     sl, passive = slots(T, v)
-    fr = make_frame(T, v, ants, lemma_override=vb, extra_slots=extra, exclude=(o.i,) + ((io.i,) if "obj" in extra and io is not None and extra["obj"] == io.i else ()))
+    fr = make_frame(T, v, ants, lemma_override=vb, extra_slots=extra, exclude=(o.i,) + excl_extra + ((io.i,) if "obj" in extra and io is not None and extra["obj"] == io.i else ()))
     if v.lemma.lower() in ("get", "receive", "take") and vb not in ("walk", "ride", "nap", "shower", "bath", "look"):
         ro = fr["roles"]
         src = ro.get("source")
