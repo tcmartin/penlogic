@@ -53,7 +53,7 @@ MEASURE_WORDS = {"mile", "kilometer", "kilometre", "km", "meter", "metre", "foot
                  "pound", "ounce", "gram", "kilogram", "kg", "lb", "ton", "tonne", "liter", "litre", "gallon",
                  "quart", "pint", "hour", "minute", "second", "day", "week", "month", "year", "degree",
                  "percent", "%", "acre", "calorie", "mph", "km/h"}
-LIGHT_VERBS = {"make", "give", "take", "have", "do", "get", "pay", "offer"}
+LIGHT_VERBS = {"make", "give", "take", "have", "do", "get", "pay", "offer", "carry", "conduct", "perform", "place", "put"}
 NEG_WORDS = {"not", "n't", "never", "no"}
 PASSIVE_AUX = {"be", "get"}
 
@@ -1324,6 +1324,9 @@ def light_verb_frame(T, v, ants):
             p = prep_of(T, c)
             if p == "of":
                 extra["obj"] = c.i
+            elif p == "for" and o.lemma.lower() in ("order", "request", "search", "application", "demand", "bid",
+                                                     "reservation", "booking", "appeal", "call", "hunt", "look"):
+                extra.setdefault("obj", c.i)      # "placed an order for six chairs" -> ordered six chairs
             elif p:
                 extra["pp:" + p] = c.i
     io = T.child(v.i, "iobj")
@@ -1485,6 +1488,11 @@ def nominal_verbs(noun):
                "phone call": "call", "shower": "shower", "nap": "nap", "run": "run", "swim": "swim",
                "jog": "jog", "hike": "hike", "bet": "bet", "order": "order", "tip": "tip", "transfer": "transfer",
                "contribution": "contribute", "payment": "pay", "sale": "sell", "lesson": "teach",
+               "coat": "paint", "photo": "photograph", "photograph": "photograph", "picture": "photograph",
+               "snapshot": "photograph", "scrub": "scrub", "stir": "stir", "shake": "shake", "squeeze": "squeeze",
+               "wipe": "wipe", "sweep": "sweep", "dust": "dust", "tidy": "tidy", "rub": "rub", "tap": "tap",
+               "knock": "knock", "nudge": "nudge", "check": "check", "inspection": "inspect", "tour": "tour",
+               "ride": "ride", "lift": "lift", "haircut": "cut", "trim": "trim", "bath": "bathe", "rinse": "rinse",
                "throw": "throw", "toss": "toss", "punch": "punch", "pull": "pull", "wash": "wash",
                "clean": "clean", "cut": "cut", "trim": "trim", "try": "try", "ring": "call", "hand": "help",
                "lift": "lift", "boost": "boost", "shove": "shove", "tug": "tug", "squeeze": "squeeze",
