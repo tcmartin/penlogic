@@ -138,7 +138,7 @@ def cand_feats(qf, wh, cand_text, sentences, soft):
     return out
 
 
-CAUSAL = {"because", "since", "as", "so", "by", "due", "through", "thanks", "owing", "when", "if", "to"}
+CAUSAL = {"because", "since", "so", "by", "due", "through", "thanks", "owing", "when", "if", "to"}
 
 
 def causal_clauses(sent):

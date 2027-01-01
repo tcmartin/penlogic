@@ -292,9 +292,9 @@ def explanation_frames(q, hits, topic):
     ql = q.stem.lower()
     why = ql.startswith("why") or ql.startswith(("what causes", "what caused", "what makes", "what leads"))
     causes = ql.startswith(("what causes", "what caused"))
-    want = {"reason"} if why else {"means", "purpose", "reason"}
+    want = {"reason"} if why else {"means", "purpose"}
     best = None
-    for hi, h in enumerate(hits[:40]):
+    for hi, h in enumerate(hits[:60]):
         fiction = bool(FICTION.search(h["t"])) and not FICTION.search(q.text)
         if fiction:
             continue
@@ -304,6 +304,21 @@ def explanation_frames(q, hits, topic):
             toks = content(s_)
             if not any(t in toks for t in topic):
                 continue
+            if re.match(r"^(although|while|though|despite|unlike|whereas|however)\b", s_, re.I) or re.search(r"\b(not|never|no longer|may|might|could|can|the word|the term)\b", s_, re.I):
+                continue
+            # the topic must not be narrowed by a noun compound ("Brane inflation", "Inversion thunder")
+            compound = False
+            for sent_words in QF.parse_of(s_):
+                for w in sent_words:
+                    if stem(w.lemma.lower()) in topic or stem(w.form.lower()) in topic:
+                        if w.deprel == "compound" or any(k.head == w.i and k.deprel in ("acl:relcl", "acl", "nmod") for k in sent_words):
+                            compound = True  # "rainbow displays", "Blood in carbon monoxide poisoning", "Birds that nest ..."
+                        if any(k.head == w.i and ((k.deprel in ("compound", "nmod:poss") and k.upos in ("NOUN", "PROPN")) or (k.deprel == "amod" and k.lemma.lower() not in ("most", "many", "all", "typical", "common", "normal", "natural", "human", "living", "green", "adult"))) and k.lemma.lower() not in ("daytime", "night", "sea", "ocean") for k in sent_words):
+                            compound = True
+                        break
+                break
+            if compound:
+                continue
             sc = 0.0
             clause = ""
             if causes:
@@ -312,16 +327,34 @@ def explanation_frames(q, hits, topic):
                 m2 = re.search(r"\b(?:results?|arises?|occurs?|happens?|forms?) (?:from|when|because) (.+)", s_, re.I)
                 if (m or m2) and any(t in content(s_[: (m or m2).start()]) for t in topic):
                     sc, clause = 0.8, (m or m2).group(0)
-            if qf is not None and not sc:
+            if qf is None and why and not causes and not sc:
+                # copular why-question ("Why is the sky blue?"): topic opens the sentence, the asked property
+                # comes before a reason clause
+                subj_ok = False
+                for sw in QF.parse_of(s_)[:1]:
+                    root = next((w for w in sw if w.head == 0), None)
+                    if root is not None:
+                        subj_ok = any(w.head == root.i and w.deprel.startswith("nsubj") and stem(w.lemma.lower()) in topic for w in sw)
+                if subj_ok:
+                    rest = [t for t in q.terms if t not in topic and t not in EXPL_SKIP]
+                    for head, kind, mk, text in QF.causal_clauses(s_):
+                        if kind != "reason" or len(text.split()) < 3:
+                            continue
+                        before = content(s_[:s_.find(text)]) if text in s_ else []
+                        if rest and all(any(soft(t, b) >= 0.8 for b in before) for t in rest):
+                            sc, clause = 0.85, text
+                            break
+            if qf is not None and not sc and not causes:
                 for f in QF.frames_of(s_):
                     ps = QF._pred_sim(qf, f, soft)
-                    if ps < 0.7:
+                    if ps < 0.7 or f.get("neg"):
                         continue
                     roles_q = {k: r for k, r in qf["roles"].items() if not r.get("wh")}
                     hit_ = 0
-                    for r in roles_q.values():
-                        hd = str(r.get("head", "")).lower()
-                        if hd and any(hd in (str(x.get("head", "")).lower() + " " + (x.get("text") or "").lower()) for x in f["roles"].values()):
+                    for rk, r in roles_q.items():
+                        hd = stem(str(r.get("head", "")).lower())
+                        same = f["roles"].get(rk)
+                        if hd and same and hd == stem(str(same.get("head", "")).lower()):
                             hit_ += 1
                     agree = hit_ / max(1, len(roles_q))
                     if agree < 0.5:
