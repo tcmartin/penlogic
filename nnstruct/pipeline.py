@@ -59,6 +59,10 @@ def verbless_repair(forms, tags, on=True):
             up[last], xp[last] = "VERB", "VB"
             up[d] = "AUX"
             return up, xp
+        if last > d + 1 and up[last] == "VERB" and up[d] == "VERB" and low[last].isalpha() and \
+                wn.morphy(low[last], "v") == low[last]:
+            up[d], xp[d] = "AUX", xp[d]       # "How many rolls did the shelter get?": 'did' is the auxiliary
+            return up, xp
     if any(u == "VERB" for u, l in zip(up, low) if l not in ("do", "does", "did")) or not any(l in ("do", "does", "did") for l in low):
         if any(u in ("VERB", "AUX") for u in up):
             return up, xp

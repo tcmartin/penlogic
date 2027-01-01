@@ -56,7 +56,7 @@ for p in rows:
     try:
         st = passage_state(full)
         trees = [Tree(x) for x in parse(narrative, repair=True) if x]
-        chains = corefmodel.chains(trees) or {}
+        chains = corefmodel.chains(trees, passage=True) or {}
     except Exception as e:
         C["error:" + type(e).__name__] += 1
         continue

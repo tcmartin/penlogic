@@ -197,15 +197,68 @@ def antecedents(trees):
     return {(m["sent"], m["i"]): (ms[j]["sent"], ms[j]["i"]) for m, j in zip(ms, ante) if j is not None}
 
 
-def chains(trees):
+REST = {"rest", "remainder", "other", "others", "each", "both", "all", "half", "some", "none", "most", "many", "few",
+        "several", "majority", "third", "quarter", "fifth", "part", "remaining", "leftover", "one"}
+
+
+def passage_links(trees, a):
+    """Links for story passages, added to the model's: quantity words that point to a set ("the rest",
+    "each of them", "3 of her friends", "half of the cookies") join the set they are part of, and a
+    noun repeated later ("apples" ... "the apples" ... "5 apples") joins its earlier mention, since a
+    story tracks one entity per kind of counted thing."""
+    a = dict(a)
+    last_by_lemma = {}
+    recent_plural = []
+    for T in trees:
+        for i, kind in mentions(T):
+            w = T[i]
+            key = (w.sent, i)
+            low = w.form.lower()
+            lem = w.lemma.lower()
+            of = [c for c in T.children(i) if c.deprel.startswith("nmod") and
+                  any(g.form.lower() == "of" for g in T.children(c.i))]
+            if of and (w.upos == "NUM" or lem in REST or w.upos == "PRON" and low in REST):
+                a[key] = (w.sent, of[0].i)        # the part points to its whole; the whole is linked in turn
+            elif lem in REST and key not in a and recent_plural:
+                a[key] = recent_plural[-1]
+            elif w.upos == "NOUN" and lem in last_by_lemma and key not in a:
+                a[key] = last_by_lemma[lem]
+            if w.upos == "NOUN" and lem not in REST:
+                last_by_lemma[lem] = key
+                if w.xpos == "NNS" or any(c.upos == "NUM" for c in T.children(i)):
+                    recent_plural.append(key)
+    return a
+
+
+def chains(trees, passage=False):
     a = antecedents(trees)
     if a is None:
         return None
+    if passage:
+        a = passage_links(trees, a)
+    # resolve links that point forward or to non-mentions by following to the earliest mention
+    order = {}
+    for T in trees:
+        for i, _ in mentions(T):
+            order[(T.w[0].sent, i)] = len(order)
+    for k in sorted(a, key=lambda x: order.get(x, 0)):
+        tgt = a[k]
+        if tgt not in order:
+            a.pop(k); continue
+        if order[tgt] > order.get(k, -1):
+            # the whole comes after the part ("3 of her friends"): use the whole's own antecedent if it has one,
+            # otherwise let the whole point back to the part
+            t2 = a.get(tgt)
+            if t2 is not None and order.get(t2, 1e9) < order[k]:
+                a[k] = t2
+            else:
+                a.pop(k)
+                a[tgt] = k
     ent, n = {}, 0
     for T in trees:
         for i, _ in mentions(T):
             key = (T.w[0].sent, i)
-            if key in a and a[key] in ent:
+            if key in a and a[key] in ent and order.get(a[key], 1e9) < order[key]:
                 ent[key] = ent[a[key]]
             else:
                 n += 1

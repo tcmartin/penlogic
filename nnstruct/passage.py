@@ -39,6 +39,32 @@ GIVE = {"give", "hand", "pass", "send", "lend", "loan", "pay", "donate", "sell",
 MOVE = {"put", "place", "move", "carry", "take", "bring", "leave", "drop", "set", "hide", "store", "hang", "throw",
         "toss", "send", "pack", "stash", "slip", "lay", "shove", "kick", "roll", "return"}
 PERSON_KINDS = ("PERSON", "NAME", "ORG")
+# VerbNet class prefixes, as a fallback for verbs not in the lists above
+VN_KIND = [("give-13.1", "give"), ("contribute-13.2", "give"), ("future_having-13.3", "give"), ("exchange-13.6", "give"),
+           ("fulfilling-13.4.1", "give"), ("equip-13.4.2", "give"),
+           ("get-13.5.1", "gain"), ("obtain-13.5.2", "gain"), ("build-26.1", "gain"), ("create-26.4", "gain"),
+           ("preparing-26.3", "gain"), ("cooking-45.3", "gain"), ("grow-26.2", "gain"), ("performance-26.7", "gain"),
+           ("berry-13.7", "gain"), ("steal-10.5", "gain"), ("hunt-35.1", "gain"), ("knead-26.5", "gain"),
+           ("eat-39.1", "lose"), ("gobble-39.3", "lose"), ("devour-39.4", "lose"), ("dine-39.5", "lose"),
+           ("consume-66", "lose"), ("break-45.1", "lose"), ("destroy-44", "lose"), ("pay-68", "lose"),
+           ("put-9.1", "move"), ("put_spatial-9.2", "move"), ("funnel-9.3", "move"), ("put_direction-9.4", "move"),
+           ("pour-9.5", "move"), ("coil-9.6", "move"), ("spray-9.7", "move"), ("fill-9.8", "move"), ("pocket-9.10", "move"),
+           ("concealment-16", "move"), ("remove-10.1", "move"), ("carry-11.4", "move"), ("bring-11.3", "move"),
+           ("slide-11.2", "move"), ("send-11.1", "move"), ("throw-17.1", "move"), ("push-12", "move"),
+           ("transfer_mesg", None)]
+
+
+def vn_kind(lemma):
+    try:
+        from .verbnet import classes_of
+        cs = classes_of(lemma)[:3]
+    except Exception:
+        return None
+    for c in cs:
+        for pre, k in VN_KIND:
+            if c[0].startswith(pre):
+                return k
+    return None
 
 
 def _low(x):
@@ -145,7 +171,7 @@ def passage_state(text):
     # pronoun and description chains from the coreference model: link every mention of a chain to one entity
     try:
         from . import corefmodel
-        chains = corefmodel.chains(trees)
+        chains = corefmodel.chains(trees, passage=True)
     except Exception:
         chains = None
     E = Entities(chains)
@@ -198,7 +224,19 @@ def passage_state(text):
         elif rc and base in GIVE:
             ev["type"] = "gives"
         else:
-            continue
+            vk = vn_kind(base)
+            if vk == "give" and rc:
+                ev["type"] = "gives"
+            elif vk == "give" or vk == "lose":
+                ev["type"] = "loses"
+            elif vk == "gain":
+                ev["type"] = "gains"
+            elif vk == "move" and goal is not None:
+                ev["type"] = "moves"; ev["recipient"] = E.of_filler(goal, "place")
+            elif vk == "move" and rc:
+                ev["type"] = "gives"
+            else:
+                continue
         # "4 pencils to each of her 2 cousins": the recipient is the group; amounts are per member
         rf = ro.get("recipient")
         if rf and _low(rf.get("head")) in ("each", "every", "all", "both") and rf.get("sent") == fr["sent"] and rf.get("i"):
@@ -483,8 +521,15 @@ def _question(qtext, E, events, states, nsent):
     verb = f["pred"].split()[0]
     if verb not in HAVE and verb not in ("do", "leave", "remain") and not re.search(r"\b(left|now|have|has|had|remain)\b", low):
         out["asks"] = "amount"
-        evs = [e for e in events if e["thing"] == thing and (e["agent"] == owner or e["recipient"] == owner)
-               and (e["pred"] == f["pred"] or e["pred"].split()[0] == verb)]
+        inv = [e for e in events if e["thing"] == thing and (e["agent"] == owner or e["recipient"] == owner or owner is None)
+               and e["type"] != "has"]
+        evs = [e for e in inv if e["pred"] == f["pred"] or e["pred"].split()[0] == verb]
+        if not evs:
+            # converse wording ("how many did the shelter get" about "were given to a shelter"): the owner's role decides
+            gets = verb in GAIN or verb in ("get", "receive", "take", "win", "earn", "collect")
+            evs = [e for e in inv if (e["recipient"] == owner if gets else e["agent"] == owner)] if owner else inv
+            if len({e["sent"] for e in evs}) > 1:
+                evs = [e for e in evs if e["sent"] == evs[-1]["sent"]]
         if evs:
             out["after_sent"] = evs[-1]["sent"]
             out["answer"] = sum(e.get("amount_value") or 0 for e in evs) if all(e.get("amount_value") is not None for e in evs) else None
