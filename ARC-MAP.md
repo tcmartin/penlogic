@@ -266,7 +266,7 @@ fallback and the leave-one-demo-out checks are small steps in that direction.
 | r6 | 213.0 (68.9%) | 13.0 | object stamps by reference, key masks, stencil kron, physical moves, agreement bonus |
 | r7 (freeze-1) | 214.5 (69.4%) | 13.0 | more budget to the staged search, order relearned from r2–r6 |
 | d1 | 213.5 (69.1%) | 14.0 | family CPU caps, pieces, leave-one-demo-out ranking (search maps, cell and object tables) |
-| d2 (freeze-2) | 217.5 (70.4%) | 14.0 | transposed pass, all-but-one fallback, object-then-cell tables, per-object transforms, faster lattice fill, plausibility penalty, shape-aware last-level skip |
+| d2 | 217.5 (70.4%) | 14.0 | transposed pass, all-but-one fallback, object-then-cell tables, per-object transforms, faster lattice fill, plausibility penalty, shape-aware last-level skip |
 
 Accepted trade-offs: r7 lost two tasks that r5 solved (239be575, 80af3007). Both are depth-3 search
 results that depend on how the 6-second development budget is split between search stages. 80af3007
@@ -275,6 +275,14 @@ demonstrations and disagree on the test, so which one wins is luck of the order.
 count-lookup family, which was then restricted and ranked below the legacy programs; they came back in r5.
 d2 lost one ARC-AGI-2 task (396d80d7) that r7 got only with a lenient-rule guess in the palette-normalised
 pass; that pass now shares its time with the transposed pass. Accepted.
+
+Round 2 (self-training, fitting, verification, DP/TD search):
+
+| Run | ARC-AGI-1 dev (309) | ARC-AGI-2-only dev (186) | Main change |
+|---|---:|---:|---|
+| d3 | 218.0 | 14.0 | learned order, macros, family prior; repair, count-dependent size, frames, recolour to majority |
+| d5 | 218.0 (+3 −2) | 14.5 | fitting (cell / object / nearest neighbour / shape-changing / with program outputs), post-transforms, slides, specification checks, DP search, TD value |
+| F2 (freeze-2) | 220.0 estimated (no losses against d2 on the 89 tasks with fitted candidates; the rest as d5) | 14.5 | fits failing leave-one-demo-out ranked below legacy programs |
 
 Ranking headroom (d2 diagnostics, every distinct candidate recorded): on ARC-AGI-1 development the
 correct answer is first in 206 tasks, second in 11, third or later in only 1, and absent in 38 tasks

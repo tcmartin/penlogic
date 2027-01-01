@@ -4,6 +4,28 @@ The solver in `arcsolve/` is plain Python (standard library only). No neural net
 point. It sees the demonstration pairs and the test inputs, never the test outputs. How the parts fit
 together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC-MAP.md).
 
+## Scores at freeze-2 (tag `arc-freeze-2`)
+
+Same scoring rules as below. The holdout was scored at milestones only, totals only. "Proxy" is the
+holdout score with ARC-AGI-1 tasks reweighted to the larger ARC-AGI-2 grid sizes and only
+leave-one-demo-out-consistent tasks counted (`proxy/score.py`, see ARC-MAP.md); for freeze-1 it said
+32.9% / 2.1% where the public evaluation gave 25.6% / 0.83%.
+
+| Split (6 CPU-s per task) | freeze-1 | d2 (round 1) | freeze-2 |
+|---|---:|---:|---:|
+| ARC-AGI-1 development (309), pass@2 | 214.5 | 217.5 | 220.0 (estimated: 218.0 measured for d5, plus the two d5 losses recovered on the 89-task re-run) |
+| ARC-AGI-2-only development (186) | 13.0 | 14.0 | 14.5 |
+| ARC-AGI-1 holdout (90), pass@2 / first | 40 / 39 (44.4%) | 42 / 41 | 45 / 41.5 (50.0%) |
+| ARC-AGI-2-only holdout (47) | 2 / 2 | 2 / 2 | 3 / 2 (6.4%) |
+| ARC-AGI-1 proxy, pass@2 | 32.9% | 33.4% | 34.2% |
+| ARC-AGI-2-only proxy | 2.1% | 2.1% | 2.1% |
+| Held-out generated concepts (300 tasks, 2 CPU-s) | — | 54.0% (st1 snapshot) | 59.7% |
+
+Honest reading: the holdout rose by 5 ARC-AGI-1 tasks and 1 ARC-AGI-2 task over freeze-1, but the proxy
+rose by only 1.3 points, because most new holdout solves are not leave-one-demo-out consistent. If the
+freeze-1 ratio holds (eval / proxy = 0.78 on ARC-AGI-1), expect roughly 26-27% on the ARC-AGI-1 public
+evaluation and about 1% on ARC-AGI-2. That is a guess from one calibration point.
+
 ## Scores at the freeze (tag `arc-freeze-1`)
 
 Pass@2 is the ARC Prize score (two attempts per test input). "First attempt" uses only the first.
@@ -36,7 +58,9 @@ Measured so far (development at 6 CPU-s, held-out generator families at 2 CPU-s,
 | st1 snapshot | generators exist, nothing learned yet | 54.0% (sh1) | — | — |
 | L1b | + recolour-to-majority, count-dependent size, repair, frames (no learning) | 58.0% (sh2b) | — | — |
 | L1 | + learned search order, 12 macros, family prior | 58.3% (sh2) | 218.0 (d3; d2 was 217.5) | 14.0 (same) |
-| L3 | + test-time fitting (cell, object, nearest-neighbour), post-transforms, object slides, specification checks | 58.7% (sh3) | pending | pending |
+| L3 | + test-time fitting (cell, object, nearest-neighbour), post-transforms, object slides, specification checks | 58.7% (sh3) | — | — |
+| L4 | + DP search (observational equivalence on train inputs), TD-learned value ordering, fitting over program outputs | 59.7% (sh4) | 218.0 (d5, +3 −2) | 14.5 |
+| F2 = freeze-2 | + fits that fail leave-one-demo-out rank below legacy programs | same as L4 | 220.0 est. | 14.5 |
 
 What this says so far: the gains on held-out concepts come from new general mechanisms (mostly
 count-dependent tiling, which transfers from a related training concept). Learning the order, macros and
