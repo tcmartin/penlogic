@@ -426,7 +426,10 @@ def slots(T, v):
                 ok = (p == "by" and passive) or p in licensed or (p == "for" and is_money(T, g.i)) or \
                      p in ("into", "onto", "toward", "towards") or (c.upos == "PROPN" and p not in ("of",)) or \
                      (p in ("to",) and is_animate(T, g.i) and c.deprel in ("obj", "nsubj:pass")) or \
-                     (p in ("on", "in", "at", "during") and (g.lemma.lower() in TIME_WORDS))
+                     (p in ("on", "in", "at", "during") and (g.lemma.lower() in TIME_WORDS)) or \
+                     (p in ("in", "at", "inside", "near", "outside", "behind", "under", "beside") and
+                      (noun_cats(g) & {"location", "structure"} or (g.upos == "PROPN" and g.form[:1].isupper()))
+                      and not (noun_cats(c) & {"location", "structure"}) and c.deprel in ("obj", "iobj"))
                 if ok:
                     if p == "by" and passive:
                         out["subj"] = g.i
