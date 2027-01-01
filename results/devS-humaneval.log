@@ -1,0 +1,14 @@
+     HumanEval/7 PASS search [x for x in strings if (substring in x)]
+    HumanEval/21 fail sketch-first first[value]:(el == pos)|[0.0, 0.25, 0.5, 0.75, 1.0]
+    HumanEval/35 PASS search2 max(abs(x) for x in l)
+    HumanEval/46 PASS recurrence recurrence((1, 1, 1, 1), 0, (0, 0, 2, 0), 0)
+    HumanEval/55 PASS retrieval-corpus mbpp-train/873
+    HumanEval/70 fail search sorted(lst, key=lambda x: (x & 2))
+   HumanEval/101 PASS search re.findall(r'[A-Za-z]+', s)
+   HumanEval/122 fail search sum(arr[(-k):][1:])
+   HumanEval/131 fail search ((n % 2) * int(math.sqrt(n)))
+   HumanEval/135 fail sketch-first first[value]:(el <= pos)|-1
+   HumanEval/145 fail search sorted(nums, key=lambda x: bin((-x))[2:][1:])
+   HumanEval/151 ----  
+   HumanEval/154 PASS search (b[::-1] < a[-1])
+humaneval dev: pass@1 6/13 = 0.462; abstained 1

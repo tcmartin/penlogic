@@ -1,0 +1,265 @@
+     HumanEval/0 fail search (threshold < 0.5)
+     HumanEval/2 PASS search (number % 1)
+     HumanEval/3 fail search (1 == statistics.mean(operations))
+     HumanEval/4 fail search numbers.count(1)
+     HumanEval/5 ----  
+     HumanEval/6 ----  
+     HumanEval/7 PASS search [x for x in strings if (substring in x)]
+     HumanEval/8 ----  
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 147, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 128, in main
+    for rec in ex.map(_work, jobs):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.
+    HumanEval/13 PASS retrieval-corpus mbpp-train/687
+    HumanEval/15 ----  
+    HumanEval/16 fail retrieval-corpus mbpp-train/818
+    HumanEval/21 fail sketch-first first[value]:(el < pos)|[0.0, 0.25, 0.5, 0.75, 1.0]
+    HumanEval/22 ----  
+OpenBLAS blas_thread_init: pthread_create failed for thread 2 of 4: Resource temporarily unavailable
+OpenBLAS blas_thread_init: ensure that your address space and process count limits are big enough (ulimit -a)
+OpenBLAS blas_thread_init: or set a smaller OPENBLAS_NUM_THREADS to fit into what you have available
+OpenBLAS blas_thread_init: RLIMIT_NPROC 127337 current, 127337 max
+OpenBLAS blas_thread_init: pthread_create failed for thread 3 of 4: Resource temporarily unavailable
+OpenBLAS blas_thread_init: ensure that your address space and process count limits are big enough (ulimit -a)
+OpenBLAS blas_thread_init: or set a smaller OPENBLAS_NUM_THREADS to fit into what you have available
+OpenBLAS blas_thread_init: RLIMIT_NPROC 127337 current, 127337 max
+    HumanEval/24 fail retrieval-corpus humaneval/HumanEval/59
+    HumanEval/25 ----  
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 263, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 212, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 45, in _work
+    best, scored = solve2.choose(task, cands, loo_key=loo)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/solve2.py", line 104, in choose
+    feats = rank.features(task, cands, beh, pred)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/rank.py", line 105, in features
+    icl = icl_fit.predictions(task, [tuple(a) for a in inputs.args[len(task.examples):inputs.nbase]])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/icl_fit.py", line 44, in predictions
+    num = _api()
+          ^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/icl_fit.py", line 25, in _api
+    import numpy  # noqa: F401
+    ^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/__init__.py", line 109, in <module>
+    from numpy.__config__ import show_config
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/__config__.py", line 3, in <module>
+    from numpy._core._multiarray_umath import (
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/_core/__init__.py", line 24, in <module>
+    from . import multiarray
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/_core/multiarray.py", line 11, in <module>
+    from . import _multiarray_umath, overrides
+KeyboardInterrupt
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 147, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 128, in main
+    for rec in ex.map(_work, jobs):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+KeyboardInterrupt
+    HumanEval/28 PASS search ''.join(strings)
+    HumanEval/29 PASS retrieval-corpus humaneval/HumanEval/7
+OpenBLAS blas_thread_init: pthread_create failed for thread 1 of 4: Resource temporarily unavailable
+OpenBLAS blas_thread_init: ensure that your address space and process count limits are big enough (ulimit -a)
+OpenBLAS blas_thread_init: or set a smaller OPENBLAS_NUM_THREADS to fit into what you have available
+OpenBLAS blas_thread_init: RLIMIT_NPROC 127337 current, 127337 max
+OpenBLAS blas_thread_init: pthread_create failed for thread 2 of 4: Resource temporarily unavailable
+OpenBLAS blas_thread_init: ensure that your address space and process count limits are big enough (ulimit -a)
+OpenBLAS blas_thread_init: or set a smaller OPENBLAS_NUM_THREADS to fit into what you have available
+OpenBLAS blas_thread_init: RLIMIT_NPROC 127337 current, 127337 max
+OpenBLAS blas_thread_init: pthread_create failed for thread 3 of 4: Resource temporarily unavailable
+OpenBLAS blas_thread_init: ensure that your address space and process count limits are big enough (ulimit -a)
+OpenBLAS blas_thread_init: or set a smaller OPENBLAS_NUM_THREADS to fit into what you have available
+OpenBLAS blas_thread_init: RLIMIT_NPROC 127337 current, 127337 max
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 263, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 212, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 45, in _work
+    best, scored = solve2.choose(task, cands, loo_key=loo)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/solve2.py", line 104, in choose
+    feats = rank.features(task, cands, beh, pred)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/rank.py", line 105, in features
+    icl = icl_fit.predictions(task, [tuple(a) for a in inputs.args[len(task.examples):inputs.nbase]])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/icl_fit.py", line 44, in predictions
+    num = _api()
+          ^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/icl_fit.py", line 25, in _api
+    import numpy  # noqa: F401
+    ^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/__init__.py", line 109, in <module>
+    from numpy.__config__ import show_config
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/__config__.py", line 3, in <module>
+    from numpy._core._multiarray_umath import (
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/_core/__init__.py", line 24, in <module>
+    from . import multiarray
+  File "/home/trevor/Projects/Research/penlogic-code/.venv/lib/python3.12/site-packages/numpy/_core/multiarray.py", line 11, in <module>
+    from . import _multiarray_umath, overrides
+KeyboardInterrupt
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 147, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 128, in main
+    for rec in ex.map(_work, jobs):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+KeyboardInterrupt
+    HumanEval/30 PASS search [x for x in l if (0 < x)]
+    HumanEval/35 PASS search max(l)
+    HumanEval/36 fail search (len(list(range(11, n))) % 13)
+    HumanEval/37 ----  
+    HumanEval/39 ----  
+    HumanEval/40 fail retrieval-template1 humaneval/HumanEval/43
+    HumanEval/42 PASS search [(x + 1) for x in l]
+    HumanEval/43 fail retrieval-template1 humaneval/HumanEval/40
+    HumanEval/46 PASS recurrence recurrence((1, 1, 1, 1), 0, (0, 0, 2, 0), 0)
+    HumanEval/47 fail search (l[0] % len(str(l)))
+    HumanEval/50 fail retrieval-unchecked humaneval/HumanEval/43
+    HumanEval/51 ----  
+    HumanEval/52 fail search (2 in l)
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 147, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 128, in main
+    for rec in ex.map(_work, jobs):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.
+    HumanEval/53 PASS retrieval-library /usr/lib/python3.12/operator.py:add
+    HumanEval/55 PASS retrieval-corpus mbpp-train/873
+    HumanEval/57 PASS retrieval-corpus mbpp/68
+    HumanEval/59 ----  
+    HumanEval/60 PASS retrieval-template1 mbpp-train/931
+    HumanEval/61 fail search (brackets < brackets[::-1])
+    HumanEval/62 PASS search [(x * i) for i, x in enumerate(xs)][1:]
+    HumanEval/63 PASS recurrence recurrence((1, 1, 1), 0, (0, 0, 1), 0)
+    HumanEval/65 fail search (str(x)[-shift:] + str(x)[:-shift])
+    HumanEval/67 ----  
+    HumanEval/69 ----  
+    HumanEval/70 fail search sorted(lst, key=lambda x: (x & 2))
+    HumanEval/77 fail search (0 == (len(list(range(1, a))) % 3))
+    HumanEval/78 fail search (len(num[:13]) // 2)
+    HumanEval/79 ----  
+    HumanEval/80 fail retrieval-unchecked mbpp-train/904
+    HumanEval/81 fail retrieval-unchecked humaneval/HumanEval/147
+    HumanEval/84 fail retrieval-unchecked humaneval/HumanEval/131
+    HumanEval/86 ----  
+    HumanEval/87 ----  
+    HumanEval/91 fail sketch-run run:(x == '.')
+    HumanEval/95 fail search-drop1 str(list(dict)).isupper()
+    HumanEval/97 ----  
+    HumanEval/98 fail search (len(s[::2]) % 2)
+   HumanEval/101 PASS search re.findall(r'[A-Za-z]+', s)
+   HumanEval/103 ----  
+   HumanEval/105 fail retrieval-unchecked humaneval/HumanEval/101
+   HumanEval/106 ----  
+   HumanEval/107 ----  
+   HumanEval/108 fail search sum(1 for x in arr if (0 < x))
+   HumanEval/110 ----  
+   HumanEval/112 ----  
+   HumanEval/113 ----  
+   HumanEval/116 fail retrieval-corpus humaneval/HumanEval/145
+   HumanEval/119 ----  
+   HumanEval/120 fail search sorted(arr)[(-k):]
+   HumanEval/121 ----  
+   HumanEval/122 fail search sum(arr[(-k):][1:])
+   HumanEval/123 fail search [d for d in range(1, n + 1) if n % d == 0]
+   HumanEval/124 ----  
+   HumanEval/127 ----  
+   HumanEval/130 ----  
+   HumanEval/131 fail search ((n % 2) * int(math.sqrt(n)))
+   HumanEval/133 PASS search sum((math.ceil(x) ** 2) for x in lst)
+   HumanEval/135 fail sketch-first first[value]:(el <= pos)|-1
+   HumanEval/137 ----  
+   HumanEval/140 ----  
+   HumanEval/141 fail search ('No' if (file_name < 'dll') else 'Yes')
+   HumanEval/142 ----  
+   HumanEval/143 ----  
+   HumanEval/145 fail search sorted(nums, key=lambda x: bin((-x))[2:][1:])
+   HumanEval/147 fail retrieval-unchecked humaneval/HumanEval/107
+   HumanEval/148 ----  
+   HumanEval/149 fail retrieval-unchecked humaneval/HumanEval/77
+   HumanEval/151 fail search (lst[0] * sum((x + 1) for x in lst))
+   HumanEval/154 PASS search (b[::-1] < a[-1])
+   HumanEval/155 ----  
+   HumanEval/158 fail sketch-first first[value]:(el < max(el))|''
+   HumanEval/160 fail retrieval-unchecked humaneval/HumanEval/120
+   HumanEval/162 ----  
+humaneval dev: pass@1 18/90 = 0.200; abstained 34

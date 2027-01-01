@@ -1,0 +1,58 @@
+              90 fail search len(arg0[::-1][0])
+              92 PASS retrieval-corpus mbpp-train/768
+             101 PASS search arg0[:arg1][-1]
+             102 PASS retrieval-corpus mbpp/411
+             117 fail sketch-first first[value]:(3 < pos)|[(3.0, 4.0), (1.0, 26.45), (7.32, 8.0), (4.0, 8.0)]
+             129 fail search (1 in arg0[0])
+             142 fail search arg0[arg1[0]]
+             165 fail retrieval-corpus mbpp-train/776
+             223 fail retrieval-corpus mbpp-train/550
+             230 PASS search arg1.join(arg0.split())
+             233 PASS retrieval-template1 mbpp-train/574
+             251 fail sketch-first first[value]:(2 < pos)|['c', 'Red', 'c', 'Green', 'c', 'Black']
+             261 fail sketch-first first[value]:(el < pos)|(2, 2, 2, 3)
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 147, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 128, in main
+    for rec in ex.map(_work, jobs):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.
+             264 fail retrieval-stdlib calendar.format
+             265 PASS search [arg0[i::arg1] for i in range(arg1)]
+             266 PASS retrieval-template1 mbpp-train/535
+             268 fail search (1 + ((arg0 + arg0) ** 2))
+             269 PASS search ord(max(arg0))
+             271 PASS retrieval-template1 mbpp-train/549
+             278 PASS search (len(arg0) - 2)
+             279 fail retrieval-template1 mbpp-train/641
+             308 fail sketch-first first[value]:(el == pos)|[60, 54, 50]
+             390 fail sketch-first first[value]:(el < pos)|['temp1', 'temp2', 'temp3', 'temp4']
+             395 fail retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/accelerate/comm
+             408 fail sketch-first first[value]:(el < pos)|[[1, 2], [1, 4]]
+             411 PASS retrieval-corpus mbpp/102
+             415 fail search max(list(itertools.combinations(sorted(arg0), 2)))
+             417 fail sketch-first first[value]:(2 < pos)|[('x', 'y', 'z'), ('w', 't')]
+             421 fail sketch-first first[value]:(pos in arg0)|'ID-is-4-UTS'
+             426 PASS retrieval-corpus mbpp-train/554
+             445 fail sketch-first first[value]:(el[0] == pos)|((6, 21), (12, 45), (2, 9), (7, 30))
+             450 fail search (arg0 + arg0)[arg1:]
+             457 PASS retrieval-stdlib min
+             462 fail sketch-first first[value]:(3 < pos)|[[], ['orange'], ['red'], ['red', 'orange'], ['green'], [
+             463 PASS retrieval-template1 mbpp/468
+             479 fail search (arg0 % 2)
+mbpp dev: pass@1 14/36 = 0.389; abstained 0

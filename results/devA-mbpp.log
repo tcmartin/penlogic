@@ -1,0 +1,149 @@
+              12 fail retrieval-corpus mbpp/71
+              14 PASS search (arg0 * (arg1 * (arg2 / 2)))
+              17 PASS retrieval-corpus mbpp-train/716
+              18 PASS search ''.join(x for x in arg0 if (x not in arg1))
+              20 fail search (arg0 != 0)
+              57 fail sketch-first first[value]:(el < pos)|321
+              59 fail search (1 + (2 << arg0))
+              63 fail search max(arg0[1])
+              64 PASS search sorted(arg0, key=lambda x: x[-1])
+              68 PASS retrieval-corpus humaneval/HumanEval/57
+              69 fail retrieval-corpus mbpp-train/808
+              71 PASS search sorted(arg0)
+              72 fail retrieval-corpus mbpp-train/683
+              77 fail search (arg0 == 0)
+              79 fail retrieval-template2 mbpp-train/964
+              80 fail search (arg0 * (arg0 + 2))
+              82 fail search (math.log(arg0) ** arg0)
+              85 fail retrieval-template2 mbpp/82
+              87 ----  
+              90 fail search len(arg0[::-1][0])
+              91 fail search (arg1 < arg0[0])
+              92 fail search (arg0 != 0)
+              93 PASS search (arg0 ** arg1)
+              94 fail search arg0[-1][0]
+              95 PASS search len(arg0[0])
+              96 fail search round(math.sqrt(arg0))
+              98 PASS search (math.prod(arg0) / len(arg0))
+              99 PASS search bin(arg0)[2:]
+             100 fail search (arg0 + 2)
+             101 fail search (arg1 + 1)
+             102 PASS retrieval-corpus mbpp/411
+             103 fail search (arg0 + arg1)
+             106 PASS search (arg1 + tuple(arg0))
+             108 PASS retrieval-stdlib heapq.merge
+             109 fail search (int(arg0) % arg1)
+             113 fail retrieval-library /usr/lib/python3.12/asyncio/base_futures.py:isfuture
+             115 fail search (2 == len(arg0[1:]))
+             117 fail sketch-first first[value]:(3 < pos)|[(3.0, 4.0), (1.0, 26.45), (7.32, 8.0), (4.0, 8.0)]
+             118 PASS search arg0.split()
+             120 fail search (max(arg0[1]) ** 2)
+             126 fail search ((1 - arg0) % arg1)
+             128 fail search sorted(arg1.split(), reverse=True)[:arg0]
+             129 fail search (1 in arg0[0])
+             130 PASS retrieval-corpus mbpp-train/658
+             131 fail search arg0
+             138 fail search (arg0 != 0)
+             139 fail search (((-arg0) % math.log(arg0)) ** arg0)
+             141 PASS search sorted(arg0)
+             142 fail search arg0[arg1[0]]
+             143 fail retrieval-corpus mbpp-train/792
+             161 PASS search list((set(arg0) - set(arg1)))
+             164 fail search (arg0 == 0)
+             165 fail retrieval-corpus mbpp-train/776
+             166 fail search arg0[1]
+             171 fail search (arg0 * arg0)
+             172 PASS search arg0.count('std')
+             223 fail retrieval-corpus mbpp-train/550
+             226 PASS search arg0[::2]
+             229 ----  
+             230 PASS search arg1.join(arg0.split())
+             232 PASS retrieval-corpus mbpp-train/4
+             233 PASS retrieval-template1 mbpp-train/574
+             235 fail search arg0
+             238 fail search len((arg0 + arg0))
+             244 fail search (arg0 + 1)
+             246 PASS search math.sqrt(arg0)
+             247 fail retrieval-corpus mbpp-train/548
+             248 PASS retrieval-corpus mbpp-train/704
+             249 PASS search sorted((set(arg0) & set(arg1)))
+             251 fail sketch-first first[value]:(2 < pos)|['c', 'Red', 'c', 'Green', 'c', 'Black']
+             253 fail search (2 % len(arg0))
+             255 fail retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/utilities
+             256 fail search (arg0 % 3)
+             257 PASS search (arg1, arg0)
+             261 fail sketch-first first[value]:(el < pos)|(2, 2, 2, 3)
+             264 fail search (math.sqrt((2 ** arg0)) - 3)
+             265 PASS search [arg0[i::arg1] for i in range(arg1)]
+             266 fail search (2 * (arg0 * 10))
+             268 fail search (1 + ((arg0 + arg0) ** 2))
+             269 PASS search ord(arg0)
+             271 PASS retrieval-template1 mbpp-train/549
+             272 PASS retrieval-corpus mbpp/424
+             273 PASS search tuple((x - y) for x, y in zip(arg0, arg1))
+             277 ----  
+             278 PASS retrieval-corpus mbpp-train/941
+             279 fail search (arg0 ** arg0)
+             281 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_ven
+             282 PASS search [(x - y) for x, y in zip(arg0, arg1)]
+             290 fail search (3, max(arg0))
+             293 ----  
+             296 fail retrieval-corpus mbpp-train/9
+             297 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/numpy/ma/extras
+             299 ----  
+             300 fail retrieval-corpus mbpp-train/545
+             301 fail search (2 + len(arg0))
+             305 PASS search tuple(arg0[0].split())
+             306 fail sketch-next next[arg1]:(10 < num)
+             308 fail sketch-first first[value]:(el < pos)|[60, 54, 50]
+             309 PASS retrieval-corpus mbpp-train/924
+             310 PASS retrieval-corpus mbpp-train/538
+             311 fail search (2 | (arg0 + 2))
+             388 fail search (arg0 - 2)
+             390 fail sketch-first first[value]:(3 < pos)|['temp1', 'temp2', 'temp3', 'temp4']
+             391 ----  
+             392 fail search ((2 * (arg0 - 5)) - 4)
+             395 fail retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/accelerate/comm
+             398 fail search (arg0[-1] >> 2)
+             405 fail retrieval-corpus mbpp/414
+             407 fail search int(str(arg0)[::-1])
+             408 fail sketch-first first[value]:(2 < pos)|[[1, 2], [1, 4]]
+             409 fail search max(arg0[2])
+             411 PASS retrieval-corpus mbpp/102
+             413 fail search [x[0] for x in arg0]
+             414 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/polys/mon
+             415 PASS retrieval-corpus mbpp-train/922
+             417 fail sketch-first first[value]:(2 < pos)|[('x', 'y', 'z'), ('w', 't')]
+             420 fail retrieval-template1 mbpp-train/555
+             421 fail sketch-first first[value]:(3 < pos)|'ID-is-4-UTS'
+             422 fail search ((arg0 * arg0) + 0.5)
+             424 PASS retrieval-corpus mbpp/272
+             426 PASS retrieval-corpus mbpp-train/554
+             427 PASS retrieval-corpus mbpp-train/928
+             428 PASS search sorted(arg0)
+             433 fail retrieval-corpus mbpp-train/831
+             434 fail retrieval-corpus mbpp/454
+             435 fail search len(str(arg0))
+             436 PASS search [x for x in arg0 if (x < 0)]
+             437 PASS retrieval-template1 mbpp/226
+             438 fail search (len(arg0) // 2)
+             442 fail retrieval-template1 mbpp-train/530
+             445 fail sketch-first first[value]:(el[0] == pos)|((6, 21), (12, 45), (2, 9), (7, 30))
+             447 PASS retrieval-template1 mbpp-train/8
+             448 fail retrieval-corpus mbpp/264
+             450 fail search (arg0 + arg0)[arg1:]
+             451 PASS retrieval-corpus mbpp-train/800
+             454 fail retrieval-corpus mbpp-train/947
+             455 fail retrieval-corpus mbpp-train/598
+             456 PASS search [x[::-1] for x in arg0]
+             457 PASS search min(arg0)
+             458 PASS search (arg0 * arg1)
+             459 PASS search ''.join(x for x in arg0 if x.islower())
+             462 fail sketch-first first[value]:(3 < pos)|[[], ['orange'], ['red'], ['red', 'orange'], ['green'], [
+             463 PASS retrieval-template1 mbpp/468
+             465 ----  
+             468 fail sketch-first first[value]:(el < pos)|3000
+             470 PASS search tuple([x + y for x, y in zip(arg0, arg0[1:])])
+             473 fail sketch-first first[value]:(3 < pos)|{(4, 5), (5, 6), (3, 4)}
+             479 fail retrieval-corpus mbpp-train/657
+mbpp dev: pass@1 55/148 = 0.372; abstained 7

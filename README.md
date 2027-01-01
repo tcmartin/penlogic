@@ -15,8 +15,10 @@ Round 2 added checking, statement sketches and self-training around the freeze-1
 | | MBPP dev | MBPP held-out | HumanEval dev | HumanEval held-out |
 |---|---:|---:|---:|---:|
 | freeze-1 (commit `177248f`) | 60/148 | 32/109 | 17/90 | 10/74 |
-| freeze-2 (tag `code-freeze-2`) | @@DMBPP@@ | **33/109** | @@DHE@@ | **11/74** |
-| freeze-2 abstained | @@DMBPPAB@@ | 9 | @@DHEAB@@ | 23 |
+| freeze-2 (tag `code-freeze-2`) | 56/148 | **33/109** | 18/90 | **11/74** |
+| freeze-2 abstained | 7 | 9 | 35 | 23 |
+
+What changed on held-out, task by task. MBPP gained 4 and lost 3. Gains: counting true booleans (`sum(arg0)`, found once the probes stopped making it look constant), sum of the largest and smallest value, removing odd numbers (a retrieved function the new ranker preferred), and removing lowercase letters (found by the second pass). Losses: "closest smaller number than n", where the second pass replaced a flagged but correct `arg0 - 1` with `arg0 ^ 1`, and two ranking flips. HumanEval gained 3 (two higher-order programs the new search finds, one coincidence) and lost 2 (a fold sketch and a ranking flip). The second pass ran on 22 MBPP and 11 HumanEval held-out tasks; 3 of each then passed. HumanEval abstentions fell from 32 to 23.
 
 The frozen benchmark system does not use the round-1 self-training outputs (learned prior documents, TD operation costs, TD sketch order): one round moved nothing measurable, and adding them would have needed a new dev run. It does use everything else above.
 
@@ -93,7 +95,7 @@ Round 0 verified programs for 275 of 528 training tasks. The differential check 
 - **Reranking on MBPP.** With one example and three hidden asserts, many "correct" candidates are coincidences themselves, and the right program is usually missing. Property predictions from words are uncertain (p >= 0.9 holds only 92% of the time), so they cannot be hard filters.
 - **The verifier as a hard filter inside the search** (accept only programs that fit predicted properties at p >= 0.9): no change on 22 test tasks; the property predictions are rarely that confident.
 - **Skipping the cheap phase when a higher-order form is likely**: the word prior rarely predicts higher-order forms, because MBPP references are written as loops. Self-training was meant to fix this; one round did not.
-- **The final search on dev with the freeze-1 score** scored 55/148 against 58 with the freeze-1 search, because fresh probes changed which equivalent program is kept and its rank. The learned ranker did not win this back on dev.
+- **Dev MBPP went down**, from 60/148 at freeze-1 to 56/148 (first choice alone 54; the second pass adds 2). The final search with the freeze-1 score already scored 55: fresh probes change which of several equivalent programs is kept and how it ranks, and the learned ranker did not win that back on dev. Held-out MBPP went up by one, so both changes are within noise; we do not claim an improvement on MBPP.
 - **ICL library**: only 5 dev tasks fit its input shape (numbers in, a number out, at least three examples); one gave an exact fit (sum to n). With three or four points, polynomial fits often pass leave-one-out by accident, so only exact fits are used.
 - **GPU**: no checking step fits it. The candidates are arbitrary Python over strings, lists and dicts, run in a sandbox; the TD and ranker fits take seconds on the CPU.
 - **Compute**: 4 cores at a load average of 45-57 throughout. We got about one core. That limited self-training to one round on 253 generated and 473 MBPP tasks, not the thousands planned.
