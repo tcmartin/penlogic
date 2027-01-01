@@ -98,11 +98,13 @@ def extract(sent, atype):
                     continue
                 s2 = " ".join(parts)
                 m_pos = re.match(r"^(.+?)['’]s\b", s2)
-                if m_pos:
+                if m_pos and not re.search(r"\b(Women|Men|Children|People|Boys|Girls|Ladies|Gentlemen|Veterans|Workers)$", m_pos.group(1)):
                     owner = m_pos.group(1)
                     out.append((owner, off, off + len(owner), owner))
                     if s2.endswith(("'s", "’s")):
                         continue
+                elif m_pos and s2.endswith(("'s", "’s")):
+                    continue
                 out.append((s2, off, off + len(s2), s2))
                 # suffixes drop titles and demonyms: "Senator Barack Obama" -> "Barack Obama", "Obama"
                 if len(parts) >= 2:
