@@ -92,10 +92,10 @@ def start_service(budget_mb=NEED_MB, wait=0.0, idle_exit=600):
 
 
 class GPU:
-    def __init__(self, client=None, socket_path=None, autostart=True, wait=120.0, fallback=True):
+    def __init__(self, client=None, socket_path=None, autostart=True, wait=0.0, fallback=True, timeout=60.0):
         self.client = client or os.path.basename(sys.argv[0] or "python")
         self.path = socket_path or default_socket()
-        self.autostart, self.wait, self.fallback = autostart, wait, fallback
+        self.autostart, self.wait, self.fallback, self.timeout = autostart, wait, fallback, timeout
         self.sock = None
         self.last_info = None
 
@@ -152,9 +152,70 @@ class GPU:
         return Ref(f"{key}:{a.dtype.name}:{'x'.join(map(str, a.shape))}:{h}", a)
 
     # ---------------------------------------------------------------- calls
-    def call(self, kernel, *inputs, info=False, priority=0, wait=None, fallback=None, **params):
-        """Run a kernel. Inputs are numpy arrays, Refs or None (optional inputs left out)."""
+    def ready(self):
+        """The service says it is up (status file) and its process is alive."""
+        try:
+            st = json.load(open(self.path + ".status.json"))
+        except (OSError, ValueError):
+            return False
+        return st.get("state") == "ready" and _alive(st.get("pid"))
+
+    def _poke(self):
+        """Start the service without waiting: connecting to the systemd socket activates it; otherwise launch it
+        through gpu_run.sh (which may wait for room beside Glimmer)."""
+        if os.path.exists(self.path):
+            try:
+                s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                s.settimeout(1.0)
+                s.connect(self.path)
+                s.close()
+                return
+            except OSError:
+                pass
+        if self.autostart:
+            start_service()
+
+    def _connect_checked(self):
+        """Connect and ping with a short timeout, so a socket whose service is still starting doesn't block."""
+        if self.sock is not None:
+            return True
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(5.0)
+            s.connect(self.path)
+            protocol.send(s, {"op": "ping"})
+            h, _ = protocol.recv(s)
+            s.settimeout(None)
+            self.sock = s
+            return h.get("status") == "ok"
+        except (OSError, ConnectionError, protocol.ProtocolError):
+            try:
+                s.close()
+            except Exception:
+                pass
+            return False
+
+    def _log_fallback(self, kernel, reason, cpu_s):
+        rec = {"t": round(time.time(), 3), "client": self.client, "kernel": kernel, "reason": str(reason)[:300],
+               "cpu_s": round(cpu_s, 4)}
+        try:
+            os.makedirs(VAR, exist_ok=True)
+            with open(os.path.join(VAR, "fallbacks.jsonl"), "a") as f:
+                f.write(json.dumps(rec) + "\n")
+        except OSError:
+            pass
+
+    def call(self, kernel, *inputs, info=False, priority=0, wait=None, fallback=None, cpu=None, timeout=None,
+             min_mb=16, **params):
+        """Run a kernel. Inputs are numpy arrays, Refs or None (optional inputs left out).
+
+        wait: seconds to wait for a service that isn't up yet (default self.wait; 0 = use the CPU at once and
+        start the service in the background for later calls). timeout: seconds the job may wait in the
+        service's queue before it is refused (default self.timeout). cpu: the CPU path to run instead
+        (callable taking the same inputs and the params dict); default gpud.cpu's fallback for the kernel.
+        Every fallback is logged to var/fallbacks.jsonl with its reason and CPU time."""
         wait = self.wait if wait is None else wait
+        timeout = self.timeout if timeout is None else timeout
         fallback = self.fallback if fallback is None else fallback
         arrays, specs, refs = [], [], {}
         for x in inputs:
@@ -167,20 +228,27 @@ class GPU:
                 specs.append(len(arrays))
                 arrays.append(np.ascontiguousarray(x))
         header = {"op": "run", "kernel": kernel, "params": params, "inputs": specs, "client": self.client,
-                  "priority": priority}
+                  "priority": priority, "queue_timeout": timeout, "min_mb": min_mb}
         t0 = time.time()
-        tries, started, delay, ooms = 0, False, 0.2, 0
+        tries, poked, delay, ooms = 0, False, 0.2, 0
         last_err = None
         while True:
             tries += 1
-            try:
-                h, out = self._request(header, arrays)
-            except (FileNotFoundError, ConnectionRefusedError, ConnectionError, OSError) as e:
-                last_err = f"not reachable: {e!r}"
-                if self.autostart and not started:
-                    start_service()
-                    started = True
-                h = None
+            h = None
+            if self.sock is None and not self.ready():
+                last_err = "service not running (starting or waiting for room beside Glimmer)"
+                if not poked:
+                    self._poke()
+                    poked = True
+            elif not self._connect_checked():
+                last_err = "service not answering"
+                self.close()
+            else:
+                try:
+                    h, out = self._request(header, arrays)
+                except (OSError, ConnectionError, protocol.ProtocolError) as e:
+                    last_err = f"connection lost: {e!r}"
+                    h = None
             if h is not None:
                 st = h.get("status")
                 if st == "ok":
@@ -196,28 +264,36 @@ class GPU:
                     else:
                         continue
                 elif st == "oom":
-                    # the job doesn't fit the service's memory right now; one retry, then the CPU fallback
                     last_err = f"oom: {h.get('error')}"
                     ooms += 1
                     if ooms >= 2:
                         break
-                elif st in ("busy", "shutdown"):
+                elif st in ("refused", "busy"):
                     last_err = f"{st}: {h.get('error')}"
+                    break                 # the service said no within the timeout: use the CPU now
+                elif st == "shutdown":
+                    last_err = f"shutdown: {h.get('error')}"
+                    self.close()
                 else:
                     raise KernelError(f"{kernel}: {h.get('error')}")
-            if time.time() - t0 > wait:
+            if time.time() - t0 >= wait:
                 break
             time.sleep(delay)
             delay = min(delay * 1.5, 5.0)
         if fallback:
-            from . import cpu
-            fn = cpu.FALLBACKS.get(kernel)
+            fn = cpu
+            if fn is None:
+                from . import cpu as cpumod
+                fn = cpumod.FALLBACKS.get(kernel)
             if fn is not None:
                 plain = [x.array if isinstance(x, Ref) else x for x in inputs]
-                t1 = time.time()
+                t1 = time.process_time()
+                tw = time.time()
                 res = fn(params, *plain)
+                cpu_s = time.process_time() - t1
+                self._log_fallback(kernel, last_err, cpu_s)
                 self.last_info = {"device": "cpu-fallback", "reason": last_err, "tries": tries,
-                                  "wall_s": time.time() - t0, "cpu_s": time.time() - t1}
+                                  "wall_s": time.time() - t0, "cpu_s": cpu_s, "cpu_wall_s": time.time() - tw}
                 return (res, self.last_info) if info else res
         raise GPUUnavailable(f"{kernel}: {last_err}")
 

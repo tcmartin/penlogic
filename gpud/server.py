@@ -53,6 +53,20 @@ def own_gpu_mb():
     return None
 
 
+def notify(title, body):
+    """Terminal notification: a line in var/notifications.log and a desktop notification (best effort)."""
+    import subprocess
+    os.makedirs(VAR, exist_ok=True)
+    with open(os.path.join(VAR, "notifications.log"), "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\t{title}\t{body}\n")
+    try:
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
+                        "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify", "gpud", "0",
+                        "", title, body, "[]", "{}", "15000"], capture_output=True, timeout=5)
+    except Exception:
+        pass
+
+
 def default_socket():
     base = os.environ.get("XDG_RUNTIME_DIR") or VAR
     return os.path.join(base, "nonneural-gpu", "gpud.sock")
@@ -73,39 +87,57 @@ class Log:
 
 class Job:
     __slots__ = ("id", "kernel", "params", "inputs", "client", "nbytes", "t_submit", "t_start", "done", "reply",
-                 "priority")
+                 "priority", "deadline", "min_bytes")
 
-    def __init__(self, jid, kernel, params, inputs, client, nbytes, priority=0):
+    def __init__(self, jid, kernel, params, inputs, client, nbytes, priority=0, queue_timeout=60.0, min_mb=16):
         self.id, self.kernel, self.params, self.inputs, self.client = jid, kernel, params, inputs, client
         self.nbytes, self.priority = nbytes, priority
         self.t_submit = time.time()
+        self.deadline = self.t_submit + queue_timeout     # must start by then, else the client falls back
+        self.min_bytes = int(min_mb * MB)
         self.t_start = None
         self.done = threading.Event()
         self.reply = None
 
 
 class JobQueue:
-    """Bounded by job count and by bytes held; `put` blocks (backpressure) up to a timeout."""
+    """Fair queue: one FIFO per client; the next job comes from the waiting client that has used the least GPU
+    time recently (exponentially decayed, half-life 60 s), higher `priority` first. Bounded by job count and by
+    bytes held; `put` blocks (backpressure) up to a timeout."""
+
+    HALF_LIFE = 60.0
 
     def __init__(self, max_jobs, max_bytes):
         self.max_jobs, self.max_bytes = max_jobs, max_bytes
-        self.q = collections.deque()
+        self.q = collections.OrderedDict()      # client -> deque of jobs
+        self.n = 0
         self.bytes = 0
+        self.use = {}                           # client -> (decayed GPU seconds, time of last update)
         self.cv = threading.Condition()
         self.closed = False
+
+    def charge(self, client, seconds):
+        with self.cv:
+            u, t = self.use.get(client, (0.0, time.time()))
+            now = time.time()
+            self.use[client] = (u * 0.5 ** ((now - t) / self.HALF_LIFE) + seconds, now)
+
+    def _usage(self, client):
+        u, t = self.use.get(client, (0.0, time.time()))
+        return u * 0.5 ** ((time.time() - t) / self.HALF_LIFE)
 
     def put(self, job, timeout):
         with self.cv:
             end = time.time() + timeout
-            while not self.closed and self.q and (len(self.q) >= self.max_jobs or
-                                                  self.bytes + job.nbytes > self.max_bytes):
+            while not self.closed and self.n and (self.n >= self.max_jobs or self.bytes + job.nbytes > self.max_bytes):
                 left = end - time.time()
                 if left <= 0:
                     return False
                 self.cv.wait(left)
             if self.closed:
                 return False
-            self.q.append(job)
+            self.q.setdefault(job.client, collections.deque()).append(job)
+            self.n += 1
             self.bytes += job.nbytes
             self.cv.notify_all()
             return True
@@ -113,46 +145,53 @@ class JobQueue:
     def get(self, timeout):
         with self.cv:
             end = time.time() + timeout
-            while not self.q and not self.closed:
+            while not self.n and not self.closed:
                 left = end - time.time()
                 if left <= 0:
                     return None
                 self.cv.wait(left)
-            if not self.q:
+            if not self.n:
                 return None
-            # highest priority first, FIFO within a priority
-            best = max(range(len(self.q)), key=lambda i: (self.q[i].priority, -i))
-            job = self.q[best]
-            del self.q[best]
+            client = min((c for c, d in self.q.items() if d),
+                         key=lambda c: (-max(j.priority for j in self.q[c]), self._usage(c)))
+            job = self.q[client].popleft()
+            self.n -= 1
             self.bytes -= job.nbytes
             self.cv.notify_all()
             return job
 
     def take_matching(self, pred, limit):
         with self.cv:
-            out, keep = [], collections.deque()
-            while self.q:
-                j = self.q.popleft()
-                if len(out) < limit and pred(j):
-                    out.append(j)
-                    self.bytes -= j.nbytes
-                else:
-                    keep.append(j)
-            self.q = keep
+            out = []
+            for c, d in self.q.items():
+                keep = collections.deque()
+                while d:
+                    j = d.popleft()
+                    if len(out) < limit and pred(j):
+                        out.append(j)
+                        self.n -= 1
+                        self.bytes -= j.nbytes
+                    else:
+                        keep.append(j)
+                self.q[c] = keep
             self.cv.notify_all()
             return out
 
     def close(self):
         with self.cv:
             self.closed = True
-            rest = list(self.q)
+            rest = [j for d in self.q.values() for j in d]
             self.q.clear()
-            self.bytes = 0
+            self.n = self.bytes = 0
             self.cv.notify_all()
             return rest
 
+    def waiting(self):
+        with self.cv:
+            return {c: len(d) for c, d in self.q.items() if d}
+
     def __len__(self):
-        return len(self.q)
+        return self.n
 
 
 class Server:
@@ -181,6 +220,9 @@ class Server:
         self.jid = 0
         self.jid_lock = threading.Lock()
         self.worker_lock = threading.Lock()
+        self.acct_lock = threading.Lock()
+        self.acct = {}
+        self.t_start = time.time()
 
     # ---------------------------------------------------------------- start / stop
     def start(self):
@@ -203,11 +245,15 @@ class Server:
         self.gov = Governor(self.device, pool_mb, self.args.floor_mb, log=self.log)
         self.gov.start()
         from . import kernels  # noqa: F401  (registers every kernel)
-        if os.path.exists(self.args.socket):
-            os.unlink(self.args.socket)
-        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.sock.bind(self.args.socket)
-        os.chmod(self.args.socket, 0o600)
+        self.activated = os.environ.get("LISTEN_FDS") == "1" and os.environ.get("LISTEN_PID") == str(os.getpid())
+        if self.activated:        # systemd socket activation: the listening socket is fd 3
+            self.sock = socket.socket(fileno=3)
+        else:
+            if os.path.exists(self.args.socket):
+                os.unlink(self.args.socket)
+            self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self.sock.bind(self.args.socket)
+            os.chmod(self.args.socket, 0o600)
         self.sock.listen(64)
         self.sock.settimeout(0.5)
         self.status("ready", context_mb=self.context_mb, pool_mb=pool_mb)
@@ -218,12 +264,20 @@ class Server:
               f"pool {pool_mb} MB floor {self.args.floor_mb} MB", flush=True)
 
     def status(self, state, **kw):
+        """State for clients and people: next to the socket (what clients read) and var/status.json."""
         rec = {"state": state, "pid": os.getpid(), "t": time.time(), "socket": self.args.socket}
         rec.update(kw)
-        tmp = os.path.join(VAR, "status.json.tmp")
-        with open(tmp, "w") as f:
-            json.dump(rec, f)
-        os.replace(tmp, os.path.join(VAR, "status.json"))
+        paths = [self.args.socket + ".status.json"]
+        if self.args.socket == default_socket():
+            paths.append(os.path.join(VAR, "status.json"))
+        for path in paths:
+            try:
+                tmp = path + ".tmp"
+                with open(tmp, "w") as f:
+                    json.dump(rec, f)
+                os.replace(tmp, path)
+            except OSError:
+                pass
 
     def shutdown(self, reason):
         if self.stopping.is_set():
@@ -328,6 +382,7 @@ class Server:
                 "paused": g.paused, "shrinks": g.shrinks, "context_mb": self.context_mb,
                 "sim_live_mb": (self.simcap.cur >> 20) if self.simcap is not None else None,
                 "allocated_mb": (torch.cuda.memory_allocated(self.device) >> 20) if self.device.type == "cuda" else None,
+                "waiting": self.queue.waiting(), "clients": self.acct,
                 "cache_keys": len(self.cache), "cache_mb": sum(t.numel() * t.element_size()
                                                               for t in self.cache.values()) // MB}
 
@@ -371,9 +426,15 @@ class Server:
         with self.jid_lock:
             self.jid += 1
             jid = self.jid
+        qt = float(hdr.get("queue_timeout", 60))
         job = Job(jid, name, hdr.get("params", {}), inputs, hdr.get("client", "?"),
-                  sum(a.nbytes for a in arrays), int(hdr.get("priority", 0)))
-        if not self.queue.put(job, timeout=float(hdr.get("queue_timeout", 60))):
+                  sum(a.nbytes for a in arrays), int(hdr.get("priority", 0)), queue_timeout=qt,
+                  min_mb=float(hdr.get("min_mb", 16)))
+        if not self.queue.put(job, timeout=qt):
+            if self.queue.closed or self.stopping.is_set():
+                return {"status": "shutdown", "error": "service stopping; resend"}, []
+            self.account(job.client, refused=1)
+            self.refusal(job, "queue full")
             return {"status": "busy", "error": "queue full; retry later"}, []
         job.done.wait()
         return job.reply
@@ -389,6 +450,14 @@ class Server:
                         self.gov.reserved() > 0):
                     self.gov.release()   # idle: give cached memory back
                 continue
+            # admission: the job must start before its deadline, with room for it beside Glimmer; the card's
+            # free memory is read again now (the watchdog's reading can be up to 0.5 s old)
+            if self.stopping.is_set():
+                job.reply = ({"status": "shutdown", "error": "service stopping; resend"}, [])
+                job.done.set()
+                continue
+            if not self.admit(job):
+                continue
             k = KERNELS[job.kernel]
             group = [job]
             if k.run_batch is not None and k.batch_key is not None:
@@ -400,6 +469,51 @@ class Server:
             with self.worker_lock:
                 self.execute(k, group)
             self.last_activity = time.time()
+
+    def admit(self, job):
+        g = self.gov
+        while True:
+            if self.device.type == "cuda":
+                g.poll()
+            held = torch.cuda.memory_allocated(self.device) if self.device.type == "cuda" else 0
+            if g.allowance() - held >= job.min_bytes and time.time() <= job.deadline:
+                return True
+            if self.stopping.is_set():
+                job.reply = ({"status": "shutdown", "error": "service stopping; resend"}, [])
+                job.done.set()
+                return False
+            if time.time() > job.deadline:
+                why = ("no room beside Glimmer before the deadline" if g.allowance() - held < job.min_bytes
+                       else "waited in the queue past its timeout")
+                job.reply = ({"status": "refused", "error": f"{why} (allowance {g.allowance() >> 20} MB, "
+                              f"free on card {g.free >> 20} MB)"}, [])
+                self.account(job.client, refused=1, queue_s=time.time() - job.t_submit)
+                self.refusal(job, why)
+                job.done.set()
+                return False
+            time.sleep(0.5)          # queue rather than grow
+
+    def refusal(self, job, why):
+        self.log("refused", client=job.client, kernel=job.kernel, reason=why, free_mb=self.gov.free >> 20)
+        now = time.time()
+        if now - getattr(self, "_last_note", 0) > 600:      # at most one desktop notification per 10 minutes
+            self._last_note = now
+            notify(f"gpud refused a {job.kernel} job from {job.client}", why)
+
+    def account(self, client, **kw):
+        with self.acct_lock:
+            a = self.acct.setdefault(client, {"jobs": 0, "ok": 0, "gpu_s": 0.0, "queue_s": 0.0, "queue_max_s": 0.0,
+                                              "refused": 0, "errors": 0, "items": 0})
+            for k, v in kw.items():
+                if k == "queue_s":
+                    a["queue_s"] += v
+                    a["queue_max_s"] = max(a["queue_max_s"], v)
+                else:
+                    a[k] = a.get(k, 0) + v
+            tmp = os.path.join(VAR, "accounting.json.tmp")
+            with open(tmp, "w") as f:
+                json.dump({"since": self.t_start, "pid": os.getpid(), "clients": self.acct}, f, indent=1)
+            os.replace(tmp, os.path.join(VAR, "accounting.json"))
 
     def execute(self, k, group):
         g = self.gov
@@ -463,6 +577,10 @@ class Server:
                 j.reply = ({"status": status, "error": err, "metrics": m}, [])
             self.jobs_log("job", id=j.id, client=j.client, kernel=k.name, status=status if results is None else "ok",
                           in_mb=round(j.nbytes / MB, 3), free_before_mb=free_before // MB, **m)
+            share = run_s / len(group)
+            self.queue.charge(j.client, share)
+            self.account(j.client, jobs=1, ok=int(results is not None), errors=int(results is None),
+                         gpu_s=share, queue_s=t_start - j.t_submit, items=ctx.items // len(group))
             j.done.set()
 
 
@@ -511,10 +629,13 @@ def main():
             pass
         try:
             srv.sock.close()
-            os.unlink(args.socket)
+            if not getattr(srv, "activated", False):
+                os.unlink(args.socket)
         except Exception:
             pass
         srv.status("stopped" if code == 0 else "crashed", reason=reason, jobs=srv.n_jobs, failed=srv.n_fail)
+        if code != 0:
+            notify("gpud crashed", reason[:200])
         srv.log("exit", code=code, reason=reason, jobs=srv.n_jobs, failed=srv.n_fail)
     sys.exit(code)
 

@@ -351,6 +351,8 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
     ops = [opd[nm] for nm in names]
     nops = len(ops)
     depth = int(p.get("depth", 2))
+    want_states = bool(p.get("return_states", False))
+    states1 = None
     rtask = np.asarray(rtask); rrole = np.asarray(rrole)
     tasks = np.unique(rtask)
     T = len(tasks)
@@ -416,7 +418,7 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
         done[i] = True
     h1, h2 = _hash(F, L0["slot"], L0["sidx"], T, ~L0["isq"])
     seen.add(h1 ^ (ctx.t(st_task) * mixT), h2)
-    f_task = st_task[~done]
+    f_task = st_task if want_states else st_task[~done]     # the CPU DP always expands depth 1
     keep = np.concatenate([np.arange(L0["off"][j], L0["off"][j + 1]) for j in f_task]) if len(f_task) else np.zeros(0, np.int64)
     Fh = host(F)
     Fh = {k_: v_[keep] for k_, v_ in Fh.items()}         # the frontier lives on the host
@@ -475,7 +477,7 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
             ev["n"] += (r1_ - r0_) * nops
             ctx.occupancy((r1_ - r0_) * nops, (r1_ - r0_) * nops)
             RC = ctx.np(torch.stack(child_reach, 1))
-            if not last:     # an unrepresentable state at the last depth can't reach the targets: no harm
+            if not last or (want_states and d == 1):   # unrepresentable states that would be used: CPU
                 OV = ctx.np(torch.stack(child_ovf, 1))
                 for j in np.flatnonzero(OV.any(1)):
                     overflow[int(ptask[j])] = True
@@ -497,12 +499,14 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
                                        answer=ans)
                     done[ti] = True
                     snap["touched"].append(ti)
-            if not last:
+            if not last or (want_states and d == 1):
                 # breadth-first, first path wins (dedup on the example values, against every earlier depth)
                 tt = ctx.t(np.repeat(ptask, nops))
                 c1h = torch.stack(child_h1, 1).view(-1) ^ (tt * mixT)
                 c2h = torch.stack(child_h2, 1).view(-1)
-                valid = torch.stack(child_valid, 1).view(-1) & ~ctx.t(np.repeat(done[ptask], nops))
+                valid = torch.stack(child_valid, 1).view(-1)
+                if not (want_states and d == 1):     # depth-1 states of every task are wanted, finished or not
+                    valid = valid & ~ctx.t(np.repeat(done[ptask], nops))
                 newf = _first_new(c1h, c2h, valid, seen)
                 seen.add(c1h[newf], c2h[newf])
                 fl = ctx.np(torch.nonzero(newf).flatten())
@@ -531,6 +535,10 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
         # bytes per parent state: each op over its rows (values are M int64 plus temporaries)
         ctx.run_chunks(len(f_task), body, est=float(nslot[f_task].mean()) * (M * 8 * 12 + 256) + 64,
                        fixed=seen.nbytes() * 3, on_oom=rollback)
+        if want_states and d == 1:
+            if acc["task"]:
+                states1 = (np.concatenate(acc["task"]), np.concatenate(acc["op"]),
+                           {key: np.concatenate([r[key] for r in acc["rows"]]) for key in ("k", "iv", "L", "n")})
         if last or not acc["task"]:
             break
         nt = np.concatenate(acc["task"]); npar = np.concatenate(acc["par"]); nop = np.concatenate(acc["op"])
@@ -551,5 +559,14 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
     ctx.items += evals
     ctx.notes["value_evals"] = evals
     ctx.notes["frontier"] = fronts
+    out_arrays = []
+    if want_states:
+        # depth-1 states in breadth-first order: task position, op index, and their slot values (examples + query)
+        if states1 is None:
+            z = np.zeros(0, np.int64)
+            states1 = (z, z, {"k": z, "iv": z, "L": np.zeros((0, M), np.int64), "n": z})
+        t1, o1, r1 = states1
+        out_arrays = [tasks[t1].astype(np.int64), o1.astype(np.int64), r1["k"], r1["iv"], r1["L"], r1["n"],
+                      nslot[t1].astype(np.int64)]
     return {"results": results, "overflow": [int(tasks[i]) for i in np.flatnonzero(overflow)], "frontier": fronts,
-            "ops": names}, []
+            "ops": names}, out_arrays

@@ -368,3 +368,24 @@ def to_batch(grids, dev):
 def from_batch(X, H, W, i):
     h, w = int(H[i]), int(W[i])
     return tuple(tuple(int(v) for v in r) for r in X[i, :h, :w].tolist())
+
+
+def fill_enclosed_fixed(X, H, W, iters=48):
+    """fill_enclosed with a fixed number of flood steps (no host sync, so it can sit inside a CUDA graph).
+    Also returns, per grid, whether the flood was still spreading (then the caller must use fill_enclosed)."""
+    bg = bg_of(X, H, W)
+    y, x = _yx(X.device)
+    v = valid_mask(H, W)
+    isbg = (X.long() == bg.view(-1, 1, 1)) & v
+    border = (y == 0) | (x == 0) | (y == H.view(-1, 1, 1) - 1) | (x == W.view(-1, 1, 1) - 1)
+    reach = isbg & border
+
+    def step(r):
+        p = torch.nn.functional.pad(r.unsqueeze(1), (1, 1, 1, 1))
+        nb = (p[:, :, :-2, 1:-1] | p[:, :, 2:, 1:-1] | p[:, :, 1:-1, :-2] | p[:, :, 1:-1, 2:]).squeeze(1)
+        return r | (nb & isbg)
+    for _ in range(iters):
+        reach = step(reach)
+    spreading = (step(reach) != reach).flatten(1).any(1)
+    out = torch.where(isbg & ~reach, torch.full_like(X, PH), X)
+    return finish(out, H, W, torch.ones_like(H, dtype=torch.bool)) + (spreading,)

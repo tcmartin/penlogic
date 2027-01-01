@@ -93,10 +93,20 @@ class Tasks:
                 "tgt": self.tgt[tr], "off": np.concatenate([off, [len(st_of_row)]]), "n": len(st_task)}
 
 
+_DEVC = {}
+
+
+def _consts(dev):
+    c = _DEVC.get(dev)
+    if c is None:
+        c = _DEVC[dev] = (_R.to(dev), _RG.to(dev), torch.tensor(_MIX, device=dev))
+    return c
+
+
 def _hashes(X, H, W, L):
     """Per state: [full1, train1, full2, train2] (int64, wrapping arithmetic)."""
     dev = X.device
-    R, RG = _R.to(dev), _RG.to(dev)
+    R, RG, _ = _consts(dev)
     Xl = X.view(X.shape[0], -1).long()
     out = []
     n = L["n"]
@@ -217,6 +227,91 @@ def _first_new(c1, c2, valid, seen):
     return valid & isfirst & ~seen.contains(c1, c2)
 
 
+def fused_step(tk, ops, names, PX, PH_, PW, L, fr, tg0, store=None):
+    """Every op on every row of a chunk, with per-state results: V valid, HS hashes, SO solves, CA passes the
+    CPU search's first-demonstration test. If `store` is given ([nops, R, S, S] X, [nops, R] H, W), the outputs
+    are kept there too. No host synchronisation, so it can be captured in a CUDA graph. Returns also a flag
+    that is True if fill_enclosed's fixed flood was still spreading somewhere (then redo the chunk eagerly)."""
+    nst = L["n"]
+    V, HS, SO, CA = [], [], [], []
+    spreading = torch.zeros((), dtype=torch.bool, device=PX.device)
+    for k, fn in enumerate(ops):
+        if names[k] == "fill_enclosed":
+            Xo, Ho, Wo, oko, spr = arcops.fill_enclosed_fixed(PX, PH_, PW)
+            spreading = spreading | spr.any()
+        else:
+            Xo, Ho, Wo, oko = fn(PX, PH_, PW)
+        V.append(torch.zeros(nst, dtype=torch.long, device=PX.device).index_add_(0, L["sidx"], (~oko).long()) == 0)
+        HS.append(_hashes(Xo, Ho, Wo, L))
+        SO.append(_check(tk, Xo, Ho, Wo, oko, L))
+        CA.append(_cand(tk, Xo[fr], Ho[fr], Wo[fr], oko[fr], tg0.clamp(min=0)) & (tg0 >= 0))
+        if store is not None:
+            store[0][k].copy_(Xo); store[1][k].copy_(Ho); store[2][k].copy_(Wo)
+    return torch.stack(V, 1), torch.stack(HS, 1), torch.stack(SO, 1), torch.stack(CA, 1), spreading
+
+
+class GraphRunner:
+    """fused_step captured once as a CUDA graph for a fixed chunk shape (R rows, up to R states): one launch per
+    chunk instead of thousands. Chunks are padded: extra rows belong to a dummy state that is ignored."""
+
+    def __init__(self, ctx, tk, ops, names, R, store):
+        dev = ctx.device
+        self.R, self.dev = R, dev
+        self.PX = torch.full((R, S, S), PAD, dtype=torch.uint8, device=dev)
+        self.PH = torch.ones(R, dtype=torch.long, device=dev)
+        self.PW = torch.ones(R, dtype=torch.long, device=dev)
+        self.sidx = torch.full((R,), R, dtype=torch.long, device=dev)       # state R = the dummy
+        self.rpos = torch.zeros(R, dtype=torch.long, device=dev)
+        self.demo = torch.zeros(R, dtype=torch.bool, device=dev)
+        self.tgt = torch.full((R,), -1, dtype=torch.long, device=dev)
+        self.fr = torch.zeros(R + 1, dtype=torch.long, device=dev)
+        self.tg0 = torch.full((R + 1,), -1, dtype=torch.long, device=dev)
+        self.store = (torch.empty(len(ops), R, S, S, dtype=torch.uint8, device=dev),
+                      torch.empty(len(ops), R, dtype=torch.long, device=dev),
+                      torch.empty(len(ops), R, dtype=torch.long, device=dev)) if store else None
+        L = {"sidx": self.sidx, "rpos": self.rpos, "demo": self.demo, "tgt": self.tgt, "n": R + 1}
+        args = (tk, ops, names, self.PX, self.PH, self.PW, L, self.fr, self.tg0, self.store)
+        st = torch.cuda.Stream(dev)
+        st.wait_stream(torch.cuda.current_stream(dev))
+        with torch.cuda.stream(st):
+            fused_step(*args)                                 # warm-up outside the graph
+        torch.cuda.current_stream(dev).wait_stream(st)
+        self.graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self.graph):
+            self.out = fused_step(*args)
+
+    def run(self, ctx, PX, PH_, PW, L, fr, tg0):
+        r, n = PX.shape[0], L["n"]
+        self.PX[:r].copy_(PX); self.PX[r:].fill_(PAD)
+        self.PH[:r].copy_(PH_); self.PH[r:].fill_(1)
+        self.PW[:r].copy_(PW); self.PW[r:].fill_(1)
+        self.sidx[:r].copy_(L["sidx"]); self.sidx[r:].fill_(self.R)
+        self.rpos[:r].copy_(L["rpos"]); self.rpos[r:].fill_(0)
+        self.demo[:r].copy_(L["demo"]); self.demo[r:].fill_(False)
+        self.tgt[:r].copy_(L["tgt"]); self.tgt[r:].fill_(-1)
+        self.fr[:n].copy_(fr); self.fr[n:].fill_(0)
+        self.tg0[:n].copy_(tg0); self.tg0[n:].fill_(-1)
+        self.graph.replay()
+        V, HS, SO, CA, spreading = self.out
+        return V[:n], HS[:n], SO[:n], CA[:n], spreading
+
+
+class EagerRunner:
+    """fused_step without a graph (same interface as GraphRunner): for testing the fused path on the CPU."""
+
+    def __init__(self, ctx, tk, ops, names, R, store):
+        self.tk, self.ops, self.names, self.R, self.want_store = tk, ops, names, R, store
+        self.store = None
+
+    def run(self, ctx, PX, PH_, PW, L, fr, tg0):
+        r = PX.shape[0]
+        nops = len(self.ops)
+        self.store = (torch.empty(nops, r, S, S, dtype=torch.uint8, device=PX.device),
+                      torch.empty(nops, r, dtype=torch.long, device=PX.device),
+                      torch.empty(nops, r, dtype=torch.long, device=PX.device)) if self.want_store else None
+        return fused_step(self.tk, self.ops, self.names, PX, PH_, PW, L, fr, tg0, self.store)
+
+
 @kernel("grids.search")
 def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
     """Breadth-first program search over the ARC ops for many tasks at once (semantics in the module doc).
@@ -234,6 +329,8 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
     max_sol = int(p.get("max_solutions", 6))
     train_equiv = bool(p.get("train_equiv", True))
     max_front = int(p.get("max_frontier", 100000))
+    use_graph = (bool(p.get("graph", True)) and ctx.device.type == "cuda") or p.get("graph") == "eager"
+    Runner = EagerRunner if p.get("graph") == "eager" else GraphRunner
     tk = Tasks(ctx, X, H, W, rtask, rdemo, rtgt, TX, TH, TW)
     T = tk.T
     sols = [[] for _ in range(T)]
@@ -443,9 +540,96 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                                        for j, k in zip(ej, ek)])
                 acc["X"].append(cat_X[rows]); acc["H"].append(cat_H[rows]); acc["W"].append(cat_W[rows])
                 acc["task"].append(ptask[ej]); acc["par"].append(f_ids[c0 + ej]); acc["op"].append(ek)
-        # bytes per parent: each op's temporaries over its rows (the op, hashing and check: ~150 B per cell)
-        ctx.run_chunks(n_par, body, est=float(prow.mean()) * S * S * 150 * (0.3 if last else 1.0),
-                       fixed=seen_full.nbytes() * 3 + seen_train.nbytes() * 3, on_oom=rollback)
+        def body_graph(runner, c0, c1_):
+            """The same chunk through the captured graph. Returns False (nothing changed) if the chunk must be
+            redone eagerly (fill_enclosed's fixed flood was still spreading)."""
+            take_snapshot()
+            r0, r1 = int(poff[c0]), int(poff[c1_])
+            PX, PH_, PW = ctx.t(FXn[r0:r1]), ctx.t(FHn[r0:r1]), ctx.t(FWn[r0:r1])
+            ptask = f_task[c0:c1_]
+            nst = c1_ - c0
+            L = tk.layout(ctx, ptask)
+            fr = ctx.t(poff[c0:c1_] - r0)
+            tg0 = tk.tgt[ctx.t(tk.start[ptask])]
+            V, HS, SO, CA, spreading = runner.run(ctx, PX, PH_, PW, L, fr, tg0)
+            if bool(spreading):
+                return False
+            ev["n"] += (r1 - r0) * nops
+            ctx.occupancy(r1 - r0, runner.R)
+            tt = ctx.t(np.repeat(ptask, nops))
+            a1, a2, b1, b2 = keys(HS.reshape(-1, 4), tt)
+            valid = V.reshape(-1) & ~ctx.t(np.repeat(done[ptask], nops))
+            if last:
+                valid = valid & CA.reshape(-1)      # the CPU search skips non-candidates at the last depth
+            newf = _first_new(a1, a2, valid, seen_full)
+            seen_full.add(a1[newf], a2[newf])
+            if last:
+                expand = None
+            elif train_equiv:
+                newt = _first_new(b1, b2, newf, seen_train)
+                seen_train.add(b1[newt], b2[newt])
+                expand = newt
+            else:
+                expand = newf
+            sol_idx = ctx.np(torch.nonzero(newf & SO.reshape(-1)).flatten())
+            if len(sol_idx):
+                sj, sk = sol_idx // nops, sol_idx % nops
+                Xs, Hs, Ws = [], [], []
+                for j, k in zip(sj, sk):
+                    rr = slice(int(poff[c0 + j] - r0), int(poff[c0 + j + 1] - r0))
+                    xo, ho, wo, _ = ops[k](PX[rr], PH_[rr], PW[rr])
+                    Xs.append(xo); Hs.append(ho); Ws.append(wo)
+                add_solutions(d, ptask[sj], f_ids[c0 + sj], sk, torch.cat(Xs), torch.cat(Hs), torch.cat(Ws),
+                              tk.layout(ctx, ptask[sj]))
+            if expand is not None:
+                fl = ctx.np(torch.nonzero(expand).flatten())
+                if len(fl):
+                    ej, ek = fl // nops, fl % nops
+                    rows = np.concatenate([np.arange(poff[c0 + j] - r0, poff[c0 + j + 1] - r0) for j in ej])
+                    kk = np.repeat(ek, prow[c0 + ej])
+                    sx, sh, sw = runner.store
+                    rk, rr_ = ctx.t(kk), ctx.t(rows)
+                    acc["X"].append(ctx.np(sx[rk, rr_])); acc["H"].append(ctx.np(sh[rk, rr_]))
+                    acc["W"].append(ctx.np(sw[rk, rr_]))
+                    acc["task"].append(ptask[ej]); acc["par"].append(f_ids[c0 + ej]); acc["op"].append(ek)
+            return True
+
+        runner = None
+        if use_graph:
+            # rows per graph chunk from the room we have: ~110 kB per row for the ops' temporaries, plus the
+            # stored outputs of every op when the next depth needs them
+            per_row = 110_000 + (nops * (S * S + 16) if not last else 0)
+            R = int(min(4096, max(64, ctx.headroom() * 0.5 // per_row)))
+            R = 1 << (R.bit_length() - 1)
+            while R >= 64 and runner is None:
+                try:
+                    runner = Runner(ctx, tk, ops, names, R, store=not last)
+                except torch.OutOfMemoryError:
+                    runner = None
+                    ctx.mem.release()
+                    R //= 2
+                except RuntimeError as e:          # capture refused something: use the eager path
+                    ctx.notes["graph_error"] = repr(e)[:300]
+                    break
+            ctx.notes.setdefault("graph_rows", []).append(R if runner else 0)
+        if runner is not None:
+            c0 = 0
+            while c0 < n_par:
+                ctx.checkpoint()
+                c1_ = int(np.searchsorted(poff, poff[c0] + runner.R, side="right")) - 1
+                c1_ = min(max(c1_, c0 + 1), n_par)
+                if poff[c1_] - poff[c0] > runner.R:        # one state bigger than the bucket: eager
+                    body(c0, c1_)
+                elif not body_graph(runner, c0, c1_):
+                    ctx.notes["eager_redo"] = ctx.notes.get("eager_redo", 0) + 1
+                    body(c0, c1_)
+                c0 = c1_
+            del runner
+            ctx.mem.release()
+        else:
+            # bytes per parent: each op's temporaries over its rows (the op, hashing and check: ~150 B per cell)
+            ctx.run_chunks(n_par, body, est=float(prow.mean()) * S * S * 150 * (0.3 if last else 1.0),
+                           fixed=seen_full.nbytes() * 3 + seen_train.nbytes() * 3, on_oom=rollback)
         done |= np.array([len(x) > 0 for x in sols], bool)
         if last or not acc["task"]:
             break

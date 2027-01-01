@@ -88,7 +88,9 @@ if mode == "search":
     cpu_sets, cpu_s, cpu_wall = ref["sets"], ref["cpu_s"], ref["cpu_wall"]
     g.call("grids.search", *pack_tasks(tasks[:20]), depth=depth, max_solutions=1000)  # warm-up (kernels, allocator)
     t0 = time.time()
-    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True)
+    gmode = os.environ.get("GRAPH")
+    extra = {} if gmode is None else {"graph": gmode if gmode == "eager" else gmode == "1"}
+    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True, **extra)
     gpu_s = time.time() - t0
     gp = unpack_predictions(header, res)
     agree = dis = 0
