@@ -86,6 +86,8 @@ def num_tokens(T, i):
                 out.append((v, c))
         elif c.form.lower() == "dozen":
             m = [number(g) for g in T.children(c.i) if number(g) is not None]
+            if any(T[j].form.lower() == "half" for j in range(max(1, c.i - 2), c.i)):
+                m = [Fraction(1, 2)]
             out.append((Fraction(12) * (m[0] if m else 1), c))
     return out
 
@@ -294,6 +296,24 @@ def relations_in(T, ants=None, context=None):
             a, b = (subj, ref) if (l in MORE_W or (w.xpos in ("JJR", "RBR") and l not in LESS_W)) else (ref, subj)
             out.append({"type": "more", "subject": a, "than": b, "thing": thing, "value": val, "i": w.i, "sent": sent})
             seen_anchor.add(w.i)
+        # "Compared with Dev, Priya has six extra books"
+        if l in ("compared", "relative") and w.i + 1 <= n and low[w.i + 1] in ("with", "to"):
+            ref = None
+            for j in range(w.i + 2, min(n + 1, w.i + 5)):
+                if T[j].upos in ("PROPN", "NOUN", "PRON"):
+                    ref = _owner(T, j, ants) or _resolve(T, j, ants); break
+            for j in range(w.i + 2, n + 1):
+                if low[j] in ("extra", "more", "fewer", "less", "additional"):
+                    nt = None; thing = None
+                    host = T[j].head and T[T[j].head]
+                    if host and host.upos == "NOUN":
+                        thing = host.lemma.lower(); nt = num_tokens(T, host.i)
+                    if nt and ref:
+                        subj, _ = _subject(T, j, ants, poss=True)
+                        if subj:
+                            a, b = (subj, ref) if low[j] in ("extra", "more", "additional") else (ref, subj)
+                            out.append({"type": "more", "subject": a, "than": b, "thing": thing, "value": nt[0][0], "i": w.i, "sent": sent})
+                    break
         # "Ada's stickers outnumber Ben's by 4", "Ada's score exceeds Ben's by 4"
         if w.upos == "VERB" and w.lemma.lower() in ("outnumber", "exceed", "outweigh", "surpass", "top", "outscore", "outsell", "outlast", "outrun"):
             by = [c for c in T.children(w.i) if c.deprel.startswith("obl") and any(g.form.lower() == "by" for g in T.children(c.i))]
