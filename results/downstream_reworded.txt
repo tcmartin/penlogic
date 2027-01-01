@@ -1,19 +1,18 @@
-Reworded GSM8K (420 problems, penlogic-math/gsm2/reworded), counts only. Run Jan 1 2027 on the
-roles code at commit after "Roles: VerbNet class groups for events" (canonical rewrite made with
-that code; run_math.py under penlogic-math's venv).
+Reworded GSM8K (420 problems, penlogic-math/gsm2/reworded), counts only.
+At tag structure-freeze-1 (canonical text made with the frozen code; run_math.py under
+penlogic-math's venv, reading its code, changing nothing):
 
-problems with at least one sentence rewritten from frames: 48 of 420
+problems with at least one sentence rewritten from frames: 49 of 420
 
-                                   answered  right
-formal2 alone (freeze-4 patterns), raw text         8      3
-formal2 alone, canonical text                       9      3
-formal2, raw then canonical when raw refuses        9      3
-math-freeze-4, raw text                            24     13
-math-freeze-4, canonical text (48 rewritten only)   6      4
-math-freeze-4, raw then canonical when raw refuses 26     14
-role formaliser (roleform.py) alone                 1      0
-math-freeze-4 then role formaliser                 25     13
+                                                   answered  right
+formal2 alone (freeze-4 patterns), raw text              8      3
+formal2 alone, canonical text                            9      3
+formal2, raw then canonical when raw refuses             9      3
+math-freeze-4, raw text                                 24     13
+math-freeze-4, canonical text (49 rewritten only)        6      4
+math-freeze-4, raw then canonical when raw refuses      26     14
+role formaliser (roleform.py) alone                      1      0
+math-freeze-4 then role formaliser                      25     13
 
-Role formaliser on GSM8K dev-train (all 5,983 problems): 6 answered, 6 right.
-The reworded counts were looked at three times while building (after roleform v1: 1/0;
-the full table above once; roleform again with the table).
+Before the freeze the same table (greedy parser) gave identical counts except 48 problems
+rewritten. The reworded counts were looked at three times in all while building.

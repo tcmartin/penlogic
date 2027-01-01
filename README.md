@@ -98,7 +98,32 @@ Sources: [1] ufal.mff.cuni.cz/udpipe/1/models (UD 2.5 models, performance tables
 Networks and Search-Based Oracle", TLT 2015; [5] Zhang and Nivre, "Transition-based Dependency
 Parsing with Rich Non-local Features", ACL 2011 (aclanthology.org/P11-2033).
 
-DOWNSTREAM_PLACEHOLDER
+### Downstream: the maths agent's 420 reworded GSM8K problems
+
+The reworded problems keep the numbers and answers of GSM8K tune and dev-check problems but
+change the wording. `downstream/eval_reworded.py` and `downstream/run_math.py` print counts only;
+the problems were never displayed. Numbers at `structure-freeze-1` (the same counts came out of
+one run just before the freeze; the set was looked at three times in all while building):
+
+| reader | answered | right |
+|---|---|---|
+| formal2 alone (freeze-4 patterns), raw text | 8 | 3 |
+| formal2, canonical text from frames when raw refuses | 9 | 3 |
+| math-freeze-4, raw text (its own number) | 24 | 13 |
+| math-freeze-4, canonical text from frames when raw refuses | **26** | **14** |
+| role formaliser (`roleform.py`) alone | 1 | 0 |
+| math-freeze-4, then the role formaliser when it refuses | 25 | 13 |
+
+Frames rewrote at least one sentence in 49 of the 420 problems. The rewrite is strict: a
+sentence is replaced only when every word in it belongs to the one frame being realised
+("Jo gave 3 apples to Kim."). On these problems that bought one more right answer for
+math-freeze-4 and one more wrong one; formal2 forced one more answer, not a right one.
+The separate role formaliser reads frames instead of wording, is exact when it answers
+(6 of 6 right on all 5,983 GSM8K dev-train problems) but almost never answers, because real
+problems need units, rates and percentages that it doesn't model. So the honest result is:
+frames carry across rewording far better than surface patterns (see the blind set above), but
+the maths formalisers that consume them only cover a thin slice of problems, and that, not
+reading the sentence, is now their bottleneck.
 
 ### Development numbers (dev sets, used while building)
 
