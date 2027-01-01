@@ -200,15 +200,17 @@ Freeze-2 = freeze-1 + no pruning of harmless entries + library ops searched firs
 
 ## 6. Ablation on dev: library only (code of freeze-2), run dev3
 
-| | baseline | library only (freeze-2 code) | full (freeze-1 code, dev2) |
-|---|---:|---:|---:|
-| ACC | 55.8% | 65.2% | 65.8% |
-| BWT | 0 | **+6.2** | +3.1 |
-| FWT | 0 | +5.0 | +6.7 |
-| final wrong | 1.6% | 0.0% | 0.0% |
+| | baseline | library only (freeze-2) | full (freeze-2) | full (freeze-1, dev2) |
+|---|---:|---:|---:|---:|
+| ACC | 55.8% | 65.2% | 65.2% | 65.8% |
+| BWT | 0 | **+6.2** | **+6.2** | +3.1 |
+| FWT | 0 | +5.0 | +1.7 | +6.7 |
+| final wrong | 1.6% | 0.0% | 0.0% | 0.0% |
 
-- The library alone carries the gains; the checker adds little (dev2 vs dev3 differ in code too, so this is a
-  rough comparison).
+- The library alone carries the gains. With the same code, full mode ends exactly where library-only ends: the
+  gate rejected the checker's update at 4 of 6 sleeps (each made a numbers, grids or words replay answer worse),
+  and while an earlier checker was deployed it refused right answers in the mixed stage (55 -> 38%, back to 55%
+  at the end), which is what lowers FWT.
 - Searching library ops first has a cost: at the stage-1 sleep the candidate lost 2 right list answers and gained
   a wrong one (library ops crowding base ops out of icl's capped state table); the gate rejected all four
   attempts and stage 1 committed nothing.
