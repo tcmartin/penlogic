@@ -1278,6 +1278,56 @@ def g_conditional_rules(rng, level):
     return s, rule, {}
 
 
+@gen("counting")
+def g_sort_bars(rng, level):
+    """Vertical bars standing on the floor are sorted by height (ascending or descending), colours kept."""
+    asc = rng.random() < 0.5
+
+    def s(r):
+        n = r.randint(3, [4, 5, 7, 9][level])
+        h = r.randint(4, [6, 8, 10, 14][level])
+        hs = [r.randint(1, h) for _ in range(n)]
+        if len(set(hs)) < n:
+            return None
+        cs = [r.choice(range(1, 10)) for _ in range(n)]
+        g = blank(h, 2 * n - 1)
+        for i, (k, c) in enumerate(zip(hs, cs)):
+            for y in range(h - k, h):
+                g[y][2 * i] = c
+        return g
+
+    def rule(g):
+        h, w = len(g), len(g[0])
+        bars = []
+        for x in range(0, w, 2):
+            k = sum(1 for y in range(h) if g[y][x])
+            c = g[h - 1][x]
+            bars.append((k, c))
+        bars.sort(key=lambda kc: kc[0], reverse=not asc)
+        out = blank(h, w)
+        for i, (k, c) in enumerate(bars):
+            for y in range(h - k, h):
+                out[y][2 * i] = c
+        return out
+    return s, rule, {}
+
+
+@gen("counting")
+def g_count_to_square(rng, level):
+    """Output: an n x n square in the colour of the largest object, n = number of objects."""
+    s, cs = objects_input(rng, level)
+
+    def rule(g):
+        comps = components(g, 0, True)
+        sizes = sorted(len(p) for c, p in comps)
+        if len(comps) < 2 or sizes[-1] == sizes[-2]:
+            return None
+        c = [c for c, p in comps if len(p) == sizes[-1]][0]
+        n = len(comps)
+        return [[c] * n for _ in range(n)]
+    return s, rule, {}
+
+
 # ---------------------------------------------------------------- composition of rules (harder)
 
 SAME_SHAPE = ["g_dihedral", "g_gravity_cells", "g_color_map", "g_symmetrize", "g_outline", "g_rays", "g_border_objects",

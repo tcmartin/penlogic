@@ -865,7 +865,7 @@ def pre_transformed(tin, tout, qs, deadline):
     object tables, pattern fill) fitted on (transform(input), output)."""
     from .transforms import TRANSFORMS
     if all(shape(a) == shape(b) for a, b in zip(tin, tout)):
-        pool = TRANSFORMS[:30]
+        pool = TRANSFORMS[:45]
     else:
         pool = TRANSFORMS
     seen = set()
@@ -2535,6 +2535,27 @@ def _obj_actions(o, b, bg):
             for dx in range(-6, 7):
                 if (dy or dx) and all(0 <= y + dy < H and 0 <= x + dx < W and b[y + dy][x + dx] == o.g[y][x] for y, x in o.pts):
                     acts.add(("move", dy, dx))
+    # slide in a direction until resting against the border or something in the output (stacking),
+    # keeping or changing colour
+    H0, W0 = shape(b)
+    own = set(o.pts)
+    for di, (dy, dx) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        for k in range(1, 31):
+            dst = [(y + k * dy, x + k * dx) for y, x in o.pts]
+            if any(not (0 <= y < H0 and 0 <= x < W0) for y, x in dst):
+                break
+            vals2 = [b[y][x] for y, x in dst]
+            if any(v == bg for v in vals2):
+                continue
+            dset = set(dst)
+            rest = [(y + dy, x + dx) for y, x in dst if (y + dy, x + dx) not in dset]
+            if not all(not (0 <= y < H0 and 0 <= x < W0) or b[y][x] != bg for y, x in rest):
+                continue
+            if all(v == o.g[y][x] for v, (y, x) in zip(vals2, o.pts)):
+                acts.add(("slide", di, None))
+            elif len(set(vals2)) == 1:
+                acts.add(("slide", di, vals2[0]))
+            break
     region = crop(b, o.y0, o.x0, o.y1, o.x1)
     m = o.mask()
     for vi in range(1, 8):
@@ -2545,9 +2566,44 @@ def _obj_actions(o, b, bg):
     return acts
 
 
+def _slide_dist(o, dy, dx, bg):
+    g = o.g
+    H, W = shape(g)
+    own = set(o.pts)
+    k = 0
+    while True:
+        nxt = [(y + (k + 1) * dy, x + (k + 1) * dx) for y, x in o.pts]
+        if any(not (0 <= y < H and 0 <= x < W) or ((y, x) not in own and g[y][x] != bg) for y, x in nxt):
+            return k
+        k += 1
+        if k > 30:
+            return 0
+
+
 def _obj_render(g, bg, plan):
     out = [list(r) for r in g]
     H, W = shape(g)
+    plan = list(plan)
+    sliders = [(o, act) for o, act in plan if act[0] == "slide"]
+    if sliders:
+        # physical stacking: objects nearest the wall move first; each stops at the border or at
+        # anything already in the grid
+        for o, act in sliders:
+            for y, x in o.pts:
+                out[y][x] = bg
+        D = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        def lead(oa):
+            dy, dx = D[oa[1][1]]
+            return -max(y * dy + x * dx for y, x in oa[0].pts)
+        for o, act in sorted(sliders, key=lead):
+            dy, dx = D[act[1]]
+            k = 0
+            while all(0 <= y + (k + 1) * dy < H and 0 <= x + (k + 1) * dx < W and out[y + (k + 1) * dy][x + (k + 1) * dx] == bg
+                      for y, x in o.pts):
+                k += 1
+            for y, x in o.pts:
+                out[y + k * dy][x + k * dx] = g[y][x] if act[2] is None else act[2]
     for o, act in plan:
         if act[0] == "move":
             for y, x in o.pts:
