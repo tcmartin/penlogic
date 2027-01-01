@@ -154,8 +154,77 @@ def p_right(stats):
     return predict(_M["w"], feats(stats, _M["names"]))
 
 
+# ---------------------------------------------------------------------------- round nine: the calibration pool
+POOL = ["heldout6", "wsblind7"]          # blind sets nobody developed against; add each new blind set once scored
+ROUTING = {"qa"}                         # "QA was tried" marks a hard request, not QA's answer; qa_answered is the answer
+
+
+def pool_rows(tag, splits=None):
+    rows = []
+    for sp in splits or POOL:
+        f = HERE / "results" / "ablate" / f"{tag}-{sp}.jsonl"
+        if not f.exists():
+            continue
+        for l in f.read_text().splitlines():
+            r = json.loads(l)
+            r["split"] = sp
+            r["g"] = r.get("grade_raw", r["grade"])       # the grade before any veto
+            rows.append(r)
+    return rows
+
+
+def _present(r):
+    return {k for k, v in r.get("stats", {}).items() if v and k not in SKIP | ROUTING | {"n_out", "board_hits", "arbiter_veto"}}
+
+
+def fit_veto_pool(train, strength=4.0):
+    """Per-path precision on answered pool cases, shrunk toward the pool's overall precision; a path whose
+    shrunk precision is below 2/3 vetoes an answer."""
+    ans = [r for r in train if r["g"] in ("pass", "wrong")]
+    if not ans:
+        return {}
+    mean = sum(r["g"] == "pass" for r in ans) / len(ans)
+    c = {}
+    for r in ans:
+        for k in _present(r):
+            a = c.setdefault(k, [0, 0])
+            a[0 if r["g"] == "pass" else 1] += 1
+    return {k: [p, w] for k, (p, w) in c.items() if (p + mean * strength) / (p + w + strength) < THRESHOLD}
+
+
+def apply_veto(veto, r):
+    if r["g"] == "refuse":
+        return "refuse"
+    return "refuse" if _present(r) & set(veto) else r["g"]
+
+
+def fit_pool(tag):
+    rows = pool_rows(tag)
+    sets = sorted({r["split"] for r in rows})
+    print(f"pool {sets}: {len(rows)} cases; answered before arbitration: "
+          f"{sum(r['g'] == 'pass' for r in rows)} right, {sum(r['g'] == 'wrong' for r in rows)} wrong")
+    best = None
+    for name, fitter in [("none", lambda tr: {})] + [(f"veto s={s}", (lambda s: lambda tr: fit_veto_pool(tr, s))(s)) for s in (1, 2, 4, 8)]:
+        g = []
+        for held in sets:                                          # leave one set out
+            tr = [r for r in rows if r["split"] != held]
+            veto = fitter(tr)
+            g += [apply_veto(veto, r) for r in rows if r["split"] == held]
+        u = utility(g)
+        print(f"  {name:12s} leave-one-set-out: {g.count('pass')} right, {g.count('wrong')} wrong, {g.count('refuse')} refused, utility {u}")
+        if best is None or u > best[0]:
+            best = (u, name, fitter)
+    veto = best[2](rows)
+    m = json.loads((HERE / "arbiter.json").read_text()) if (HERE / "arbiter.json").exists() else {}
+    m.update({"veto": veto, "mode": "pool", "pool": sets, "pool_fitted_on": tag, "policy": best[1], "loso_utility": best[0]})
+    (HERE / "arbiter.json").write_text(json.dumps(m, indent=1))
+    print("  chosen:", best[1], "veto:", {k: f"{p}/{p + w}" for k, (p, w) in sorted(veto.items())})
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "fit":
         main(sys.argv[2])
+    elif sys.argv[1] == "pool":
+        fit_pool(sys.argv[2])
     elif sys.argv[1] == "veto":
         fit_veto(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 0.75)
