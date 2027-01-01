@@ -298,3 +298,18 @@ verified outcome of ~230 questions is too little signal to reorder that usefully
 * Greedy operations remain the main source of wrong answers the core introduces or exposes: an op that
   matches a substring ("number of shapes", "non-zero cells") and ignores the rest of the phrase. Two were
   fixed (vision counts, grid counts); the general fix, an op reporting which words it consumed, is not built.
+
+## 4. Round five (workspace-freeze-5)
+
+* Consumed-word accounting (an operation's reading must explain every content word; the rule the board's
+  retrieval already used): on development data +1 right, -2 wrong where it fired; on blind set 5, 2 fewer
+  wrong answers than freeze-4 and no new right ones.
+* Learning the chart's operator templates from verified development answers found no template twice.
+  Verified induction needs far more examples per operator than a few hundred hand-written questions give.
+* Ranking competing readings with the byte LM: only 7 phrases in 409 development questions had two
+  readings with different values, and none of them would have changed a result. Not wired.
+* The merged value-search parser (learn-freeze-7) as the workspace's grammar lost 66 of 275 development
+  answers; as an extra clause-level candidate it never supplied a value the freeze-4 grammar lacked.
+* World knowledge from the local Wikipedia text through its suffix arrays works mechanically (milliseconds
+  per lookup) but the shards lack most relevant articles, so facts are sparse.
+* Blind set 5: freeze-5 4/8/108, freeze-4 4/10/106. Coverage of new wording, not structure, is the limit.

@@ -167,6 +167,8 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | Held-out 3 (60), written blind by a separate agent | once, at `workspace-freeze-3` | 30 / 7 / 23 | 31 / 6 / 23 | 4 / 33 / 23 |
 | Held-out 4 (95), written blind by a separate agent, asked for harder cases | once, at `workspace-freeze-4` | 8 / 6 / 81 | 8 / 6 / 81 | 0 / 66 / 29 |
 | Held-out 4, same questions, freeze-3 code (baseline) | once | 2 / 5 / 88 | 2 / 5 / 88 | |
+| Held-out 5 (120), written blind by a separate agent (incl. simple world knowledge about the photo) | once, at `workspace-freeze-5` | | 4 / 8 / 108 | |
+| Held-out 5, same questions, freeze-4 code (baseline) | once | | 4 / 10 / 106 | |
 
 Held-out 4 (scored Jan 1, 2027): freeze-4 8/95 against freeze-3 2/95 on the same questions (+6 right,
 +1 wrong, -7 refused). New passes: 6, each using the new core (board and chart: u23, u88; board and
@@ -253,6 +255,13 @@ workspace uses the merged parser.
 * `learned_templates` (ws/learn_templates.py): chart operator templates induced from refused development
   questions, verified against the answer key, stored as word bags.
 * `WS_PROBE_ALT=1`: measurement mode that records competing readings (the input a byte-LM ranker would need).
+
+**Held-out 5** (scored Jan 1, 2027, once): freeze-5 4 / 8 / 108 against freeze-4 4 / 10 / 106 on the same
+120 questions. One freeze-4 wrong answer became right (w29, weekday from a board count), one became a
+refusal (w32, consumed-word accounting), and one freeze-4 pass became a refusal (w30). So round five
+changed almost nothing on new questions: it cut wrong answers slightly and added no coverage. Most
+refusals are still clause wording no rule reads; by skill the refused cases involve flow 73, maths 53,
+vision 49, code 30, speech 29, grids 28 (a case counts once per skill).
 
 **Round-five measurements** (all development splits incl. held-out 4 and probes4, TD off, run `r5c`, freeze-5
 code): dev 52/3/0, probes 59/3/0, held-out 1 50/7/0, held-out 2 59/0/1, held-out 3 55/4/1, held-out 4
