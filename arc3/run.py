@@ -74,7 +74,8 @@ def play(a, game_id, seed, mult, params=None, memory=None, trace=False):
     return dict(game=game_id, levels=level, won=won, total_levels=len(baselines),
                 used=used, last_level_actions=cur, actions=actions,
                 score=game_score(baselines, used, level),
-                memory=agent.export_memory() if hasattr(agent, "export_memory") else None)
+                memory=agent.export_memory() if hasattr(agent, "export_memory") else None,
+                why=getattr(agent, "why_counts", None))
 
 
 def main():
@@ -90,7 +91,7 @@ def main():
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for f in ["arc3/agent.py", "arc3/patterns.py", "arc3/run.py", "arc3/guard.py", "arc3/split.json", "horizon.py"]:
+    for f in ["arc3/agent.py", "arc3/patterns.py", "arc3/priors.py", "arc3/learned_targets.json", "arc3/run.py", "arc3/guard.py", "arc3/split.json", "horizon.py"]:
         print(f, hashlib.sha256((HERE.parent / f).read_bytes()).hexdigest()[:16])
     a = guard.arcade()
     games = guard.game_ids(a, args.games)

@@ -28,9 +28,16 @@ levels completed. These are local numbers, not official scores.
 
 ```sh
 cd arc3
-for s in 0 1 2 3 4; do ../../blind/env/bin/python run.py OUT_s$s --seed $s; done   # development games only
-../../blind/env/bin/python gate.py OUT_s0 OUT_s1 OUT_s2 OUT_s3 OUT_s4  # no game may drop below golden.json
+../../blind/env/bin/python cv.py OUT                 # development games, seeds 0-4: dev and unseen-game levels
+../../blind/env/bin/python gate.py OUT/dev_s0 OUT/dev_s1 OUT/dev_s2 OUT/dev_s3 OUT/dev_s4  # no game below golden.json
+../../blind/env/bin/python test_priors.py            # synthetic checks for priors.RegionMatch
 ```
+
+`cv.py` is the main measurement since round 3. The development games are split into seven folds
+of two. Each game is played once with everything on (development levels) and once with every
+mechanism switched off whose design games (`design_log.json`) share its fold (unseen-game
+levels). A new mechanism must name the games looked at while it was designed. `golden.json` holds
+the freeze-2 development levels (62 over seeds 0-4).
 
 ## Held-out run (reviewer only, on the frozen tag)
 

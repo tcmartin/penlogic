@@ -28,8 +28,12 @@ from scipy.ndimage import label, binary_dilation
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from horizon import Planner  # experience graph with discounted value propagation
 from patterns import MiniMap, SlotFill, indicator_pairs
+from priors import RegionMatch, EffectModel
 
 RESET = (0,)
+# The floor under a move is the changed colour that also surrounds the changed area (always,
+# not only on near ties): stepping onto a goal tile otherwise makes the avatar colour the "floor".
+RING_FLOOR = True
 BAND = 4
 EIGHT = np.ones((3, 3), int)
 
@@ -89,7 +93,7 @@ def find_motion(f0, f1, diff):
     vals = Counter(f0[diff].tolist()) + Counter(f1[diff].tolist())
     top = vals.most_common(3)
     floor = top[0][0]
-    if len(top) > 1 and top[1][1] >= 0.7 * top[0][1]:
+    if len(top) > 1 and (top[1][1] >= 0.7 * top[0][1] or RING_FLOOR):
         # Near tie: the floor is the colour that also surrounds the changed area.
         ys, xs = np.nonzero(diff)
         y0, y1, x0, x1 = max(ys.min() - 2, 0), min(ys.max() + 3, 64), max(xs.min() - 2, 0), min(xs.max() + 3, 64)
@@ -177,9 +181,14 @@ class Agent:
         self.rng = random.Random(seed)
         self.baselines = baselines
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
-                           unknown_cost=3.0, target_patience=40, odd_bonus=0.0, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=False, dock=True, pattern=True, deadly=True, select=True, indicator=True)
+                           unknown_cost=3.0, target_patience=40, odd_bonus=0.0, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=False, dock=True, pattern=True, deadly=True, select=True, indicator=True, minimap=True, slotfill=True,
+                           vol_strict=True, reset_cost=6.0, reset_fallback=False, replay=True, replay_bonus=0.5,
+                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5,
+                           lt_file=str(Path(__file__).resolve().parent / "learned_targets.json"))
         if params:
             self.params.update(params)
+        global RING_FLOOR
+        RING_FLOOR = self.params.get("ring_floor", True)
         self.mem = memory if memory is not None else {}
         self.mem.setdefault("w", {})  # feature -> weight in [0, 1], default 0.5
         # Game-level memory (kept across levels).
@@ -199,8 +208,18 @@ class Agent:
         self.legal_simple = set()
         self.guess_ok = {}
         self.trace = []  # features of options used in this level, newest last
+        self.bar_dec = Counter()  # colour -> steps on which its count in the status area fell a little
+        self.energy = None  # (now, most seen) for the status bar colour
+        self.refill_sigs = []  # appearance of things that refilled the bar when touched
+        self.pushable = set()  # colours of objects the avatar pushes by walking into them
+        self.comp = None  # companion: an object that moves when the avatar moves (mask, colours)
+        self.comp_disp = defaultdict(lambda: deque(maxlen=4))
+        self.why_counts = {}  # decision source -> actions (diagnostics only)
         self.mini = MiniMap()
         self.slots = SlotFill()
+        self.rmatch = RegionMatch()
+        self.effects = EffectModel()  # kept across levels: what each colour does when entered
+        self.solution = []  # appearance signatures of what the last cleared level's solution touched
 
     def safe(self, name, fn, *args):
         """Run a newer mechanism; if it fails on an unexpected layout, switch it off for the rest
@@ -256,6 +275,7 @@ class Agent:
         self.tried = defaultdict(set)
         self.cands = {}
         self.patch = {}
+        self.obj_of = {}  # (state, click) -> id of the multi-colour object it hits
         self.memo = {}
         self.vol = np.zeros((64, 64), bool)
         self.thin = Counter()
@@ -278,6 +298,8 @@ class Agent:
         self.last_was_move = False
         self.probes = Counter()
         self.seen_pos = set()
+        self.seen_area = set()
+        self.area = None
         self.interact = 0
         self.stale = 0  # steps since the last never-seen state
         self.cooldown = 0  # explore-only steps after navigation stalls
@@ -286,6 +308,15 @@ class Agent:
         self.select_tried = set()
         self.mini.new_level()
         self.slots.new_level()
+        self.comp_pos = None
+        self.revisits = 0
+        self.since_revisit = 0
+        self.touch_out = {}  # colour -> {"vanished", "stayed", "refused"} seen this level
+        self.touch_pending = []  # (colour, box) reached; judged once the avatar steps off
+        self.death_times = []  # actions since the last reset at each death
+        self.death_marks = []  # (time, state, action, avatar move, cell) recorded at each death
+        self.timer_len = None  # lives last this many actions whatever the avatar does
+        self.rmatch.new_level()
 
     def key(self, f):
         g = f.copy()
@@ -307,11 +338,14 @@ class Agent:
             out.append(((a,), ("simple", a), (("s", a),)))
         if 6 in legal:
             comps = components(f, self.vol)
+            floor = Counter(f.ravel().tolist()).most_common(1)[0][0]
+            olab, _ = label((f != floor) & ~self.vol, structure=EIGHT)
             dims = lambda c: (c["y1"] - c["y0"], c["x1"] - c["x0"])
             groups = defaultdict(Counter)
             for c in comps:
                 groups[dims(c)][c["color"]] += 1
             scored = []
+            sigf = self.sig_maker(f) if self.solution and self.params["replay"] else None
             for c in comps:
                 if c["area"] > 64 * 64 * 0.4:
                     continue
@@ -327,7 +361,11 @@ class Agent:
                 kind = ("click", c["color"], size_bucket(c["area"]), fresh, odd)
                 act = (6, c["x"], c["y"])
                 self.patch[(s, act)] = self.patch_key(f, c["x"], c["y"])
-                scored.append((self.click_value(kind, feats), act, kind, feats))
+                self.obj_of[(s, act)] = int(olab[c["y"], c["x"]])
+                v = self.click_value(kind, feats)
+                if sigf is not None:
+                    v += self.params["replay_bonus"] * self.sig_match(sigf(c))
+                scored.append((v, act, kind, feats))
             scored.sort(key=lambda t: -t[0])
             out += [(a, k, ft) for _, a, k, ft in scored[: self.params["max_clicks"]]]
         self.cands[s] = out
@@ -365,10 +403,16 @@ class Agent:
             return a / (a + b) + (0.1 if a + b < 2 else 0.0)
         return self.click_value(kind, feats)
 
-    def recent_penalty(self, a):
+    def recent_penalty(self, a, s=None):
         """Clicking the same thing again usually undoes it; spread clicks over distinct objects."""
         if a[0] != 6:
             return 0.0
+        if s is not None and self.params["objness"]:
+            # Objectness: the parts of one object usually do the same thing when clicked, so
+            # once one part was tried in this state the other parts wait their turn.
+            o = self.obj_of.get((s, a), 0)
+            if o and any(b[0] == 6 and self.obj_of.get((s, b), 0) == o for b in self.tried[s]):
+                return self.params["objness"]
         for x, y in self.recent_clicks:
             if abs(x - a[1]) <= 2 and abs(y - a[2]) <= 2:
                 return 0.35
@@ -384,7 +428,7 @@ class Agent:
             return RESET, None
         if len(mv) >= 2:
             # The planner covers movement; explore the other actions, then walk somewhere new.
-            other = [(self.action_value(k, ft) - self.recent_penalty(a) + self.memo_value(s, a), a, ft) for a, k, ft in cands
+            other = [(self.action_value(k, ft) - self.recent_penalty(a, s) + self.memo_value(s, a), a, ft) for a, k, ft in cands
                      if a not in self.tried[s] and not (k[0] == "simple" and a[0] in mv)]
             if other:
                 other.sort(key=lambda t: -t[0])
@@ -396,7 +440,7 @@ class Agent:
                 if path:
                     self.why = "curious"
                     return (path[0],), None
-        untried = [(self.action_value(k, ft) - self.recent_penalty(a) + self.memo_value(s, a), a, ft)
+        untried = [(self.action_value(k, ft) - self.recent_penalty(a, s) + self.memo_value(s, a), a, ft)
                    for a, k, ft in cands if a not in self.tried[s]]
         if untried:
             untried.sort(key=lambda t: -t[0])
@@ -407,7 +451,7 @@ class Agent:
         path = self.path_to_frontier(s, 0.0)
         if path:
             return path[0], None
-        if self.since_reset > 0:
+        if self.since_reset > 0 and (self.params["reset_fallback"] or not cands):
             return RESET, None
         if cands:
             a, _, ft = self.rng.choice(cands)
@@ -443,7 +487,7 @@ class Agent:
                 if t == "DEAD" or t in prev:
                     continue
                 prev[t] = (u, a)
-                depth[t] = depth[u] + 1
+                depth[t] = depth[u] + 1 + (self.params["reset_cost"] if a == RESET else 0.0)
                 q.append(t)
         if best is None:
             return None
@@ -547,11 +591,16 @@ class Agent:
 
         def at_goal(y, x):
             if unseen:
+                if self.params["coarse"] and self.area:
+                    # Curiosity over areas, not pixels: an area counts as seen once the avatar
+                    # has stood anywhere in it.
+                    return (y // self.area, x // self.area) not in self.seen_area
                 return (y, x) not in self.seen_pos
             if exact:
                 return y == gy0 and x == gx0
-            return not (y + h - 1 < gy0 - 1 or y > gy1 + 1 or x + w - 1 < gx0 - 1 or x > gx1 + 1)
+            return not (y + h - 1 < gy0 - pad or y > gy1 + pad or x + w - 1 < gx0 - pad or x > gx1 + pad)
 
+        pad = 0 if self.params["enter_goal"] else 1
         start = (py, px)
         dist = {start: 0.0}
         prev = {start: None}
@@ -602,7 +651,10 @@ class Agent:
         gy0, gy1, gx0, gx1 = box[:4]
         if len(box) > 4 and box[4]:
             return (y, x) == (gy0, gx0)
-        return not (y + h - 1 < gy0 - 1 or y > gy1 + 1 or x + w - 1 < gx0 - 1 or x > gx1 + 1)
+        # Touching means standing on it (pick-ups, exits, switches); walls are found by bumping:
+        # the planner may step into the goal, and a refused step drops the goal.
+        pad = 0 if self.params["enter_goal"] else 1
+        return not (y + h - 1 < gy0 - pad or y > gy1 + pad or x + w - 1 < gx0 - pad or x > gx1 + pad)
 
     def avatar_mask(self, pos):
         m = np.zeros((64, 64), bool)
@@ -681,6 +733,8 @@ class Agent:
                     continue
                 feats = (("dock",), ("dc", c))
                 out.append((1.5, key, (y, y + tm.shape[0] - 1, x, x + tm.shape[1] - 1, True), feats))
+        if self.params["coincide"] and self.avatar is not None and self.av_pos is not None:
+            out += self.safe("coincide", self.coincide_targets, f, comps) or []
         if self.avatar is not None and self.av_pos is not None:
             ry, rx = self.av_offsets()
             h, w = int(ry.max()) + 1, int(rx.max()) + 1
@@ -690,6 +744,11 @@ class Agent:
                     continue
                 if same[(c["color"], h - 1, w - 1)] > 2:
                     continue  # repeated tiles are floor, not a slot
+                if self.params["fit_strict"]:
+                    share = total[c["color"]] / f.size
+                    if (self.passable[c["color"]] > 0 and share > 0.005) or self.blocking[c["color"]] > self.passable[c["color"]] \
+                            or share > 0.05:
+                        continue  # a pocket of floor or a piece of wall is not a slot
                 if (c["y0"], c["x0"]) == tuple(self.av_pos) or self.moved_with_avatar(c):
                     continue
                 key = ("fit", c["y0"], c["x0"])
@@ -706,6 +765,17 @@ class Agent:
         else:
             ay0 = ax0 = 99
             ay1 = ax1 = -99
+        sigf = self.sig_maker(f, self.avatar_mask(self.av_pos)) if self.solution and self.params["replay"] else None
+        lt = self.lt_weights() if self.params["learned_targets"] else None
+        if lt is not None:
+            cand = sorted({c["color"] for c in comps if total[c["color"]] / f.size <= 0.2}, key=lambda c: total[c])
+            rank = {c: i for i, c in enumerate(cand)}
+            nobj = Counter(c["color"] for c in comps)
+            picked = any("vanished" in v for v in self.touch_out.values())
+            step = max((max(abs(dy), abs(dx)) for dy, dx in self.moves().values()), default=1)
+        rsig = None
+        if self.params["refill"] and self.refill_sigs and self.low_energy():
+            rsig = self.sig_maker(f, self.avatar_mask(self.av_pos))
         for c in comps:
             col = c["color"]
             share = total[col] / f.size
@@ -715,6 +785,8 @@ class Agent:
                 continue
             if share > 0.2 or c["area"] > 300:
                 continue
+            if col in self.pushable:
+                continue  # pushed objects are moved by push planning, not walked to
             if self.passable[col] > 0 and self.blocking[col] == 0 and share > 0.005:
                 continue  # floor the avatar already walks on
             if self.blocking[col] > self.passable[col] and share > 0.05:
@@ -725,6 +797,24 @@ class Agent:
             feats = (("tc", col), ("ts", size_bucket(c["area"])), ("trare", bool(share < 0.01)),
                      ("tav", col in avcols))
             score = sum(self.w(ft) for ft in feats) / len(feats)
+            if sigf is not None:
+                score += 2 * self.params["replay_bonus"] * self.sig_match(sigf(c))
+            if self.params["effect_model"]:
+                if self.effects.count(col) >= 1 and self.effects.prob(col, "die") > 0.5:
+                    continue  # the fitted model says this kills
+                score += self.params["em_weight"] * self.effects.value(col)
+            if lt is not None:
+                out_c = self.touch_out.get(col, set())
+                r = min(rank.get(col, 3), 3)
+                n = min(nobj[col], 3)
+                near = self.av_pos is not None and (abs(c["y"] - self.av_pos[0]) + abs(c["x"] - self.av_pos[1])) / step <= 4
+                phi = [r == 0, r == 1, r == 2, r == 3, n == 1, n == 2, n == 3, bool(out_c), "vanished" in out_c,
+                       "stayed" in out_c, "refused" in out_c, picked, near, 1.0]
+                score += sum(wi * float(v) for wi, v in zip(lt, phi))
+            if rsig is not None:
+                sg = rsig(c)
+                if any(sg[0] == r[0] and sg[1] == r[1] for r in self.refill_sigs):
+                    score += 3.0  # the bar is low: refill first
             score += 0.15 * (share < 0.01) + 0.1 * (col in avcols)
             if self.av_pos is not None:
                 score -= 0.002 * (abs(c["y"] - self.av_pos[0]) + abs(c["x"] - self.av_pos[1]))
@@ -756,11 +846,44 @@ class Agent:
             return None
         self.av_pos = pos
         self.seen_pos.add(pos)
+        if self.touch_pending:
+            own = self.avatar_mask(pos)
+            keep = []
+            for col, (y0, y1, x0, x1) in self.touch_pending:
+                if own[y0:y1 + 1, x0:x1 + 1].any():
+                    keep.append((col, (y0, y1, x0, x1)))
+                    continue
+                k = "stayed" if (f[y0:y1 + 1, x0:x1 + 1] == col).any() else "vanished"
+                self.touch_out.setdefault(col, set()).add(k)
+                if self.params["effect_model"]:
+                    self.effects.observe(col, "stay" if k == "stayed" else "vanish")
+            self.touch_pending = keep
+        mv = self.moves()
+        step = max((max(abs(dy), abs(dx)) for dy, dx in mv.values()), default=1)
+        area = max(4, 2 * step)
+        if area != getattr(self, "area", None):
+            self.area = area
+            self.seen_area = {(y // area, x // area) for y, x in self.seen_pos}
+        self.seen_area.add((pos[0] // area, pos[1] // area))
         if self.goal is not None and self.reached(self.goal[1]):
+            if self.params["revisit"]:
+                # Touching a target can change the world (a key opens doors): refused steps into
+                # rare colours are tried again.
+                self.forget_blocks(f)
+            if isinstance(self.goal[0][0], int):
+                self.touch_pending.append((self.goal[0][0], self.goal[1][:4]))
             self.visited.add(self.goal[0])
             self.goal = None
             self.interact = 2
             return None
+        if self.params["push"] and self.pushable:
+            # A pushed object with a target comes first; walking to other things would shove it
+            # about.
+            a = self.safe("push", self.push_step, f)
+            if a is not None:
+                self.goal = None
+                self.why = "push"
+                return (a,)
         if self.goal is None:
             t = self.safe("dock", self.turn_for_dock, f)
             if t is not None:
@@ -768,14 +891,27 @@ class Agent:
                 return (t,)
         for _ in range(4):
             if self.goal is None:
+                left = self.timer_len - self.since_reset if self.timer_len else None
                 for score, key, box, feats in self.targets(f)[:8]:
-                    if self.plan_to(f, box):
+                    path = self.plan_to(f, box)
+                    if path and left is not None and len(path) >= left:
+                        continue  # cannot get there before the timer runs out
+                    if path:
                         self.goal = (key, box, feats)
                         self.goal_steps = 0
                         self.goal_pos = set()
                         self.trace.append(feats)
                         break
                     self.visited.add(key)
+                if self.goal is None and self.params["revisit"] and self.visited and self.revisits < 3 \
+                        and self.since_revisit > 8:
+                    # Everything reachable has been touched and the level goes on: touching an
+                    # earlier target again may now do something (an exit after the coins).
+                    self.visited = set()
+                    self.revisits += 1
+                    self.since_revisit = 0
+                    self.forget_blocks(f)
+                    continue
                 if self.goal is None:
                     return self.safe("select", self.select_other, f)
             key, box, feats = self.goal
@@ -789,6 +925,24 @@ class Agent:
             self.goal_steps += 1
             return (path[0],)
         return None
+
+    def lt_weights(self):
+        """Option weights learned by self-play on batched synthetic games (gpu_learn.py)."""
+        if not hasattr(self, "_lt"):
+            try:
+                import json
+                self._lt = json.loads(Path(self.params["lt_file"]).read_text())["w"]
+            except Exception:
+                self._lt = None
+        return self._lt
+
+    def forget_blocks(self, f):
+        """The world changed: refused steps into rare colours (doors, gates) may work now."""
+        total = Counter(f.ravel().tolist())
+        self.blocked_moves.clear()
+        for c in list(self.blocking):
+            if total[c] < 0.05 * f.size:
+                self.blocking[c] = 0
 
     def select_other(self, f):
         """Control identification. When the controlled object has nothing left to reach, click
@@ -826,9 +980,338 @@ class Agent:
         self.visited = set()
         return (6, best[2], best[3])
 
+    # ---------------- online effect model ----------------
+    def contact_colour(self, f, a):
+        """The colour the avatar would step into with key a (majority of the newly covered cells)."""
+        if self.avatar is None or self.av_pos is None:
+            return None
+        d = self.moves().get(a)
+        if d is None:
+            return None
+        own = self.avatar_mask(self.av_pos)
+        ry, rx = self.av_offsets()
+        ny, nx = ry + self.av_pos[0] + d[0], rx + self.av_pos[1] + d[1]
+        ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+        if not ok.any():
+            return None
+        m = np.zeros((64, 64), bool)
+        m[ny[ok], nx[ok]] = True
+        m &= ~own & ~self.vol
+        if not m.any():
+            return None
+        return Counter(f[m].tolist()).most_common(1)[0][0]
+
+    # ---------------- pushing ----------------
+    def learn_push(self, f0, f1, before):
+        """The avatar walked into something that then appeared one step further on: that
+        colour is pushed, not walked over."""
+        d = (self.av_pos[0] - before[0], self.av_pos[1] - before[1])
+        old, new = self.avatar_mask(before), self.avatar_mask(self.av_pos)
+        ahead = self.avatar_mask((self.av_pos[0] + d[0], self.av_pos[1] + d[1])) & ~new
+        entered = new & ~old
+        if not ahead.any() or not entered.any():
+            return
+        c0 = Counter(f0[entered].tolist()).most_common(1)[0][0]
+        c1 = Counter(f1[ahead].tolist()).most_common(1)[0][0]
+        if c0 == c1 and c0 not in set(self.avatar[1].tolist()) and (f1[ahead] == c1).mean() >= 0.5 \
+                and (f0[ahead] != c1).mean() >= 0.5:
+            self.pushable.add(int(c0))
+            self.pushed = True
+
+    def push_step(self, f):
+        """Sokoban-style planning for one pushed object: breadth-first search over (avatar,
+        object) positions to put the object on a still object of the same size and another
+        colour (its target). Returns the first key, or None."""
+        mv = self.moves()
+        own = self.avatar_mask(self.av_pos)
+        ry, rx = self.av_offsets()
+        ah, aw = int(ry.max()) + 1, int(rx.max()) + 1
+        boxes = [c for c in components(f, self.vol | own) if c["color"] in self.pushable and c["area"] < 200]
+        if not boxes:
+            return None
+        avcols = set(self.avatar[1].tolist())
+        total = Counter(f.ravel().tolist())
+        best = None
+        for b in boxes:
+            bh, bw = b["y1"] - b["y0"] + 1, b["x1"] - b["x0"] + 1
+            for t in components(f, self.vol | own):
+                if t["color"] in self.pushable or t["color"] in avcols or (t["y1"] - t["y0"] + 1, t["x1"] - t["x0"] + 1) != (bh, bw):
+                    continue
+                if t["area"] != b["area"] or total[t["color"]] > 0.05 * f.size or ("push", t["y0"], t["x0"]) in self.visited:
+                    continue
+                if self.blocking[t["color"]] > self.passable[t["color"]]:
+                    continue
+                dist = abs(t["y0"] - b["y0"]) + abs(t["x0"] - b["x0"])
+                if best is None or dist < best[0]:
+                    best = (dist, b, t)
+        if best is None:
+            return None
+        _, b, t = best
+        bh, bw = b["y1"] - b["y0"] + 1, b["x1"] - b["x0"] + 1
+        bmask = np.zeros((64, 64), bool)
+        bmask[b["y0"]:b["y1"] + 1, b["x0"]:b["x1"] + 1] = True
+        okc = {c for c in total if self.passable[c] > 0 and self.blocking[c] <= self.passable[c]} | {t["color"]}
+
+        def free(y, x, h, w, ignore):
+            if y < 0 or x < 0 or y + h > 64 or x + w > 64:
+                return False
+            reg = f[y:y + h, x:x + w][~ignore[y:y + h, x:x + w]]
+            return bool(np.isin(reg, list(okc)).all())
+        ignore = own | bmask
+        start = (tuple(self.av_pos), (b["y0"], b["x0"]))
+        goal = (t["y0"], t["x0"])
+        prev = {start: None}
+        q = deque([start])
+        n = 0
+        while q and n < 6000:
+            u = q.popleft()
+            n += 1
+            (ay, ax), (by, bx) = u
+            if (by, bx) == goal:
+                path = []
+                while prev[u] is not None:
+                    u, a = prev[u]
+                    path.append(a)
+                if not path:
+                    return None
+                return path[-1]
+            for a, (dy, dx) in mv.items():
+                ny, nx = ay + dy, ax + dx
+                nb = (by, bx)
+                hit = not (ny + ah <= by or ny >= by + bh or nx + aw <= bx or nx >= bx + bw)
+                if hit:
+                    nb = (by + dy, bx + dx)
+                    if not free(nb[0], nb[1], bh, bw, ignore):
+                        continue
+                if not free(ny, nx, ah, aw, ignore) and not hit:
+                    continue
+                v = ((ny, nx), nb)
+                if v not in prev:
+                    prev[v] = (u, a)
+                    q.append(v)
+        if getattr(self, "pushed", False) and self.since_reset > 0:
+            # The object was pushed somewhere it cannot come back from: start the level again.
+            self.pushed = False
+            return 0
+        self.visited.add(("push", t["y0"], t["x0"]))
+        return None
+
+    # ---------------- resources ----------------
+    def read_bar(self, f0, f1, a):
+        """Status bar reading. The bar colour is the colour whose count inside the status area
+        falls by a little on most steps. A jump up after a move means the avatar touched a refill:
+        what it touched is remembered by appearance, and when the bar runs low those things become
+        the first walk targets."""
+        if not self.vol.any():
+            return
+        c0 = np.bincount(f0[self.vol], minlength=16)
+        c1 = np.bincount(f1[self.vol], minlength=16)
+        d = c1.astype(int) - c0.astype(int)
+        for c in np.nonzero((d < 0) & (d >= -8))[0].tolist():
+            self.bar_dec[c] += 1
+        if not self.bar_dec:
+            return
+        bar, n = self.bar_dec.most_common(1)[0]
+        if n < 3:
+            return
+        e = int(c1[bar])
+        top = max(e, self.energy[1] if self.energy else 0)
+        self.energy = (e, top)
+        if d[bar] >= 3 and self.avatar is not None and self.av_pos is not None and a[0] in self.moves():
+            own = self.avatar_mask(self.av_pos)
+            near = binary_dilation(own, iterations=2)
+            sigf = self.sig_maker(f0, own)
+            for c in components(f0, self.vol | own):
+                box = (slice(c["y0"], c["y1"] + 1), slice(c["x0"], c["x1"] + 1))
+                if c["area"] < 0.05 * f0.size and (near[box] & (f0[box] == c["color"])).any():
+                    sg = sigf(c)
+                    if sg not in self.refill_sigs:
+                        self.refill_sigs.append(sg)
+
+    def low_energy(self):
+        return self.energy is not None and self.energy[1] > 0 and self.energy[0] < 0.5 * self.energy[1]
+
+    # ---------------- shape coincidence ----------------
+    def learn_companion(self, act, f0, f1, diff, before):
+        """Another object that moved on the same key press (a mirror image, a linked piece):
+        remember its shape and how its step relates to the avatar's."""
+        own = binary_dilation(self.avatar_mask(before) | self.avatar_mask(self.av_pos), iterations=1)
+        rest = diff & ~own
+        if rest.sum() < 3:
+            return
+        lab, n = label(binary_dilation(rest, iterations=2), structure=EIGHT)
+        lab = lab * rest
+        sizes = np.bincount(lab.ravel())[1:]
+        part = lab == (1 + int(sizes.argmax()))
+        m = find_motion(f0, f1, part)
+        if m is None:
+            return
+        ey, ex, m1 = m
+        if (m1 & self.avatar_mask(self.av_pos)).any():
+            return
+        ys, xs = np.nonzero(m1)
+        tm = m1[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+        self.comp = (tm, f1[np.nonzero(m1)])
+        self.comp_pos = (int(ys.min()), int(xs.min()))
+        self.comp_disp[act].append((ey, ex))
+
+    def comp_ratio(self):
+        """(ry, rx): companion step = (ry * avatar dy, rx * avatar dx), if consistent."""
+        mv = self.moves()
+        ry, rx = set(), set()
+        for a, lst in self.comp_disp.items():
+            if not lst or a not in mv:
+                continue
+            (ey, ex), (dy, dx) = lst[-1], mv[a]
+            if dy:
+                ry.add(ey / dy)
+            if dx:
+                rx.add(ex / dx)
+        if len(ry) == 1 and len(rx) == 1:
+            a, b = ry.pop(), rx.pop()
+            if a in (1.0, -1.0) and b in (1.0, -1.0):
+                return a, b
+        return None
+
+    def coincide_targets(self, f, comps):
+        """Shape coincidence: a moving object should come to rest on a still object of exactly the
+        same shape (any colour). For the avatar the target is that object's position; for a
+        companion it is the avatar position that puts the companion there."""
+        out = []
+        ry, rx = self.av_offsets()
+        amask = self.avatar[0]
+        own = self.avatar_mask(self.av_pos)
+        shapes = []
+        shapes.append(("self", amask, None)) if not amask.all() else None
+        r = self.comp_ratio() if self.comp is not None and self.comp_pos is not None else None
+        if r is not None:
+            shapes.append(("comp", self.comp[0], r))
+        ncol = Counter((c["color"], c["y1"] - c["y0"], c["x1"] - c["x0"]) for c in comps)
+        for kind, mask, ratio in shapes:
+            h, w = mask.shape
+            for c in comps:
+                if (c["y1"] - c["y0"] + 1, c["x1"] - c["x0"] + 1) != (h, w):
+                    continue
+                if ncol[(c["color"], h - 1, w - 1)] > 2 or self.blocking[c["color"]] > self.passable[c["color"]]:
+                    continue  # repeated tiles and walls are not destinations
+                crop = f[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1] == c["color"]
+                ring = np.ones_like(mask)
+                ring[1:-1, 1:-1] = False
+                # Same shape, or the outline of a solid block (a frame it should fill).
+                same = (crop == mask).all() or (kind == "comp" and mask.all() and min(h, w) >= 3 and (crop == ring).all())
+                if not same or own[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1].any():
+                    continue
+                if kind == "self":
+                    y, x = c["y0"], c["x0"]
+                else:
+                    if (c["y0"], c["x0"]) == self.comp_pos:
+                        continue
+                    y = self.av_pos[0] + int((c["y0"] - self.comp_pos[0]) * ratio[0])
+                    x = self.av_pos[1] + int((c["x0"] - self.comp_pos[1]) * ratio[1])
+                if (y, x) == tuple(self.av_pos):
+                    continue
+                key = ("coin", kind, y, x)
+                if key in self.visited or y < 0 or x < 0:
+                    continue
+                out.append((2.0, key, (y, y + amask.shape[0] - 1, x, x + amask.shape[1] - 1, True), (("coin", kind),)))
+        return out
+
+    # ---------------- what solved the last level ----------------
+    def sig_maker(self, f, hide=None):
+        """Appearance signatures of single-colour regions: (colour, shape) and the whole
+        multi-colour object around them. Positions are left out, so the same-looking thing in
+        the next level matches."""
+        floor = Counter(f.ravel().tolist()).most_common(1)[0][0]
+        m = (f != floor) & ~self.vol
+        if hide is not None:
+            m &= ~hide
+        lab, _ = label(m, structure=EIGHT)
+        from scipy.ndimage import find_objects
+        boxes = find_objects(lab)
+        cache = {}
+
+        def sig(c):
+            col = c["color"]
+            crop = f[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1] == col
+            shape = hashlib.blake2b(bytes(crop.shape) + np.packbits(crop).tobytes(), digest_size=8).digest()
+            i = int(lab[c["y"], c["x"]])
+            obj = None
+            if i:
+                if i not in cache:
+                    sl = boxes[i - 1]
+                    g = np.where(lab[sl] == i, f[sl], 255).astype(np.uint8)
+                    cache[i] = hashlib.blake2b(bytes(g.shape) + g.tobytes(), digest_size=8).digest() if g.size <= 900 else None
+                obj = cache[i]
+            return (col, shape, obj)
+        return sig
+
+    def sig_match(self, sg):
+        best = 0.0
+        for col, shape, obj in self.solution:
+            if obj is not None and sg[2] == obj:
+                return 1.0
+            if sg[0] == col and sg[1] == shape:
+                best = max(best, 0.7)
+            elif sg[1] == shape:
+                best = max(best, 0.3)
+        return best
+
+    def record_solution(self, f0, a):
+        """Goal inference from the level-clearing transition. The shortest known route from the
+        level start to the clearing action is the evidence: every click on it, and the things the
+        avatar touched with the last move, are remembered by appearance. In the next level,
+        same-looking things are tried first."""
+        s = self.key(f0)
+        prev = {self.start: None}
+        q = deque([self.start])
+        while q:
+            u = q.popleft()
+            if u == s:
+                break
+            for b, t in self.adj.get(u, []):
+                if t != "DEAD" and t not in prev:
+                    prev[t] = (u, b)
+                    q.append(t)
+        steps = [(s, a)]
+        u = s if s in prev else None
+        while u is not None and prev[u] is not None:
+            p, b = prev[u]
+            steps.append((p, b))
+            u = p
+        sigs = []
+        for u, b in steps:
+            f = self.frames.get(u) if u != s else f0
+            if f is None or b[0] != 6:
+                continue
+            sigf = self.sig_maker(f)
+            for c in components(f, self.vol):
+                if c["x0"] <= b[1] <= c["x1"] and c["y0"] <= b[2] <= c["y1"] and f[b[2], b[1]] == c["color"]:
+                    sigs.append(sigf(c))
+                    break
+        if a[0] != 6 and self.avatar is not None and self.av_pos is not None:
+            d = self.moves().get(a[0], (0, 0))
+            pos = (self.av_pos[0] + d[0], self.av_pos[1] + d[1])
+            own = self.avatar_mask(self.av_pos)
+            near = binary_dilation(self.avatar_mask(pos), iterations=1) & ~own
+            sigf = self.sig_maker(f0, own)
+            for c in components(f0, self.vol | own):
+                box = (slice(c["y0"], c["y1"] + 1), slice(c["x0"], c["x1"] + 1))
+                if c["area"] < 0.2 * f0.size and (near[box] & (f0[box] == c["color"])).any():
+                    sigs.append(sigf(c))
+        if sigs:
+            self.solution = sigs[:12]
+
     # ---------------- decision ----------------
     def act(self, obs):
+        self.why = ""
+        a = self._act(obs)
+        k = (self.why.split() or ["?"])[0]
+        self.why_counts[k] = self.why_counts.get(k, 0) + 1
+        return a
+
+    def _act(self, obs):
         f = np.array(obs.frame[-1], dtype=np.uint8)
+        self.since_revisit = getattr(self, "since_revisit", 0) + 1
         self.last_f = f
         if obs.levels_completed != self.level:
             self.new_level(obs.levels_completed)
@@ -849,13 +1332,17 @@ class Agent:
                 self.why = "probe"
                 return a
         if 6 in legal and self.params["pattern"]:
-            c = self.safe("pattern", self.mini.plan, f, self.vol)
+            c = self.safe("minimap", self.mini.plan, f, self.vol)
             if c is not None:
                 self.why = "pattern"
                 return (6, int(c[0]), int(c[1]))
-            a = self.safe("pattern", self.slots.plan, f, self.vol, legal) if self.params["pattern"] else None
+            a = self.safe("slotfill", self.slots.plan, f, self.vol, legal)
             if a is not None:
                 self.why = "slots"
+                return tuple(int(v) for v in a)
+            a = self.safe("rmatch", self.rmatch.plan, f, self.vol, legal)
+            if a is not None:
+                self.why = "rmatch"
                 return tuple(int(v) for v in a)
         if self.interact > 0:
             self.interact -= 1
@@ -900,36 +1387,70 @@ class Agent:
         if a == RESET:
             self.since_reset = 0
             self.goal = None
+            self.pushed = False
             return
         self.since_reset += 1
-        if nxt.levels_completed > self.level:
-            return
         f0 = getattr(self, "last_f", None)
         if f0 is None:
             f0 = np.array(obs.frame[-1], dtype=np.uint8)
+        contact = self.contact_colour(f0, a[0]) if self.params["effect_model"] and a[0] != 6 else None
+        if nxt.levels_completed > self.level:
+            self.effects.observe(contact, "clear")
+            if self.params["replay"]:
+                self.safe("replay", self.record_solution, f0, a)
+            return
         s = self.key(f0)
         if nxt.state == GameState.GAME_OVER or not nxt.frame:
+            t = self.since_reset
+            if not (self.params["timer"] and any(abs(t - u) <= 1 for u in self.death_times)):
+                self.effects.observe(contact, "die")
+            if self.params["timer"] and any(abs(t - u) <= 1 for u in self.death_times):
+                # Two lives ended after the same number of actions: a timer (energy, moves left),
+                # not a place. Take back what the earlier deaths at this time taught.
+                self.death_times.append(t)
+                self.timer_len = min(self.timer_len or t, t)
+                for u, s0, a0, mv0, cell, dd in self.death_marks:
+                    if abs(u - t) <= 1:
+                        self.deadly.subtract(dd)
+                        self.dead_moves.discard(mv0)
+                        self.dead_cells.discard(cell)
+                        if self.edges.get((s0, a0)) == "DEAD":
+                            del self.edges[(s0, a0)]
+                            self.adj[s0] = [(b, u2) for b, u2 in self.adj[s0] if b != a0]
+                            self.tried[s0].discard(a0)
+                self.death_marks = [m for m in self.death_marks if abs(m[0] - t) > 1]
+                self.goal = None
+                return
+            self.death_times.append(t)
             self.tried[s].add(a)
             self.set_edge(s, a, "DEAD")
             self.td.observe(s, a, -1.0, None)
+            cell = mv0 = None
+            before_deadly = Counter(self.deadly)
             if self.av_pos is not None and a[0] != 6:
-                self.dead_moves.add((self.av_pos, a[0]))
+                mv0 = (self.av_pos, a[0])
+                self.dead_moves.add(mv0)
                 d = self.moves().get(a[0])
                 if d is not None:
                     # Entering that cell killed us; avoid it from every direction.
-                    self.dead_cells.add((self.av_pos[0] + d[0], self.av_pos[1] + d[1]))
+                    cell = (self.av_pos[0] + d[0], self.av_pos[1] + d[1])
+                    self.dead_cells.add(cell)
                     self.safe("deadly", self.learn_deadly, nxt.frame)
+            self.death_marks.append((t, s, a, mv0, cell, self.deadly - before_deadly))
             self.goal = None
             return
         f1 = np.array(nxt.frame[-1], dtype=np.uint8)
         if a[0] == 6:
-            self.safe("pattern", self.mini.observe, f0, f1)
-        self.safe("pattern", self.slots.observe, f0, f1, a)
+            self.safe("minimap", self.mini.observe, f0, f1)
+            self.safe("rmatch", self.rmatch.observe_click, f0, f1, a[1], a[2], self.vol)
+        self.safe("slotfill", self.slots.observe, f0, f1, a)
         diff = f0 != f1
         self.update_volatile(diff)
         s = self.key(f0)
         diff &= ~self.vol
         self.last_diff = diff.copy()
+        if self.params["refill"] and a[0] != 6:
+            self.safe("refill", self.read_bar, f0, f1, a)
         self.last_click = (a[1], a[2]) if a[0] == 6 else None
         self.last_was_move = a[0] in self.moves()
         anim = False
@@ -967,6 +1488,13 @@ class Agent:
         before = self.av_pos
         if a[0] != 6:
             self.learn_motion(a[0], f0, f1, diff)
+            if contact is not None and a[0] in self.moves():
+                pushed_now = getattr(self, "pushed", False) and contact in self.pushable
+                self.effects.observe(contact, "blocked" if self.av_pos == before else ("push" if pushed_now else "pass"))
+            if self.params["coincide"] and before is not None and self.av_pos != before:
+                self.safe("coincide", self.learn_companion, a[0], f0, f1, diff, before)
+            if self.params["push"] and before is not None and self.av_pos is not None and self.av_pos != before:
+                self.safe("push", self.learn_push, f0, f1, before)
         self.tried[s].add(a)
         self.set_edge(s, a, t)
         self.frames[t] = f1
@@ -1036,6 +1564,14 @@ class Agent:
                     m = np.zeros_like(m)
                     m[:, xs.min():xs.max() + 1] = True
             near_edge = min(ys.min(), xs.min(), 63 - ys.max(), 63 - xs.max()) <= 12
+            if self.params["vol_strict"]:
+                # A thin line of changes masks its whole row (or column) only when that row is
+                # near the top or bottom (column near the left or right): status bars sit at the
+                # frame's edge, the play area does not.
+                if ys.max() == ys.min():
+                    near_edge = ys.min() <= 12 or ys.min() >= 51
+                else:
+                    near_edge = xs.min() <= 12 or xs.min() >= 51
             if not hit and near_edge and len(ys) <= 3 and (ys.max() == ys.min() or xs.max() == xs.min()):
                 k = ("r", int(ys.min())) if ys.max() == ys.min() else ("c", int(xs.min()))
                 self.thin[k] += 1
@@ -1091,6 +1627,7 @@ class Agent:
                 for c in set(ahead.tolist()):
                     if self.passable[c] == 0:
                         self.blocking[c] += 1
+                    self.touch_out.setdefault(int(c), set()).add("refused")
             return
         dy, dx, m1 = mot
         self.disp[act].append((dy, dx))

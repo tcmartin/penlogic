@@ -20,6 +20,91 @@ here reads game source, and nothing is tuned on held-out games (`split.json`).
   deadly colours and indicator matching did not change any development result; they are kept
   because they are general and switch on only in the situations they describe.
 
+## Round 3: generalisation is measured inside development
+
+Freeze-2 tripled development levels (21 -> 62) but held-out levels did not move (3/5/4 -> 3/4/3
+over seeds 0-2). The new mechanisms solved the games they were built while looking at and
+nothing else. Round 3 therefore measures every mechanism only on games it was not built on.
+
+**Folds.** The 14 development games are sorted by `sha256("arc3-cv-v1:" + game)` and taken two at
+a time: (tu93, cn04) (sk48, ft09) (lf52, g50t) (ka59, sc25) (tn36, sb26) (ar25, ls20) (dc22, tr87).
+
+**Design log.** `design_log.json` lists, for every switchable mechanism, the development games
+looked at while designing or tuning it, and the parameters that switch it off. The core
+(perception, motion, graph explorer, planner, credit, exact-fit targets, undo keys, click memory)
+was built over rounds 1-2 while looking at all 14 games. It cannot be switched off, so it is the
+common base of every fold and is not credited to any mechanism.
+
+**Unseen-game levels** (`cv.py`, the main metric). Each game is played with every mechanism
+whose design games share its fold switched off. The sum over games and seeds is the score.
+Development levels (everything on) are secondary. `gate.py` still guards development levels.
+
+| Version | Development levels (5 seeds) | Unseen-game levels (5 seeds) |
+|---|---|---|
+| freeze-2 | 62 | 27 |
+| round-3 candidate 1 (strict volatile rows, reset economy, solution replay, RegionMatch) | 63 | 28 |
+| freeze-3 | see below | see below |
+
+In freeze-2 every new mechanism counts for nothing: MiniMap (ft09), SlotFill (sb26) and docking
+(cn04) are the only sources of their levels, and the other freeze-2 mechanisms changed no result.
+The 27 unseen levels all come from the core.
+
+## Round 3, part 2: synthetic games for training and testing
+
+`synth.py` generates ARC-3-style games with hidden rules: shuffled keys, random colours, random
+cell sizes, several levels that get harder. Twelve families: keyboard games (maze, keydoor,
+push, switch, coins, energy, hazard, mirror, mixed) and click games (toggle: copy a reference
+picture; lights: clicks flip a cross; odd: press the odd one out). Each level's baseline is the
+shortest solution found by search (times 1.3, plus 2), so the usual 5x budget applies.
+`synth_eval.py` plays the agent on them in parallel.
+
+**Family split, fixed before any tuning.** Families used to find failures and tune: maze,
+keydoor, push, coins, energy, hazard, mirror, toggle, odd. Held-out families, never traced or
+looked at: switch, lights, mixed. Every change is judged on the held-out families and on the
+unseen development games (folds above), not on the families that motivated it.
+
+**GPU.** `gpu_synth.py` steps thousands of keyboard games as tensor operations. Measured on
+4096 games x 100 steps, with 64x64 rendering: 6,165 game-steps/s on one CPU thread and 177,541
+on the GPU (29x), using 185 MB of GPU memory. The code agent itself runs at about 100 steps/s
+per process, so for the agent the game is never the bottleneck. `gpu_learn.py` uses the batched
+games for self-play: it learns, by Monte-Carlo regression over thousands of parallel games, which
+thing to walk to next from colour-free features (rarity rank, number of same-coloured objects,
+what happened when it was touched before, distance). The weights feed `learned_targets` in the
+agent (off unless it helps on held-out families and unseen development games).
+
+### Round 3 results on synthetic games
+
+All rows play the same 240 games (20 per family, seeds 0-19, 1080 levels).
+
+| Version | All families | Held-out families (switch + mixed; lights) |
+|---|---|---|
+| freeze-2 core (candidate 3 code) | 233 | 22; 0 |
+| + standing on targets, gapped grids in RegionMatch | 451 | 106; 0 |
+| + pushing, revisit, floor from the ring | 490 | 103; 0 |
+| + forgetting refused steps after a touch | 573 | 118; 0 |
+| + strict exact-fit targets | 562 | 112; 0 |
+| + learned walk targets (self-play weights) | 554 | 128; 0 |
+| + online effect model (freeze-3) | 584 | 130; 0 |
+
+Larger held-out checks (40 games per family, same games within each column):
+
+| Setting | switch + mixed, seeds 900-939 | switch + mixed + lights, seeds 500-539 |
+|---|---|---|
+| without learned targets or effect model | 214 | 235 |
+| learned targets (CPU self-play weights) | 244 | 241 |
+| learned targets + effect model (freeze-3) | 260 | 244 |
+| same, weights from the GPU run instead | 257 | — |
+| strict exact-fit targets off | — | 214 |
+| cross-game option memory (self-trained) instead of learned targets | — | 234 |
+
+No version solves a single lights level: clicks that flip a cross need a model of what a click
+does to other cells, which the agent does not have yet.
+
+Self-play runs: CPU, 25 rounds x 160 games (about 80 minutes); GPU, 60 rounds x 1024 games
+(58 minutes, most of it spent generating layouts on the CPU). The two weight sets agree in sign
+on the strong features (prefer colours not touched yet; after a pick-up, go on; two-object
+colours) and score the same on held-out families.
+
 ## Parts and how they connect
 
 ```
@@ -45,7 +130,7 @@ frame ──► PERCEPTION ──────────────► state k
 
 | Part | Code | What it does now | Known gaps |
 |---|---|---|---|
-| Perception | `components`, `update_volatile`, `key` | Single-colour regions; edge-band and 1-px line changes become a volatile mask (step bars), whole rows or columns at a time | Lives/HUD panels inside the play area are not separated from the world |
+| Perception | `components`, `update_volatile`, `key` | Single-colour regions; edge-band and 1-px line changes become a volatile mask (step bars), whole rows or columns at a time. Round 3: a thin line masks its whole row only if the row is within 12 px of the top or bottom (columns: left or right); before, a change near the left edge could mask a play-area row | Lives/HUD panels inside the play area are not separated from the world |
 | Action-effect model | `find_motion`, `learn_motion`, `retemplate`, `Stats`, `memo` | Shape-based motion per key; avatar template kept across moves when the shifted template still matches (motion masks only see changed edges); keys that reshape the avatar in place are turn keys; colours entered vs blocked; colours of things that killed the avatar | No model of *what else* changed (doors, toggles, HUD) |
 | Experience graph | `edges`, `adj`, `path_to_frontier`, `td` (horizon.Planner) | Hashed states, death edges, RESET edge; TD backups give deaths -1 and unusual world changes +0.3 | Graph resets each level |
 | Goal proposer | `targets`, `dock_positions` | Docking spots (every pixel of an avatar marker colour lands on the same colour elsewhere: pins on pins); exact-fit slots; rare colours; lock targets filtered by indicator matching | Refills and other resources are not planned for |
@@ -59,6 +144,17 @@ frame ──► PERCEPTION ──────────────► state k
 | Arbiter | `act` | Probe each key, then reference patterns (click games), then turn/navigate, then select another object, then explore; stall detector and cooldown | — |
 | Safety | `safe` | Each newer mechanism runs inside a guard: if it raises on an unexpected layout it is switched off for that game and play continues | — |
 | Credit + memory | `credit`, `mem["w"]` | Eligibility trace over option features within a game | Cross-game training hurt (see log), so none is shipped |
+| Solution replay (round 3) | `record_solution`, `sig_maker`, `sig_match` | Goal inference from the level-clearing transition: the shortest known route from the level start to the clearing action is read off the experience graph; every click on it, and everything the avatar touched with the last move, is remembered by appearance (whole object, or colour + shape, positions left out). In the next level, same-looking click targets get +0.5 and same-looking walk targets +1.0 | Only a bias; does not replay order or counts |
+| Region matching (round 3) | `priors.RegionMatch` | "Make region A look like region B": A is a region where a click changed only that region (evidence from play); B is any other object of the same shape at 1-4x scale, under the 8 turns and flips. Cells are read at the size a click changes. Hypotheses in prior order: plain copy before turned copies; same colours, then fitted colour map, then the swapped map. Wrong cells of A are clicked; then each key is pressed once (submit) | Built on synthetic frames only; fires in one development game (cn04) and solves nothing there |
+| Shape coincidence (round 3) | `learn_companion`, `comp_ratio`, `coincide_targets` | A moving object should come to rest on a still object of exactly its shape (any colour). Works for the avatar and for a companion that moves with it (a mirror image): the companion's step is learned as +-1 times the avatar's step per axis, and the target is the avatar position that puts the companion on the outline | Shapes must match exactly; rotations not tried |
+| Timer deaths (round 3) | `observe` (death branch) | Two deaths after the same number of actions since the reset mean a timer, not a place: the dead cells, dead moves, death edges and deadly colours learned from those deaths are taken back, and walk targets farther than the actions left are skipped | Refills are not read from the status bar |
+| Standing on targets (round 3) | `plan_to`, `reached` (`enter_goal`) | A walk target counts as reached only when the avatar stands on it; before, any touch counted, diagonals included, so keys and coins were "reached" and never picked up. Walls are still found by bumping: the planner may step into a goal, and a refused step drops it | Costs ar25 its quick level 1 in some seeds (it now walks onto a long border line first) |
+| Pushing (round 3) | `learn_push`, `push_step` | A colour that appears one step further on after the avatar walks into it is pushed. Breadth-first search over (avatar, object) positions puts the object on a still object of the same size and area; pushing has priority over other walk targets; if the object is stuck, the level is reset | One object at a time; no dead-square analysis |
+| Revisit and forget (round 3) | `navigate`, `forget_blocks` (`revisit`) | When every reachable target has been touched, touched targets are forgotten (up to 3 times a level): an exit may work only after the coins. After any target is reached, refused steps into rare colours are forgotten: a key may have opened the door | — |
+| Floor from the ring (round 3) | `find_motion` (`ring_floor`) | The floor colour of a move is the changed colour that also surrounds the change. Before, stepping onto a goal tile made the avatar's own colour the "floor", the move was missed and the goal learned as a wall | — |
+| Learned walk targets (round 3) | `lt_weights`, `targets` (`learned_targets`) | Adds w . features to each walk target's score; w learned by batched self-play (`gpu_learn.py`) | Off by default; see results |
+| Online effect model (round 3) | `priors.EffectModel`, `contact_colour`, `targets` (`effect_model`) | Learning inside the game, the way in-context learning fits a model during inference: every keyboard step adds a data point (colour stepped into, outcome: pass, blocked, vanish, stay, push, die, clear) to a count model that is refit at once and kept across levels. Walk targets are scored by the model's expected value plus a bonus that shrinks with evidence, so the agent tests what it cannot yet predict; colours that the model says kill are dropped | Clicks still use the older response-rate statistics |
+| Reset economy (round 3) | `explore`, `path_to_frontier` | A reset costs 6 extra steps in the frontier search, and no reset is made when no frontier exists anywhere (a random action instead) | — |
 
 ## What goes wrong, grouped by missing capability
 
