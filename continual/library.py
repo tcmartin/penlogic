@@ -78,6 +78,12 @@ def _is_grid(g):
     return isinstance(g, tuple) and g and all(isinstance(r, tuple) for r in g)
 
 
+def _valid_grid(g):
+    """An ARC-style grid: rectangular, cells are ints 0-9 (icl's grid code assumes this)."""
+    return (_is_grid(g) and len({len(r) for r in g}) == 1 and len(g[0]) > 0 and
+            all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 9 for r in g for x in r))
+
+
 def _rows_map(f):
     def g(grid):
         if not _is_grid(grid):
@@ -88,9 +94,8 @@ def _rows_map(f):
             if not isinstance(v, tuple) or not all(isinstance(x, int) and not isinstance(x, bool) for x in v):
                 return None
             out.append(v)
-        if len({len(r) for r in out}) != 1 or not out[0]:
-            return None
-        return tuple(out)
+        out = tuple(out)
+        return out if _valid_grid(out) else None
     return g
 
 
@@ -102,7 +107,10 @@ def _cols_map(f):
             return None
         t = tuple(zip(*grid))
         r = rm(t)
-        return None if r is None else tuple(zip(*r))
+        if r is None:
+            return None
+        r = tuple(zip(*r))
+        return r if _valid_grid(r) else None
     return g
 
 
@@ -111,11 +119,7 @@ def _seq_rows(f):
         if not _is_grid(grid):
             return None
         v = f(tuple(grid))
-        if isinstance(v, int) and not isinstance(v, bool):
-            return v
-        if _is_grid(v) and len({len(r) for r in v}) == 1:
-            return v
-        return None
+        return v if _valid_grid(v) else None
     return g
 
 
@@ -165,6 +169,20 @@ PROBES = {
     "list": [(3, 1, 4, 1, 5), (2, 7, 1, 8, 2, 8), (9, 0, 3), (4, 4, 2, 6)],
     "grid": [((1, 0, 2), (0, 3, 0), (4, 0, 5)), ((1, 1, 0, 2), (0, 2, 2, 0)), ((5, 0), (0, 6), (7, 7))],
 }
+
+
+def _guard(f):
+    """Outputs must be values icl's search can hold: grids must be valid ARC grids, no floats that aren't finite."""
+    def g(v):
+        r = f(v)
+        if r is None:
+            return None
+        if isinstance(r, tuple) and r and all(isinstance(x, tuple) for x in r) and not _valid_grid(r):
+            return None
+        if isinstance(r, float) and r != r:
+            return None
+        return r
+    return g
 
 
 def chain(fns):
@@ -231,7 +249,7 @@ class Library:
         f = chain(fns)
         if e.get("carrier"):
             f = CARRIERS[e["carrier"]][2](f)
-        return f
+        return _guard(f)
 
     def names(self, e):
         """Op names an entry contributes (one per filler for templates)."""

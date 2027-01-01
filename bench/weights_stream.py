@@ -36,7 +36,9 @@ WORDNET = "/srv/ai/datasets/nlp/nltk/wordnet.zip"
 DOMAINS = ["noun.artifact", "noun.person", "noun.animal", "noun.plant", "noun.food", "noun.act"]
 
 
-def groups_by_domain(space):
+def groups_by_domain(space, level=1):
+    """level 1: siblings under one direct hypernym (astra's groups); level 2: cousins under one grandparent
+    (bigger groups, so more WordNet domains have enough of them)."""
     lex = {}
     with zipfile.ZipFile(WORDNET) as db:
         for line in db.open("wordnet/lexnames"):
@@ -52,6 +54,7 @@ def groups_by_domain(space):
                 first[term] = fields[6 + int(fields[3])]
         g = defaultdict(list)
         gdom = {}
+        hyper, members = {}, {}
         for line in db.open("wordnet/data.noun"):
             if line.startswith(b" "):
                 continue
@@ -60,13 +63,23 @@ def groups_by_domain(space):
             parent = next((f[i + 1] for i in range(end + 1, len(f), 4) if f[i] == b"@"), None)
             if not parent:
                 continue
+            hyper[f[0]] = parent
             for item in f[4:end:2]:
                 t = item.decode("ascii").lower()
                 if first.get(t) == f[0]:
-                    g[parent].append(space.index[t])
-                    gdom.setdefault(parent, []).append(lex[f[1].decode()])
+                    members.setdefault(f[0], []).append((space.index[t], lex[f[1].decode()]))
+    for syn, mem in members.items():
+        p = hyper.get(syn)
+        for _ in range(level - 1):
+            p = hyper.get(p, p) if p else p
+        if p is None:
+            continue
+        for i, d in mem:
+            g[p].append(i)
+            gdom.setdefault(p, []).append(d)
     out = defaultdict(list)
     used = set()
+    g = {p: v for p, v in g.items()}
     for p, v in sorted(g.items()):
         v = sorted(set(v) - used)
         if len(v) >= 5:
@@ -97,10 +110,13 @@ def evaluate(learner, eps):
     return hit / tot
 
 
-def part_a(out):
+def part_a(out, level=1):
     t0 = time.time()
     space = GlimmerSpace.get()
-    G = groups_by_domain(space)
+    G = groups_by_domain(space, level)
+    if level > 1:
+        global DOMAINS
+        DOMAINS = [d for d, _ in sorted(((d, len(v)) for d, v in G.items()), key=lambda t: -t[1])][:6]
     doms = [d for d in DOMAINS if len(G.get(d, [])) >= 24]
     print("groups per domain", {d: len(G[d]) for d in doms}, flush=True)
     rng = random.Random(7)
@@ -174,7 +190,7 @@ def part_a(out):
     res["metrics"] = met
     res["frozen_mean"] = float(np.mean(list(base.values())))
     print(json.dumps(met, indent=1), "frozen mean", res["frozen_mean"], flush=True)
-    json.dump(res, open(os.path.join(out, "weights_A.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join(out, "weights_A%s.json" % ("" if level == 1 else level)), "w"), indent=1)
 
 
 # ---------------------------------------------------------------- part B
@@ -262,4 +278,4 @@ def part_b(out):
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[2], exist_ok=True)
-    {"A": part_a, "B": part_b}[sys.argv[1]](sys.argv[2])
+    {"A": part_a, "A2": lambda o: part_a(o, 2), "B": part_b}[sys.argv[1]](sys.argv[2])
