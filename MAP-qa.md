@@ -194,3 +194,30 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
    Natural Questions open (~1 GB short answers), WebQuestions/ComplexWebQuestions (small).
 4. For the commonsense benchmarks, no retrieval method helps; the byte LM needs its tables in RAM
    (or a smaller pruned table) to score continuations.
+
+## Round 3 (structure layer, fresh blind set)
+
+- 09:30 — **Adapter bug**: qa-freeze-2 accidentally committed `idx/target2` as a symlink to the live build;
+  merging it deleted the real build, so the Python fell back to the oldest server binary, which lacks the
+  batch commands: every workspace call failed ("KeyError: 'leads'"). Fix: the server has a protocol version
+  (`PROTO`, now 2, printed in its ready line and by `qaidx version`); a frozen copy per protocol is kept with
+  the index (`/srv/ai/projects/nonneural-qa-index/bin/qaidx-p2`); the client uses only a server that reports
+  its own protocol and otherwise fails with a clear error; the adapter's ready line says `"ready": false`
+  with the reason. Tag **qa-freeze-2.1** = qa-freeze-2 + this fix, tested from a `git archive` export.
+- Frame features (nonneural-structure, structure-freeze-1): the question's frame with the wh role; for the
+  top 15 candidates, frames of their best support sentences: predicate similarity (same lemma, same
+  VerbNet class, neighbour-table similarity), whether the candidate fills the asked role (`fr_slot`),
+  agreement of the other roles (`fr_agree`), their product (`fr_all`), and `fr_wrong` when the candidate
+  fills a role the question already names ("Modern Prometheus" as the theme of "write" when the
+  question asks for the agent). "When did X V?" questions, which the parser leaves without a frame, are
+  rewritten as "X did V." first.
+  Preliminary fit (dev frames + old synthetic): tune top-1 0.69 (was 0.63), precision 0.905 at
+  confidence 0.7 on tune. Learned weights: fr_all +1.5, fr_agree +1.4, fr_wrong −0.5.
+- Frame-based explanations: reason / means / purpose clauses (because, since, so that, by -ing, through,
+  due to, to + verb) attached to a predicate that matches the question's event with the same role heads;
+  "What causes X" via "X is caused by / results from / occurs when"; copular "Why is X Y" via a reason
+  clause with X as grammatical subject and Y before it. Filters: no hedges or negation, no concessive
+  openers, the topic not narrowed by a compound, relative clause or modifier ("Brane inflation",
+  "Birds that nest ..."). On 44 dev explanation questions: 4 answered, 2 by the strict key-point grader,
+  about 3.5 by my reading (the sky, acid rain, ice floating; migration partly). Before the filters it
+  answered 6–9 with 1–3 right, so the filters trade coverage for precision.
