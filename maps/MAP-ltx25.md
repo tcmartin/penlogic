@@ -1,6 +1,6 @@
 # Map: LTX-2.5 audio-video system
 
-Version 1, 31 Dec 2026. Updated as findings come in; open questions at the end.
+Version 2, 1 Jan 2027. Updated as findings come in; open questions at the end.
 Source: the local ComfyUI files in `distributed-video-pipeline/vendor/ComfyUI/models` (read-only), the ComfyUI and comfy_kitchen code that runs them, and the project's workflow (`scripts/workflows.py`).
 Everything here is read from the weight files, one tensor at a time. The 22B transformer was never run. The two VAEs were run on CPU only to make reference outputs for the code-only decoders (logged in `ltx25/`).
 Scripts and raw numbers: `ltx25/` (this repo) and `/srv/ai/projects/nonneural-visual/ltx25/`.
@@ -205,7 +205,7 @@ video 3 x T x H x W (T = 1 + 8k)
 
 | stage | hypothesis | evidence (weights only) |
 |---|---|---|
-| encoder convs | causal motion detectors reading mostly the newest frame, as in LTX-2 | 54-79% of kernel energy on the newest time tap; motion-like (past minus newest) share 0.17-0.51, highest in the downsampling convs (0.45-0.51) |
+| encoder convs | causal motion detectors reading mostly the newest frame, as in LTX-2 | 54-79% of kernel energy on the newest time tap (the last two ResNets, after all compression, are even: 36%); motion-like (past minus newest) share 0.17-0.51, highest in the downsampling convs (0.45-0.51) |
 | decoder first stage (1024 ch) | the same "local gain control" as LTX-2's middle block | the first conv of its two ResNets puts 76% and 50% of its energy in one direction (LTX-2: 77-87%); the next stage 13-19%; all later ResNets 2-5% (full rank) |
 | decoder upsamplers | write separate sub-frames; time detail is made here | the two time halves of each output channel are almost unrelated: median cosine 0.08 (first), 0.14 (second), 0.04 (the time-only step). LTX-2 had 0.32, 0.26, 0.15. The time-only step puts 47% of its energy in the time difference (50% would mean fully independent halves). Motion-like share is highest in the three time-doubling convs (0.26, 0.37, 0.33) |
 | decoder fine stages | spatial detail only | the space-only upsampler and the last 4 ResNets are centre-heavy in time (52-60% on the current frame) and least motion-like (0.05-0.07) |

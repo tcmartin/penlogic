@@ -72,6 +72,7 @@ def evaluate():
 
 
 BLOCKR = 4096
+ROWCHUNK = int(os.environ.get("CLF_ROWCHUNK", "256"))
 blocks = [(k, ok[s0:s0 + BLOCKR]) for k, (_, _, ok) in enumerate(data) for s0 in range(0, len(ok), BLOCKR)]
 
 
@@ -98,23 +99,30 @@ for ps in range(int(np.ceil(passes))):
             break
         lr = lr0 * 0.5 * (1 + np.cos(np.pi * min(1.0, seen / total)))
         seen += len(tg)
-        codes = torch.from_numpy(cb).to(dev)
-        tgt = torch.from_numpy(tg).to(dev)
-        x = pipeline.unpack(codes, P.bits, P.qscale, P.dims).sub_(MUd)
         ci = torch.from_numpy(cls)
         Wc = WT[ci].to(dev); Vc = VT[ci].to(dev); bc = b[ci].to(dev); vc = vb[ci].to(dev)
-        s = x @ Wc.T + bc
-        p = torch.softmax(s, 1)
-        g = p.clone(); g[torch.arange(len(tgt), device=dev), tgt] -= 1
-        if gamma > 0:
-            wgt = (1 - p[torch.arange(len(tgt), device=dev), tgt]).clamp_min(1e-3) ** gamma
-            g *= (wgt / wgt.mean())[:, None]
-        g /= len(tgt)
-        Vc.mul_(0.9).add_(g.T @ x).add_(Wc, alpha=wd); vc.mul_(0.9).add_(g.sum(0))
+        G = torch.zeros_like(Wc); gb = torch.zeros_like(bc); lsum = 0.0
+        for r0 in range(0, len(tg), ROWCHUNK):                 # rows in chunks: the GPU slice is small
+            codes = torch.from_numpy(cb[r0:r0 + ROWCHUNK]).to(dev)
+            tgt = torch.from_numpy(tg[r0:r0 + ROWCHUNK]).to(dev)
+            x = pipeline.unpack(codes, P.bits, P.qscale, P.dims).sub_(MUd)
+            s = x @ Wc.T + bc
+            p = torch.softmax(s, 1)
+            ar = torch.arange(len(tgt), device=dev)
+            g = p.clone(); g[ar, tgt] -= 1
+            if gamma > 0:
+                wgt = (1 - p[ar, tgt]).clamp_min(1e-3) ** gamma
+                g *= (wgt / wgt.mean())[:, None]
+            g /= len(tg)
+            G.addmm_(g.T, x); gb.add_(g.sum(0))
+            if step % 500 == 0:
+                lsum += float(-torch.log(p[ar, tgt].clamp_min(1e-12)).sum())
+            del x, s, p, g
+        Vc.mul_(0.9).add_(G).add_(Wc, alpha=wd); vc.mul_(0.9).add_(gb)
         Wc.sub_(lr * Vc); bc.sub_(lr * vc)
         WT[ci] = Wc.cpu(); VT[ci] = Vc.cpu(); b[ci] = bc.cpu(); vb[ci] = vc.cpu()
         if step % 500 == 0:
-            losses.append(float(-torch.log(p[torch.arange(len(tgt), device=dev), tgt].clamp_min(1e-12)).mean()))
+            losses.append(lsum / len(tg))
             print(f"    step {step} seen {seen}/{int(total)} lr {lr:.2f} sampled-softmax loss {losses[-1]:.4f} {time.time() - t0:.0f}s", flush=True)
         step += 1
     if True:
