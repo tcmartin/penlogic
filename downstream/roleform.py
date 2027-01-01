@@ -370,8 +370,8 @@ def solve(text):
                 ag = "@" + owner_key(loc)
         if base in HAVE and not rc:
             kind = "have"
-        elif rc and ag and ag != rc and base in GIVE | {"sell", "pay", "lend"}:
-            kind = "give"
+        elif rc and ag and ag != rc and (base in GIVE | {"sell", "pay", "lend"} or fr["event"] in ("transfer",)):
+            kind = "give"     # canonical roles: the agent gave, the recipient got
         elif base in LOSE or pred in LOSE:
             kind = "lose"
         elif base in ACQUIRE or pred in ACQUIRE:
@@ -464,7 +464,7 @@ def solve(text):
             had.add((e.agent, e.thing))
         if e.kind == "give":
             had.add((e.recip, e.thing))
-        if e.kind in ("lose", "give") and (e.agent, e.thing) not in had and e.thing != "$":
+        if e.kind in ("lose",) and (e.agent, e.thing) not in had and e.thing != "$":
             raise Refuse("loses what they never had")
     if re.search(r"\b(each|per|every|apiece)\b", text.lower()) and not any(e.money is not None for e in events):
         raise Refuse("each/per not modelled")
@@ -638,7 +638,8 @@ def trace(text):
 
 # ---------------------------------------------------------------- rates x quantities (wages, speeds, prices)
 CONV = {("minute", "hour"): Fraction(1, 60), ("hour", "minute"): Fraction(60), ("second", "minute"): Fraction(1, 60),
-        ("minute", "second"): Fraction(60), ("cent", "dollar"): Fraction(1, 100), ("dollar", "cent"): Fraction(100)}
+        ("minute", "second"): Fraction(60), ("hour", "second"): Fraction(3600), ("second", "hour"): Fraction(1, 3600),
+        ("cent", "dollar"): Fraction(1, 100), ("dollar", "cent"): Fraction(100)}
 ASK_MONEY = re.compile(r"\b(earn|earns|earned|make|makes|made|get|gets|got|paid|pay|pays|charge|charges|charged|spend|spends|spent|cost|costs|receive|receives|received|collect|collects|collected|save|saves|saved)\b")
 
 
@@ -647,14 +648,22 @@ def _qty_items(frames, trees):
     out, seen = [], set()
     for fr in frames:
         ag = owner_key(fr["roles"].get("agent"))
+        T0 = next((T for T in trees if T.w[0].sent == fr["sent"]), None)
         for r, f in fr["roles"].items():
+            if f and T0 is not None and f.get("sent") == fr["sent"] and f.get("i") and any(
+                    c.form.lower() in ("every", "per", "each") for c in T0.children(f["i"])):
+                continue     # "for every 6 minutes" is the rate's denominator
             if f and f.get("num") is not None and f.get("unit") and (f.get("sent"), f.get("i")) not in seen:
                 seen.add((f.get("sent"), f.get("i")))
-                out.append({"value": Fraction(str(f["num"])), "unit": f["unit"], "per": f.get("per"), "agent": ag,
-                            "sent": f.get("sent"), "i": f.get("i"), "role": r, "pred": fr["pred"]})
+                out.append({"value": Fraction(str(f["num"])) / Fraction(str(f.get("per_value") or 1)), "unit": f["unit"],
+                            "per": f.get("per"), "agent": ag, "sent": f.get("sent"), "i": f.get("i"), "role": r,
+                            "pred": fr["pred"], "per_value": f.get("per_value")})
+        T_ = next((T for T in trees if T.w[0].sent == fr["sent"]), None)
         for q in fr.get("quantities", []):
             k = (q["sent"], q["i"])
-            noun_i = None
+            w_ = T_[q["i"]] if T_ is not None else None
+            if w_ is not None and w_.head and any(c.form.lower() in ("every", "per", "each", "a", "an") for c in T_.children(w_.head)):
+                continue     # a rate's denominator ("every 6 minutes"), not a quantity
             if q.get("noun") and q["unit"]:
                 if any(o["sent"] == q["sent"] and abs(o["value"] - Fraction(str(q["value"]))) == 0 and o["unit"] == q["unit"] for o in out):
                     continue
@@ -669,8 +678,10 @@ def solve_rates(text):
     trees = [Tree(s) for s in parse(narrative, repair=True) if s]
     if not trees:
         raise Refuse("empty")
-    if re.search(r"%|\bpercent\b|\bhalf\b|\btwice\b|\btimes\b|\bmore than\b|\bless than\b|\bfewer\b|\bleft\b|\bremain|\bchange\b|\bprofit\b|\bdiscount\b|\btax\b|\baverage\b|\beach\b", text.lower()):
+    if re.search(r"%|\bpercent\b|\bhalf\b|\btwice\b|\btimes\b|\bmore than\b|\bless than\b|\bfewer\b|\bleft\b|\bremain|\bchange\b|\bprofit\b|\bdiscount\b|\btax\b|\baverage\b|\beach\b|\d/\d|\brest\b|\bback\b|\bagain\b|\btwo-way\b|\bround trip", text.lower()):
         raise Refuse("not a pure rate problem")
+    if re.search(r"\d", qs) or re.search(r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|hundred)\b", qs.lower()):
+        raise Refuse("numbers in the question")
     frames = frames_from_trees(trees)
     nums = numbers_in(trees)
     items = _qty_items(frames, trees)
@@ -713,14 +724,32 @@ def solve_rates(text):
             break
     if per:
         raise Refuse("rate chain open")
-    # every number in the problem is used (number tokens inside the used phrases)
+    # every number in the problem is used: the used nouns and their own number words only
     used_tok = set()
     for T in trees:
         for (snt, i) in used:
-            if T.w[0].sent == snt:
-                for k in T.subtree(i) if i else []:
-                    used_tok.add((snt, k))
+            if T.w[0].sent == snt and i:
                 used_tok.add((snt, i))
+                for c in T.children(i):
+                    if c.deprel in ("nummod", "nummod:gov", "compound") or c.upos == "NUM":
+                        used_tok.add((snt, c.i))
+                        for g in T.children(c.i):
+                            if g.upos == "NUM":
+                                used_tok.add((snt, g.i))
+                if T[i].upos == "NUM" and T[i].head:
+                    used_tok.add((snt, T[i].head))
+    # per-value numbers ("every 30 seconds") are used by the rate
+    for T in trees:
+        for w in T.w:
+            if w.upos == "NUM" and w.head and T[w.head].lemma.lower() in (R["per"],) and any(
+                    c.form.lower() in ("every", "per", "each") for c in T.children(w.head)):
+                used_tok.add((w.sent, w.i))
+    # a repeated activity with no number of its own ("then walked back") would change the total
+    preds_used = {q["pred"] for q in items if (q["sent"], q["i"]) in used}
+    for fr in frames:
+        if fr["pred"] in preds_used and not any(f and f.get("num") is not None for f in fr["roles"].values()) and \
+                not any((q["sent"], q["i"]) in used for q in fr.get("quantities", [])):
+            raise Refuse("repeated activity without a number")
     for k in nums:
         if k not in used_tok:
             # a number token attached to a used noun as nummod is fine; anything else is not

@@ -1081,6 +1081,8 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for x in rels:
             if x["type"] == "rate" and abs(float(x["value"]) - float(f["num"])) < 1e-9:
                 f["per"] = x["per"]
+                if x.get("per_value") is not None:
+                    f["per_value"] = float(x["per_value"])
     if "rateper" in sl:
         for r in ("amount", "theme"):
             if r in fill and fill[r].get("num") is not None and "per" not in fill[r]:

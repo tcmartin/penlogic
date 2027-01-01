@@ -523,10 +523,16 @@ def rate_at(T, w, ants):
             for c in T.children(p):
                 nt = num_tokens(T, c.i)
                 if nt and c.deprel in ("obj", "obl", "obl:npmod", "obl:unmarked", "nsubj"):
+                    if c.i == noun.i:
+                        continue
                     s_, si = _subject(T, p, ants)
                     unit = unit_of(T, c.i)
-                    return {"type": "rate", "thing": (s_ or nl).lower() if s_ else nl, "value": nt[0][0],
-                            "unit": "dollar" if unit == "$" else unit, "per": nl, "i": w.i, "sent": sent}
+                    r = {"type": "rate", "thing": (s_ or nl).lower() if s_ else nl, "value": nt[0][0],
+                         "unit": "dollar" if unit == "$" else unit, "per": nl, "i": w.i, "sent": sent}
+                    pn = num_tokens(T, noun.i)
+                    if pn:
+                        r["per_value"] = pn[0][0]
+                    return r
             for c in T.children(noun.head or 0) if noun.head else []:
                 pass
         if noun.deprel in ("nsubj", "nsubj:pass") and (l in ("each", "every") or T[_pred(T, noun.i)].lemma.lower() in ("cost", "sell", "be", "weigh", "hold", "contain", "have", "take", "fetch", "go", "run")):
@@ -574,6 +580,8 @@ def rate_at(T, w, ants):
         if w.i + 1 > n:
             return None
         d = T[w.i + 1]
+        if d.upos == "NUM" and w.i + 2 <= n and T[w.i + 2].upos == "NOUN" and l in ("per", "every"):
+            d = T[w.i + 2]       # "every 30 seconds": the number is picked up below as the denominator
         if d.upos != "NOUN":
             return None
         per = d.lemma.lower()
@@ -581,8 +589,14 @@ def rate_at(T, w, ants):
             return None
         if l in ("a", "an") and not (d.deprel in ("nmod:npmod", "nmod:unmarked", "obl:npmod", "obl:unmarked", "obl:tmod", "nmod:tmod", "nmod", "obl") or d.head != 0):
             return None
+        per_n = None
+        pn = num_tokens(T, d.i)
+        if pn:
+            per_n = pn[0][0]
         val, host = q_before(w.i)
         if val is None:
+            return None
+        if per_n is not None and host is not None and any(t.i == host.i or t.head == host.i for _, t in pn):
             return None
         unit = unit_of(T, host.i)
         if unit_kind(unit) in ("money",) and per not in TIME_UNITS:
@@ -592,8 +606,11 @@ def rate_at(T, w, ants):
             thing = (s.lower() if s and not s[:1].isupper() else s) if s else per
             if s and _ and T[_].upos == "PROPN":
                 thing = s.lower()
-        return {"type": "rate", "thing": thing, "value": val, "unit": unit if unit != "$" else "dollar", "per": per,
-                "i": w.i, "sent": sent}
+        r = {"type": "rate", "thing": thing, "value": val, "unit": unit if unit != "$" else "dollar", "per": per,
+             "i": w.i, "sent": sent}
+        if per_n is not None:
+            r["per_value"] = per_n
+        return r
     if l in ("each", "apiece", "piece"):
         # '$2 each' / '2 dollars apiece': each after the quantity
         if False and w.deprel in ("det",) and w.head and T[w.head].upos == "NOUN" and T[w.head].i > w.i:
