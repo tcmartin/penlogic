@@ -1,0 +1,132 @@
+"""Central arbitration with calibrated confidence (round eight).
+
+Each answered request carries the statistics of the readers and paths that produced it (ws.stats: board,
+chart, settle, grounding, facts, grids, knowledge, QA, ICL and its agreement with program search, maths
+strict or guessed, photo label, speech certainty, the kind of the final value, ...). A logistic model over
+those features estimates P(answer is right). With utility right = +1, wrong = -2, refused = 0, an answer is
+worth giving only when P(right) > 2/3; otherwise the request is refused.
+
+Agreement is evidence and disagreement is a warning: ICL agreeing with program search (icl_agree) or
+overruling it (icl_disagree / vote_overrule) are features like any other, so their weights are learned.
+
+Fitted on development data only (ws/results/ablate/<TAG>-*.jsonl from ws/evalall.py), with cross-validation
+by question: out-of-fold probabilities decide the reported utility, so the number is not tuned on itself.
+
+    python3 ws/arbiter.py fit TAG      -> ws/arbiter.json and the cross-validated report
+"""
+import hashlib, json, math, sys
+from pathlib import Path
+
+HERE = Path(__file__).parent
+THRESHOLD = 2 / 3
+SKIP = {"tries", "soft", "arbiter_p"}
+
+
+def feats(stats, names):
+    return [math.log1p(float(stats.get(n, 0))) for n in names]
+
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-max(-30, min(30, z))))
+
+
+def fit_lr(X, y, l2=1.0, iters=300):
+    """Logistic regression by Newton steps (small, dense)."""
+    import numpy as np
+    X = np.asarray(X, float)
+    y = np.asarray(y, float)
+    Xb = np.hstack([X, np.ones((len(X), 1))])
+    w = np.zeros(Xb.shape[1])
+    R = l2 * np.eye(Xb.shape[1])
+    R[-1, -1] = 0
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-np.clip(Xb @ w, -30, 30)))
+        g = Xb.T @ (p - y) + R @ w
+        H = (Xb * (p * (1 - p))[:, None]).T @ Xb + R + 1e-6 * np.eye(len(w))
+        step = np.linalg.solve(H, g)
+        w -= step
+        if np.abs(step).max() < 1e-7:
+            break
+    return w.tolist()
+
+
+def predict(w, x):
+    return sigmoid(sum(a * b for a, b in zip(w[:-1], x)) + w[-1])
+
+
+def load_rows(tag):
+    rows = []
+    for f in sorted((HERE / "results" / "ablate").glob(f"{tag}-*.jsonl")):
+        split = f.stem[len(tag) + 1:]
+        if "minus" in split or split == "regress":
+            continue
+        for l in f.read_text().splitlines():
+            r = json.loads(l)
+            r["split"] = split
+            rows.append(r)
+    return rows
+
+
+def utility(grades):
+    return sum({"pass": 1, "wrong": -2}.get(g, 0) for g in grades)
+
+
+def main(tag, folds=10):
+    rows = load_rows(tag)
+    ans = [r for r in rows if r["grade"] in ("pass", "wrong")]
+    names = sorted({k for r in ans for k in r.get("stats", {}) if k not in SKIP})
+    fold = lambda r: int(hashlib.sha256(r["id"].encode()).hexdigest(), 16) % folds
+    oof = {}
+    for l2 in (0.3, 1.0, 3.0, 10.0):
+        ps = {}
+        for k in range(folds):
+            tr = [r for r in ans if fold(r) != k]
+            te = [r for r in ans if fold(r) == k]
+            w = fit_lr([feats(r["stats"], names) for r in tr], [r["grade"] == "pass" for r in tr], l2)
+            for r in te:
+                ps[(r["split"], r["id"])] = predict(w, feats(r["stats"], names))
+        oof[l2] = ps
+    base = utility(r["grade"] for r in rows)
+    print(f"{len(rows)} development questions: {sum(r['grade'] == 'pass' for r in rows)} right, "
+          f"{sum(r['grade'] == 'wrong' for r in rows)} wrong, {sum(r['grade'] == 'refuse' for r in rows)} refused; "
+          f"utility without arbitration {base}")
+    best = None
+    for l2, ps in oof.items():
+        g = [r["grade"] if ps.get((r["split"], r["id"]), 1.0) > THRESHOLD or r["grade"] == "refuse" else "refuse" for r in rows]
+        u = utility(g)
+        n_p, n_w = g.count("pass"), g.count("wrong")
+        print(f"  l2={l2}: cross-validated, answer only when P(right) > 2/3: {n_p} right, {n_w} wrong, "
+              f"{g.count('refuse')} refused, utility {u}")
+        if best is None or u > best[0]:
+            best = (u, l2)
+    # calibration table for the chosen regulariser
+    ps = oof[best[1]]
+    print("  calibration (out-of-fold P -> share right):")
+    for lo, hi in ((0, .5), (.5, .67), (.67, .8), (.8, .9), (.9, 1.01)):
+        sel = [r for r in ans if lo <= ps[(r["split"], r["id"])] < hi]
+        if sel:
+            print(f"    {lo:.2f}-{hi:.2f}: {len(sel)} answers, {sum(r['grade'] == 'pass' for r in sel) / len(sel):.2f} right")
+    w = fit_lr([feats(r["stats"], names) for r in ans], [r["grade"] == "pass" for r in ans], best[1])
+    (HERE / "arbiter.json").write_text(json.dumps({"names": names, "w": w, "l2": best[1], "threshold": THRESHOLD,
+                                                    "fitted_on": tag, "cv_utility": best[0], "base_utility": base}, indent=1))
+    print("  weights:", sorted(zip(names, [round(x, 2) for x in w]), key=lambda t: t[1])[:6], "...",
+          sorted(zip(names, [round(x, 2) for x in w]), key=lambda t: -t[1])[:6])
+
+
+_M = None
+
+
+def p_right(stats):
+    """P(answer right) for a request's statistics, or None without a fitted model."""
+    global _M
+    if _M is None:
+        p = HERE / "arbiter.json"
+        _M = json.loads(p.read_text()) if p.exists() else {}
+    if not _M:
+        return None
+    return predict(_M["w"], feats(stats, _M["names"]))
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "fit":
+        main(sys.argv[2])

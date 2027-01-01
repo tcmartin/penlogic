@@ -659,10 +659,19 @@ def answer(text, image=None, audio=None, pre=(), router=None, force=None, explor
         w = Workspace(text, image, audio, pre, router, force)
         w.explore, w.explore_eps = explore, eps
         try:
-            return run(w), w
+            text = run(w)
         finally:
             w.stats["board_hits"] = sum(1 for e in w.board.log if e[0] == "find")
             w.stats["soft"] = w.board.softened
+        if on("arbiter"):                            # central arbitration: answer only when P(right) > 2/3
+            from ws import arbiter
+            p = arbiter.p_right(w.stats)
+            if p is not None:
+                w.stats["arbiter_p"] = round(p, 3)
+                if p <= arbiter.THRESHOLD:
+                    w.trace.append(("arbiter", f"P(right) {p:.2f} <= 2/3", text[:80]))
+                    return REFUSAL, w
+        return text, w
     except Fail as e:
         if w is not None:
             w.trace.append(("fail", str(e), None))

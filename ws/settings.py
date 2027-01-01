@@ -16,6 +16,7 @@ WS_OFF is a comma-separated list of pieces to turn off:
     qa      the QA pipeline (nonneural-qa, qa-freeze-4, ws/worker_qa.py) for knowledge questions, with citations
     structure  nonneural-structure (structure-freeze-1): canonical rewording of refused clauses and word problems
     imagenet  the ImageNet-1k classifier (imagenet-freeze-1) fused with Imagenette; uncertain labels are refused
+    arbiter central arbitration: refuse unless the calibrated P(right) > 2/3 (ws/arbiter.py, ws/arbiter.json)
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
