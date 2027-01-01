@@ -141,11 +141,18 @@ The held-out comparison runs the same system with `--plain` (seeds only) and wit
 * `ws/cases2.py`: 60 held-out questions written after held-out 1 was scored, before round two.
 * `ws/cases3.py`: 60 held-out questions written blind by a separate agent that read only
   `ws/cases.py` (not the grammar, ops or results).
+* `ws/cases4.py`: 95 held-out questions written blind by a separate agent that read only
+  `ws/cases.py` (sha256 6b6313d4...), committed unread before round four; scored once at
+  `workspace-freeze-4` (section 7).
+* `ws/probes4.py`: 20 round-four probes, written by the workspace author after building the core.
 * `ws/eval.py SPLIT [--plain]`: strict scorer (a refusal never passes); `--plain` turns the
   learned router weights off. `ws/eval_before.py SPLIT` scores main's chat (e75633f) on the
   same questions, with images and audio sent as inline parts.
 * Each held-out set is scored once at a tagged freeze, then becomes development data.
 * `golden.py` must still pass on this branch.
+* `ws/evalall.py TAG` (every development split in one process), `ws/ablate.py FULLTAG PIECE` (a piece
+  with and without it, on the cases where it fired), `ws/snap_run.sh TAG` (both, from a snapshot
+  worktree of HEAD so development can continue). Results in `ws/results/ablate/`.
 
 ## 7. Results (strict: pass / wrong / refused)
 
@@ -180,7 +187,7 @@ What the numbers say:
   the blind set the misses are mostly refusals (23), not wrong answers (6).
 
 
-## 9. The shared core (round four, toward workspace-freeze-4)
+## 8. The shared core (round four, workspace-freeze-4)
 
 Why these pieces: `LLM-MECHANISMS.md` ranks what makes LLMs work; the top two for mixing skills are a
 shared read/write stream and content-addressable retrieval over it. Switch any piece off with
@@ -202,23 +209,24 @@ Measurement: `ws/evalall.py TAG` scores all development splits in one process;
 `ws/ablate.py FULLTAG PIECE` reruns only the cases where a piece fired with that piece off (the system is
 deterministic, so the other cases cannot change). Results in `ws/results/ablate/`.
 
-## 8. Gaps
+## 9. Gaps
 
-From the blind set (held-out 3), largest first:
-* Phrase coverage (about 15 refusals): grid cell and row wording ("its top row", "the top-left
-  cell", "the last row of the output grid"), comparisons between counts ("more circles than
-  triangles"), "add up the circles and the squares", "which kind of shape is the biggest",
-  "pictured here", relative weekdays ("if today is Wednesday ... after N days"), money in word
-  problems ("$75"), "in reverse order". The grammar is still hand-written regular expressions;
-  the router cannot learn a phrase form no operation accepts.
-* Code synthesis (3 "no program fits", 1 overfit): the penlogic-code search is the limit.
-* Maths: word problems below the solver's threshold are guessed and are sometimes wrong
-  (GSM solver at 2.1% on GSM8K); some MATH-style phrasings are not read.
-* Perception: the photo classifier (79.9%) causes nearly all wrong answers on held-out 1.
-  Answers say when it was unsure.
-* Not wired: the byte LM (planned: rank candidate parses and paraphrases, so wording that is
-  close to a known form can be mapped to it), the speech recogniser beyond single digits, and
-  image facts for real photos (colours and counts work only on the synthetic shape pictures).
-* Next structural step: learn phrase-to-operation mappings from data (paraphrase normalisation
-  with the byte LM or from the Glimmer/Qwen routing maps) instead of adding regexes per phrase.
-
+After round four (development data; held-out 4 result in section 7):
+* **Greedy operations.** An op that matches part of a phrase ("number of shapes" inside "the gcd of 18
+  and the number of shapes") returns a value and hides the rest. Vision and grid counts were fixed one
+  at a time; the general fix is for an op to report which words it consumed and for the router to
+  reject a reading that leaves content words unexplained, the same rule the blackboard already uses.
+* **Word problems.** The GSM solver's below-threshold guess is the largest source of wrong answers on
+  development data (held-out 3: t29, t34). Broadening what counts as a word problem made more of them;
+  it was reverted.
+* **Perception errors.** Photo classifier and spoken-digit errors cause most remaining wrong answers
+  (held-out 1: all 7). The answer says when the classifier was unsure.
+* **Phrase coverage is still hand-written.** The chart's operator templates and the clause forms are
+  regular expressions. They generalise better than whole-phrase patterns because their arguments are
+  found by retrieval, but a new operator word still needs a template. The round-four probes (written by
+  me after the build) passed 12/20 at first, so new wording still breaks it.
+* **TD routing values** were learned and measured: 2% fewer routing attempts, no change in answers; off
+  in the freeze. TD would need far more verified episodes (generated multi-skill requests) to matter.
+* **Not wired:** the byte LM (paraphrase scoring), speech beyond single digits, real-photo object facts.
+* **Merge pending:** branch `learn` (value-search parser) will be merged by the coordinator; the
+  board, chart and settle loop sit in ws/ and call flow.py only through `Flow.np` / `Flow.clause`.
