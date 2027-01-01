@@ -1,5 +1,7 @@
 # PenLogic
 
+[Offline reading, writing and chat setup](OPEN-CHAT.md)
+
 [Delayed rewards, sacrifice tests, MMLU and ARC-AGI results](HORIZON.md)
 
 [Adaptive chat, strategy, Python and games](ADAPTIVE.md)
