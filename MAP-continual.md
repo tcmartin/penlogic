@@ -112,7 +112,22 @@ continual-freeze-1 (blind stream 1): ACC 51.7% vs 37.5% baseline, BWT +5.0, FWT 
 The weights-level gate on small dev sets (A2 run 2) froze too early: strict per-domain no-drop needs a noise
 margin when the dev set is small. The icl gate avoids this by rechecking regressed items, not by a margin.
 
-Open:
+continual-freeze-2 (blind stream 2): identical to baseline, 25.0% / 1.7% wrong, BWT 0, FWT 0. The wake search
+verified only 24 of 180 episodes; the recurring steps were never solved the first time, so there was nothing to
+consolidate. This is the main limit of the design: the slow system compresses and spreads solved programs; it
+does not discover new ones. The next lever is discovery during sleep (below).
+
+Open (in order of expected value):
+- Discovery during sleep: spend the sleep's compute on the refused episodes with a deeper / longer search than
+  wake can afford (re-wake currently uses the wake budget), and on abstraction of *near misses* (programs that
+  fit most examples), so that a step that was never solved in its first domain can still be learned.
+- Carriers whose output kind differs from the input kind (a list op on a number's digits returning a list), so
+  lifted steps compose with the target domain's own ops.
+- The checker is a weak learner here (the gate rejected its update 4 of 6 times on stream 2); it needs far more
+  rows than a stream gives, or features that transfer across domains.
+- The icl search caps (4,000 states, anytime wall-clock budget at a tenth of a core) decide more than the library
+  does; putting library ops first trades base compositions for library ones (dev3 stage 1). A batched/GPU
+  evaluation of ops over states (icl owner's area) would remove the trade-off.
 - Cross-domain lifting works mechanically (dev: a lists program, lifted to digits and to grid rows, answered
   number and grid tasks the baseline refused), but on dev I wrote both the families and the carriers: the blind
   stream is the real test.
