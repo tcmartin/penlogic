@@ -1,4 +1,4 @@
-# API of the code-only in-context learner (version 1.2)
+# API of the code-only in-context learner (version 1.3)
 
 For the shared workspace and any other caller. Import from `icl.api` only; everything else is internal and may
 change. Compatible changes bump the minor version (`icl.api.API_VERSION`); a breaking change would bump the
@@ -8,6 +8,13 @@ Python 3.9+, numpy. Word tasks also need `data/wordvec.npz` (rebuild: `python we
 weights only) and the Glimmer head tables in `nonneural-lm/mechanisms-deep/tables` (read-only).
 
 ## `solve(examples, query, skill=None, depth=2, pool=True, ranker=False) -> Answer`
+
+v1.3 (Jan 1, round 4), backward-compatible: `solve()` composes up to 3 steps by default (`depth=3`; deep
+layers expand only the states closest to the targets); new operation pools mined from `re`/string methods,
+int/binary formatting, `more_itertools` and `scipy.ndimage`; WordNet relations for words (hypernym, hyponym,
+synonym, antonym, part/member, derivational forms; needs `data/nltk_data/corpora/wordnet.zip`, a link to
+/srv/ai/datasets/nlp/nltk/wordnet.zip); a letter-cipher fitter that covers letters not in the examples (shift,
+affine, atbash, keyword alphabets). `depth=2` gives the v1.2 behaviour.
 
 v1.2 (Jan 1, round 3), backward-compatible: answers within about 40 s (anytime search: the best candidate so far
 when time runs out); confidence discounted by description length (a long program that fits few small outputs is
