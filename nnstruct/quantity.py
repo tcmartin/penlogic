@@ -344,13 +344,18 @@ def relations_in(T, ants=None, context=None):
                 if subj and ref:
                     out.append({"type": "times", "subject": subj, "than": ref, "thing": thing, "value": fac, "i": w.i, "sent": sent})
         # ---------------------------------------------------------------- percent
-        if (w.form.endswith("%") and number(w) is not None) or (l in ("percent", "per cent", "%") and w.i > 1 and number(T[w.i - 1]) is not None):
-            val = number(w) if w.form.endswith("%") else number(T[w.i - 1])
+        per_cent = l == "cent" and w.i > 2 and low[w.i - 1] == "per" and number(T[w.i - 2]) is not None
+        if (w.form.endswith("%") and number(w) is not None) or (l in ("percent", "per cent", "%") and w.i > 1 and number(T[w.i - 1]) is not None) or per_cent:
+            val = number(w) if w.form.endswith("%") else (number(T[w.i - 2]) if per_cent else number(T[w.i - 1]))
             anchor = w if w.form.endswith("%") else T[w.i]
             span = set(range(max(1, w.i - 4), min(n + 1, w.i + 5)))
             words = {low[j] for j in span} | {T[j].lemma.lower() for j in span}
             kind = "discount" if words & DISCOUNT_W else ("increase" if words & INCREASE_W else "part")
             hv = T[_pred(T, w.i)]
+            if "down" in words and hv.lemma.lower() in ("mark", "knock", "bring", "slash", "cut", "drop", "go", "take"):
+                kind = "discount"
+            elif "up" in words and hv.lemma.lower() in ("mark", "put", "push", "go", "drive", "jack", "bump"):
+                kind = "increase"
             if hv.lemma.lower() in ("go", "climb", "jump", "grow", "rise", "increase", "raise", "soar") and (
                     "up" in words or hv.lemma.lower() != "go"):
                 kind = "increase"

@@ -6,7 +6,7 @@ split = sys.argv[1] if len(sys.argv) > 1 else "dev"
 if split == "test" and os.environ.get("NNSTRUCT_TEST") != "1":
     sys.exit("test half: set NNSTRUCT_TEST=1 only at a frozen tag")
 from nnstruct import relations
-rows = [json.loads(l) for l in open("/home/trevor/Projects/Research/nonneural-structure-blind2/relations.jsonl")]
+rows = [json.loads(l) for l in open("/home/trevor/Projects/Research/nonneural-structure-blind%s/relations.jsonl" % os.environ.get("BLIND", "2"))]
 rows = [r for r in rows if r["split"] == split]
 KEYS = {"more": ("subject", "than", "thing"), "times": ("subject", "than", "thing"), "rate": ("thing", "unit", "per"),
         "percent": ("kind", "subject", "of"), "fraction": ("thing", "owner"), "rest": ("thing",)}

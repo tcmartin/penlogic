@@ -46,6 +46,19 @@ def verbless_repair(forms, tags, on=True):
             up[i], xp[i] = "PROPN", "NNP"
     # "How much did the pen cost?": do-support with no main verb
     low = [f.lower() for f in forms]
+    # "When did the Berlin Wall fall?": a do-question ends in its main verb
+    if forms[-1] == "?" and len(forms) >= 4 and any(l in ("do", "does", "did") for l in low[:4]):
+        from . import wordnet as wn
+        d = min(k for k, l in enumerate(low) if l in ("do", "does", "did"))
+        last = len(forms) - 2
+        if last > d + 1 and up[last] != "VERB" and low[last].isalpha() and wn.morphy(low[last], "v") and \
+                not any(up[k] == "VERB" and k > d + 1 and k < last and not forms[k][:1].isupper() for k in range(len(forms))):
+            for k in range(d + 1, last):
+                if up[k] == "VERB":
+                    up[k], xp[k] = ("PROPN", "NNP") if forms[k][:1].isupper() else ("NOUN", "NN")
+            up[last], xp[last] = "VERB", "VB"
+            up[d] = "AUX"
+            return up, xp
     if any(u == "VERB" for u, l in zip(up, low) if l not in ("do", "does", "did")) or not any(l in ("do", "does", "did") for l in low):
         if any(u in ("VERB", "AUX") for u in up):
             return up, xp

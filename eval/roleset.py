@@ -6,7 +6,8 @@ split = sys.argv[1] if len(sys.argv) > 1 else "dev"
 if split == "test" and os.environ.get("NNSTRUCT_TEST") != "1":
     sys.exit("test half: set NNSTRUCT_TEST=1 only at a frozen tag")
 from nnstruct import frames as F, signature
-PATH = "/home/trevor/Projects/Research/nonneural-structure-blind%s/roleset.jsonl" % ("2" if os.environ.get("BLIND") == "2" else "")
+PATH = "/home/trevor/Projects/Research/nonneural-structure-blind%s/roleset.jsonl" % (
+    {"2": "2", "3": "3"}.get(os.environ.get("BLIND", ""), ""))
 rows = [json.loads(l) for l in open(PATH)]
 rows = [r for r in rows if r["split"] == split]
 TAG = os.environ.get("TAG")

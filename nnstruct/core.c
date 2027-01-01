@@ -102,7 +102,7 @@ long tagger_pass(float *w, double *u, long long *c, u64 mask, int nclass,
 // 2+2l RIGHT-l. LEFT attaches s0 to b0; RIGHT attaches s0 to s1. LEFT onto ROOT only
 // when the stack holds one word (single root); the label is then forced to root_label.
 #define MAXN 512
-#define PF_MAX 120
+#define PF_MAX 136
 
 typedef struct {
     int n;
@@ -202,6 +202,13 @@ static int parse_feats(const State *s, u64 *f) {
     if (FSET >= 1) {   // preposition affinities for PP attachment
         F3(105, s1w, W_(s0l1), s0t); F2(106, s1w, W_(s0l1)); F3(107, s1t, W_(s0l1), s0w);
         F2(108, W_(s0l1), n0t); F3(109, W_(s0l1), s0w, n0w); F3(110, s2w, W_(s0l1), s1t);
+    }
+    if (FSET >= 2) {   // second-order: grandchildren and sibling label pairs
+        int gl = s0l1 ? s->l1[s0l1] : 0, gr = s0r1 ? s->r1[s0r1] : 0, gn = n0l1 ? s->l1[n0l1] : 0, g1 = s1r1 ? s->r1[s1r1] : 0;
+        F3(111, s0t, T_(s0l1), T_(gl)); F2(112, T_(gl), L_(gl)); F3(113, n0t, T_(n0l1), T_(gn));
+        F3(114, s0t, T_(s0r1), T_(gr)); F2(115, s0w, L_(s0l1)); F2(116, s0w, L_(s0r1));
+        F3(117, s1t, T_(s1r1), T_(g1)); F3(118, s0t, L_(s0l1), L_(s0l2)); F3(119, s0t, L_(s0r1), L_(s0r2));
+        F3(120, n0t, L_(n0l1), L_(n0l2)); F3(121, n0w, L_(n0l1), L_(n0l2)); F3(122, s0t, L_(s0r1), n0t);
     }
     return k;
 }

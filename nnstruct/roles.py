@@ -1112,6 +1112,13 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for r in ("amount", "theme"):
             if r in fill and fill[r].get("num") is not None and "per" not in fill[r]:
                 fill[r]["per"] = T[sl["rateper"]].lemma.lower()
+    from . import calibrate
+    fill = calibrate.apply(T, v, fill, sl, {"ev": ev, "base": base, "placement": int(base in PLACEMENT or ev == "put"),
+                                            "passive": int(passive)}, antecedents)
+    if "amount" in fill and fill["amount"].get("num") is not None and fill["amount"].get("head") != str(fill["amount"]["num"]):
+        a = dict(fill["amount"]); a["head"] = str(a["num"]); fill["amount"] = a
+    if "duration" in fill and fill["duration"].get("unit"):
+        d = dict(fill["duration"]); d["head"] = d["unit"]; fill["duration"] = d
     neg = any(c.form.lower() in NEG_WORDS and c.deprel in ("advmod", "det", "neg") for c in T.children(v.i))
     quantities = clause_quantities(T, v.i, fill)
     numbers = {}
@@ -1122,6 +1129,10 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     for q in quantities:
         if q["kind"] == "count" and q["noun"] and q["noun"] not in numbers and q["noun"] not in ("$",):
             numbers[q["noun"]] = int(q["value"]) if q["value"] == int(q["value"]) else q["value"]
+    from .answer import filler_type, asks as _asks
+    for r, f in list(fill.items()):
+        if f and "type" not in f:
+            f = dict(f); f["type"] = filler_type(T, f); fill[r] = f
     return {"event": ev, "pred": lemma, "vn": cid, "roles": {r: f for r, f in fill.items() if f},
             "numbers": numbers, "neg": neg, "voice": "passive" if passive else "active",
             "quantities": quantities, "relations": rels,
@@ -1225,10 +1236,16 @@ def frames_from_trees(trees):
         if not res:
             root = [w for w in T.w if w.deprel == "root"]
             if root:
-                nf = nominal_frame(T, root[0], ants)
+                nf = nominal_frame(T, root[0], ants) or copula_frame(T, root[0], ants)
                 if nf is not None:
                     res.append((root[0].i, nf))
         out.extend(fr for i, fr in res if i not in covered or fr.get("via"))
+    from .answer import asks as _asks
+    tree_of = {T.w[0].sent: T for T in trees}
+    for fr in out:
+        a = _asks(fr, tree_of.get(fr["sent"]))
+        if a:
+            fr["asks"] = a
     # "there" refers back to the last place mentioned
     last_place = None
     for fr in out:
@@ -1359,6 +1376,26 @@ def support_frame(T, v, ants):
     fr["nominal"] = sj.lemma.lower()
     fr["i"] = v.i
     return fr
+
+
+def copula_frame(T, r, ants):
+    """"What is the capital of France?", "Paris is the capital of France." -> be(theme, attribute)."""
+    from .answer import filler_type
+    if T.child(r.i, "cop") is None:
+        return None
+    sj = T.child(r.i, "nsubj")
+    if sj is None:
+        return None
+    th = mention(T, sj.i, ants)
+    at = mention(T, r.i, ants)
+    th["type"] = filler_type(T, th); at["type"] = filler_type(T, at)
+    roles = {"theme": th, "attribute": at}
+    loc = [c for c in T.children(r.i) if c.deprel.startswith("obl") and prep_of(T, c) in ("in", "at", "on", "near")]
+    if loc and r.upos not in ("NOUN", "PROPN"):
+        roles["location"] = mention(T, loc[0].i, ants)
+    return {"event": "be", "pred": "be", "vn": None, "roles": roles, "numbers": {}, "neg": any(
+        c.form.lower() in NEG_WORDS for c in T.children(r.i)), "voice": "active", "quantities": [], "relations": [],
+        "sent": r.sent, "i": r.i, "_dbg": {}}
 
 
 def use_frame(T, v, ants):
