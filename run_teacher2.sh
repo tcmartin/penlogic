@@ -17,5 +17,6 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   if [ $rc = 3 ] && [ $B = 2 ]; then big_ok=0; continue; fi
   if [ $rc = 3 ]; then NS=$((NS + 15)); [ $NS -le 400 ] || exit 3; continue; fi
   if [ $rc = 75 ]; then continue; fi
+  if [ $rc != 0 ]; then echo "job $(basename $OUT): failed (rc=$rc, usually CUDA out of memory when another job grew); retry in 10 min"; sleep 600; continue; fi
   exit $rc
 done

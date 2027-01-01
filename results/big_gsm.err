@@ -1,0 +1,15 @@
+prefetch /srv/ai/projects/nonneural-lm-data/tables_wiki20g.bin: 5817879 slots, 152 MB kept, 8748 MB read, 20s
+prefetch /srv/ai/projects/nonneural-lm-data/distill/side/softcf6_plain114_b22.bin: 5188393 slots, 166 MB kept, 939 MB read, 8s
+prefetch /srv/ai/projects/nonneural-lm-data/distill/side/d_py1500_b23.bin: 5525406 slots, 177 MB kept, 1879 MB read, 9s
+prefetch /srv/ai/projects/nonneural-lm-data/distill/side/d_rs1000_b23.bin: 5525406 slots, 177 MB kept, 1879 MB read, 8s
+prefetch /srv/ai/projects/nonneural-lm-data/distill/side/d_gsm4_b22.bin: 5188393 slots, 166 MB kept, 939 MB read, 5s
+side tables: ["/srv/ai/projects/nonneural-lm-data/distill/side/softcf6_plain114_b22.bin", "/srv/ai/projects/nonneural-lm-data/distill/side/d_py1500_b23.bin", "/srv/ai/projects/nonneural-lm-data/distill/side/d_rs1000_b23.bin", "/srv/ai/projects/nonneural-lm-data/distill/side/d_gsm4_b22.bin"]
+fuzz inputs: 2
+warmup 200000 1.4329 bpb 60s
+warmup 400000 1.4142 bpb 114s
+warmup 600000 1.3933 bpb 164s
+warmup 800000 1.4015 bpb 219s
+warmup 1000000 1.3880 bpb 297s
+warmup 1144248 bytes 1.3965 bpb
+eval 200000 1.3503 bpb 34s
+solo bpb per component: [3.602, 6.374, 7.686, 5.764, 5.614, 5.912, 5.377, 4.766, 4.961, 4.713, 2.375]

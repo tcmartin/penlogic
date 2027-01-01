@@ -105,3 +105,47 @@ single observed continuation cannot give.
 - Dialogue text: none on this machine; downloading a corpus needs Trevor's approval.
 - GPU table arithmetic: not useful here. Building a soft table from 6 MB takes 42 s and 120 MB of plain text
   about 12 minutes on one CPU thread; the time goes into scoring, whose mixer is sequential.
+
+## Round 2 (Jan 1, 2027): per-domain tables, routing, and the ICL agent's two changes
+
+**Corpora** (`build_corpora.py`, deduplicated by content, held-out packages/crates/problems kept out by the
+same hash split and by exact content): Python 1.50 GB from 58 site-packages trees (capped), Rust 1.00 GB from
+the cargo registry (646 MB) and ~/Projects (354 MB) (capped), Lean 400 MB (mathlib copies in .lake; no
+held-out set, so not used in the numbers), LaTeX 0.3 MB, GSM8K train 4 MB. No dialogue text on the machine.
+
+**Routing** (`bytes5`): one side table per domain (wiki, Python, Rust, maths). A gate weights the tables by
+their recent coding cost inside the current document (weights exp(-0.3 x cost), cost decays by 0.995 per byte,
+reset per document) and the mixture is one mixer input. With one table it equals bytes4a exactly (checked).
+It removed the clash: fresh wiki stayed at 1.4549 with the code and maths tables present (shared table: 1.4580).
+
+**ICL agent's changes** (`bytes6`; `fuzzside.rs` copied unchanged from nonneural-icl icl-freeze-1):
+dev split first (warmup on the first half of WikiText-103 validation, score the second half):
+
+| Dev configuration | bpb |
+|---|---:|
+| bytes3 (lr 0.006) | 1.4222 |
+| lr 0.002 | 1.4126 (-0.68%) |
+| lr 0.002 + exact and fuzzy word induction inputs | 1.4023 (-1.40%) |
+| the same + wiki side table | 1.4011 (-1.48%) |
+
+On fresh wiki, lr 0.002 alone gives 1.4514 (from 1.4590). On code and maths the slower rate hurt (Python
+1.1604 vs 1.1449 with lr 0.006), so the mixer uses lr 0.006 whenever a non-wiki table leads the gate
+(`lr2`, set to bytes3's old default, not tuned on any held-out set).
+
+**Final configuration**: bytes6, lr 0.002 (lr2 0.006 off-wiki), exact + fuzzy induction inputs, four routed
+side tables: wiki (6 MB teacher soft targets + 114 MB plain, 0.94 GB), Python (1.5 GB text, 1.88 GB table),
+Rust (1.0 GB text, 1.88 GB table), GSM8K train (4 MB text, 0.94 GB table). Main tables unchanged (8.83 GB).
+
+| Held-out set | baseline | round 1 best | round 2, small code tables (80/40 MB) | **round 2 final** |
+|---|---:|---:|---:|---:|
+| Fresh wiki (1.42 MB) | 1.4590 | 1.4549 | 1.4359 | **1.4359** (-1.6%) |
+| WikiText-103 test (1.29 MB) | 1.4062 | 1.4064 | 1.3829 | **1.3830** (-1.7%) |
+| GSM8K held-out (0.24 MB) | 1.8299 | 1.4245 | 1.3472 | **1.3473** (-26%) |
+| Python held-out (2.07 MB) | 1.3829 | 1.1610 | 1.1370 | **1.0545** (-24%) |
+| Rust held-out (1.51 MB) | 0.8903 | 0.6904 | 0.6692 | **0.5549** (-38%) |
+
+**Teacher, round 2**: not run. The launcher got GPU room twice (03:45 and 03:46 Jan 1) and was killed by CUDA
+out-of-memory within a minute each time, when another job grew; the 600 MB watchdog then fired (free 118 MB).
+Since then free memory has stayed at 1.19-1.25 GB, below the 1,386 MB the smallest teacher needs with
+gpu_run's 1,024 MB margin. `distill-r2teacher` keeps retrying (GSM8K train first, then Rust, then Python),
+resuming by chunk, with the watchdog on.
