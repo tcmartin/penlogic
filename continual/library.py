@@ -137,6 +137,38 @@ def _from_row1(g):
     return None
 
 
+def _map_list(f):
+    def g(l):
+        if not isinstance(l, tuple) or not l or not all(isinstance(x, int) and not isinstance(x, bool) for x in l):
+            return None
+        out = []
+        for x in l:
+            v = f(x)
+            if not isinstance(v, int) or isinstance(v, bool):
+                return None
+            out.append(v)
+        return tuple(out)
+    return g
+
+
+def _map_cells(f):
+    def g(grid):
+        if not _valid_grid(grid):
+            return None
+        out = []
+        for r in grid:
+            row = []
+            for x in r:
+                v = f(x)
+                if not isinstance(v, int) or isinstance(v, bool):
+                    return None
+                row.append(v)
+            out.append(tuple(row))
+        out = tuple(out)
+        return out if _valid_grid(out) else None
+    return g
+
+
 # carrier name -> (home kind, target kind, wrapper(f) -> g)
 def _wrap(to, back):
     def w(f):
@@ -161,6 +193,8 @@ CARRIERS = {
     "list.letters": ("str", "list", _wrap(_letters, _from_letters)),
     "int.digitstr": ("str", "int", _wrap(_digitstr, _from_digitstr)),
     "list.row1": ("grid", "list", _wrap(_row1, _from_row1)),
+    "list.map": ("int", "list", _map_list),
+    "grid.cells": ("int", "grid", _map_cells),
 }
 
 PROBES = {
