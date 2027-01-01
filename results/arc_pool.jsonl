@@ -1,0 +1,4 @@
+{"name": "017c7c7b", "solved": false, "program": "fit:lookup . grid:halves_tb_xor", "conf": 0.2, "kind": "compose+learn", "cands": ["fit:lookup . grid:halves_tb_xor", "fit:lookup . grid:halves_tb_left_only", "fit:lookup . grid:halves_tb_right_only"], "half": "mine", "secs": 7.7}
+{"name": "025d127b", "solved": true, "program": "fit:grid_cells", "conf": 0.5, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:fill_holes"], "half": "check", "secs": 120.9}
+{"name": "007bbfb7", "solved": false, "program": "fit:lookup . grid:lines_h", "conf": 0.14285714285714285, "kind": "compose+learn", "cands": ["fit:lookup . grid:lines_h"], "half": "check", "secs": 45.1}
+{"name": "00d62c1b", "solved": true, "program": "fit:grid_cells", "conf": 0.8571428571428571, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:fill_holes", "fit:lookup . grid:lines_diag"], "half": "mine", "secs": 392.2}

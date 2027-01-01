@@ -6,7 +6,7 @@ two separate sources so they can be measured apart:
   lists    hand-written pairs (icl/wordsets.py), the way PenLogic stores knowledge
   weights  Glimmer's relation heads (nonneural-lm/mechanisms-deep/tables) and embedding offsets
 """
-import os, string
+import os, string, json
 from functools import lru_cache
 import numpy as np
 from . import wordsets as WS
@@ -159,7 +159,13 @@ class WordOps:
             self.rel = {r: {a: b for a, b in d.items() if a in list_subset.get(r, d)} for r, d in full.items()}
         for r, d in self.rel.items():
             lst = d if lists else {}
-            hf = self._head_fn(HEADS[r], r) if (weights and r in HEADS) else None
+            hf = None
+            if weights:
+                extra = os.path.join(ROOT, "data", f"head_{r}.json")
+                if os.path.exists(extra):  # round 2: heads found for this relation (weights/glimmer_gender_capital_heads.py)
+                    hf = self._table_fn(json.load(open(extra))["table"], r, d)
+                elif r in HEADS:
+                    hf = self._head_fn(HEADS[r], r, d)
             df = self._dir_fn(r, d) if (weights and dirs) else None
             # knowledge as rules: suffix rules induced from the relation's known pairs (regular morphology)
             rf = None
@@ -230,16 +236,36 @@ class WordOps:
         cen = X.mean(0); cen /= np.linalg.norm(cen) + 1e-8
         gate = float(np.percentile(X @ cen, 10))
 
+        ogate = self._out_gate(pairs)
+
         def f(w):
             v = V.vec(sp, w)
             if v is None or float(v @ cen) < gate:
                 return None
             t = v + off
-            return V.nearest(sp, t / (np.linalg.norm(t) + 1e-8), exclude=[w], k=1)[0]
+            for b in V.nearest(sp, t / (np.linalg.norm(t) + 1e-8), exclude=[w], k=5):
+                if ogate(b):
+                    return b
+            return None
         return f
 
-    def _head_fn(self, h, rel):
+    @staticmethod
+    def _out_gate(known):
+        """Output-domain gate (round 2): an answer must look like the relation's known outputs (cosine to their
+        centroid in the Qwen3.5-0.8B embedding at least the 10th percentile of the known outputs'). This stops
+        the capital head answering an adjective ("France" -> "French") when a city is wanted."""
+        V = vectors()
+        outs = [b for b in set(known.values()) if isinstance(b, str) and V.has(b)]
+        if len(outs) < 4:
+            return lambda b: True
+        X = np.stack([V.vec("q08", b) for b in outs])
+        cen = X.mean(0); cen /= np.linalg.norm(cen) + 1e-8
+        thr = float(np.percentile(X @ cen, 10))
+        return lambda b: (lambda v: v is not None and float(v @ cen) >= thr)(V.vec("q08", b))
+
+    def _head_fn(self, h, rel, known=None):
         T = head_table(h)
+        gate = self._out_gate(known) if known else (lambda b: True)
 
         def f(w):
             c = T.get(w)
@@ -249,7 +275,17 @@ class WordOps:
                 if rel == "capitalize":
                     if b.lower() == w.lower():
                         return b
-                elif b.lower() != w.lower():
+                elif b.lower() != w.lower() and gate(b):
+                    return b
+            return None
+        return f
+
+    def _table_fn(self, table, rel, known=None):
+        gate = self._out_gate(known) if known else (lambda b: True)
+
+        def f(w):
+            for b, z in table.get(w, []):
+                if b.lower() != w.lower() and z >= 3.0 and gate(b):
                     return b
             return None
         return f
@@ -458,7 +494,16 @@ def fit_embed_map(space, ridge=1.0, offset_only=False, restrict_outputs=False):
                 return None
             t = v + off + (W @ (v - xm) if W is not None else 0)
             ex_words = [q] + [x for x, _ in ex]
-            return V.nearest(space, t / (np.linalg.norm(t) + 1e-8), exclude=ex_words, k=1)[0]
+            cands = V.nearest(space, t / (np.linalg.norm(t) + 1e-8), exclude=ex_words, k=5)
+            # round 2: prefer a candidate that looks like the example outputs (output-domain check)
+            for b in cands:
+                vb = V.vec(space, b)
+                if vb is not None and float(vb @ ocen) >= othr:
+                    return b
+            return cands[0] if cands else None
+        Ys_n = Ys / (np.linalg.norm(Ys, axis=1, keepdims=True) + 1e-8)
+        ocen = Ys_n.mean(0); ocen /= np.linalg.norm(ocen) + 1e-8
+        othr = float((Ys_n @ ocen).min()) - 0.05
         return pred
     return fit
 

@@ -305,6 +305,7 @@ class Answer:
     refused: bool = True
     loo: tuple = (0, 0)
     candidates: list = field(default_factory=list)
+    features: list = field(default_factory=list)   # v1.1: per-candidate features (for learned rankers), best first
 
     def __repr__(self):
         a = "REFUSED" if self.refused else repr(self.answer)
@@ -319,6 +320,7 @@ class ComposeSolver:
         self.max_depth, self.fit_depth, self.prefit = max_depth, fit_depth, prefit
         self.threshold, self.max_states, self.depth_cost = threshold, max_states, depth_cost
         self.a, self.b = a, b
+        self.ranker = None
 
     def learn_prior(self, programs, strength=0.02):
         """Library learning from solved tasks: operations and fitters that appear in programs that turned out
@@ -468,11 +470,21 @@ class ComposeSolver:
                     cands.append((gc + fc + self.depth_cost, f"{gname} . fit:{fname}", "learn+compose", (h, t), ans))
         if not cands:
             return Answer(refused=True)
+        # agreement: how many candidates (distinct programs) give the same answer (a vote across hypotheses)
+        from collections import Counter
+        votes = Counter(repr(c[4]) for c in cands)
         scored = []
         for cost, prog, kn, (h, t), ans in cands:
             conf = (h + self.a) / (t + self.a + self.b)
-            scored.append((conf - cost, conf, prog, kn, (h, t), ans))
+            feat = {"program": prog, "kind": kn, "h": h, "t": t, "n": n, "cost": cost, "depth": len(prog.split(" . ")),
+                    "votes": votes[repr(ans)], "ncands": len(cands), "loo_conf": conf}
+            if self.ranker is not None:
+                conf = float(self.ranker.prob(feat))
+                scored.append((conf, conf, prog, kn, (h, t), ans, feat))
+            else:
+                scored.append((conf - cost, conf, prog, kn, (h, t), ans, feat))
         scored.sort(key=lambda r: (r[0], -len(r[2])), reverse=True)
         s = scored[0]
         return Answer(answer=thaw(s[5]), confidence=s[1], program=s[2], kind=s[3], loo=s[4], refused=s[1] < self.threshold,
-                      candidates=[(r[2], round(r[1], 3), r[4], thaw(r[5])) for r in scored[:8]])
+                      candidates=[(r[2], round(r[1], 3), r[4], thaw(r[5])) for r in scored[:8]],
+                      features=[dict(r[6], answer=r[5]) for r in scored[:40]])
