@@ -135,15 +135,35 @@ def part_a(out, level=1):
     systems = {"mix": dict(use_adapter=False, use_mix=True), "adapter": dict(use_adapter=True, use_mix=False),
                "both": dict(use_adapter=True, use_mix=True)}
     seq = {k: CategoryLearner(**kw) for k, kw in systems.items()}
-    R = {k: [] for k in list(systems) + ["latest"]}
+    R = {k: [] for k in list(systems) + ["latest", "gated"]}
+    # gated: statistics always accumulate (nothing is forgotten), but the deployed function (which parts are
+    # switched on) changes only if no seen domain's dev accuracy drops; dev = 40 episodes from training groups
+    dev = {d: list(episodes(split[d][0], 40, 500 + i)) for i, d in enumerate(doms)}
+    deployed = (frozen, "frozen")
+    gate_log = []
     for i, d in enumerate(doms):
         for sup, sl, _, _ in train[d]:
             for L in seq.values():
                 L.update(sup, sl)
+        seen = doms[:i + 1]
+        old_dev = {e: evaluate(deployed[0], dev[e]) for e in seen}
+        best = None
+        for name, (um, ua) in {"mix": (True, False), "adapter": (False, True), "both": (True, True)}.items():
+            L = seq["both"].copy()
+            L.use_mix, L.use_adapter = um, ua
+            L._solved = None
+            dv = {e: evaluate(L, dev[e]) for e in seen}
+            ok = all(dv[e] >= old_dev[e] - 1e-9 for e in seen)
+            if ok and (best is None or np.mean(list(dv.values())) > best[2]):
+                best = (L, name, np.mean(list(dv.values())), dv)
+        if best is not None and best[2] > np.mean(list(old_dev.values())):
+            deployed = (best[0], best[1])
+        gate_log.append({"stage": d, "old_dev": old_dev, "chosen": deployed[1], "cand": best[3] if best else None})
+        print("gate", gate_log[-1], flush=True)
         latest = CategoryLearner(use_adapter=True, use_mix=True)
         for sup, sl, _, _ in train[d]:
             latest.update(sup, sl)
-        for k, L in list(seq.items()) + [("latest", latest)]:
+        for k, L in list(seq.items()) + [("latest", latest), ("gated", deployed[0])]:
             row = [evaluate(L, test[e]) for e in doms]
             R[k].append(row)
         print(i, d, {k: [round(x, 3) for x in R[k][-1]] for k in R}, round(time.time() - t0), flush=True)
@@ -180,6 +200,7 @@ def part_a(out, level=1):
         cross.append([evaluate(L, test[e]) for e in doms])
         print("cross from", d, [round(x, 3) for x in cross[-1]], flush=True)
     res["cross"] = cross
+    res["gate_log"] = gate_log
     res["R"] = R
     T = len(doms)
     met = {}
