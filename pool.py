@@ -83,6 +83,7 @@ def _work(job):
     c0 = time.process_time()
     err = None
     solve.HOF_SKIP = _OPTS.get("hof_skip")
+    solve.FRESH_PROBES = bool(_OPTS.get("fresh"))
     acc = trust = None
     if (_OPTS.get("fit") or _OPTS.get("trust")) and task.examples:
         import fit
@@ -93,9 +94,11 @@ def _work(job):
         key = f"{task.bench}/{task.task_id}"
         pred = _SM.predict(task, exclude_key=key)
         acc = fit.accept_maker(pred, _OPTS["fit"]) if _OPTS["fit"] < 1 else None
-        if _OPTS.get("trust") == -1:
+        if _OPTS.get("trust") in (-1, -2):
             import rank
             trust = fit.shape_trust(rank._desc_numbers(task))
+            if _OPTS["trust"] == -2:
+                trust = fit.both(trust, fit.accept_maker(pred, 0.7))
         elif _OPTS.get("trust"):
             trust = fit.accept_maker(pred, _OPTS["trust"])
     try:
@@ -140,6 +143,7 @@ def main():
     ap.add_argument("--no-retrieval", action="store_true")
     ap.add_argument("--fit", type=float, default=0, help="in-context fitting: property threshold (0 = off)")
     ap.add_argument("--hof-skip", type=float, default=None)
+    ap.add_argument("--fresh", action="store_true", help="fresh probe inputs in the search")
     ap.add_argument("--trust", type=float, default=0, help="search keeps going until a solution satisfies "
                     "the properties predicted with at least this probability (0 = off)")
     ap.add_argument("--learned", default="", help="learned documents for the word prior")
@@ -158,7 +162,8 @@ def main():
     jobs = [(a.set, t.task_id) for t in ts if t.task_id not in done]
     opts = {"budget": a.budget, "nsearch": a.nsearch, "sketch": a.sketch or a.only_sketch,
             "only_sketch": a.only_sketch, "sketch_budget": a.sketch_budget, "no_retrieval": a.no_retrieval,
-            "fit": a.fit if a.fit else 1.0, "hof_skip": a.hof_skip, "trust": a.trust}
+            "fit": a.fit if a.fit else 1.0, "hof_skip": a.hof_skip, "trust": a.trust,
+            "fresh": a.fresh}
     if a.learned:
         os.environ["PLC_LEARNED_DOCS"] = a.learned
     n = 0

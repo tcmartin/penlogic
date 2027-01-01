@@ -122,40 +122,57 @@ def top1(rows, w, min_score=None):
     return ok, ab, len(rows)
 
 
+OFFSET = {}  # feature -> fixed coefficient (not learned): e.g. {"old_score": 1.0}
+
+
 def fit(rows, l2=0.02, iters=400, names=None):
+    """Listwise softmax over each task's candidates. Features in OFFSET enter with a fixed
+    coefficient, so with little evidence the model stays at that baseline ranking."""
     import numpy as np
-    names = names or sorted({k for _, fs, _, _ in rows for f in fs for k in f})
+    names = names or sorted({k for _, fs, _, _ in rows for f in fs for k in f if k not in OFFSET})
     idx = {k: i for i, k in enumerate(names)}
     groups = []
     for key, fs, ls, _ in rows:
         if not fs or not any(ls) or all(ls):
             continue
         X = np.zeros((len(fs), len(names)))
+        off = np.zeros(len(fs))
         for r, f in enumerate(fs):
             for k, v in f.items():
                 if k in idx:
                     X[r, idx[k]] = v
+                elif k in OFFSET:
+                    off[r] += OFFSET[k] * v
         y = np.array(ls, dtype=float)
-        groups.append((X, y / y.sum()))
+        groups.append((X, y / y.sum(), off))
     # feature scaling for stable optimisation
     allX = np.vstack([g[0] for g in groups])
     sd = allX.std(0) + 1e-6
-    groups = [(X / sd, y) for X, y in groups]
+    groups = [(X / sd, y, off) for X, y, off in groups]
     w = np.zeros(len(names))
-    lr = 0.5
+    m = np.zeros(len(names))
+    v = np.zeros(len(names))
+    lr = 0.05
     for it in range(iters):
-        g = l2 * w * len(groups)
-        loss = 0.5 * l2 * (w @ w) * len(groups)
-        for X, y in groups:
-            s = X @ w
+        # mean negative log-likelihood per task + l2/2 |w|^2, minimised with Adam
+        g = l2 * w
+        loss = 0.5 * l2 * (w @ w)
+        for X, y, off in groups:
+            s = X @ w + off
             s = s - s.max()
             p = np.exp(s)
             p /= p.sum()
-            loss -= float(y @ np.log(p + 1e-12))
-            g += X.T @ (p - y)
-        w -= lr * g / len(groups)
+            loss -= float(y @ np.log(p + 1e-12)) / len(groups)
+            g += X.T @ (p - y) / len(groups)
+        m = 0.9 * m + 0.1 * g
+        v = 0.999 * v + 0.001 * g * g
+        mh = m / (1 - 0.9 ** (it + 1))
+        vh = v / (1 - 0.999 ** (it + 1))
+        w -= lr * mh / (np.sqrt(vh) + 1e-8)
     wd = {k: float(v / s) for k, v, s in zip(names, w, sd) if abs(v) > 1e-9}
-    return wd, loss / len(groups)
+    for k, c in OFFSET.items():
+        wd[k] = wd.get(k, 0.0) + c
+    return wd, loss
 
 
 def main():
@@ -166,14 +183,17 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default=os.path.join(HERE, "data", "rank_weights.json"))
     ap.add_argument("--weights", default=os.path.join(HERE, "data", "rank_weights.json"))
-    ap.add_argument("--l2", type=float, default=0.02)
+    ap.add_argument("--l2", type=float, default=0.01)
     ap.add_argument("--drop", default="", help="comma list of feature prefixes to leave out")
+    ap.add_argument("--offset", type=float, default=0.0, help="fixed coefficient for old_score")
     a = ap.parse_args()
     if a.cmd == "beh":
         for p in a.pools.split(","):
             cache_behaviour(p, a.workers)
         return
     sm = specs.SpecModel.load()
+    if a.offset:
+        OFFSET["old_score"] = a.offset
     if a.cmd == "fit":
         tr = rows_for(a.pools, sm)
         if a.drop:

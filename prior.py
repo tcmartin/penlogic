@@ -161,6 +161,18 @@ def cost_of(p):
     return 4
 
 
+_OPC = None
+
+
+def _op_costs():
+    """Learned base costs per operation (learn.py opcosts), from $PLC_OPCOSTS if set."""
+    global _OPC
+    if _OPC is None:
+        path = os.environ.get("PLC_OPCOSTS", "")
+        _OPC = json.load(open(path)) if path and os.path.exists(path) else {}
+    return _OPC
+
+
 class _Multi:
     def __init__(self, docs):
         self.docs = docs
@@ -267,12 +279,15 @@ class Prior:
             costs[o[0]] = min(4, o[4] + 1)  # unseen in corpus: slightly dearer
         for h, c in synth.HOFS.items():
             hof[h] = c + 1
+        learned = _op_costs()
         for o, p in ps.items():
             name = o[4:] if o.startswith("hof:") else o
             base = synth.HOFS.get(name, 1) if o.startswith("hof:") else (
                 synth.OPS_BY_NAME[o][4] if o in synth.OPS_BY_NAME else None)
             if base is None:
                 continue
+            if o in learned:
+                base = learned[o]
             lift = p / max(1e-6, base_p[o])
             adj = 0
             if lift >= 5 and p >= 0.2:

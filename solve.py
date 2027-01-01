@@ -35,6 +35,8 @@ def text_constants(text):
 # If the word prior gives a higher-order form (map, filter, count, ...) at least this
 # probability, do not stop after the cheap non-HOF phase (None: freeze-1 behaviour).
 HOF_SKIP = None
+# Draw half of the search's probe inputs fresh from the example types (False: freeze-1).
+FRESH_PROBES = False
 
 BASE_CONSTS = {0: 1, 1: 1, 2: 1, -1: 2, 3: 2, 4: 3, 5: 3, 10: 3, 100: 3, 0.5: 3, "": 2, " ": 2}
 
@@ -84,7 +86,7 @@ def search_examples(task, examples, costs, consts, budget, max_cost=12, hof_cost
                     probs=None, accept_maker=None, trust_maker=None):
     params = task.params
     nprobe = {1: 4, 2: 3}.get(len(examples), 2)
-    probes = checks.probe_args(examples, nprobe)
+    probes = checks.probe_args_fresh(examples, nprobe) if FRESH_PROBES else checks.probe_args(examples, nprobe)
     accept = accept_maker([e.args for e in examples] + list(probes)) if accept_maker else None
     trusted = trust_maker([e.args for e in examples] + list(probes)) if trust_maker else None
     contexts = [dict(zip(params, e.args)) for e in examples] + [dict(zip(params, a)) for a in probes]

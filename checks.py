@@ -158,3 +158,20 @@ def probe_args(examples, n, seed=1):
         seen.add(repr(args))
         out.append(tuple(args))
     return out
+
+
+def probe_args_fresh(examples, n, seed=1):
+    """Probe inputs drawn fresh from the examples' types (gen.py), half of them, the rest as
+    before. Reordered copies alone leave order-invariant outputs (counts, sums, max) unchanged,
+    and the search then drops the correct program as 'constant on the probes'."""
+    import gen
+    k = (n + 1) // 2
+    fresh = []
+    for a in gen.generate(examples, 4 * k, seed=seed, exhaustive=False):
+        if any(isinstance(x, (list, tuple, str, dict)) and len(x) < 2 for x in a):
+            continue
+        fresh.append(tuple(a))
+        if len(fresh) >= k:
+            break
+    rest = probe_args(examples, n - len(fresh), seed=seed)
+    return fresh + rest

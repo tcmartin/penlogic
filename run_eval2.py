@@ -40,6 +40,7 @@ def _work(job):
     try:
         cands = solve2.all_candidates(task, budget=_OPTS["budget"], prior=_PRIOR, retriever=_RETR,
                                       sketch_budget=_OPTS["sketch"])
+        cands.sort(key=lambda c: c["code"])  # fixed order: the dev dump reuses the behaviour record
         loo = f"{task.bench}/{task.task_id}" if task.split == "dev" else None
         best, scored = solve2.choose(task, cands, loo_key=loo)
     except Exception:
@@ -49,6 +50,11 @@ def _work(job):
     rec = {"bench": bench, "task_id": tid, "split": task.split, "n_examples": len(task.examples),
            "time": round(time.time() - t0, 2), "cpu": round(time.process_time() - c0, 2), "error": err,
            "n_cands": len(scored)}
+    if _OPTS.get("dump") and task.split == "dev" and scored:
+        import rank_fit
+        pr = _pool_dump(task, cands)
+        rec["_pool"] = pr
+        rec["_beh"] = {"key": pr["key"], "hash": rank_fit.pool_hash(pr["cands"]), "beh": solve2.LAST.get("beh")}
     if best is None:
         rec.update(abstain=True, passed=False)
         return rec
@@ -60,6 +66,18 @@ def _work(job):
         rec["top"] = [{"source": c["source"], "expr": str(c.get("expr"))[:120], "score2": round(c["score2"], 3)}
                       for c in scored[:8]]
     return rec
+
+
+def _pool_dump(task, scored):
+    """Dev only: every candidate with its hidden-test label, in pool.py's format, so the
+    ranker can be refitted and re-applied without searching again."""
+    import pool
+    cs = [{k: c.get(k) for k in ("source", "expr", "cost", "sim", "ref", "code", "features", "score")}
+          for c in scored]
+    for c, ok in zip(cs, pool.label(task, [c["code"] for c in cs])):
+        c["passed"] = ok
+    return {"key": f"{task.bench}/{task.task_id}", "bench": task.bench, "task_id": task.task_id,
+            "split": task.split, "cands": cs}
 
 
 def main():
@@ -92,8 +110,17 @@ def main():
         ok += r["passed"]
         ab += r["abstain"]
     opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump}
+    pool_fh = open(a.out.replace(".jsonl", ".pool.jsonl"), "a") if a.dump else None
+    beh_fh = open(a.out.replace(".jsonl", ".pool.beh.jsonl"), "a") if a.dump else None
     with open(a.out, "a") as fh, ProcessPoolExecutor(a.workers, initializer=_init, initargs=(opts,)) as ex:
         for rec in ex.map(_work, jobs):
+            p, b = rec.pop("_pool", None), rec.pop("_beh", None)
+            if p and pool_fh:
+                pool_fh.write(json.dumps(p) + "\n")
+                pool_fh.flush()
+            if b and beh_fh:
+                beh_fh.write(json.dumps(b) + "\n")
+                beh_fh.flush()
             n += 1
             ok += rec["passed"]
             ab += rec["abstain"]

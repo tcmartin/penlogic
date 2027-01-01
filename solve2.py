@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS_FILE = os.path.join(HERE, "data", "rank_weights.json")
 _W = None
 _SM = None
+LAST = {}
 
 
 def weights():
@@ -41,7 +42,12 @@ def spec_model():
 
 
 def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=4.0, nsearch=40):
-    cands = solve.candidates(task, budget=budget, prior=prior, retriever=retriever, nsearch=nsearch)
+    import fit
+    import rank
+    solve.FRESH_PROBES = True  # half of the search's probe inputs drawn fresh (gen.py)
+    trust = fit.shape_trust(rank._desc_numbers(task)) if task.examples else None
+    cands = solve.candidates(task, budget=budget, prior=prior, retriever=retriever, nsearch=nsearch,
+                             trust_maker=trust)
     if sketch_budget > 0:
         import sketch
         try:
@@ -64,6 +70,7 @@ def choose(task, cands, w=None, sm=None, loo_key=None):
     w = w or weights()
     sm = sm or spec_model()
     beh = rank.behaviour_record(task, cands) if task.examples else None
+    LAST["beh"] = beh
     pred = sm.predict(task, exclude_key=loo_key) if task.examples else {}
     feats = rank.features(task, cands, beh, pred)
     scored = []

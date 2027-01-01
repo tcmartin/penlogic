@@ -59,3 +59,14 @@ def shape_trust(desc_numbers):
             return lits <= allowed
         return trusted
     return make
+
+
+def both(m1, m2):
+    """Trusted only if trusted by both makers (either may be None)."""
+    if m1 is None or m2 is None:
+        return m1 or m2
+
+    def make(args_list):
+        a, b = m1(args_list), m2(args_list)
+        return lambda t: a(t) and b(t)
+    return make

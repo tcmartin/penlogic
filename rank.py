@@ -18,6 +18,7 @@ import smt
 import verify
 
 USE_SMT = True
+USE_ICL = True
 SMT_PROPS = ("nonneg", "monotone", "gt0", "ge0", "le0")
 SMT_STATS = {"checked": 0, "refuted": 0}
 
@@ -96,6 +97,10 @@ def features(task, cands, beh, spec_pred):
     sizes = sorted({(cid, k) for cid, k in cl if cid >= 0}, key=lambda t: -t[1])
     top_size = sizes[0][1] if sizes else 0
     second = sizes[1][1] if len(sizes) > 1 else 0
+    icl = None
+    if USE_ICL:
+        import icl_fit
+        icl = icl_fit.predictions(task, [tuple(a) for a in inputs.args[len(task.examples):inputs.nbase]])
     smt_ok = USE_SMT and smt.z3 is not None and task.params and all(
         type(a) is int for e in task.examples for a in e.args) and all(type(e.out) is int for e in task.examples)
     nonneg_args = all(a >= 0 for e in task.examples for a in e.args) if smt_ok else True
@@ -157,6 +162,21 @@ def features(task, cands, beh, spec_pred):
             f["smt_proved"] = npv
             SMT_STATS["checked"] += 1
             SMT_STATS["refuted"] += nv > 0
+        if icl is not None:
+            preds = icl[0]
+            outs = beh["outs"][i]
+            agree = tot = 0
+            for k_in in range(len(task.examples), min(inputs.nbase, len(outs))):
+                key = repr(tuple(inputs.args[k_in]))
+                if key not in preds or outs[k_in].startswith("!"):
+                    continue
+                y = verify.parse(outs[k_in])
+                if type(y) not in (int, float):
+                    continue
+                tot += 1
+                agree += abs(y - preds[key]) <= 1e-6 * max(1.0, abs(y)) + 1e-9
+            if tot:
+                f["icl_agree"] = agree / tot
         cid, k = cl[i]
         f["clu_log"] = math.log(1 + k)
         f["clu_share"] = k / norig
