@@ -13,7 +13,7 @@ def _clean(fr):
     if fr is None:
         return None
     out = {k: v for k, v in fr.items() if not k.startswith("_")}
-    out["roles"] = {r: {k: v for k, v in f.items() if k in ("head", "text", "num", "i", "sent")} for r, f in fr["roles"].items()}
+    out["roles"] = {r: {k: v for k, v in f.items() if k in ("head", "text", "num", "i", "sent", "wh")} for r, f in fr["roles"].items()}
     return out
 
 

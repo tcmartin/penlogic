@@ -39,6 +39,9 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
   that changes hands is an `amount`; placement targets are `goal`; perceivers are agents.
 - `event` is a coarse class (`transfer`, `communicate`, `act_on`, `perceive`, `create`, `consume`,
   ...); `pred` is the verb lemma (with particle, e.g. `hand over`); `vn` is the VerbNet class used.
+- Questions parse into the same frames, with the wh-phrase in the role it asks about and
+  `"wh": True` on that filler: "Who did Daniel give the football to?" gives `recipient = who`,
+  `agent = Daniel`; "How many apples did Jo give Kim?" gives `theme = apple (wh)`.
 - `signature(frame)` is a hashable normal form: two wordings of the same event should give the
   same signature. Use it to match a question's frame against stored facts.
 

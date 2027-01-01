@@ -256,7 +256,14 @@ def mention(T, i, antecedents=None):
         hd = hw.lemma.lower()
         if low in ("$", "£", "€"):
             hd = "dollar" if low == "$" else ("pound" if low == "£" else "euro")
-    return {"head": hd, "text": text, "i": head, "sent": hw.sent, "num": num, "upos": hw.upos}
+    wh = low in ("who", "whom", "what", "which", "whose", "where", "when") or any(
+        c.form.lower() in ("which", "what", "whose") and c.deprel == "det" for c in T.children(head)) or any(
+        c.form.lower() == "many" or c.form.lower() == "much" for c in T.children(head)
+        if any(g.form.lower() == "how" for g in T.children(c.i)))
+    out = {"head": hd, "text": text, "i": head, "sent": hw.sent, "num": num, "upos": hw.upos}
+    if wh:
+        out["wh"] = True
+    return out
 
 
 def _gov_verb(T, i):
@@ -353,6 +360,12 @@ def slots(T, v):
     out = {}
     passive = is_passive(T, v)
     kids = T.children(v.i)
+    # do-support questions: "Who did Daniel give the ball to?", "How many apples did Jo give Kim?"
+    subs = [c for c in kids if c.deprel in ("nsubj", "nsubj:pass")]
+    fronted = None
+    if len(subs) >= 2 and any(c.deprel == "aux" and c.lemma.lower() == "do" and subs[0].i < c.i < subs[1].i for c in kids):
+        fronted = subs[0]
+        kids = [c for c in kids if c.i != fronted.i]
     for c in kids:
         r = c.deprel
         if r in ("nsubj", "csubj", "nsubj:outer"):
@@ -379,6 +392,14 @@ def slots(T, v):
         elif r in ("advmod", "obl:npmod") and c.form.lower() in ("home", "here", "there", "downtown", "abroad",
                                                                   "away", "back", "upstairs", "downstairs"):
             out.setdefault("pp:to" if c.form.lower() in ("home", "downtown", "abroad") else "advloc", c.i)
+    if fronted is not None:
+        dangling = [c for c in kids if c.deprel == "case" and c.i > v.i]
+        if dangling:
+            out["pp:" + dangling[0].form.lower()] = fronted.i
+        elif "obj" not in out:
+            out["obj"] = fronted.i
+        else:
+            out["npadj"] = fronted.i
     objs = [c for c in kids if c.deprel == "obj"]
     if len(objs) == 1 and "iobj" not in out and vn_takes_iobj(v.lemma.lower()):
         o = objs[0]
