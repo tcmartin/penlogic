@@ -317,6 +317,18 @@ def clause(ws, raw):
         if x is not None and y:
             yes = as_num(x) % as_num(y) == 0
             return x, False, f"{show(_tidy(x))} {'is' if yes else 'is not'} a multiple of {show(_tidy(y))}, so {'yes' if yes else 'no'}"
+    m = re.fullmatch(r"which (?:one |number |value |of (?:the two|them|these|those|the two numbers) )?(?:is )?(?P<c>bigger|larger|greater|higher|more|smaller|lower|less)"
+                     r"(?: (?:one|number))?(?:,? (?P<X>.+?) or (?P<Y>.+))?", low)
+    if m:
+        if m.group("X"):
+            x, y = resolve(ws, m.group("X"), "number"), resolve(ws, m.group("Y"), "number")
+        else:
+            nums = [as_num(v) for v in ws.flow.hist if is_num(v)]
+            x, y = (nums[-2], nums[-1]) if len(nums) >= 2 else (None, None)
+        if x is not None and y is not None and as_num(x) != as_num(y):
+            big = re.fullmatch(CMP_MORE + "|higher|greater|larger|bigger", m.group("c"))
+            v = max(as_num(x), as_num(y)) if big else min(as_num(x), as_num(y))
+            return _tidy(v), True, None
     # "what is X", "how many X", bare noun phrase, or an instruction read by the operator grammar
     m = re.fullmatch(r"(?:what|which) (?:is|are|was|were) (?P<X>.+)|what's (?P<X2>.+)|(?:find|compute|calculate|work out|give me|get|determine|take|use|grab|read off|read) (?P<X3>.+)", low)
     target = _groups(m)["X"] if m else low
