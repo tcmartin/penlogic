@@ -188,6 +188,14 @@ for p in rows:
         right = (isinstance(g, (int, float)) and isinstance(ans, (int, float)) and abs(float(ans) - float(g)) < 1e-6) or \
                 (isinstance(g, str) and ours_of.get(g) == ans)
         C["q_right"] += right; C["q_right:" + gq["asks"]] += right
+        if gq["asks"] == "quantity" and not right:
+            go, gt = ours_of.get(gq.get("owner")), ours_of.get(gq.get("thing"))
+            ov = ours_at(go, gt, gq["after_sent"]) if go and gt else "unmapped"
+            gold_vals = {x["quantity"] for x in p["states"] if x["owner"] == gq.get("owner") and x["thing"] == gq.get("thing")}
+            D["wrong quantity answer: owner %s thing %s time %s; our state for gold pair/time %s; answer is another gold value of that pair %s" % (
+                q.get("owner") == go, q.get("thing") == gt, q.get("after_sent") == gq["after_sent"],
+                "unmapped" if ov == "unmapped" else "missing" if ov in ("missing", None) else "right" if abs(float(ov) - float(gq["answer"])) < 1e-6 else "wrong",
+                any(v is not None and abs(float(v) - float(ans)) < 1e-6 for v in gold_vals))] += 1
 n = C["passages"]
 print("split %s: %d passages (%d with the same sentence count as gold)" % (split, n, C["sent_match"]))
 print("coreference, anaphoric mentions linked to an earlier mention of the same entity:")

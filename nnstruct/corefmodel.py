@@ -230,10 +230,23 @@ def passage_links(trees, a):
     return a
 
 
+def rule_antecedents(trees):
+    """Pronoun links from the rule-based resolver (roles.coref_rules), for model sets without coref.json
+    (the EWT-only, commercially usable set)."""
+    from .roles import coref_rules
+    out = {}
+    for key, f in coref_rules(trees).items():
+        if f and f.get("sent") is not None and f.get("i"):
+            out[key] = (f["sent"], f["i"])
+    return out
+
+
 def chains(trees, passage=False):
     a = antecedents(trees)
     if a is None:
-        return None
+        if not passage:
+            return None
+        a = rule_antecedents(trees)
     if passage:
         a = passage_links(trees, a)
     # resolve links that point forward or to non-mentions by following to the earliest mention
