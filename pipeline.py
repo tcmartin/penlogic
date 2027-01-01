@@ -1,5 +1,4 @@
-"""Shared helpers for the value grammar: number words, dates, word neighbours, and argument sources
-(list-rule induction with a learned choice between rules that disagree, arithmetic, open synonyms)."""
+"""Helpers: number words, dates, word neighbours, list-rule induction, arithmetic, open synonyms."""
 
 import json, re
 from datetime import date
@@ -59,14 +58,11 @@ def parse_date(s, year=None):
 	m = re.search(r"(?<!\d\s)" + MON + r"\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?,?\s*(\d{4})?", s)
 	m2 = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*(\d{4})?", s)
 	if m2 and (not m or m2.start() < m.start()):
-		m = None
-	if m:
+		d, mon, y = int(m2.group(1)), m2.group(2), m2.group(3)
+	elif m:
 		mon, d, y = m.group(1), int(m.group(2)), m.group(3)
 	else:
-		m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*(\d{4})?", s)
-		if not m:
-			return None
-		d, mon, y = int(m.group(1)), m.group(2), m.group(3)
+		return None
 	mon = next(v for k, v in MONTHS.items() if k.startswith(mon[:3]))
 	y = int(y) if y else year
 	if y is None:
@@ -78,7 +74,7 @@ def parse_date(s, year=None):
 
 
 RULES = json.loads((HERE / "learned_rules.json").read_text()) if (HERE / "learned_rules.json").exists() else {}
-CHOOSE, TRACE = None, []           # set by learn_rules.py while training
+CHOOSE, TRACE = None, []  # set by learn_rules.py while training
 shape = lambda prog: re.sub(r"\d+", "N", " + ".join(prog))
 
 
@@ -90,8 +86,7 @@ def neighbors():
 
 @lru_cache(None)
 def rel():
-	"""relations.z: relations.txt (word relations from Glimmer's relation heads, build_relations.py), zlib-packed.
-    "=name" starts a relation; each line is a word and its partners."""
+	"""relations.z: antonyms from Glimmer's relation heads (build_relations.py), zlib-packed."""
 	R = {}
 	for l in __import__("zlib").decompress((HERE / "relations.z").read_bytes()).decode().split("\n"):
 		if l[:1] == "=":
@@ -108,17 +103,12 @@ def anto(a, b):
 
 
 def relword(k, w):
-	"""The opposite ("op"/"an"), plural ("pl") or past tense ("pa") of a word: the head tables first,
-    then the spelling rule for plurals and past tenses."""
+	"""The opposite of a word, from the antonym table."""
 	R, w = rel(), w.lower()
-	if k == "pl":
-		return R["pl"].get(w, [w + "es" if re.search("(s|x|z|ch|sh)$", w) else w[:-1] + "ies" if re.search("[^aeiou]y$", w) else w + "s"])[0]
-	if k == "pa":
-		return R["past"].get(w, [w + "d" if w[-1] == "e" else w[:-1] + "ied" if re.search("[^aeiou]y$", w) else w + "ed"])[0]
 	return (R["ant"].get(w) or [a for a, v in R["ant"].items() if w in v] or [None])[0]
 
 
-# ------------------------------------------------------------------ argument sources
+# --- argument sources
 
 class Ctx:
 	def __init__(self, state, story, tool, demos, text):

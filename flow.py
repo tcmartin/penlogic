@@ -1,13 +1,12 @@
-"""Multi-skill requests: values and readers. Flow.np reads a noun phrase (memory, tool fields, story,
-puzzle, list rule, dates, references); run() splits a request into clauses and parses each with
-spot.py (typed search). If any clause asks for something and cannot be parsed, the request is declined."""
+"""Value readers (Flow.np: memory, tool fields, story, puzzle, list rule, dates, references) and run(),
+which parses each clause with spot.py and declines the request if any asking clause fails."""
 
 import re
 from datetime import date
 
 import asks
 
-from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, relword, MON
+from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, MON
 
 
 NEG = ("hate", "dislike", "detest", "loathe", "can't stand", "cannot stand", "don't like")
@@ -31,6 +30,10 @@ TOOLFRAME = set("the a an of in on at for from that this its it their they them 
 FILLER = {"the", "my", "a", "an", "of", "in", "on", "at", "for", "from", "that", "this", "its", "their", "his", "her", "s", "trip", "order", "result", "tool", "now", "current", "currently", "right", "home", "city", "value", "field"}
 REF = (r"(?:it|that|this|them|those|the (?:resulting|new|final) (?:list|number|word|value|figure|total|answer|count)|"
 	   r"(?:the|that|this|the same) (?:" + "|".join(REFTYPE) + r")|the result(?:ing list)?)")
+
+
+def todate(v):
+	return date(*map(int, v.split("-"))) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v) else v
 
 
 def is_num(v):
@@ -57,16 +60,24 @@ def letters(v):
 
 
 class Flow:
+	def clause(self, raw):
+		"""One clause: a list of (value, is_output, verdict). A subclass may route it (the workspace)."""
+		import spot
+		return spot.parse(self, raw, self.text, self.ctx)
+
+	def clause1(self, raw):
+		return (self.clause(raw) or [(None, False, None)])[-1]
+
 	def __init__(self, state, story, tool, demos, text):
 		self.c = Ctx(state, story, tool, demos, text)
 		self.facts = state.get("facts", {})
 		self.tool = tool or {}
 		self.tool_name = (state.get("last_tool") or "")
-		self.hist = []          # values produced so far, newest last
-		self.used = set()       # indices of values a later clause consumed
+		self.hist = []  # values produced so far, newest last
+		self.used = set()  # indices of values a later clause consumed
 		self.text = text
 
-	# ---------------------------------------------------------------- references
+	# --- references
 	def last(self, kind=None):
 		for i in range(len(self.hist) - 1, -1, -1):
 			v = self.hist[i]
@@ -88,7 +99,7 @@ class Flow:
 		noun = s.split()[-1]
 		return self.last(REFTYPE.get(noun) if noun in REFTYPE else None)
 
-	# ---------------------------------------------------------------- noun phrases
+	# --- noun phrases
 	def np(self, s):
 		s = s.strip().strip("?.!,;:").strip()
 		s = re.sub(r"^(?:the value of|the answer to|exactly)\s+", "", s, flags=re.I)
@@ -118,7 +129,7 @@ class Flow:
 		m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
 		if m:
 			return date(*map(int, m.groups()))
-		m = re.fullmatch(r"(.+?) (?:comes? (?:round|around|up) )?in (\d{4})", low)
+		m = re.fullmatch(r"(.+?) (?:(?:comes? (?:round|around|up)|falls|lands) )?in (\d{4})", low)
 		if m and not re.match(r"\d", m.group(1)):
 			try:
 				v = self.last(date) if re.fullmatch(r"(?:it|that(?: day| date)?|then|the same day|that birthday)", m.group(1)) else self.np(s[:m.end(1)])
@@ -142,12 +153,6 @@ class Flow:
 		m = re.fullmatch(r"(?:the )?name of (.+)", low)
 		if m:
 			return self.np(s[m.start(1):])
-		m = re.fullmatch(r"(?:the |an? )?(opposite|antonym|plural|past tense)(?: form)? (?:for|of) (.+)", low)
-		if m:
-			v = relword(m.group(1)[:2], self.word_np(s[m.start(2):]))
-			if not v:
-				raise Fail("no relation")
-			return v
 		for f in (self.memory, self.listrule, self.toolref, self.logicref):
 			v = f(s, low)
 			if v is not None:
@@ -246,31 +251,22 @@ class Flow:
 				if re.fullmatch(pat, low):
 					cands.append((len(k), v))
 		if cands:
-			v = max(cands)[1]
-			if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
-				return date(*map(int, v.split("-")))
-			return v
+			return todate(max(cands)[1])
 		words_ = set(re.findall(r"[a-z]+", low))
 		if getattr(self, "strict", 0) or words_ & {"plus", "minus", "times", "divided", "and", "over", "multiplied"} or re.search(r"\d", low):
 			return None
 		fuzzy = [(len(k), v) for k, v in keys.items() if set(k.split()) <= words_ and len(words_ - set(k.split()) - FILLER) <= 3 and not re.search(asks.OPWORDS, low)]
 		if fuzzy:
-			v = max(fuzzy)[1]
-			return date(*map(int, v.split("-"))) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else v
+			return todate(max(fuzzy)[1])
 		d = self.derived(low, keys)
 		if d is not None:
 			return d
 		# field names by stem or word neighbours (two hops)
-		flat = {}
-		def walk(t, pre):
-			for k, v in t.items():
-				walk(v, pre + k + " ") if isinstance(v, dict) else flat.setdefault((pre + k).lower().replace("_", " "), v)
-		walk(self.tool, "")
+		flat = {" ".join(k): v for k, v in __import__("spot").flat(self.tool)}
 		ns = neighbors()
 		S1 = lambda x: {x[:4]} | {y[:4] for y in ns.get(x, [])}
 		S2 = lambda x: S1(x).union(*[S1(y) for y in ns.get(x, [])[:6]])
 		ws = [w for w in re.findall(r"[a-z]+", low) if w not in TOOLFRAME]
-		isdate = lambda v: isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)
 		score = {}
 		for k in flat:
 			for w in ws:
@@ -280,13 +276,13 @@ class Flow:
 		hit = [w for w in ws if any(w[:4] == t[:4] or t[:4] in S2(w) or w[:4] in S2(t) for k in flat for t in k.split())]
 		if top and top[0][1] >= 1 and (len(top) == 1 or top[1][1] < top[0][1]) and len(ws) - len(hit) <= min(1, len(hit)):
 			v = flat[top[0][0]]
-		elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isdate(flat[k])]) == 1 and len([w for w in ws if w not in hit and not re.match(r"date|day|when|then|event|calendar|leave|depart|join|start|happen", w)]) <= 1:
-			v = next(flat[k] for k in flat if isdate(flat[k]))
+		elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isinstance(todate(flat[k]), date)]) == 1 and len([w for w in ws if w not in hit and not re.match(r"date|day|when|then|event|calendar|leave|depart|join|start|happen", w)]) <= 1:
+			v = next(flat[k] for k in flat if isinstance(todate(flat[k]), date))
 		elif re.search(r"\bhow much\b|\bcost\b", low) and any("price" in k for k in flat):
 			v = next(flat[k] for k in flat if "price" in k)
 		else:
 			return None
-		return date(*map(int, v.split("-"))) if isdate(v) else v
+		return todate(v)
 
 	def derived(self, low, keys):
 		num = {k: as_num(v) for k, v in keys.items() if is_num(v)}
@@ -294,13 +290,13 @@ class Flow:
 		price = next((num[k] for k in ("unit price", "price", "rate", "price each", "cost each") if k in num), None)
 		if re.search(r"\b(?:total|cost|price|bill|charge|owe|pay)\b", low) and qty is not None and price is not None and not re.search(r"\bunit\b", low):
 			return clean(qty * price + sum(num.get(k, 0) for k in ("fee", "shipping", "tax")) - num.get("discount", 0))
-		dates = {k: date(*map(int, v.split("-"))) for k, v in keys.items() if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)}
+		dates = {k: todate(v) for k, v in keys.items() if isinstance(todate(v), date)}
 		if re.search(r"\b(?:nights?|days?|long|length|stay|duration)\b", low) and len(dates) == 2:
 			a, b = sorted(dates.values())
 			return (b - a).days
 		return None
 
-	# ------------------------------------------------ truth-teller puzzles (asks.py)
+	# --- truth-teller puzzles (asks.py)
 	def logicref(self, s, low):
 		if not hasattr(self, "_puzzle"):
 			self._puzzle = asks.puzzle(self.text, self.facts.get("name", "Me"), self.tool)
@@ -325,16 +321,6 @@ class Flow:
 		if score <= 0:
 			raise Fail("no synonym evidence")
 		return best
-
-	def word_np(self, t):
-		try:
-			return self.np(t)
-		except Fail:
-			t = t.strip().strip("?.!,;:'\"")
-			if re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)?", t) and t.lower() not in ("it", "that", "this", "them", "those", "result", "answer"):
-				return t
-			raise
-
 
 
 def split_clauses(q):
@@ -366,7 +352,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	fl.hist = list(prev)
 	outs = []
 	import spot
-	marks, ctx = any(spot.marked(c) for c in split_clauses(question)), spot.context_values(text)
+	marks, fl.ctx = any(spot.marked(c) for c in split_clauses(question)), spot.context_values(text)
 	for cl in split_clauses(question):
 		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.search(r"(?i)^(?:is|does|do|are)\b|\b(?:what|where|who|which|how|whether)\b", cl):
 			continue
@@ -374,7 +360,8 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 			continue
 		cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
 		try:
-			res = spot.parse(fl, cl, text, ctx)
+			res = fl.clause(cl)
+			res = [res] if isinstance(res, tuple) else res
 		except ERRS as e:
 			if not spot.asks_for(cl, fl) and (asks.filler(cl) or marks):
 				continue
@@ -389,7 +376,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	# report: every verdict, the answers to questions along the way, and the final value
 	parts = []
 	LAST_VALUES[:] = fl.hist[len(prev):]
-	LAST_PARTS[0] = 0                   # how many answers were given, for the caller's completeness check
+	LAST_PARTS[0] = 0  # how many answers were given, for the caller's completeness check
 	for k, (v, is_out, verdict, i) in enumerate(outs):
 		last = k == len(outs) - 1
 		LAST_PARTS[0] += bool(verdict or last or is_out or i not in fl.used)

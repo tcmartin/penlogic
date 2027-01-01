@@ -17,7 +17,7 @@ import spot, dev_eval, learn_eval, mixed_train, golden
 
 DEV = [c for c in json.load(open(HERE / "dev/dev_cases.json")) if c["split"] == "train"]
 TRAIN = [c for c in mixed_train.CASES if learn_eval.split_of(c) == "train"]
-KEYS = ["margin", "imp", "ctx", "piece", "weak", "skipref", "scope", "qtype", "max", "ref", "side"]
+KEYS = ["margin", "drop", "imp", "piece", "weak"]
 
 
 def dev_score():

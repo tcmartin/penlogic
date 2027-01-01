@@ -370,3 +370,28 @@ forms were deleted (flow.py 55,690 -> 18,864 bytes). Every clause now goes to sp
 **Learned weights:** learn_spot.py tries each cost weight lower and higher (coordinate search), keeps a change
 when dev-train (passes minus twice the wrong answers) rises and neither train nor the golden suite loses a pass,
 and writes the weights that moved to learned_spot.json.
+
+### Round two (Dec 31 evening): grids, phrase families, learned phrase mappings
+
+**New value kind: grids.** A grid is a list of equal-length rows of numbers, written `[[1, 2], [3, 4]]`.
+Grids are spotted in the clause and anywhere in the conversation; "Input: G Output: H" lines are context, and
+"the input grid" / "the output grid" name them. Operations: top/bottom row, first/last column, the four corner
+cells, number of rows or columns, cells of a value (and "empty" cells = 0), all cells, sum of cells, transpose,
+flips, quarter-turn rotation, and "how many cells change" between two grids (the other grid may come from the
+conversation). Rows are lists, so list operations chain after them ("the largest number in the first column").
+
+**Synthetic paraphrase families (gen_families.py, eval_families.py).** Each case is an instance of a chain of
+one to three typed operations (words, numbers, lists, dates, grids), phrased by drawing each operation's wording
+from its family (4-8 wordings each), wrapped in one of ten sentence frames, with later steps in their own
+sentences referring back ("it", "that grid", "the result"). Two more families: weekday shifts ("If today is
+Wednesday, what day is it in 10 days?") and ARC-style pairs ("Input: G Output: H. How many cells change?").
+Answers are computed by the generator, not the parser. A fifth of the wordings and frames (by sha1) are held
+out; a case is held out if it uses any held-out wording. The first wording of each operation is never held out:
+it is the system's own, and every case has a twin in those plain wordings.
+
+**Phrase-mapping learner (learn_cues.py).** Counterfactual search: for word n-grams that recur in failing
+requests, try each canonical phrase in their place. On synthetic cases the rewritten request must agree with
+its plain twin (label-free self-consistency); on real cases it must pass. A mapping is kept only if, over every
+evidence case that contains the phrase, it adds at least two passes and no wrong answers. Rounds follow a
+curriculum (one-step cases, then two, then three, then dev-train and train). Kept mappings go to
+learned_cues.json, which spot.py applies as clause rewrites.

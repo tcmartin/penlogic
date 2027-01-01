@@ -62,7 +62,7 @@ ASK = [
 def remember(state, text):
     import asks
     said = []
-    text = " ".join(x for x in asks.sentences(text) if not re.search(r"(?i)\b(?:whether|if)\b|^\W*(?:what|how|which|who|where|is|are|does|do|can|could|would|state|tell|give|say|show|please|kindly)\b", x))     # facts, not requests
+    text = " ".join(x for x in asks.sentences(re.sub(r";\s*", ". ", text)) if not re.search(r"(?i)\b(?:whether|if)\b|^\W*(?:(?:please|kindly)\s+)?(?:what|how|which|who|where|is|are|does|do|can|could|would|state|tell|give|say|show)\b", x))     # facts, not requests
     for pat, key in FACTS:
         for m in re.finditer(pat, text, 0 if key in ("name", "home", "origin") else re.I):
             if key == "favorite":
@@ -246,22 +246,6 @@ def synonym(text):
     return (f"Some words close to \"{w}\": " + ", ".join(good[:4]) + ".") if many else f"A synonym for \"{w}\" is \"{good[0]}\"."
 
 
-# moved from asks.py (Dec 31): the guard for one-skill modules, used only here
-SKILLS = [r"synonym|\bmeans?\b|same as|closest in meaning|opposite|antonym|plural|past tense", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
-          r"\bdays\b|weekday|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b \d|\d{4}-\d\d", r"truth|liars?\b|honest|knights?|knaves?",
-          r"\b(?:add|subtract|multiply|divide|plus|minus|times|sum|product|difference|even|odd|divisible|multiple|digit)", r"letters?\b|vowels?|backwards|capitals|in words|spell|caps\b"]
-
-
-def many(text, skills=1):
-    import asks
-    """Does the message ask more than one thing, or one thing that needs several skills? Then a
-    one-skill module must not answer it alone."""
-    req = " ".join(x for x in asks.sentences(text) if not asks.context(x))
-    n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
-    return n > 1 or skills and sum(bool(re.search(p, req, re.I)) for p in SKILLS) > 1
-
-
-
 # ------------------------------------------------------------------ small talk
 
 SMALL = [
@@ -344,13 +328,13 @@ def respond(messages, tools_spec=None, state=None):
         remember(state, text)
         return composed, []
     import asks
-    if many(text, 0):
+    if asks.many(text, 0):
         return "I can't answer all of that, so I won't answer part of it.", []
     if re.search(r"\b(?:then|after that|next|finally)\b|;", text,re.I):
         from combine import respond as learned
         result=learned(text,state,messages,{})
         if result:return result,[]
-    guard = many(text)
+    guard = asks.many(text)
     for k, step in enumerate((recall, lambda st, t: list_rule(st, t), lambda st, t: logic(t), lambda st, t: arithmetic(t),
                  lambda st, t: relative_day(t), lambda st, t: synonym(t), story, small_talk)):
         if guard:     # (the list-rule module used to be exempt; on varied phrasing it answered one step of many)

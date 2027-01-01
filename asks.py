@@ -1,5 +1,4 @@
-"""Message-level readers: story events (story, events), truth-teller puzzles (claims in a T/F normal form:
-puzzle, pq), memory statements (remember, canon_memory), setup detection (context), spelling and cross()."""
+"""Message-level readers: story events, truth-teller puzzles, memory statements, setup detection, spelling."""
 import re
 
 STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", "one", "it", "they", "he", "she",
@@ -16,14 +15,14 @@ def tf(s):
 	s = re.sub(r"\b(?:i (?:happen to |also )?know(?: that)?|we know(?: that)?|note that|remember that|you know) ", "", s)
 	s = " " + re.sub(r"\bis it (?:true|the case) that |'s (?=(?:an? |always )?(?:liar|honest|truth|lying|knight|knave|dishonest|telling))", " is ", s.lower()).replace(" r ", " are ") + " "
 	R = [(r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:honest|truthful|truth[- ]?tellers?|knights?)\b", r" \1 t "),
-		 (r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest)\b", r" \1 f "),
+		 (r"\b(?:is|are|am|be|was|were) (?:(both|all) )?(?:an? )?(?:liars?|lying|knaves?|dishonest|untruthful)\b", r" \1 f "),
 		 (r"\b(?:(?:honest|truthful) (?:people|ones|persons)|truth[- ]?tellers|knights|people who (?:always )?tell the truth|ones who tell the truth)\b", " ts "),
 		 (r"\b(?:liars|knaves|people who (?:always )?lie|dishonest (?:people|ones)|ones who lie)\b", " fs "),
 		 (r"\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) (?:the )?truth\b", " t "),
 		 (r"\b(?:always )?(?:lies|lie|lying)\b", " f "),
 		 (r"\b(?:the |only )+(?:honest (?:one|person)|truth[- ]?teller|knight|truthful one)\b", " the t one "),
 		 (r"\b(?:the |only )+(?:liar|knave|dishonest one)\b", " the f one "),
-		 (r"\b(?:honest|truthful|an? truth[- ]?teller|an? knight)\b", " t "), (r"\b(?:an? liar|an? knave|dishonest)\b", " f ")]
+		 (r"\b(?:honest|truthful|an? truth[- ]?teller|an? knight)\b", " t "), (r"\b(?:an? liar|an? knave|dishonest|untruthful)\b", " f ")]
 	for p, r in R:
 		s = re.sub(p, r, s)
 	return re.sub(r"\b(?:always|consistently) (?=[tf]\b)", "", re.sub(r"\s+", " ", s)).replace(" 's", "'s").strip()
@@ -56,19 +55,20 @@ def prop(s):
 
 
 def claim(sent):
-	"""A claim ("x says p", "x has stated that p", "according to x, p") or a fact ("x t") in T/F form,
-    as (constraint, names, is_fact), or None. The speech verb can be any of the first few words."""
+	"""A claim ("x says p", "according to x, p") or a fact ("x t") as (constraint, names, is_fact)."""
 	sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while|whereas)\b,?\s*)+", "", sent.strip(" ,.!?;"))
 	if ":" in sent:
 		return claim(sent.rsplit(":", 1)[1])
 	sent = re.sub(r"^according to ([a-z]+),? ", r"\1 says ", sent)
 	sp = sent.split(" ", 1)[0]
 	for m in re.finditer(r"(?<= )(?:(?:tells?|told) (?:us|me|you)|\w+s|\w+ed|said|say|claim|insist|swore|goes)(?: that)? ", sent):
+		if sp in ("at", "in", "on", "during", "after", "yesterday", "today", "later", "earlier", "once"):
+			sp = sent[:m.start()].split()[-1]  # "at the party kofi said ..."
 		if sent[:m.start()].count(" ") > 5 or sp in STOPN or re.search(r"[,;]", sent[:m.start()]):
 			break
 		w = re.sub(r"\b(?:her|him|he|she|herself|himself)\b", sp, sent[m.end():]).split()
 		p = None
-		for k in range(len(w), 1, -1):      # the longest proposition; the rest must be chatter or the next claim
+		for k in range(len(w), 1, -1):  # the longest proposition; the rest must be chatter or the next claim
 			p = prop(" ".join(w[:k]))
 			if p and (k == len(w) or claim(" ".join(w[k:])) or not re.search(r"\b(?:t|f|ts|fs)\b", " ".join(w[k:]))):
 				break
@@ -107,7 +107,7 @@ def puzzle(text, me="Me", tool=None):
 			cons.append(lambda d, a=v.lower(), t=k.lower() not in ("liar", "dishonest"): d[a] == t)
 			names.add(v.lower())
 	if me.lower() in names - said:
-		cons.append(lambda v: v[me.lower()])      # the person typing is taken at their word
+		cons.append(lambda v: v[me.lower()])  # the person typing is taken at their word
 	if not cons or len(names) > 12:
 		return None
 	names = sorted(names)
@@ -151,28 +151,26 @@ STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|final
 
 
 def event(s):
-	"""Map an unfamiliar event verb onto one the story reasoner knows, through word neighbours; if
-    none fits, mark the line so story questions are refused rather than answered from a gap."""
+	"""Map an unfamiliar event verb onto a known one through word neighbours, or mark the line."""
 	import json, pathlib
 	known = json.loads((pathlib.Path(__file__).parent / "verbs.json").read_text())
 	w = s.split()
 	i = 0
 	while i < len(w) and re.fullmatch(r"(?:after|that|later|then|next|afterwards|meanwhile|finally|so)[,:]?", w[i].lower()):
 		i += 1
-	i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1      # the subject: one name, or "X and Y"
+	i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1  # the subject: one name, or "X and Y"
 	if i >= len(w) or w[i].lower() in known or i + 1 < len(w) and w[i + 1].lower() in ("to", "into", "back", "up", "down"):
 		return s
 	from pipeline import neighbors
 	v = w[i].lower()
-	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])      # snatched -> snatch, snagged -> snag
+	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])  # snatched -> snatch, snagged -> snag
 	cls = dict.fromkeys("grab take get seize steal catch collect pick".split(), "took") | dict.fromkeys("drop discard abandon throw".split(), "dropped") | dict.fromkeys("walk move go run travel wander hike roam".split(), "went") | dict.fromkeys("give hand pass".split(), "gave")
 	w[i] = next((n for n in ns if n in known), None) or next((cls[n] for n in ns if n in cls), "UNKNOWN")
 	return " ".join(w)
 
 
 def events(s):
-	"""Story events in a run-on sentence (cut at commas and connectives; a piece with no subject takes
-    the last one), and the rest of the sentence."""
+	"""Story events in a run-on sentence, and the rest of the sentence."""
 	if story(s):
 		return [s], ""
 	ev, keep, subj, verb = [], [], None, None
@@ -219,8 +217,7 @@ OPWORDS = r"\b(?:backwards?|reversed?|reverse|capitals?|caps|uppercase|words?|le
 
 
 def filler(cl):
-	"""A clause we could not parse that asks for nothing: greetings, framing, format requests,
-    or a statement about the user (already remembered)."""
+	"""An unparsed clause that asks for nothing: greetings, framing, format requests, statements."""
 	if any(re.search(p, cl, re.I) for p, k in MEM if k in ("age", "fav", "work", "home", "origin")):
 		return True
 	s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(?\b\d\)|\bq\d\b|\bsame rule\b", "", cl.strip(), flags=re.I)
@@ -252,8 +249,8 @@ def context(s):
 		return None
 	t = tf(s)
 	if any(claim(x) for x in [t] + re.split(r",\s*|\s+(?:and|but|while|whereas)\s+|:\s*", t)) or re.search(r"\bts?\b.*\b(?:or|and)\b.*\bfs?\b|\bfs?\b.*\b(?:or|and)\b.*\bts?\b", t):
-		return "puzzle"      # a claim, a fact, or a preamble naming both kinds; "the truth-teller" is a request
-	if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I) and not __import__("spot").asks_for(s):
+		return "puzzle"  # a claim, a fact, or a preamble naming both kinds; "the truth-teller" is a request
+	if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I) and ("?" not in s and any(re.search(p, s, re.I) for p, _ in MEM) or not __import__("spot").asks_for(s)):
 		return "memory"
 	return None
 
@@ -265,7 +262,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	users = [spell(u, "\n".join(users)) for u in users]
 	text = users[-1] if users else text
 	if re.search(r"(?i)\b(?:wait,? no|no,? wait|no,? sorry|sorry,? no|i mean)\b", "\n".join(users)):
-		return None             # a spoken self-repair we cannot apply: refuse rather than guess
+		return None  # a spoken self-repair we cannot apply: refuse rather than guess
 	story_, demos = [], []
 	for u in users:
 		for s in sentences(u):
@@ -307,11 +304,11 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	req = " ".join(keep)
 	want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(r"\b(?:two questions|answer both|one more)\b", req, re.I)))
 	if out and flow.LAST_PARTS[0] < want:
-		return None             # fewer answers than questions asked: refuse rather than answer in part
+		return None  # fewer answers than questions asked: refuse rather than answer in part
 	return out
 
 
-# ------------------------------------------------------------------ memory: statements about the user
+# --- memory: statements about the user
 from pipeline import NUMW as NUM, TENS
 
 
@@ -407,7 +404,19 @@ def canon_memory(s):
 	return re.sub(r"\b(?:my )?favorite\b", "my favorite", s).replace("my my ", "my ")
 
 
-# ------------------------------------------------------------------ spelling: map typos onto the grammar's own words
+SKILLS = [r"synonym|\bmeans?\b|same as|closest in meaning|opposite|antonym|plural|past tense", r"\[", r"carrying|holding|\broom\b", r"\bmy (?:favou?rite|name|age|birthday|job)|\bi (?:said|like|love|hate)",
+		  r"\bdays\b|weekday|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b \d|\d{4}-\d\d", r"truth|liars?\b|honest|knights?|knaves?",
+		  r"\b(?:add|subtract|multiply|divide|plus|minus|times|sum|product|difference|even|odd|divisible|multiple|digit)", r"letters?\b|vowels?|backwards|capitals|in words|spell|caps\b"]
+
+
+def many(text, skills=1):
+	"""Does the message ask several things or need several skills? Then no one-skill module answers."""
+	req = " ".join(x for x in sentences(text) if not context(x))
+	n = req.count("?") + len(re.findall(r"\(\d\)|\b(?:two|three|both|one more)\b(?: questions?|:)?|\balso\b", req, re.I))
+	return n > 1 or skills and sum(bool(re.search(p, req, re.I)) for p in SKILLS) > 1
+
+
+# --- spelling: map typos onto the grammar's own words
 def vocab():
 	if not hasattr(vocab, "v"):
 		import pathlib
@@ -425,7 +434,7 @@ def edits(w, ok):
 
 
 import json, pathlib
-WORDS = json.loads((pathlib.Path(__file__).parent / "learned_words.json").read_text())     # learned rewrites (learn_words.py)
+WORDS = json.loads((pathlib.Path(__file__).parent / "learned_words.json").read_text())  # learned rewrites (learn_words.py)
 
 
 def spell(text, full=""):
@@ -440,7 +449,7 @@ def spell(text, full=""):
 		if lw in v or lw in known or len(w) < 3 or len(re.findall(r"\b" + lw + r"\b", (full or text).lower())) > 1:
 			return w
 		c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
-		if not c and w.islower():           # otherwise a swapped pair of letters in any known word or a word used elsewhere
+		if not c and w.islower():  # otherwise a swapped pair of letters in any known word or a word used elsewhere
 			c = [x for x in {lw[:i] + lw[i + 1] + lw[i] + lw[i + 2:] for i in range(len(lw) - 1)} if x in known or re.search(r"\b" + x + r"\b", full.lower())]
 			c = c[0] if len(c) == 1 else None
 		return w if not c else c.capitalize() if w[0].isupper() else c
