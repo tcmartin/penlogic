@@ -138,13 +138,13 @@ class Tree:
         return f"({names[nd[1]]}={nd[2]}?{self.describe(nd[3], names)}:{self.describe(nd[4], names)})"
 
 
-def fit_tree(F, Y, deadline, max_depth=MAX_DEPTH):
+def fit_tree(F, Y, deadline, max_depth=MAX_DEPTH, extra_cf=()):
     """F: list of feature tuples, Y: target colours. Returns a Tree or None."""
     n = len(F)
     if n == 0:
         return None
     full = (1 << n) - 1
-    CF = _color_feats()
+    CF = _color_feats() + list(extra_cf)
     # action masks
     acts = {}
     for c in set(Y):
@@ -537,3 +537,57 @@ def fit_resize(tin, tout, qs, deadline):
             break
     yield (20 + tree.size() if loo else 50 + tree.size()), ("fit:resize" if loo else "fit:resize-weak") + ":" + \
         tree.describe(names=_RES_NAMES)[:50], preds
+
+
+def fit_cells_prog(tin, tout, qs, deadline, n_tf=40, max_tf=12):
+    """Fitting combined with the program library: the outputs of whole-grid transforms (learned order,
+    macros included) become extra per-cell colour features, so a fitted tree can choose, cell by cell,
+    between the input and several programs' outputs (a learned selector over partial programs)."""
+    from .transforms import TRANSFORMS
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)) or len(tin) < 2:
+        return
+    if sum(len(a) * len(a[0]) for a in tin) > 3000:
+        return
+    grids = list(tin) + list(qs)
+    tl = []
+    for name, f in TRANSFORMS[:n_tf]:
+        if time.process_time() > deadline or len(tl) >= max_tf:
+            break
+        try:
+            outs = [f(g) for g in grids]
+        except Exception:
+            continue
+        if any(z is None or shape(z) != shape(g) or any(v > 9 for r in z for v in r) for z, g in zip(outs, grids)):
+            continue
+        if all(z == g for z, g in zip(outs, grids)):
+            continue
+        tl.append((name, outs))
+    if not tl:
+        return
+    base = len(_names())
+
+    def feats_of(i):
+        g = grids[i]
+        w = len(g[0])
+        fs = features(g)
+        return [f + tuple(o[i][k // w][k % w] for _, o in tl) for k, f in enumerate(fs)]
+    allf = [feats_of(i) for i in range(len(grids))]
+    feats, qf = allf[:len(tin)], allf[len(tin):]
+    extra = list(range(base, base + len(tl)))
+    Ys = [[v for r in b for v in r] for b in tout]
+    tree = fit_tree([f for fs in feats for f in fs], [y for ys in Ys for y in ys], deadline, extra_cf=extra)
+    if tree is None:
+        return
+    preds = [_apply(tree, q, f) for q, f in zip(qs, qf)]
+    if any(p is None for p in preds):
+        return
+    loo = True
+    for j in range(len(tin)):
+        tj = fit_tree([f for i, fs in enumerate(feats) if i != j for f in fs],
+                      [y for i, ys in enumerate(Ys) if i != j for y in ys], deadline, extra_cf=extra)
+        if tj is None or _apply(tj, tin[j], feats[j]) != tout[j]:
+            loo = False
+            break
+    names = _names() + ["T:" + n for n, _ in tl]
+    yield (23 + tree.size() if loo else 52 + tree.size()), ("fit:progtree" if loo else "fit:progtree-weak") + ":" + \
+        tree.describe(names=names)[:60], preds
