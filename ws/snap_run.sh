@@ -4,6 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 SNAP=/tmp/claude-1001/s/092890535642/scratchpad/ws-snap
+[ -d $SNAP ] || git worktree add --detach $SNAP HEAD -q
 git -C $SNAP checkout -q --detach $(git rev-parse HEAD)
 $SNAP/ws/pin_icl.sh > /dev/null
 TAG=$1; PIECES="${2:-board soft chart settle ground icl vote iclfirst}"; PY=/home/trevor/anaconda3/envs/cool/bin/python3; BACK=$(pwd)/ws/results

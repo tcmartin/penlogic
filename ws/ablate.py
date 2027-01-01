@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 TRIGGER = {"board": ("board_hits",), "soft": ("soft",), "chart": ("chart_read", "chart_clause", "chart_span"),
-           "settle": ("settle",), "icl": ("icl_calls",), "vote": ("icl_calls",), "ground": ("ground",), "iclfirst": ("icl_calls",)}
+           "settle": ("settle",), "icl": ("icl_calls",), "vote": ("icl_calls",), "ground": ("ground",), "iclfirst": ("icl_calls",), "consume": ("consume_reject",)}
 
 
 def main():

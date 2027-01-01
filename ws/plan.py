@@ -17,7 +17,7 @@ import flow  # noqa: E402
 from flow import Fail, show as flow_show  # noqa: E402
 from ws.core import Image, Audio, Grid, Program, Router, NUMBER_HEAD, kind_of  # noqa: E402
 from ws.settings import on  # noqa: E402
-from ws import board as wboard, chart  # noqa: E402
+from ws import board as wboard, chart, consume  # noqa: E402
 
 # ---------------------------------------------------------------------------- literals
 LIT = r"(\[(?:[^\[\]]|\[[^\[\]]*\])*\]|'[^']*'|\"[^\"]*\"|-?\d+(?:\.\d+)?|True|False)"
@@ -282,6 +282,7 @@ class Workspace:
         self.flow = WFlow(self, self.state, story, None, demos, text)
         self.depth = 0
         self.attempts, self.explore, self.explore_eps = [], None, 0.0
+        self.consume_stack = []
 
     # ------------------------------------------------------------------ shared fallbacks (board, chart)
     def fallback_np(self, s):
@@ -340,6 +341,8 @@ class Workspace:
     def route(self, phrase, level, flow_fn):
         if self.depth > 25:
             raise Fail("too deep")
+        if self.consume_stack:
+            self.consume_stack[-1].append(phrase)      # a sub-phrase resolved by the operation running above
         wants = "number" if NUMBER_HEAD.match(phrase.strip()) else ("list" if re.match(r"(?:a|the) list\b", phrase.strip(), re.I) else None)
         cands = self.router.rank(phrase, self.kinds(), level, wants)
         k = len(self.decisions)
@@ -361,8 +364,19 @@ class Workspace:
                     if o.fn is None:
                         v = flow_fn()
                     else:
-                        v = o.fn(self, re.sub(r"^(?:(?:then|and|now|so|also|please|finally|next|after that)\b[,\s]*)+", "",
-                                              phrase.strip().rstrip("?.!").strip(), flags=re.I))
+                        arg = re.sub(r"^(?:(?:then|and|now|so|also|please|finally|next|after that)\b[,\s]*)+", "",
+                                     phrase.strip().rstrip("?.!").strip(), flags=re.I)
+                        self.consume_stack.append([])
+                        try:
+                            v = o.fn(self, arg)
+                        finally:
+                            subs = self.consume_stack.pop()
+                        if v is not None and on("consume"):
+                            left = consume.leftover(o.name, arg, subs)
+                            if left:
+                                self.stats["consume_reject"] = self.stats.get("consume_reject", 0) + 1
+                                self.trace.append(("consume", arg, f"{o.name} left {sorted(left)} unread"))
+                                raise Fail(f"{o.name} did not read: {' '.join(sorted(left))}")
                         if v is not None and level == "clause":
                             v = (v, True, None)
                 except Fail as e:

@@ -44,7 +44,7 @@ def literal(s):
     return None
 
 
-REF = re.compile(r"(?:it|that|this|the result|the answer|that result|that answer|that number|this number|the number|"
+REF = re.compile(r"(?:it|that|this|that many|so many|this many|that much|the result|the answer|that result|that answer|that number|this number|the number|"
                  r"that sum|the sum|that total|the total|that amount|the amount|that value|the value|that product|"
                  r"the product|that difference|the difference|what you get|what you got)")
 
