@@ -127,7 +127,11 @@ for g in rows:
                     if tokpos.endswith("<PRED") and fr is not None:
                         for k, (ii, vr, res) in fr.get("_dbg", {}).items():
                             if any(norm(w.lemma) == v or norm(w.form) == v for T in _trees for w in T.w if w.i == ii and w.sent == fr["sent"]):
+                                import re as _re
+                                vnum = _re.sub(r"^[a-z_]+-", "", fr.get("vn") or "none")
                                 C["dbg:%s slot=%s vn=%s -> %s" % (r, k if not k.startswith("pp:") else "pp", vr, res)] += 1
+                                if vr == "Recipient" and r == "theme":
+                                    C["vnclass:" + vnum] += 1
                     if fr is not None and r in ("agent", "theme"):
                         C["miss_%s_%s" % (r, fr["voice"])] += 1
                 elif v in roles.values():
@@ -214,6 +218,7 @@ for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("wf:")), key=la
 print("what happened to missed fillers attached to the predicate:")
 for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("dbg:")), key=lambda x: -x[1])[:30]:
     print("   %4d %s" % (v, k[4:]))
+print("VerbNet classes (numbers only) where an object mapped to Recipient was gold theme:", sorted(((k[8:], v) for k, v in C.items() if k.startswith("vnclass:")), key=lambda x: -x[1]))
 print("where missing fillers sit:", sorted(((k, v) for k, v in C.items() if k.startswith("other:")), key=lambda x: -x[1])[:15])
 print("event-name conflicts within groups:", sorted(((k[7:], v) for k, v in C.items() if k.startswith("evconf:")), key=lambda x: -x[1])[:25])
 print("extra roles by name:", sorted(((k[6:], v) for k, v in C.items() if k.startswith("extra:")), key=lambda x: -x[1]))

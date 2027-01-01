@@ -348,7 +348,7 @@ def coref(trees):
                     sj = [c for c in T.children(gv) if c.deprel in ("nsubj", "nsubj:pass")]
                     own_subj = sj[0].i if sj else None
                 cands = []
-                for s, i, f, anim, pl, subj in reversed(seen):
+                for s, i, f, anim, pl, subj, rel in reversed(seen):
                     if s == w.sent and i == w.i:
                         continue
                     if want_anim and not want_plural and not anim:
@@ -362,12 +362,17 @@ def coref(trees):
                     if s == w.sent and own_subj == i and not refl and w.deprel not in ("nsubj", "nsubj:pass") \
                             and not w.deprel.startswith("nmod:poss"):
                         continue
-                    cands.append((s, i, f, subj))
+                    cands.append((s, i, f, subj, rel))
                 if refl and own_subj:
                     cands = [c for c in cands if c[0] == w.sent and c[1] == own_subj] or cands
                 if not cands:
                     continue
                 pick = cands[0]
+                if low in ("it", "them", "its", "itself", "themselves") and not want_anim or (low in ("them",) and pick[2].get("upos") != "PROPN"):
+                    # an inanimate pronoun prefers an antecedent that was a core argument, not a place
+                    core = [c for c in cands if c[4] in ("obj", "nsubj", "nsubj:pass", "iobj", "root", "conj", "appos")]
+                    if core and core[0] is not pick and (pick[4].startswith("obl") or pick[4].startswith("nmod")):
+                        pick = core[0]
                 if w.deprel in ("nsubj", "nsubj:pass"):
                     prev = [c for c in cands if c[3] and c[0] < w.sent]
                     same = [c for c in cands if c[0] == w.sent]
@@ -378,7 +383,7 @@ def coref(trees):
             if w.upos in ("PROPN", "NOUN") and w.deprel not in ("compound", "flat"):
                 f = mention(T, w.i)
                 seen.append((w.sent, w.i, f, is_animate(T, w.i), w.xpos in ("NNS", "NNPS"),
-                             w.deprel in ("nsubj", "nsubj:pass")))
+                             w.deprel in ("nsubj", "nsubj:pass"), w.deprel))
     return out
 
 
@@ -812,6 +817,8 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             r = "agent"
         if k == "obj" and vr == "Recipient" and not is_animate(T, i) and T[i].upos != "PROPN":
             r = "theme"
+        if k == "obj" and cid and re.search(r"-(39\.7|37\.1\.3|54\.5)", cid) and "iobj" not in sl:
+            r = "theme"      # feeding, questioning, billing: the person acted on is the theme
         if k == "obj" and vr in ("Destination", "Goal", "Location") and "iobj" not in sl and not any(
                 x.startswith("pp:") for x in sl) and event_name(*verb_lemma(T, v)) not in ("move",):
             r = "theme"
@@ -833,6 +840,11 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             g = generic_role(k, T, i, base)
             if g in ("time",):
                 r = g
+        if r in roles and r == "location" and (noun_cats(T[i]) & {"location", "structure"} or T[i].upos == "PROPN") and not (
+                noun_cats(T[roles[r][1]]) & {"location", "structure"} or T[roles[r][1]].upos == "PROPN"):
+            dbg[roles[r][0]] = (mapping.get(roles[r][0]), "collision:%s" % r)
+            roles[r] = (k, i)
+            continue
         if r in roles:
             dbg[k] = (mapping.get(k), "collision:%s" % r)
         else:
@@ -913,6 +925,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     if ev != "move" and "goal" in fill and "recipient" not in fill and fill_is_person(T, fill["goal"]) and slot_of.get("goal") in ("pp:to", "iobj", "pp:toward", "pp:towards"):
         fill["recipient"] = fill.pop("goal")
     if ev in ("transfer", "communicate") and slot_of.get("theme") == "obj" and "recipient" not in fill \
+            and not (cid and re.search(r"-(39\.7|37\.1\.3|54\.5)", cid)) \
             and "theme" in fill and fill_is_person(T, fill["theme"]) and (
                 base in COMM_ADDRESS | {"feed", "reward", "tip", "thank", "bribe", "fine", "charge", "reimburse", "compensate"}
                 or ev == "communicate" or "amount" in fill or "instrument" in fill):
@@ -1018,7 +1031,8 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     for r in ("theme", "amount", "time", "goal", "location", "attribute"):
         f = fill.get(r)
         if f and f.get("kind") == "duration" and f.get("num") is not None and "duration" not in fill:
-            d = dict(fill.pop(r)); d["head"] = d.get("unit") or d["head"]
+            d = dict(f) if r == "time" else dict(fill.pop(r))    # a time phrase stays a time and is also a duration
+            d["head"] = d.get("unit") or d["head"]
             fill["duration"] = d
     # rates: attach the denominator ("per hour", "each", "apiece") to the quantity it divides
     from .quantity import relations_in
@@ -1308,7 +1322,25 @@ SKIP_MAIN = {"be", "have", "seem", "appear", "want", "decide", "try", "manage", 
 
 
 def main_frame(frames, trees):
-    """The frame for the main event of the last sentence."""
+    """The frame for the main event of the last sentence. When a follow-up sentence refers back
+    with a pronoun, it inherits the scene's place and time if it states none itself."""
+    fr = _main_frame(frames, trees)
+    if fr is None or len(trees) < 2:
+        return fr
+    prons = [f for f in fr["roles"].values() if f and f.get("pron") and f.get("pron") != "there"]
+    if not prons:
+        return fr
+    prev = [f for f in frames if f["sent"] < fr["sent"]]
+    for r in ("location", "time"):
+        if r not in fr["roles"]:
+            for p_ in reversed(prev):
+                if r in p_["roles"]:
+                    fr = dict(fr); fr["roles"] = dict(fr["roles"]); fr["roles"][r] = p_["roles"][r]
+                    break
+    return fr
+
+
+def _main_frame(frames, trees):
     if not frames:
         return None
     last = trees[-1].w[0].sent
