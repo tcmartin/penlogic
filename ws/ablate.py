@@ -16,7 +16,7 @@ TRIGGER = {"board": ("board_hits",), "soft": ("soft",), "chart": ("chart_read", 
 
 def main():
     full, piece = sys.argv[1], sys.argv[2]
-    os.environ["WS_OFF"] = piece
+    os.environ["WS_OFF"] = ",".join(sorted(set(os.environ.get("WS_OFF", "").split(",")) - {""} | {piece}))
     sys.path.insert(0, str(HERE.parent))
     from ws import cases
     from ws.eval import grade, run_case

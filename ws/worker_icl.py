@@ -33,6 +33,12 @@ def solve(examples, query, depth=2):
             "kind": a.kind, "program": str(a.program), "loo": _plain(a.loo)}
 
 
+def next_term(seq):
+    r = api.predict_next(list(seq))
+    return {"answer": _plain(r.answer), "confidence": float(r.confidence or 0), "refused": bool(r.refused),
+            "program": str(r.method)}
+
+
 def _in(v):
     return v
 
@@ -43,7 +49,7 @@ def main():
         req = json.loads(line)
         try:
             m = req.pop("method")
-            out = {"solve": solve}[m](**req)
+            out = {"solve": solve, "next": next_term}[m](**req)
         except (Exception, MemoryError) as e:
             out = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(json.dumps(out), flush=True)

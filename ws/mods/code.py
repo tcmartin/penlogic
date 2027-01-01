@@ -114,3 +114,32 @@ def show(ws, phrase):
     if not re.fullmatch(r"(?:show|print|display|give)(?: me)? (?:the|that|its) (?:code|function|program|source)", phrase.lower().strip().rstrip(".?!")):
         return None
     return program(ws)
+
+
+@op("seq.next", ins=("text",), out="number", cues="next comes follows sequence pattern series term number after")
+def next_term(ws, phrase):
+    """'the next number in 2, 5, 11, 23', 'what comes next: 3, 6, 12, 24' -> nonneural-icl's predict_next."""
+    from ws.settings import off
+    if off("icl"):
+        return None
+    low = phrase.lower().strip()
+    m = re.fullmatch(r"(?:what (?:is|'s) |find |give me )?(?:the )?(?:next (?:number|term|value|one|element)|number that comes next|term that comes next)"
+                     r"(?: (?:in|of|after|for))?(?: the (?:sequence|series|pattern|list))?:?\s*(.+)|what (?:comes|number comes) (?:next|after)(?: in)?(?: the (?:sequence|series|pattern|list))?:?\s*(.+)"
+                     r"|(?:continue|extend) (?:the (?:sequence|series|pattern|list) )?:?\s*(.+)", low)
+    if not m:
+        return None
+    body = next(g for g in m.groups() if g)
+    nums = re.findall(r"-?\d+(?:\.\d+)?", body)
+    if len(nums) < 3 or re.search(r"[a-z]{3,}", re.sub(r"\b(?:and|then)\b", "", body)):
+        v = ws.sub(body)
+        if not isinstance(v, list) or len(v) < 3:
+            return None
+        seq = v
+    else:
+        seq = [int(x) if re.fullmatch(r"-?\d+", x) else float(x) for x in nums]
+    r = workers.get("icl").call("next", timeout=420, seq=seq)
+    ws.trace.append(("icl", "next", r))
+    ws.stats["icl_calls"] = ws.stats.get("icl_calls", 0) + 1
+    if r.get("error") or r.get("refused") or r.get("answer") is None:
+        raise Fail("no rule for the sequence")
+    return r["answer"]
