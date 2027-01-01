@@ -20,12 +20,16 @@ def _api():
     global _API
     if _API is None:
         try:
+            # one BLAS thread: the solver workers run under an address-space limit, and
+            # OpenBLAS otherwise reserves buffers for every core at import
+            for v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+                os.environ.setdefault(v, "1")
             if ICL_DIR not in sys.path:
                 sys.path.insert(0, ICL_DIR)
             import numpy  # noqa: F401
             from icl import numeric
             _API = numeric
-        except Exception:
+        except BaseException:
             _API = False
     return _API
 

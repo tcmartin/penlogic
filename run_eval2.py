@@ -53,7 +53,7 @@ def _work(job):
             rec_extra = {"second_pass": len(more)}
         else:
             rec_extra = {}
-    except Exception:
+    except BaseException:
         import traceback
         err = traceback.format_exc()[-800:]
         best, scored = None, []
