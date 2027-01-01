@@ -549,6 +549,14 @@ def run(ws):
                     ws.trace.append(("settle", cl, f"bind {var} = {v!r}"[:60]))
                 if done:
                     continue
+            if d and d[0] == "facts":                    # stated facts go on the board, found later by their words
+                from ws.chart import literal
+                for subj, vtxt in d[1]:
+                    v = literal(vtxt.strip()) if literal(vtxt.strip()) is not None else vtxt.strip("'\"")
+                    ws.board.post(f"{subj} {subj}'s value number", v, kind_of(v), "memory")
+                ws.trace.append(("settle", cl, f"facts {d[1]}"[:80]))
+                ws.stats["facts"] = ws.stats.get("facts", 0) + 1
+                continue
             if d and d[0] == "fact":
                 ws.names[d[1]] = d[2]
                 ws.trace.append(("settle", cl, f"context: {d[1]} = {d[2]}"))

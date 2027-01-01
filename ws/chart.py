@@ -422,6 +422,26 @@ ATTEND = re.compile(r"(?:(?:please )?(?:look at|listen to|check out|take a look 
                     r"(?:i have|i've got|i'm sending|i am sending|attached is|attached are) (?:a |an |the |some |this )?(?:\w+ ?){1,3})", re.I)
 
 
+VAL = r"(\$?-?\d[\d,]*(?:\.\d+)?%?|'[^']+'|\"[^\"]+\"|[a-z]+)"
+
+
+def _facts(s):
+    """'Remember these: red is 3, green is 9, blue is 6' / 'Ana is 31, Bilal is 27 and Cora is 35' /
+    'my lucky number is 5' / 'the code word is 'lantern'' -> [(subject, value text)]; None if not all items read."""
+    body = re.sub(r"^(?:please )?(?:remember|memorise|memorize|note|keep in mind|keep (?:these|this) in mind|some facts(?: first)?|facts|"
+                  r"memory test|for the record|fyi)(?: (?:these|this|that|the following))?(?: [\w\s]{0,20}?)?\s*:\s*", "", s)
+    items = [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+(?=[\w\s']+? (?:is|are|=)\b)|;\s*", body) if x.strip()]
+    out = []
+    for it in items:
+        m = re.fullmatch(r"(?:the |my |our |your )?([\w\s'-]{1,30}?)\s+(?:is|are|=|equals|was)\s+" + VAL + r"(?:\s+years old)?", it)
+        m2 = re.fullmatch(r"(?:the )?([a-z][\w\s'-]{1,30}?)\s+" + VAL, it) if not m and body != s else None
+        mm = m or m2
+        if not mm or len(mm.group(1).split()) > 4 or mm.group(1) in ("it", "that", "this", "today", "there"):
+            return None
+        out.append((("my " if re.match(r"my\b", it) else "") + mm.group(1).strip(), mm.group(2)))
+    return out or None
+
+
 LAYOUT = None
 
 
@@ -448,6 +468,10 @@ def directive(ws, raw):
     if m and (m.group(1) or m.group(3) or m.group(5)) not in ("a", "i") or (m and re.match(r"(?:let|set|define)\b", s)):
         var = m.group(1) or m.group(3) or m.group(5)
         return ("bind", var, m.group(2) or m.group(4) or m.group(6))
+    from ws.settings import on as _on
+    facts = _facts(s) if _on("facts") else None
+    if facts:
+        return ("facts", facts)
     m = re.fullmatch(r"(?:and )?(?:call|name|label) (?:that|it|this|the result|the answer|that number|the total|that total) ([a-z])", s)
     if m:
         return ("bind", m.group(1), None)
