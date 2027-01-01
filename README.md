@@ -1,5 +1,7 @@
 # PenLogic
 
+[Learning from Glimmer weights and new examples](GLIMMER.md)
+
 [Offline reading, writing and chat setup](OPEN-CHAT.md)
 
 [Delayed rewards, sacrifice tests, MMLU and ARC-AGI results](HORIZON.md)
