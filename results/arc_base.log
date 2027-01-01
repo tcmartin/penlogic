@@ -6,3 +6,8 @@
 100 c3fa4749 False  30.0
 125 f2829549 False  3.3
 150 5c2c9af4 False  30.0
+175 4522001f False  0.1
+200 85c4e7cd False  9.2
+225 e26a3af2 False  30.0
+base         mine : solved 12/124, timeouts 70
+base         check: solved 8/116, timeouts 74

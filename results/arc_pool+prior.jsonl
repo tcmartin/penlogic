@@ -94,3 +94,23 @@
 {"name": "9d9215db", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 4417.6}
 {"name": "8886d717", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
 {"name": "a1570a43", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 4408.6}
+{"name": "85c4e7cd", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 19.9}
+{"name": "2f767503", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "d364b489", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "e9614598", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "e84fef15", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "7ec998c9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "b5bb5719", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "a740d043", "solved": true, "program": "fit:grid_cells . grid:crop", "conf": 0.4, "kind": "compose+learn", "cands": ["fit:grid_cells . grid:crop"], "half": "check", "secs": 3.9}
+{"name": "a9f96cdd", "solved": false, "program": "fit:grid_cells", "conf": 0.3333333333333333, "kind": "learn", "cands": ["fit:grid_cells"], "half": "check", "secs": 25.7}
+{"name": "3cd86f4f", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 9.2}
+{"name": "396d80d7", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "f8ff0b80", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 5.7}
+{"name": "b190f7f5", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 2.8}
+{"name": "dbc1a6ce", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "bdad9b1f", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "56ff96f3", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6cdd2623", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "50cb2852", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "178fcbfb", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "3befdf3e", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}

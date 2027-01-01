@@ -232,13 +232,13 @@ way around the guard, so I left it. Batched fitting on the CPU is already far fa
 
 | | MINE half | CHECK half |
 |---|---|---|
-| round-1 operations (base) | see below | see below |
+| round-1 operations (base) | 12 / 124 | 8 / 116 |
 | + grid primitive pool | 14 / 124 | 13 / 116 |
+| + pool + costs learned from MINE solves | - | 13 / 116 |
 
-  On the tasks both runs finished: base 11 / 154, pool 18 / 154. More than half the tasks hit the 30 s limit
-  (the machine gives each process about a tenth of a core). Costs learned from the 14 MINE solves (which
-  operations were used) changed nothing on CHECK (11 / 90 with and without, on the tasks finished); no 2-step
-  program was solved twice, so no macro was mined. Mining from ARC needs far more solved tasks than this budget gives.
+  Together: 20 / 240 -> 27 / 240 (8.3% -> 11.3%) exact on public ARC training tasks. More than half the tasks hit
+  the 30 s limit (each process gets about a tenth of a core), so these are lower bounds. Costs learned from the
+  14 MINE solves changed nothing on CHECK; no 2-step program was solved twice, so no macro was mined. Mining from ARC needs far more solved tasks than this budget gives.
 
 ## R2.2 A learned prior for small k (`icl/ranker.py`, `bench/train_ranker.py`)
 A logistic ranker over candidate programs (leave-one-out record, description length, kind, per-operation success
