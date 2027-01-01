@@ -10,5 +10,5 @@ R=distill/results
 B=distill/target/release/$bin   # bytes3p = bytes3 with a one-sweep prefetch of the table slots (same numbers)
 start=$(date +%s)
 if [ -n "$side" ] && [ "$side" != none ]; then export SIDE=$side; fi
-$B data/wikitext103/train.txt $T data/wikitext103/validation.txt data/fresh/wiki-2026-12.txt - $O "$@" > $R/$name.out 2> $R/$name.err
-echo "$name $(cat $R/$name.out) | solo $(grep solo $R/$name.err | sed 's/.*: //') | side=${side:-none} $* | $(( $(date +%s) - start ))s" | tee -a $R/scores.txt
+$B data/wikitext103/train.txt $T ${WARM:-data/wikitext103/validation.txt} ${EVAL:-data/fresh/wiki-2026-12.txt} ${DUMP:--} $O "$@" > $R/$name.out 2> $R/$name.err
+echo "$name $(cat $R/$name.out) | solo $(grep solo $R/$name.err | sed 's/.*: //') | eval=$(basename ${EVAL:-fresh}) side=$(basename ${side:-none}) $* | $(( $(date +%s) - start ))s" | tee -a $R/scores.txt

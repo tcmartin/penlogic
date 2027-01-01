@@ -1,4 +1,4 @@
-//! Build a side table of next-byte weights.
+//! Build a side table of next-byte weights (env INIT=<table> continues an existing table).
 //!
 //!   softtab plain   <out.bin> <bits> <text files...>
 //!       one-hot counts from raw text (the plain-count control on any amount of text)
@@ -65,7 +65,16 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let out = &a[2];
     let bits: u32 = a[3].parse().unwrap();
-    let mut tab = Tab { t: vec![0u8; SIDE_ORDERS.len() * (1usize << bits) * SLOT], bits, updates: 0 };
+    // env INIT=<table>: keep adding to an existing table of the same size (several sources into one table)
+    let t0v = match std::env::var("INIT") {
+        Ok(p) => {
+            let v = std::fs::read(&p).expect("INIT table");
+            assert_eq!(v.len(), SIDE_ORDERS.len() * (1usize << bits) * SLOT, "INIT table has another size");
+            v
+        }
+        Err(_) => vec![0u8; SIDE_ORDERS.len() * (1usize << bits) * SLOT],
+    };
+    let mut tab = Tab { t: t0v, bits, updates: 0 };
     let t0 = std::time::Instant::now();
     const KEEP: usize = 24;
     if a[1] == "plain" {

@@ -3,3 +3,15 @@ prefetch /srv/ai/projects/nonneural-lm-data/distill/side/plain30m_b20.bin: 44446
 side table: Some("/srv/ai/projects/nonneural-lm-data/distill/side/plain30m_b20.bin")
 warmup 200000 1.4411 bpb 66s
 warmup 400000 1.4288 bpb 126s
+warmup 600000 1.4111 bpb 190s
+warmup 800000 1.4216 bpb 235s
+warmup 1000000 1.4089 bpb 306s
+warmup 1144248 bytes 1.4181 bpb
+eval 200000 1.4540 bpb 41s
+eval 400000 1.4579 bpb 88s
+eval 600000 1.4511 bpb 135s
+eval 800000 1.4608 bpb 212s
+eval 1000000 1.4644 bpb 285s
+eval 1200000 1.4720 bpb 337s
+eval 1400000 1.4631 bpb 385s
+solo bpb per component: [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829, 2.671, 2.615]

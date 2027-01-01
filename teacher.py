@@ -146,7 +146,10 @@ def head_topk(h):
 done = {int(os.path.basename(f).split(".")[0][1:]) for f in glob.glob(out + "/c*.done")}
 t0, ntok, tstart = time.time(), 0, None
 with torch.inference_mode():
-    for c0 in range(0, nwin, CH):
+    starts = range(0, nwin, CH)
+    if os.environ.get("WINLIST"):              # explicit chunk starts (active selection / screening), in this order
+        starts = [int(x) for x in open(os.environ["WINLIST"]).read().split() if int(x) < nwin]
+    for c0 in starts:
         ci = c0 // CH
         if ci in done:
             continue
