@@ -90,10 +90,14 @@ def learn(splits):
     from ws.plan import answer
     from ws.eval import grade
     found = {}
+    alt = []
     for sp in splits.split(","):
         for c in cases.split(sp):
             text, w = answer(c.text, c.image, c.audio, c.pre)
-            if grade(c, text) != "refuse" or w is None:
+            g = grade(c, text)
+            if w is not None and w.alt_log:        # competing readings (WS_PROBE_ALT=1), for the byte-LM question
+                alt += [(c.id, g) + a for a in w.alt_log]
+            if g != "refuse" or w is None:
                 continue
             fails = [t for t in w.trace if t[0] == "fail" and str(t[1]).startswith("unresolved: ")]
             if not fails:
@@ -117,6 +121,9 @@ def learn(splits):
                 if len(ops) == 1 and (key[1] or key[2] or key[3]):
                     found.setdefault((key, next(iter(ops))), set()).add(c.id)
             print(c.id, clause[:70], "->", len(hits), "hits", flush=True)
+    (HERE / "results" / "competing-readings.json").write_text(json.dumps(alt, indent=0))
+    print("competing readings:", len(alt), "in", len({a[0] for a in alt}), "questions;",
+          sum(a[1] != "pass" for a in alt), "in questions not answered right", flush=True)
     return found
 
 
