@@ -291,6 +291,32 @@ code): dev 52/3/0, probes 59/3/0, held-out 1 50/7/0, held-out 2 59/0/1, held-out
   and are sparse (golf ball -> sport golf; church -> building; tench -> fishing). Wire nonneural-qa when
   its adapter lands, and the ImageNet classifier when it freezes.
 
+## 8c. Round six: one grammar, grid layouts, option knowledge
+
+**learn-freeze-8 merged** (e5ecef7). The parser now speaks the workspace's noun-phrase contract, so the
+workspace uses it directly: `import flow` in ws/plan.py, `parser.spot` and ws/legacy removed (2baf5e3). The
+"letters in X as a word" rewrite now applies only when X is a number (it had cost h8). Golden then went
+refuse→wrong on mixed_sealed 47 ("the letter" retrieved an earlier clause through a neighbour-guessed
+word); retrieval now refuses when every query word was guessed, and golden passes (157/168, 0 regressions).
+Run `r6b` reproduces the parser agent's clone: 307 / 21 / 81 on the 409 development questions (clone
+306 / 22 / 81); held-out 4 15 / 5 / 75; held-out 5 (now development data) 7 / 12 / 101.
+
+**New pieces** (round six, development data):
+* `gridread` (ws/gridread.py): ARC-style examples in the layouts the blind sets used (input/output blocks
+  without colons, Before/After with digit-string rows, dots for empty cells, one pair per line with slashed
+  rows, prose "when the input is [[..]] the output is [[..]]", any short "label:" over rows for the test),
+  plus layout sentences skipped, "look at the top row of the output", "count the 3s", empty-cell counts,
+  "R by C". Fired in 28 cases: 11 / 4 / 13 with it, 0 / 0 / 28 without.
+* `knowledge` option choice (ws/mods/knowledge.py): "Is the instrument a string, brass or percussion
+  instrument?", "live in water or on land?", and conditions "If the animal in the photo is a dog, ..." are
+  decided by co-occurrence of each option with the photo's label in the local Wikipedia windows; refuses
+  unless one option clearly leads. Fired in 12: 4 / 0 / 8 with it, 0 / 1 / 11 without.
+* Consumed-word accounting under the unified grammar: fired in 48: 16 / 3 / 29 with it, 14 / 9 / 25 without
+  (6 fewer wrong answers).
+* Named values: "let n be X", "if n is X", "call that n" bind a name that maths expressions use.
+* Run `r6c` (before the last grid fixes): 330 / 37 / 162 on all 529 development questions incl. held-out 5
+  (held-out 4 17 / 5 / 73, held-out 5 21 / 16 / 83).
+
 ## 9. Gaps
 
 After round four (development data; held-out 4 result in section 7):
