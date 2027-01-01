@@ -73,6 +73,14 @@ def extract_grids(text, ws):
     if pairs and test:
         ws.inputs["grid_demos"] = [(Grid(a), Grid(b)) for a, b in pairs]
         ws.inputs["grid"] = Grid(test)
+    elif on("gridread"):
+        from ws import gridread
+        r = gridread.read(text)
+        if r:
+            pairs, test, text = r
+            ws.inputs["grid_demos"] = [(Grid(a), Grid(b)) for a, b in pairs]
+            ws.inputs["grid"] = Grid(test)
+            ws.stats["gridread"] = ws.stats.get("gridread", 0) + 1
     return text
 
 
