@@ -581,7 +581,7 @@ def run_all(tin, tout, qs, t0, budget):
     import signal
     deadline = t0 + budget * 0.3
     cap = max(0.3, budget * 0.3 * FAM_SHARE)
-    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: repair(tin, tout, qs), lambda: block_compose(tin, tout, qs),
+    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: repair(tin, tout, qs), lambda: extrapolate(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: obj_stamps(tin, tout, qs), lambda: obj_stamps_ref(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
@@ -875,6 +875,91 @@ def post_transformed(tin, tout, qs, deadline):
                 if out and all(o is not None and ok(o) for o in out):
                     yield pri + 7, f"post:{tag}>{m}", out
                     break
+
+
+# ---------------------------------------------------------------- sequence extrapolation into a (bigger) output
+
+def _motif_vector(g, bg):
+    """Smallest translation d such that every non-background cell, moved by d, lands on the same colour or
+    on background (the pattern repeats along d and is unfinished), with real overlap."""
+    h, w = shape(g)
+    pts = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if not pts or len(pts) > 400:
+        return None
+    best = None
+    for dy in range(-6, 7):
+        for dx in range(-6, 7):
+            if (dy, dx) == (0, 0):
+                continue
+            agree = 0
+            ok_ = True
+            for y, x, v in pts:
+                a, b = y + dy, x + dx
+                if 0 <= a < h and 0 <= b < w:
+                    u = g[a][b]
+                    if u == bg:
+                        continue
+                    if u != v:
+                        ok_ = False
+                        break
+                    agree += 1
+            if ok_ and agree >= max(2, len(pts) // 3):
+                key = (-agree, abs(dy) + abs(dx), dy, dx)
+                if best is None or key < best[0]:
+                    best = (key, (dy, dx))
+    return best[1] if best else None
+
+
+def _continue_motif(g, H, W, bg):
+    h, w = shape(g)
+    d = _motif_vector(g, bg)
+    if d is None or H < h or W < w:
+        return None
+    out = [[bg] * W for _ in range(H)]
+    for y in range(h):
+        for x in range(w):
+            out[y][x] = g[y][x]
+    # continue the pattern both ways along d (cells that are still background take the colour one step back)
+    for dy, dx in (d, (-d[0], -d[1])):
+        ys = range(H) if dy >= 0 else range(H - 1, -1, -1)
+        xs = list(range(W)) if dx >= 0 else list(range(W - 1, -1, -1))
+        for y in ys:
+            for x in xs:
+                if out[y][x] == bg:
+                    a, b = y - dy, x - dx
+                    if 0 <= a < H and 0 <= b < W and out[a][b] != bg:
+                        out[y][x] = out[a][b]
+    return G(out)
+
+
+def _corner_sequence(g, H, W, bg):
+    """Colours that depend only on max(row, col) (nested corners): the sequence along the diagonal of the
+    filled part repeats with its own period."""
+    h, w = shape(g)
+    n = 0
+    while n < min(h, w) and all(g[i][n] != bg for i in range(n + 1)) and all(g[n][j] != bg for j in range(n + 1)):
+        n += 1
+    if n < 2:
+        return None
+    seq = [g[i][i] for i in range(n)]
+    if any(g[y][x] != seq[max(y, x)] for y in range(n) for x in range(n)):
+        return None
+    return tuple(tuple(seq[max(y, x) % n] for x in range(W)) for y in range(H))
+
+
+def extrapolate(tin, tout, qs):
+    from .fit import _out_shape_rule
+    rule = _out_shape_rule(tin, tout)
+    if rule is None:
+        return
+    for name, fn in (("motif", _continue_motif), ("corners", _corner_sequence)):
+        if all(fn(a, len(b), len(b[0]), bg_of(a)) == b for a, b in zip(tin, tout)):
+            preds = []
+            for q in qs:
+                H, W = rule(shape(q))
+                preds.append(fn(q, H, W, bg_of(q)) if 0 < H <= 30 and 0 < W <= 30 else None)
+            if all(p is not None for p in preds):
+                yield 11, "extrapolate:" + name, preds
 
 
 def pre_transformed(tin, tout, qs, deadline):

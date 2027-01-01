@@ -500,6 +500,156 @@ def max_objects_columns(g):
     return tuple(tuple(o.color for o in big) for _ in range(mx))
 
 
+def fit_into_holes(g):
+    """Free objects move into the hole (a background region enclosed by another object) that has exactly
+    their shape; matched objects are erased from where they were."""
+    from .g import color_regions
+    bg = bg_of(g)
+    h, w = shape(g)
+    holes = []
+    for c, pts in color_regions(g):
+        if c != bg or any(y in (0, h - 1) or x in (0, w - 1) for y, x in pts) or len(pts) > 30:
+            continue
+        y0 = min(y for y, x in pts)
+        x0 = min(x for y, x in pts)
+        holes.append((frozenset((y - y0, x - x0) for y, x in pts), y0, x0))
+    if not holes:
+        return None
+    obs = [o for o in objects(g, bg, False, False) if o.size <= 30]
+    m = [list(r) for r in g]
+    used = set()
+    ch = False
+    for hk, y0, x0 in holes:
+        cands = [(abs(o.y0 - y0) + abs(o.x0 - x0), i, o) for i, o in enumerate(obs) if i not in used and o.shape_key() == hk]
+        if not cands:
+            continue
+        _, i, o = min(cands)
+        used.add(i)
+        for y, x in o.pts:
+            m[y][x] = bg
+        for dy, dx in hk:
+            m[y0 + dy][x0 + dx] = o.color
+        ch = True
+    return G(m) if ch else None
+
+
+def reflect_across_lines(g, keep):
+    """Each object is reflected across the nearest straight segment (3+ cells of one colour in a row or
+    column) whose span covers it; keep=False moves it, keep=True adds the mirror image."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    segs = []
+    for y in range(h):
+        x = 0
+        while x < w:
+            c = g[y][x]
+            x1 = x
+            while x1 < w and g[y][x1] == c:
+                x1 += 1
+            if c != bg and x1 - x >= 3:
+                segs.append(("h", y, x, x1 - 1, c))
+            x = x1
+    for x in range(w):
+        y = 0
+        while y < h:
+            c = g[y][x]
+            y1 = y
+            while y1 < h and g[y1][x] == c:
+                y1 += 1
+            if c != bg and y1 - y >= 3:
+                segs.append(("v", x, y, y1 - 1, c))
+            y = y1
+    if not segs:
+        return None
+    # the mirror colour is the colour of the longest segment; only its segments are mirrors
+    mc = max(segs, key=lambda sg: sg[3] - sg[2])[4]
+    segs = [sg for sg in segs if sg[4] == mc]
+    if len(segs) > 20:
+        return None
+    seg_colors = {mc}
+    obs = [o for o in objects(g, bg, True, False) if o.color not in seg_colors]
+    if not obs or len(obs) > 10:
+        return None
+    m = [list(r) for r in g]
+    ch = False
+    for o in obs:
+        best = None
+        for kind, a, lo, hi, c in segs:
+            if kind == "h" and lo <= o.x0 and o.x1 - 1 <= hi and (o.y1 - 1 < a or o.y0 > a):
+                d = min(abs(y - a) for y, x in o.pts)
+            elif kind == "v" and lo <= o.y0 and o.y1 - 1 <= hi and (o.x1 - 1 < a or o.x0 > a):
+                d = min(abs(x - a) for y, x in o.pts)
+            else:
+                continue
+            if best is None or d < best[0]:
+                best = (d, kind, a)
+        if best is None:
+            continue
+        _, kind, a = best
+        new = [((2 * a - y, x) if kind == "h" else (y, 2 * a - x), g[y][x]) for y, x in o.pts]
+        if not all(0 <= y < h and 0 <= x < w for (y, x), v in new):
+            continue
+        if not keep:
+            for y, x in o.pts:
+                m[y][x] = bg
+        for (y, x), v in new:
+            m[y][x] = v
+        ch = True
+    return G(m) if ch else None
+
+
+def scale_into_frame(g):
+    """Four single cells of one colour mark the corners of a frame. A small multi-colour template outside
+    the frame is scaled by the factor that makes it agree with the (partial) content inside the frame and
+    drawn there; the output is the frame with its corners."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    pos = {}
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] != bg:
+                pos.setdefault(g[y][x], []).append((y, x))
+    frame = None
+    for c, pts in pos.items():
+        if len(pts) == 4:
+            ys = sorted({y for y, x in pts})
+            xs = sorted({x for y, x in pts})
+            if len(ys) == 2 and len(xs) == 2 and ys[1] - ys[0] >= 2 and xs[1] - xs[0] >= 2:
+                frame = (ys[0], xs[0], ys[1], xs[1], c)
+    if frame is None:
+        return None
+    y0, x0, y1, x1, fc = frame
+    inside = lambda y, x: y0 < y < y1 and x0 < x < x1
+    corners = {(y0, x0), (y0, x1), (y1, x0), (y1, x1)}
+    tpl = [o for o in obs if o.size > 1 and not any(inside(y, x) or (y, x) in corners for y, x in o.pts) and len(o.colors) >= 2]
+    if len(tpl) != 1:
+        return None
+    t = tpl[0]
+    tc = [(y - t.y0, x - t.x0, g[y][x]) for y, x in t.pts]
+    content = {(y, x): g[y][x] for y in range(y0 + 1, y1) for x in range(x0 + 1, x1) if g[y][x] != bg}
+    if not content:
+        return None
+    for k in range(1, 6):
+        for oy in range(y0 + 1, y1):
+            for ox in range(x0 + 1, x1):
+                place = {}
+                for a, b, v in tc:
+                    for i in range(k):
+                        for j in range(k):
+                            place[(oy + a * k + i, ox + b * k + j)] = v
+                if not all(inside(y, x) for y, x in place):
+                    continue
+                if all(place.get(p) == v for p, v in content.items()):
+                    out = [[bg] * (x1 - x0 + 1) for _ in range(y1 - y0 + 1)]
+                    for (y, x), v in place.items():
+                        out[y - y0][x - x0] = v
+                    for yy, xx in ((y0, x0), (y0, x1), (y1, x0), (y1, x1)):
+                        out[yy - y0][xx - x0] = fc
+                    return G(out)
+    return None
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -1761,6 +1911,8 @@ def build():
     ]
     L += make_obj_picks()
     L += [("stair_bar", stair_bar), ("max_obj_cols", max_objects_columns)]
+    L += [("into_holes", fit_into_holes), ("reflect_lines", lambda g: reflect_across_lines(g, False)),
+          ("reflect_lines_keep", lambda g: reflect_across_lines(g, True)), ("scale_into_frame", scale_into_frame)]
     L += [("complete_tpl", lambda g: complete_templates(g, False)), ("complete_tpl8", lambda g: complete_templates(g, True)),
           ("cut_through", cut_through)]
     L += [("shoot1", lambda g: shoot_to_contact(g, 1)), ("shoot3", lambda g: shoot_to_contact(g, 3)),
