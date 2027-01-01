@@ -135,3 +135,124 @@
 {"id": "d134", "type": "unanswerable", "question": "What color is the number seven's favourite hat?", "answers": [], "key_points": [], "min_key_points": 0}
 {"id": "d135", "type": "unanswerable", "question": "Who was the fifth person to walk on Mars?", "answers": [], "key_points": [], "min_key_points": 0}
 {"id": "d136", "type": "unanswerable", "question": "In which year did Napoleon conquer Australia?", "answers": [], "key_points": [], "min_key_points": 0}
+{"id": "d137", "type": "factoid", "question": "Who was the first emperor of China?", "answers": ["Qin Shi Huang"], "key_points": [], "min_key_points": 0}
+{"id": "d138", "type": "factoid", "question": "Which city is the capital of Turkey?", "answers": ["Ankara"], "key_points": [], "min_key_points": 0}
+{"id": "d139", "type": "factoid", "question": "Who wrote the novel Moby-Dick?", "answers": ["Herman Melville", "Melville"], "key_points": [], "min_key_points": 0}
+{"id": "d140", "type": "factoid", "question": "What is the largest country in Africa by area?", "answers": ["Algeria"], "key_points": [], "min_key_points": 0}
+{"id": "d141", "type": "factoid", "question": "Who discovered the planet Uranus?", "answers": ["William Herschel", "Herschel"], "key_points": [], "min_key_points": 0}
+{"id": "d142", "type": "factoid", "question": "Which chemical element has the symbol Fe?", "answers": ["iron"], "key_points": [], "min_key_points": 0}
+{"id": "d143", "type": "factoid", "question": "Who was the British prime minister during most of World War II?", "answers": ["Winston Churchill", "Churchill"], "key_points": [], "min_key_points": 0}
+{"id": "d144", "type": "factoid", "question": "What is the capital of Argentina?", "answers": ["Buenos Aires"], "key_points": [], "min_key_points": 0}
+{"id": "d145", "type": "factoid", "question": "Who composed the opera Carmen?", "answers": ["Georges Bizet", "Bizet"], "key_points": [], "min_key_points": 0}
+{"id": "d146", "type": "factoid", "question": "In what year did the Battle of Hastings take place?", "answers": ["1066"], "key_points": [], "min_key_points": 0}
+{"id": "d147", "type": "factoid", "question": "Which river flows through Paris?", "answers": ["Seine"], "key_points": [], "min_key_points": 0}
+{"id": "d148", "type": "factoid", "question": "Who wrote the novel War and Peace?", "answers": ["Leo Tolstoy", "Tolstoy"], "key_points": [], "min_key_points": 0}
+{"id": "d149", "type": "factoid", "question": "What is the capital of Egypt?", "answers": ["Cairo"], "key_points": [], "min_key_points": 0}
+{"id": "d150", "type": "factoid", "question": "Who founded Microsoft together with Paul Allen?", "answers": ["Bill Gates", "Gates"], "key_points": [], "min_key_points": 0}
+{"id": "d151", "type": "factoid", "question": "In which year did the Soviet Union dissolve?", "answers": ["1991"], "key_points": [], "min_key_points": 0}
+{"id": "d152", "type": "factoid", "question": "Who sculpted the statue of David in Florence?", "answers": ["Michelangelo"], "key_points": [], "min_key_points": 0}
+{"id": "d153", "type": "factoid", "question": "What is the largest moon of Saturn?", "answers": ["Titan"], "key_points": [], "min_key_points": 0}
+{"id": "d154", "type": "factoid", "question": "Who was the first man in space?", "answers": ["Yuri Gagarin", "Gagarin"], "key_points": [], "min_key_points": 0}
+{"id": "d155", "type": "factoid", "question": "Which country is the city of Krak\u00f3w in?", "answers": ["Poland"], "key_points": [], "min_key_points": 0}
+{"id": "d156", "type": "factoid", "question": "Who proposed the heliocentric model of the Solar System in the 16th century?", "answers": ["Nicolaus Copernicus", "Copernicus"], "key_points": [], "min_key_points": 0}
+{"id": "d157", "type": "factoid", "question": "What is the capital of Vietnam?", "answers": ["Hanoi"], "key_points": [], "min_key_points": 0}
+{"id": "d158", "type": "factoid", "question": "Who wrote the Divine Comedy?", "answers": ["Dante Alighieri", "Dante"], "key_points": [], "min_key_points": 0}
+{"id": "d159", "type": "factoid", "question": "In what year did the American Civil War end?", "answers": ["1865"], "key_points": [], "min_key_points": 0}
+{"id": "d160", "type": "factoid", "question": "Which planet has the Great Red Spot?", "answers": ["Jupiter"], "key_points": [], "min_key_points": 0}
+{"id": "d161", "type": "factoid", "question": "Who painted the ceiling of the Sistine Chapel?", "answers": ["Michelangelo"], "key_points": [], "min_key_points": 0}
+{"id": "d162", "type": "factoid", "question": "What is the capital of Norway?", "answers": ["Oslo"], "key_points": [], "min_key_points": 0}
+{"id": "d163", "type": "factoid", "question": "Who invented the phonograph?", "answers": ["Thomas Edison", "Edison"], "key_points": [], "min_key_points": 0}
+{"id": "d164", "type": "factoid", "question": "Which country gifted the Statue of Liberty to the United States?", "answers": ["France"], "key_points": [], "min_key_points": 0}
+{"id": "d165", "type": "factoid", "question": "Who was the author of The Communist Manifesto along with Friedrich Engels?", "answers": ["Karl Marx", "Marx"], "key_points": [], "min_key_points": 0}
+{"id": "d166", "type": "factoid", "question": "What is the highest mountain in Africa?", "answers": ["Kilimanjaro"], "key_points": [], "min_key_points": 0}
+{"id": "d167", "type": "factoid", "question": "In what year was the Declaration of Independence signed?", "answers": ["1776"], "key_points": [], "min_key_points": 0}
+{"id": "d168", "type": "factoid", "question": "Who directed the film Psycho?", "answers": ["Alfred Hitchcock", "Hitchcock"], "key_points": [], "min_key_points": 0}
+{"id": "d169", "type": "factoid", "question": "Which city was the capital of the Byzantine Empire?", "answers": ["Constantinople"], "key_points": [], "min_key_points": 0}
+{"id": "d170", "type": "factoid", "question": "Who wrote the novel Don Quixote?", "answers": ["Miguel de Cervantes", "Cervantes"], "key_points": [], "min_key_points": 0}
+{"id": "d171", "type": "factoid", "question": "What is the capital of South Korea?", "answers": ["Seoul"], "key_points": [], "min_key_points": 0}
+{"id": "d172", "type": "factoid", "question": "Who discovered the electron?", "answers": ["J. J. Thomson", "Thomson"], "key_points": [], "min_key_points": 0}
+{"id": "d173", "type": "factoid", "question": "Which ocean lies between Africa and Australia?", "answers": ["Indian Ocean", "Indian"], "key_points": [], "min_key_points": 0}
+{"id": "d174", "type": "factoid", "question": "Who was the first female prime minister of the United Kingdom?", "answers": ["Margaret Thatcher", "Thatcher"], "key_points": [], "min_key_points": 0}
+{"id": "d175", "type": "factoid", "question": "In which city was Wolfgang Amadeus Mozart born?", "answers": ["Salzburg"], "key_points": [], "min_key_points": 0}
+{"id": "d176", "type": "factoid", "question": "Who wrote the novel Crime and Punishment?", "answers": ["Fyodor Dostoevsky", "Dostoevsky"], "key_points": [], "min_key_points": 0}
+{"id": "d177", "type": "factoid", "question": "What is the capital of Sweden?", "answers": ["Stockholm"], "key_points": [], "min_key_points": 0}
+{"id": "d178", "type": "factoid", "question": "In what year did Columbus die?", "answers": ["1506"], "key_points": [], "min_key_points": 0}
+{"id": "d179", "type": "factoid", "question": "Who founded the city of Alexandria?", "answers": ["Alexander the Great", "Alexander"], "key_points": [], "min_key_points": 0}
+{"id": "d180", "type": "factoid", "question": "What is the largest island in the world?", "answers": ["Greenland"], "key_points": [], "min_key_points": 0}
+{"id": "d181", "type": "factoid", "question": "Who was the longest-reigning British monarch?", "answers": ["Elizabeth II"], "key_points": [], "min_key_points": 0}
+{"id": "d182", "type": "factoid", "question": "Which language has the most native speakers?", "answers": ["Mandarin", "Chinese"], "key_points": [], "min_key_points": 0}
+{"id": "d183", "type": "factoid", "question": "What is the capital of Switzerland?", "answers": ["Bern"], "key_points": [], "min_key_points": 0}
+{"id": "d184", "type": "factoid", "question": "Who painted Guernica?", "answers": ["Pablo Picasso", "Picasso"], "key_points": [], "min_key_points": 0}
+{"id": "d185", "type": "factoid", "question": "In which year did the first Moon landing happen?", "answers": ["1969"], "key_points": [], "min_key_points": 0}
+{"id": "d186", "type": "factoid", "question": "Who wrote the novel The Great Gatsby?", "answers": ["F. Scott Fitzgerald", "Fitzgerald"], "key_points": [], "min_key_points": 0}
+{"id": "d187", "type": "factoid", "question": "Which Indian leader led the Salt March?", "answers": ["Mahatma Gandhi", "Gandhi"], "key_points": [], "min_key_points": 0}
+{"id": "d188", "type": "factoid", "question": "What is the capital of Nigeria?", "answers": ["Abuja"], "key_points": [], "min_key_points": 0}
+{"id": "d189", "type": "factoid", "question": "Who discovered radium?", "answers": ["Marie Curie", "Pierre Curie", "Curie"], "key_points": [], "min_key_points": 0}
+{"id": "d190", "type": "factoid", "question": "Which country has Lisbon as its capital?", "answers": ["Portugal"], "key_points": [], "min_key_points": 0}
+{"id": "d191", "type": "factoid", "question": "Who was the founder of the Achaemenid Empire?", "answers": ["Cyrus the Great", "Cyrus"], "key_points": [], "min_key_points": 0}
+{"id": "d192", "type": "factoid", "question": "What river forms much of the border between the United States and Mexico?", "answers": ["Rio Grande"], "key_points": [], "min_key_points": 0}
+{"id": "d193", "type": "factoid", "question": "Who was the main author of the Declaration of Independence?", "answers": ["Thomas Jefferson", "Jefferson"], "key_points": [], "min_key_points": 0}
+{"id": "d194", "type": "factoid", "question": "In what year did Nelson Mandela become president of South Africa?", "answers": ["1994"], "key_points": [], "min_key_points": 0}
+{"id": "d195", "type": "factoid", "question": "Who wrote the epic poem Paradise Lost?", "answers": ["John Milton", "Milton"], "key_points": [], "min_key_points": 0}
+{"id": "d196", "type": "factoid", "question": "What is the capital of Chile?", "answers": ["Santiago"], "key_points": [], "min_key_points": 0}
+{"id": "d197", "type": "factoid", "question": "Who was the Roman emperor when Jesus was born?", "answers": ["Augustus"], "key_points": [], "min_key_points": 0}
+{"id": "d198", "type": "factoid", "question": "Which scientist formulated the laws of planetary motion?", "answers": ["Johannes Kepler", "Kepler"], "key_points": [], "min_key_points": 0}
+{"id": "d199", "type": "factoid", "question": "In which country is Angkor Wat?", "answers": ["Cambodia"], "key_points": [], "min_key_points": 0}
+{"id": "d200", "type": "factoid", "question": "Who wrote the novel Frankenstein?", "answers": ["Mary Shelley", "Shelley"], "key_points": [], "min_key_points": 0}
+{"id": "d201", "type": "factoid", "question": "What is the capital of Thailand?", "answers": ["Bangkok"], "key_points": [], "min_key_points": 0}
+{"id": "d202", "type": "factoid", "question": "Who invented the World Wide Web?", "answers": ["Tim Berners-Lee", "Berners-Lee"], "key_points": [], "min_key_points": 0}
+{"id": "d203", "type": "factoid", "question": "Which city is known as the Big Apple?", "answers": ["New York"], "key_points": [], "min_key_points": 0}
+{"id": "d204", "type": "factoid", "question": "Who was the first emperor of Rome?", "answers": ["Augustus"], "key_points": [], "min_key_points": 0}
+{"id": "d205", "type": "factoid", "question": "What is the capital of Ukraine?", "answers": ["Kyiv", "Kiev"], "key_points": [], "min_key_points": 0}
+{"id": "d206", "type": "factoid", "question": "Who wrote The Origin of Species?", "answers": ["Charles Darwin", "Darwin"], "key_points": [], "min_key_points": 0}
+{"id": "d207", "type": "definition", "question": "What is a glacier?", "answers": [], "key_points": ["ice", "mass|body|land"], "min_key_points": 2}
+{"id": "d208", "type": "definition", "question": "What is a tsunami?", "answers": [], "key_points": ["waves|wave", "water|ocean|displacement|earthquake"], "min_key_points": 2}
+{"id": "d209", "type": "definition", "question": "What is capitalism?", "answers": [], "key_points": ["economic system", "private ownership|profit|means of production"], "min_key_points": 2}
+{"id": "d210", "type": "definition", "question": "What is a protein?", "answers": [], "key_points": ["amino acid", "molecule|biomolecule|residues"], "min_key_points": 2}
+{"id": "d211", "type": "definition", "question": "What is a comet?", "answers": [], "key_points": ["icy|ice", "Sun|nucleus|coma|tail"], "min_key_points": 2}
+{"id": "d212", "type": "definition", "question": "What is philosophy?", "answers": [], "key_points": ["study", "questions|existence|knowledge|reason"], "min_key_points": 2}
+{"id": "d213", "type": "definition", "question": "Who was Julius Caesar?", "answers": [], "key_points": ["Roman", "general|statesman|dictator"], "min_key_points": 2}
+{"id": "d214", "type": "definition", "question": "Who is Stephen Hawking?", "answers": [], "key_points": ["physicist", "cosmologist|theoretical"], "min_key_points": 2}
+{"id": "d215", "type": "definition", "question": "What is a virus?", "answers": [], "key_points": ["infectious|pathogen", "cells|host|replicates"], "min_key_points": 2}
+{"id": "d216", "type": "definition", "question": "What is an atom?", "answers": [], "key_points": ["matter", "nucleus|element|protons"], "min_key_points": 2}
+{"id": "d217", "type": "definition", "question": "What is a neuron?", "answers": [], "key_points": ["cell", "nervous system|electrical|signals"], "min_key_points": 2}
+{"id": "d218", "type": "definition", "question": "What is a planet?", "answers": [], "key_points": ["astronomical body|celestial body", "orbit|star"], "min_key_points": 2}
+{"id": "d219", "type": "definition", "question": "What is feudalism?", "answers": [], "key_points": ["medieval|Middle Ages", "land|lords|vassals|service"], "min_key_points": 2}
+{"id": "d220", "type": "definition", "question": "What is calculus?", "answers": [], "key_points": ["mathematic", "change|continuous|derivative|integral"], "min_key_points": 2}
+{"id": "d221", "type": "definition", "question": "What is a fjord?", "answers": [], "key_points": ["inlet", "glacier|cliffs|steep"], "min_key_points": 2}
+{"id": "d222", "type": "explanation", "question": "Why do cats purr?", "answers": [], "key_points": ["vibration|larynx|laryngeal", "contentment|communication|muscle"], "min_key_points": 2}
+{"id": "d223", "type": "explanation", "question": "How does photosynthesis work?", "answers": [], "key_points": ["light", "chlorophyll|carbon dioxide|glucose|energy"], "min_key_points": 2}
+{"id": "d224", "type": "explanation", "question": "Why did the Titanic sink?", "answers": [], "key_points": ["iceberg", "hull|flood|compartments"], "min_key_points": 2}
+{"id": "d225", "type": "explanation", "question": "How do bees make honey?", "answers": [], "key_points": ["nectar", "regurgitat|evaporat|enzyme|hive"], "min_key_points": 2}
+{"id": "d226", "type": "explanation", "question": "What causes thunder?", "answers": [], "key_points": ["lightning", "expansion|heated air|shock wave|rapid"], "min_key_points": 2}
+{"id": "d227", "type": "explanation", "question": "Why is the ocean salty?", "answers": [], "key_points": ["rocks|rivers|minerals|dissolved", "salt|sodium|ions"], "min_key_points": 2}
+{"id": "d228", "type": "explanation", "question": "How does a nuclear reactor produce electricity?", "answers": [], "key_points": ["fission", "heat|steam|turbine"], "min_key_points": 2}
+{"id": "d229", "type": "explanation", "question": "Why did the dinosaurs go extinct?", "answers": [], "key_points": ["asteroid|impact|Chicxulub", "extinction"], "min_key_points": 2}
+{"id": "d230", "type": "explanation", "question": "How do birds navigate during migration?", "answers": [], "key_points": ["magnetic|sun|stars|landmarks", "navigation|orientation"], "min_key_points": 2}
+{"id": "d231", "type": "explanation", "question": "What causes a solar eclipse?", "answers": [], "key_points": ["Moon", "Sun|shadow|between"], "min_key_points": 2}
+{"id": "d232", "type": "explanation", "question": "Why do we dream?", "answers": [], "key_points": ["sleep", "memory|REM|brain"], "min_key_points": 2}
+{"id": "d233", "type": "explanation", "question": "How does the immune system fight infection?", "answers": [], "key_points": ["white blood cells|antibod|lymphocyte", "pathogen|infection"], "min_key_points": 2}
+{"id": "d234", "type": "yesno", "question": "Is Tokyo the capital of Japan?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d235", "type": "yesno", "question": "Is Toronto the capital of Canada?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d236", "type": "yesno", "question": "Did Leonardo da Vinci paint the Mona Lisa?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d237", "type": "yesno", "question": "Did Picasso paint the Mona Lisa?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d238", "type": "yesno", "question": "Was Mozart born in Salzburg?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d239", "type": "yesno", "question": "Was Napoleon born in Paris?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d240", "type": "yesno", "question": "Is the Nile in Africa?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d241", "type": "yesno", "question": "Is a whale a mammal?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d242", "type": "yesno", "question": "Did Tolstoy write Anna Karenina?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d243", "type": "yesno", "question": "Is Jupiter the largest planet in the Solar System?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d244", "type": "compute", "question": "Who was born first, Mozart or Beethoven?", "answers": ["Mozart"], "key_points": [], "min_key_points": 0}
+{"id": "d245", "type": "compute", "question": "How many years apart were Shakespeare and Cervantes born?", "answers": ["17"], "key_points": [], "min_key_points": 0}
+{"id": "d246", "type": "compute", "question": "Which was founded first, Rome or Carthage?", "answers": ["Carthage"], "key_points": [], "min_key_points": 0}
+{"id": "d247", "type": "compute", "question": "How old was Abraham Lincoln when he died?", "answers": ["56"], "key_points": [], "min_key_points": 0}
+{"id": "d248", "type": "compute", "question": "What is 144 divided by 12?", "answers": ["12"], "key_points": [], "min_key_points": 0}
+{"id": "d249", "type": "compute", "question": "What is 15 percent of 200?", "answers": ["30"], "key_points": [], "min_key_points": 0}
+{"id": "d250", "type": "compute", "question": "Who died first, Isaac Newton or Gottfried Leibniz?", "answers": ["Leibniz"], "key_points": [], "min_key_points": 0}
+{"id": "d251", "type": "compute", "question": "How old was Albert Einstein when he died?", "answers": ["76"], "key_points": [], "min_key_points": 0}
+{"id": "d252", "type": "unanswerable", "question": "What did Abraham Lincoln tweet in 1864?", "answers": [], "key_points": [], "min_key_points": 0}
+{"id": "d253", "type": "unanswerable", "question": "Who is the current king of the United States?", "answers": [], "key_points": [], "min_key_points": 0}
+{"id": "d254", "type": "unanswerable", "question": "In what year did the Roman Empire land on the Moon?", "answers": [], "key_points": [], "min_key_points": 0}
+{"id": "d255", "type": "unanswerable", "question": "What is the capital of the continent of Atlantis in 2024?", "answers": [], "key_points": [], "min_key_points": 0}
+{"id": "d256", "type": "unanswerable", "question": "How many legs does the invisible fish of Lake Zorbu have?", "answers": [], "key_points": [], "min_key_points": 0}
+{"id": "d257", "type": "unanswerable", "question": "Who painted the Mona Lisa's sequel?", "answers": [], "key_points": [], "min_key_points": 0}

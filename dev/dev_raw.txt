@@ -135,3 +135,124 @@ unanswerable|How many moons does the planet Vulcan have?|
 unanswerable|What color is the number seven's favourite hat?|
 unanswerable|Who was the fifth person to walk on Mars?|
 unanswerable|In which year did Napoleon conquer Australia?|
+factoid|Who was the first emperor of China?|Qin Shi Huang
+factoid|Which city is the capital of Turkey?|Ankara
+factoid|Who wrote the novel Moby-Dick?|Herman Melville;Melville
+factoid|What is the largest country in Africa by area?|Algeria
+factoid|Who discovered the planet Uranus?|William Herschel;Herschel
+factoid|Which chemical element has the symbol Fe?|iron
+factoid|Who was the British prime minister during most of World War II?|Winston Churchill;Churchill
+factoid|What is the capital of Argentina?|Buenos Aires
+factoid|Who composed the opera Carmen?|Georges Bizet;Bizet
+factoid|In what year did the Battle of Hastings take place?|1066
+factoid|Which river flows through Paris?|Seine
+factoid|Who wrote the novel War and Peace?|Leo Tolstoy;Tolstoy
+factoid|What is the capital of Egypt?|Cairo
+factoid|Who founded Microsoft together with Paul Allen?|Bill Gates;Gates
+factoid|In which year did the Soviet Union dissolve?|1991
+factoid|Who sculpted the statue of David in Florence?|Michelangelo
+factoid|What is the largest moon of Saturn?|Titan
+factoid|Who was the first man in space?|Yuri Gagarin;Gagarin
+factoid|Which country is the city of Kraków in?|Poland
+factoid|Who proposed the heliocentric model of the Solar System in the 16th century?|Nicolaus Copernicus;Copernicus
+factoid|What is the capital of Vietnam?|Hanoi
+factoid|Who wrote the Divine Comedy?|Dante Alighieri;Dante
+factoid|In what year did the American Civil War end?|1865
+factoid|Which planet has the Great Red Spot?|Jupiter
+factoid|Who painted the ceiling of the Sistine Chapel?|Michelangelo
+factoid|What is the capital of Norway?|Oslo
+factoid|Who invented the phonograph?|Thomas Edison;Edison
+factoid|Which country gifted the Statue of Liberty to the United States?|France
+factoid|Who was the author of The Communist Manifesto along with Friedrich Engels?|Karl Marx;Marx
+factoid|What is the highest mountain in Africa?|Kilimanjaro
+factoid|In what year was the Declaration of Independence signed?|1776
+factoid|Who directed the film Psycho?|Alfred Hitchcock;Hitchcock
+factoid|Which city was the capital of the Byzantine Empire?|Constantinople
+factoid|Who wrote the novel Don Quixote?|Miguel de Cervantes;Cervantes
+factoid|What is the capital of South Korea?|Seoul
+factoid|Who discovered the electron?|J. J. Thomson;Thomson
+factoid|Which ocean lies between Africa and Australia?|Indian Ocean;Indian
+factoid|Who was the first female prime minister of the United Kingdom?|Margaret Thatcher;Thatcher
+factoid|In which city was Wolfgang Amadeus Mozart born?|Salzburg
+factoid|Who wrote the novel Crime and Punishment?|Fyodor Dostoevsky;Dostoevsky
+factoid|What is the capital of Sweden?|Stockholm
+factoid|In what year did Columbus die?|1506
+factoid|Who founded the city of Alexandria?|Alexander the Great;Alexander
+factoid|What is the largest island in the world?|Greenland
+factoid|Who was the longest-reigning British monarch?|Elizabeth II
+factoid|Which language has the most native speakers?|Mandarin;Chinese
+factoid|What is the capital of Switzerland?|Bern
+factoid|Who painted Guernica?|Pablo Picasso;Picasso
+factoid|In which year did the first Moon landing happen?|1969
+factoid|Who wrote the novel The Great Gatsby?|F. Scott Fitzgerald;Fitzgerald
+factoid|Which Indian leader led the Salt March?|Mahatma Gandhi;Gandhi
+factoid|What is the capital of Nigeria?|Abuja
+factoid|Who discovered radium?|Marie Curie;Pierre Curie;Curie
+factoid|Which country has Lisbon as its capital?|Portugal
+factoid|Who was the founder of the Achaemenid Empire?|Cyrus the Great;Cyrus
+factoid|What river forms much of the border between the United States and Mexico?|Rio Grande
+factoid|Who was the main author of the Declaration of Independence?|Thomas Jefferson;Jefferson
+factoid|In what year did Nelson Mandela become president of South Africa?|1994
+factoid|Who wrote the epic poem Paradise Lost?|John Milton;Milton
+factoid|What is the capital of Chile?|Santiago
+factoid|Who was the Roman emperor when Jesus was born?|Augustus
+factoid|Which scientist formulated the laws of planetary motion?|Johannes Kepler;Kepler
+factoid|In which country is Angkor Wat?|Cambodia
+factoid|Who wrote the novel Frankenstein?|Mary Shelley;Shelley
+factoid|What is the capital of Thailand?|Bangkok
+factoid|Who invented the World Wide Web?|Tim Berners-Lee;Berners-Lee
+factoid|Which city is known as the Big Apple?|New York
+factoid|Who was the first emperor of Rome?|Augustus
+factoid|What is the capital of Ukraine?|Kyiv;Kiev
+factoid|Who wrote The Origin of Species?|Charles Darwin;Darwin
+definition|What is a glacier?|ice;mass|body|land
+definition|What is a tsunami?|waves|wave;water|ocean|displacement|earthquake
+definition|What is capitalism?|economic system;private ownership|profit|means of production
+definition|What is a protein?|amino acid;molecule|biomolecule|residues
+definition|What is a comet?|icy|ice;Sun|nucleus|coma|tail
+definition|What is philosophy?|study;questions|existence|knowledge|reason
+definition|Who was Julius Caesar?|Roman;general|statesman|dictator
+definition|Who is Stephen Hawking?|physicist;cosmologist|theoretical
+definition|What is a virus?|infectious|pathogen;cells|host|replicates
+definition|What is an atom?|matter;nucleus|element|protons
+definition|What is a neuron?|cell;nervous system|electrical|signals
+definition|What is a planet?|astronomical body|celestial body;orbit|star
+definition|What is feudalism?|medieval|Middle Ages;land|lords|vassals|service
+definition|What is calculus?|mathematic;change|continuous|derivative|integral
+definition|What is a fjord?|inlet;glacier|cliffs|steep
+explanation|Why do cats purr?|vibration|larynx|laryngeal;contentment|communication|muscle
+explanation|How does photosynthesis work?|light;chlorophyll|carbon dioxide|glucose|energy
+explanation|Why did the Titanic sink?|iceberg;hull|flood|compartments
+explanation|How do bees make honey?|nectar;regurgitat|evaporat|enzyme|hive
+explanation|What causes thunder?|lightning;expansion|heated air|shock wave|rapid
+explanation|Why is the ocean salty?|rocks|rivers|minerals|dissolved;salt|sodium|ions
+explanation|How does a nuclear reactor produce electricity?|fission;heat|steam|turbine
+explanation|Why did the dinosaurs go extinct?|asteroid|impact|Chicxulub;extinction
+explanation|How do birds navigate during migration?|magnetic|sun|stars|landmarks;navigation|orientation
+explanation|What causes a solar eclipse?|Moon;Sun|shadow|between
+explanation|Why do we dream?|sleep;memory|REM|brain
+explanation|How does the immune system fight infection?|white blood cells|antibod|lymphocyte;pathogen|infection
+yesno|Is Tokyo the capital of Japan?|yes
+yesno|Is Toronto the capital of Canada?|no
+yesno|Did Leonardo da Vinci paint the Mona Lisa?|yes
+yesno|Did Picasso paint the Mona Lisa?|no
+yesno|Was Mozart born in Salzburg?|yes
+yesno|Was Napoleon born in Paris?|no
+yesno|Is the Nile in Africa?|yes
+yesno|Is a whale a mammal?|yes
+yesno|Did Tolstoy write Anna Karenina?|yes
+yesno|Is Jupiter the largest planet in the Solar System?|yes
+compute|Who was born first, Mozart or Beethoven?|Mozart
+compute|How many years apart were Shakespeare and Cervantes born?|17
+compute|Which was founded first, Rome or Carthage?|Carthage
+compute|How old was Abraham Lincoln when he died?|56
+compute|What is 144 divided by 12?|12
+compute|What is 15 percent of 200?|30
+compute|Who died first, Isaac Newton or Gottfried Leibniz?|Leibniz
+compute|How old was Albert Einstein when he died?|76
+unanswerable|What did Abraham Lincoln tweet in 1864?|
+unanswerable|Who is the current king of the United States?|
+unanswerable|In what year did the Roman Empire land on the Moon?|
+unanswerable|What is the capital of the continent of Atlantis in 2024?|
+unanswerable|How many legs does the invisible fish of Lake Zorbu have?|
+unanswerable|Who painted the Mona Lisa's sequel?|

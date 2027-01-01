@@ -82,17 +82,29 @@ def extract(sent, atype):
     else:
         for m in CAP.finditer(sent):
             s = m.group(0)
-            parts = s.split()
-            while parts and parts[0] in BAD_CAP:
-                parts = parts[1:]
-            while parts and parts[-1].lower() in ("of", "the", "and", "de", "&", "von", "van"):
-                parts = parts[:-1]
-            if not parts:
-                continue
-            s2 = " ".join(parts)
-            st = m.start() + m.group(0).find(parts[0])
-            out.append((s2, st, st + len(s2), s2))
-            # also sub-spans for long names split by "of"/"and"
+            base = m.start()
+            # split coordinated names: "Montreal and Toronto" -> two spans
+            for piece in re.finditer(r"(?:(?! (?:and|&) ).)+", s):
+                ptxt = piece.group(0)
+                parts = ptxt.split()
+                off = base + piece.start()
+                while parts and (parts[0] in BAD_CAP or parts[0] in ("and", "&")):
+                    off += len(parts[0]) + 1
+                    parts = parts[1:]
+                while parts and parts[-1].lower() in ("of", "the", "and", "de", "&", "von", "van"):
+                    parts = parts[:-1]
+                if not parts or len(parts) > 7:
+                    continue
+                s2 = " ".join(parts)
+                out.append((s2, off, off + len(s2), s2))
+                # suffixes drop titles and demonyms: "Senator Barack Obama" -> "Barack Obama", "Obama"
+                if len(parts) >= 2:
+                    o2 = off
+                    for i in range(1, len(parts)):
+                        o2 += len(parts[i - 1]) + 1
+                        if parts[i][:1].isupper() and parts[i - 1].lower() not in ("of", "the", "de", "von", "van", "la", "le", "du", "da", "del", "der"):
+                            sub = " ".join(parts[i:])
+                            out.append((sub, o2, o2 + len(sub), sub))
         if atype == "THING":
             # lowercase noun-ish words and bigrams (filtered later by title existence)
             for m in re.finditer(r"\b([a-z][a-z\-]{2,}(?: [a-z][a-z\-]{2,})?)\b", sent):
@@ -179,7 +191,7 @@ def candidates(q, hits, subj, idf):
                 if atype not in ("DATE", "NUMBER"):
                     if not ktoks:
                         continue
-                    inq = sum(1 for t in ktoks if t in qset) / len(ktoks)
+                    inq = sum(1 for t in ktoks if t in qset or any(len(t) > 4 and x[:5] == t[:5] for x in qset)) / len(ktoks)
                     if inq >= 1.0:
                         continue
                 else:
@@ -194,7 +206,7 @@ def candidates(q, hits, subj, idf):
                 if c is None:
                     c = cands[key] = Cand(key, disp if atype in ("DATE", "NUMBER") else surf)
                 c.occ.append((hi, sent, prox, win, adj, inq, h))
-                sc = prox + 0.5 * win + 0.02 * h["s"] / top
+                sc = prox + 0.5 * win + 0.02 * h["s"] / top + (0.3 if h["aid"] in subj else 0.0)
                 if c.best is None or sc > c.best[0]:
                     c.best = (sc, h, sent)
                 if atype == "NUMBER" and len(disp) > len(c.text):
@@ -238,6 +250,8 @@ def featurize(q, cl, hits, subj, leads):
         f["inq"] = min(o[5] for o in c.occ)
         f["lead"] = 1.0 if any(o[6].get("i", 1) == 0 for o in c.occ) else 0.0
         f["subj"] = 1.0 if any(o[6]["aid"] in subj for o in c.occ) else 0.0
+        f["lead_subj"] = 1.0 if any(o[6]["aid"] in subj and o[6].get("i", 1) == 0 for o in c.occ) else 0.0
+        f["subj_prox"] = max((o[2] for o in c.occ if o[6]["aid"] in subj), default=0.0)
         f["title"] = 1.0 if c.key in titles else 0.0
         f["ntok"] = min(len(c.key.split()), 5) / 5
         ld = leads.get(c.key)
@@ -264,6 +278,17 @@ def featurize(q, cl, hits, subj, leads):
                     tmatch = 0.7
                     break
         f["type"] = tmatch
+        f["has_lat"] = 1.0 if lat and any(t[:5] == lat[:5] for t in c.key.split()) else 0.0
+        f["unit_q"] = 0.0
+        if q.atype == "NUMBER":
+            qs = set(q.terms)
+            for o in c.occ:
+                sl = o[1]
+                i = sl.find(c.text.split()[0]) if c.text.split() else -1
+                after = content(sl[i:i + len(c.text) + 30])[1:3] if i >= 0 else []
+                if any(a in qs or (lat and a[:5] == lat[:5]) for a in after):
+                    f["unit_q"] = 1.0
+                    break
         f["lat_near"] = 0.0
         if lat:
             for o in c.occ:

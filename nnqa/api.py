@@ -51,13 +51,14 @@ def clean_passage(x):
 
 
 # ------------------------------------------------------------------ factoid
-def factoid(q, want_cands=False):
+def factoid_core(q):
+    """Candidates with features (unscored), or (None, reason)."""
     hits, subj = F.gather(q)
     if not hits:
-        return refuse("factoid", "no passages")
+        return None, "no passages"
     cl, qw = F.candidates(q, hits, subj, idf())
     if not cl:
-        return refuse("factoid", "no candidates of the wanted type")
+        return None, "no candidates of the wanted type"
     cl.sort(key=lambda c: -(max(o[2] + o[3] for o in c.occ) + 0.1 * len(c.occ)))
     cl = cl[:80]
     leads = {}
@@ -66,8 +67,15 @@ def factoid(q, want_cands=False):
         if q.atype == "THING":
             cl = [c for c in cl if c.key in leads or c.text[:1].isupper()]
     if not cl:
-        return refuse("factoid", "no typed candidates")
+        return None, "no typed candidates"
     F.featurize(q, cl, hits, subj, leads)
+    return cl, ""
+
+
+def factoid(q, want_cands=False):
+    cl, why = factoid_core(q)
+    if cl is None:
+        return refuse("factoid", why)
     rank.score_cands(cl, "factoid", q.atype)
     conf = rank.confidence(cl)
     top = cl[0]
@@ -227,16 +235,19 @@ def howto(q):
     ql = q.stem.lower()
     cmd = None
     if D is not None:
-        for w in re.findall(r"[a-z][a-z0-9_.+-]*", ql):
-            if w in STOP or w in ("how", "do", "can", "list", "make", "file", "files", "using", "use", "command", "with"):
+        ws = re.findall(r"[a-z][a-z0-9_.+-]*", ql)
+        found = []
+        for i, w in enumerate(ws):
+            if w in STOP or w in ("how", "do", "can", "list", "make", "file", "files", "using", "use", "command", "with", "i", "to", "all", "ones", "lines", "line", "search", "show", "find", "copy", "print", "change"):
                 continue
             for sec in ("1", "8"):
                 arts = D.title(f"{w}({sec})")
                 if arts:
-                    cmd = arts[0]
+                    prev = ws[i - 1] if i else ""
+                    found.append((2 if prev in ("with", "using", "use", "the", "in", "command") else 1, i, arts[0]))
                     break
-            if cmd:
-                break
+        if found:
+            cmd = max(found, key=lambda x: (x[0], x[1]))[2]
     if D is not None:
         terms = [t for t in q.terms if t not in ("command", "option", "flag", "way", "best", "linux", "shell", "terminal", "use", "using")]
         if cmd:
@@ -266,7 +277,7 @@ def howto(q):
                     best = (sc, m, desc, h)
         if best and best[1] >= 0.5 and (cmd or best[1] >= 0.7):
             name = best[3]["t"]
-            conf = min(0.95, 0.35 + 0.55 * best[1] + (0.1 if cmd else 0))
+            conf = min(0.95, 0.35 + 0.55 * best[1] + 0.1) if cmd else min(0.7, 0.2 + 0.5 * best[1])
             if conf >= rank.threshold("howto", 0.6):
                 flat = re.sub(r"\s+", " ", best[2])
                 text = f"{name.split('(')[0]}: {flat}"

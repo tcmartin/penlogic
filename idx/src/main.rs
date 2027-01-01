@@ -535,7 +535,9 @@ struct Index {
     passages: Mmap,
     articles: Mmap,
     titlekey: Mmap,
-    dict: Vec<(u64, u64, u32)>, // hash, offset, df
+    dictraw: Mmap, // (hash u64, df u32, pad u32)
+    dictoff: Mmap, // u64 per term + end
+    nt: usize,
     postings: Mmap,
     np: u32,
     na: u32,
@@ -566,40 +568,32 @@ impl Index {
         let postings = mm(format!("{}/postings.bin", dir));
         let nt = dictraw.len() / 16;
         let offp = format!("{}/dictoff.bin", dir);
-        let offs: Vec<u64> = if let Ok(b) = std::fs::read(&offp) {
-            b.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect()
-        } else {
+        if !std::path::Path::new(&offp).exists() {
             eprintln!("computing term offsets (one-time)");
-            let mut offs = Vec::with_capacity(nt + 1);
+            let mut w = BufWriter::new(File::create(&offp).unwrap());
             let mut p = 0usize;
             for t in 0..nt {
-                offs.push(p as u64);
+                w.write_all(&(p as u64).to_le_bytes()).unwrap();
                 let df = rd_u32(&dictraw, t * 16 + 8);
                 for _ in 0..df {
                     while postings[p] >= 0x80 {
                         p += 1;
                     }
-                    p += 2; // last varint byte + tf byte
+                    p += 2;
                 }
             }
-            offs.push(p as u64);
-            let mut w = BufWriter::new(File::create(&offp).unwrap());
-            for o in &offs {
-                w.write_all(&o.to_le_bytes()).unwrap();
-            }
+            w.write_all(&(p as u64).to_le_bytes()).unwrap();
             w.flush().unwrap();
-            offs
-        };
-        let mut dict = Vec::with_capacity(nt);
-        for t in 0..nt {
-            dict.push((rd_u64(&dictraw, t * 16), offs[t], rd_u32(&dictraw, t * 16 + 8)));
         }
+        let dictoff = mm(offp);
         Index {
             corpora,
             passages: mm(format!("{}/passages.bin", dir)),
             articles: mm(format!("{}/articles.bin", dir)),
             titlekey: mm(format!("{}/titlekey.bin", dir)),
-            dict,
+            dictraw,
+            dictoff,
+            nt,
             postings,
             np: v[0].parse().unwrap(),
             na: v[1].parse().unwrap(),
@@ -608,7 +602,19 @@ impl Index {
         }
     }
     fn term(&self, h: u64) -> Option<(u64, u32)> {
-        self.dict.binary_search_by_key(&h, |x| x.0).ok().map(|i| (self.dict[i].1, self.dict[i].2))
+        let (mut lo, mut hi) = (0usize, self.nt);
+        while lo < hi {
+            let m = (lo + hi) / 2;
+            let k = rd_u64(&self.dictraw, m * 16);
+            if k < h {
+                lo = m + 1;
+            } else if k > h {
+                hi = m;
+            } else {
+                return Some((rd_u64(&self.dictoff, m * 8), rd_u32(&self.dictraw, m * 16 + 8)));
+            }
+        }
+        None
     }
     fn text(&self, off: u64, len: u32) -> String {
         let s = (off >> 40) as usize;
@@ -772,7 +778,7 @@ fn hit_json(ix: &Index, pid: u32, score: f32, o: &mut String) {
 
 fn cmd_serve(dir: &str) {
     let ix = Index::open(dir);
-    eprintln!("ready: {} passages {} articles {} terms", ix.np, ix.na, ix.dict.len());
+    eprintln!("ready: {} passages {} articles {} terms", ix.np, ix.na, ix.nt);
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     writeln!(out, "{{\"ready\":true,\"np\":{},\"na\":{}}}", ix.np, ix.na).unwrap();

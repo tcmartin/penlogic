@@ -33,3 +33,40 @@ shard 4 articles 600000 passages 3942098
 shard 4 segment 1 written
 shard 4 segment 2 written
 shard 4 done: 625282 articles 4072493 passages 3 segments
+shard 5 articles 600000 passages 3166744
+shard 6 articles 200000 passages 1045932
+shard 5 segment 1 written
+shard 5 articles 800000 passages 4244751
+shard 5 segment 2 written
+shard 5 done: 846075 articles 4494341 passages 3 segments
+shard 6 articles 400000 passages 2095562
+shard 6 segment 0 written
+shard 7 articles 200000 passages 1061525
+shard 6 articles 600000 passages 3087543
+shard 7 articles 400000 passages 2087254
+shard 6 articles 800000 passages 4138123
+shard 7 segment 0 written
+shard 6 segment 1 written
+shard 6 segment 2 written
+shard 6 done: 885774 articles 4570353 passages 3 segments
+shard 7 articles 600000 passages 3159280
+shard 7 articles 800000 passages 4258921
+shard 7 segment 1 written
+shard 7 segment 2 written
+shard 7 done: 844330 articles 4514548 passages 3 segments
+shard 8 segment 0 written
+shard 8 articles 200000 passages 3023690
+shard 9 segment 0 written
+shard 9 articles 200000 passages 2088455
+shard 8 segment 1 written
+shard 8 done: 234126 articles 3398223 passages 2 segments
+shard 10 segment 0 written
+shard 10 done: 85163 articles 714479 passages 1 segments
+shard 9 segment 1 written
+shard 9 segment 2 written
+shard 9 done: 379280 articles 3703423 passages 3 segments
+passages 41062395 articles 6407722
+merging 29 segments
+terms 5000000 bytes 2055804607
+terms 9143393 postings bytes 3828709142
+EXIT 0

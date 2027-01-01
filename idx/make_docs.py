@@ -22,6 +22,7 @@ for sec in ("1", "8", "5", "7"):
             continue
         txt = r.stdout.decode("utf8", "replace")
         txt = re.sub(r".\x08", "", txt)
+        txt = re.sub(r"\x1b\[[0-9;]*m", "", txt)
         lines = [l.rstrip() for l in txt.splitlines()]
         if len(lines) < 5:
             continue

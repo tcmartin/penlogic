@@ -1,0 +1,122 @@
+"""Train the candidate ranker and confidence calibrator on dev-only data; pick refusal thresholds.
+
+  python eval/train.py collect OUT.pkl FILE.jsonl...   run the factoid pipeline, save candidate features + labels
+  python eval/train.py fit OUT.pkl...                  fit models, write nnqa/model.json
+"""
+import json, pickle, sys, os, math, random
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import numpy as np
+from nnqa import api, rank
+from nnqa.analyze import classify
+from eval.grade import has_answer
+
+FEATS = ["support", "arts", "rel_support", "prox", "win", "adj", "proxwin", "good_sents", "rank", "bm25", "inq", "lead",
+         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q"]
+CONF = ["p1", "margin", "share", "prox1", "type1", "support1", "win1", "ncand"]
+
+
+def collect(out, files):
+    rows = []
+    for fn in files:
+        for l in open(fn):
+            it = json.loads(l)
+            if it["type"] not in ("factoid",) or not it["answers"]:
+                continue
+            q = classify(it["question"])
+            try:
+                cl, why = api.factoid_core(q)
+            except Exception as e:
+                print("ERR", it["id"], e, file=sys.stderr)
+                continue
+            cands = []
+            for c in (cl or []):
+                cands.append(({k: c.feats[k] for k in FEATS}, int(has_answer(c.text, it["answers"])), c.text))
+            rows.append({"id": it["id"], "src": fn, "atype": q.atype, "cands": cands})
+            if len(rows) % 25 == 0:
+                print(len(rows), "questions", file=sys.stderr, flush=True)
+    pickle.dump(rows, open(out, "wb"))
+    rec = sum(1 for r in rows if any(c[1] for c in r["cands"])) / max(1, len(rows))
+    print(f"{len(rows)} questions, candidate recall {rec:.3f}")
+
+
+def lr_fit(X, y, C=1.0, w=None):
+    from sklearn.linear_model import LogisticRegression
+    m = LogisticRegression(C=C, max_iter=2000, class_weight=w)
+    m.fit(X, y)
+    return m
+
+
+def fit(pkls, tune_frac=0.35, seed=0):
+    rows = []
+    for p in pkls:
+        rows += pickle.load(open(p, "rb"))
+    rnd = random.Random(seed)
+    # tune split: a random share of hand-written dev questions (d*), never synthetic
+    hand = [r for r in rows if r["id"].startswith("d")]
+    rnd.shuffle(hand)
+    tune_ids = {r["id"] for r in hand[:int(len(hand) * tune_frac)]}
+    train = [r for r in rows if r["id"] not in tune_ids]
+    tune = [r for r in rows if r["id"] in tune_ids]
+    X = [[c[0][k] for k in FEATS] for r in train for c in r["cands"]]
+    y = [c[1] for r in train for c in r["cands"]]
+    cm = lr_fit(np.array(X), np.array(y), C=1.0)
+    wc = {"bias": float(cm.intercept_[0]), "w": {k: float(v) for k, v in zip(FEATS, cm.coef_[0])}}
+
+    def tops(rs):
+        out = []
+        for r in rs:
+            if not r["cands"]:
+                out.append((None, 0))
+                continue
+            sc = [1 / (1 + math.exp(-(wc["bias"] + sum(wc["w"][k] * c[0][k] for k in FEATS)))) for c in r["cands"]]
+            order = sorted(range(len(sc)), key=lambda i: -sc[i])
+
+            class C:
+                pass
+            cl = []
+            for i in order:
+                o = C()
+                o.feats = dict(r["cands"][i][0])
+                o.feats["score"] = sc[i]
+                cl.append(o)
+            out.append((rank.conf_feats(cl), r["cands"][order[0]][1]))
+        return out
+    tt = tops(train)
+    Xc = [[f[k] for k in CONF] for f, lab in tt if f]
+    yc = [lab for f, lab in tt if f]
+    km = lr_fit(np.array(Xc), np.array(yc), C=1.0)
+    wk = {"bias": float(km.intercept_[0]), "w": {k: float(v) for k, v in zip(CONF, km.coef_[0])}}
+
+    def conf(f):
+        return 1 / (1 + math.exp(-(wk["bias"] + sum(wk["w"][k] * f[k] for k in CONF))))
+    for name, rs in (("train", train), ("tune", tune)):
+        t = tops(rs)
+        top1 = sum(lab for f, lab in t) / max(1, len(t))
+        print(f"{name}: {len(rs)} q, top-1 {top1:.3f}, recall {sum(1 for r in rs if any(c[1] for c in r['cands'])) / max(1, len(rs)):.3f}")
+        for th in (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
+            ans = [(conf(f), lab) for f, lab in t if f and conf(f) >= th]
+            right = sum(l for _, l in ans)
+            print(f"   th {th:.1f}: answered {len(ans):4d} right {right:4d} prec {right / max(1, len(ans)):.3f}")
+    # threshold: smallest th whose tune precision >= 0.85 (fallback 0.8)
+    t = tops(tune + [r for r in train if r["id"].startswith("d")])
+    best = 0.8
+    for th in [x / 100 for x in range(20, 96)]:
+        ans = [lab for f, lab in t if f and conf(f) >= th]
+        if len(ans) >= 5 and sum(ans) / len(ans) >= 0.85:
+            best = th
+            break
+    model = json.load(open(rank.MODEL)) if os.path.exists(rank.MODEL) else {}
+    model["cand"] = wc
+    model["conf"] = wk
+    model.setdefault("thresholds", {})["factoid"] = best
+    json.dump(model, open(rank.MODEL, "w"), indent=1)
+    print("factoid threshold", best)
+    print("cand weights", {k: round(v, 2) for k, v in wc["w"].items()})
+    print("conf weights", {k: round(v, 2) for k, v in wk["w"].items()})
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "collect":
+        collect(sys.argv[2], sys.argv[3:])
+    else:
+        fit(sys.argv[2:])
