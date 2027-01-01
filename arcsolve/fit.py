@@ -591,3 +591,45 @@ def fit_cells_prog(tin, tout, qs, deadline, n_tf=40, max_tf=12):
     names = _names() + ["T:" + n for n, _ in tl]
     yield (23 + tree.size() if loo else 52 + tree.size()), ("fit:progtree" if loo else "fit:progtree-weak") + ":" + \
         tree.describe(names=names)[:60], preds
+
+
+def _numpy():
+    """numpy for the ICL library copy; the solver runs with python -S, so the environment's site-packages
+    is added if numpy is not importable. Without numpy this candidate is skipped."""
+    try:
+        import numpy
+        return numpy
+    except ImportError:
+        import sys, glob
+        for d in sorted(glob.glob(sys.prefix + "/lib/python3*/site-packages")):
+            if d not in sys.path:
+                sys.path.append(d)
+        try:
+            import numpy
+            return numpy
+        except ImportError:
+            return None
+
+
+def fit_icl(tin, tout, qs, deadline):
+    """The ICL agent's per-task cell rule (decision list over 30 cell features, copy outputs), with its own
+    leave-one-pair-out score; offered as one more candidate, ranked by our own rules."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)) or len(tin) < 2:
+        return
+    if _numpy() is None:
+        return
+    try:
+        from .icl_grids import fit_cellwise
+        f, info = fit_cellwise([(list(map(list, a)), list(map(list, b))) for a, b in zip(tin, tout)])
+        if f is None:
+            return
+        preds = []
+        for q in qs:
+            z = f(list(map(list, q)))
+            if z is None:
+                return
+            preds.append(tuple(tuple(int(v) for v in r) for r in z.tolist()))
+    except Exception:
+        return
+    hits, tries = info.get("loo", (0, 0))
+    yield (24 if tries and hits == tries else 55), "fit:icl" + ("" if tries and hits == tries else "-weak"), preds

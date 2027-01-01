@@ -554,7 +554,9 @@ def _fit(tin, tout, qs, deadline):
         yield r
     for r in fit_cells(tin, tout, qs, deadline):
         yield r
-    from .fit import fit_knn, fit_resize, fit_cells_prog
+    from .fit import fit_knn, fit_resize, fit_cells_prog, fit_icl
+    for r in fit_icl(tin, tout, qs, deadline):
+        yield r
     for r in fit_cells_prog(tin, tout, qs, deadline):
         yield r
     for r in fit_knn(tin, tout, qs, deadline):
