@@ -1,0 +1,9 @@
+554 held-out tasks, 101s; prior learned from 633 solved TUNE programs
+dp2        words    n=  76  98.7% right,   1.3% wrong (prec  98.7%)  (no threshold)
+dp2        numbers  n= 167  98.2% right,   1.8% wrong (prec  98.2%)  (no threshold)
+dp2        lists    n= 311  98.7% right,   1.3% wrong (prec  98.7%)  (no threshold)
+dp2        all      n= 554  98.6% right,   1.4% wrong (prec  98.6%)  (no threshold)
+dp2+prior  words    n=  76  98.7% right,   1.3% wrong (prec  98.7%)  (no threshold)
+dp2+prior  numbers  n= 167  98.2% right,   1.8% wrong (prec  98.2%)  (no threshold)
+dp2+prior  lists    n= 311  98.4% right,   1.6% wrong (prec  98.4%)  (no threshold)
+dp2+prior  all      n= 554  98.4% right,   1.6% wrong (prec  98.4%)  (no threshold)

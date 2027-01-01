@@ -188,7 +188,13 @@ digit reversal of a one-digit sum looks like the identity; "evens of sort" looks
 Caveats: the parts are in the solver's own op library, so this measures the search, not coverage of unknown
 operations (section 5 shows that gap for grids). The pre-fit route (fitted step, then a known op) never made a
 difference because every such template here also had a forward solution (colour maps commute with rotations,
-upper-casing commutes with adding a suffix); it needs templates where only the backward route works.
+upper-casing commutes with adding a suffix); it needs templates where only the backward route works. One such check (word -> (word + made-up suffix) written
+twice, 4 examples, 20 tasks): with the pre-fit route 20/20 right ("str:double . fit:suffix_rules"), without it 0/20.
+
+Learned prior (library learning, `bench/compose_prior.py`): lowering the cost of ops used by the 633 right
+programs on TUNE templates and re-testing on 554 fresh HELD tasks (words, numbers, lists) changed nothing useful:
+98.6% right / 1.4% wrong without it, 98.4% / 1.6% with it. The held-out templates use other op pairs by
+construction, so a prior over the TUNE ops had nothing to transfer; at this ceiling it only broke one tie badly.
 
 ## 7. Throughput of batched fitting
 Ridge with exact leave-one-out for many tasks at once, one CPU thread: 8,000-11,000 tasks/s batched (numpy)
