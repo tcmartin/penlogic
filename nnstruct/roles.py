@@ -28,6 +28,10 @@ NUMWORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "si
             "half": 0.5, "a": None, "an": None, "single": 1, "double": 2, "triple": 3, "score": 20,
             "once": 1, "twice": 2, "thrice": 3}
 QUANT_NOUNS = {"dozen": 12, "pair": 2, "couple": 2, "score": 20, "hundred": 100, "thousand": 1000}
+TITLES = {"dr", "mr", "mrs", "ms", "miss", "prof", "professor", "captain", "capt", "admiral", "chef", "inspector",
+          "officer", "sir", "madam", "lady", "lord", "uncle", "aunt", "grandma", "grandpa", "coach", "judge", "doctor",
+          "nurse", "sergeant", "sgt", "detective", "father", "sister", "brother", "king", "queen", "prince", "princess",
+          "president", "senator", "governor", "mayor", "general", "colonel", "lieutenant", "agent", "principal"}
 PERSON_PRON = {"i", "you", "he", "she", "we", "they", "me", "him", "her", "us", "them", "who", "whom",
                "myself", "yourself", "himself", "herself", "ourselves", "themselves", "someone", "somebody",
                "everyone", "everybody", "anyone", "nobody"}
@@ -262,6 +266,14 @@ def mention(T, i, antecedents=None):
         sj = T.child(head, "nsubj")
         if sj is not None and sj.upos == "PROPN":
             head, hw = sj.i, sj
+    # titles: "Dr. Lopez", "Chef Marco", "Captain Reyes" -> the name
+    if hw.form.lower().rstrip(".") in TITLES:
+        nm = [c for c in T.children(head) if c.deprel in ("flat", "compound", "appos", "flat:name") and c.upos == "PROPN"]
+        if nm:
+            head, hw = nm[-1].i if nm[-1].i > head else nm[0].i, T[nm[-1].i if nm[-1].i > head else nm[0].i]
+    elif hw.upos == "PROPN":
+        tt = [c for c in T.children(head) if c.deprel == "compound" and c.form.lower().rstrip(".") in TITLES]
+        # "Dr. Lopez" parsed with the title as a compound of the name: head is already the name
     # "her friend, Nelly," -> the name
     if hw.upos == "NOUN":
         ap = [c for c in T.children(head) if c.deprel == "appos" and c.upos == "PROPN"]
@@ -1409,6 +1421,10 @@ def main_frame(frames, trees):
     """The frame for the main event of the last sentence. When a follow-up sentence refers back
     with a pronoun, it inherits the scene's place and time if it states none itself."""
     fr = _main_frame(frames, trees)
+    if fr is not None and not fr["roles"]:
+        same = [f for f in frames if f["sent"] == fr["sent"] and f["roles"]]
+        if same:
+            fr = max(same, key=lambda f: len(f["roles"]))
     if fr is None or len(trees) < 2:
         return fr
     prons = [f for f in fr["roles"].values() if f and f.get("pron") and f.get("pron") != "there"]

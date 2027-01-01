@@ -39,6 +39,11 @@ def verbless_repair(forms, tags, on=True):
     up, xp = list(tags[0]), list(tags[1])
     if not on or len(forms) < 3:
         return up, xp
+    from .roles import TITLES
+    for i in range(len(forms) - 1):
+        # a title before a name is part of the name ("Chef Marco cooked ...")
+        if forms[i][:1].isupper() and forms[i].lower().rstrip(".") in TITLES and forms[i + 1][:1].isupper() and up[i + 1] in ("PROPN", "NOUN", "X"):
+            up[i], xp[i] = "PROPN", "NNP"
     # "How much did the pen cost?": do-support with no main verb
     low = [f.lower() for f in forms]
     if any(u == "VERB" for u, l in zip(up, low) if l not in ("do", "does", "did")) or not any(l in ("do", "does", "did") for l in low):
