@@ -394,6 +394,9 @@ def split(name):
     if name == "probes4":
         from ws.probes4 import P4
         return P4
+    if name == "heldout6":
+        from ws.cases6 import CASES6
+        return CASES6
     if name == "heldout5":
         from ws.cases5 import CASES5
         return CASES5
