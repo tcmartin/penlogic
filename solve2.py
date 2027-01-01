@@ -64,16 +64,30 @@ def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=
     trust = fit.shape_trust(rank._desc_numbers(task)) if task.examples else None
     cands = solve.candidates(task, budget=budget, prior=prior, retriever=retriever, nsearch=nsearch,
                              trust_maker=trust)
+    try:
+        import learned_sketch
+        cands += learned_sketch.candidates(task, exclude_key=f"{task.bench}/{task.task_id}")
+    except MemoryError:
+        import memwatch
+        memwatch.hit("learned")
+    except Exception:
+        pass
     mr = mined_retriever()
     if mr is not None:
         try:
             cands += mr.candidates(task)
+        except MemoryError:
+            import memwatch
+            memwatch.hit("mined")
         except Exception:
             pass
     if sketch_budget > 0:
         import sketch
         try:
             cands += sketch.candidates(task, budget=sketch_budget, prior=prior)
+        except MemoryError:
+            import memwatch
+            memwatch.hit("sketch")
         except Exception:
             pass
     seen, out = set(), []

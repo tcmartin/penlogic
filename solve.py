@@ -257,6 +257,10 @@ def candidates(task, budget=20.0, prior=None, retriever=None, nsearch=5, accept_
         for t in sols[:nsearch]:
             cands.append({"source": "search", "expr": t.expr, "cost": t.rank,
                           "code": render(task, t.expr)})
+        # free the search's term bank before retrieval, sketches and checking run in this process
+        s = None
+        import gc
+        gc.collect()
         if not sols and len(examples) >= 3:
             # docstrings sometimes contain a wrong example: allow dropping one
             for drop in range(len(examples)):
@@ -278,7 +282,11 @@ def candidates(task, budget=20.0, prior=None, retriever=None, nsearch=5, accept_
             cands.append({"source": "recurrence", "expr": f"recurrence{sol[1:]}", "cost": sol[0],
                           "code": code})
     if retriever is not None:
-        cands.extend(retriever.candidates(task))
+        try:
+            cands.extend(retriever.candidates(task))
+        except MemoryError:
+            import memwatch
+            memwatch.hit("retrieval")
     if WEIGHTS.get("agree"):
         agreement(task, cands)
     else:

@@ -22,30 +22,48 @@ _OPTS = {}
 
 ROUND3 = {"PLC_MINED_PRIOR": "data/mined/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined/index.pkl",
           "PLC_CODELM": "data/mined/codelm.pkl", "PLC_ALIGN": "data/mined/align.pkl"}
+ROUND4 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined4/index.pkl",
+          "PLC_CODELM": "data/mined4/codelm.pkl", "PLC_ALIGN": "data/mined4/align.pkl",
+          "PLC_SKETCH_LIB": "data/learned_sketches.jsonl"}
 
 
 def _init(opts):
     global _PRIOR, _RETR, _OPTS
     _OPTS = opts
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-    if opts.get("round3"):
-        here = os.path.dirname(os.path.abspath(__file__))
-        for k, v in ROUND3.items():
+    here = os.path.dirname(os.path.abspath(__file__))
+    if opts.get("round3") or opts.get("round4"):
+        for k, v in (ROUND4 if opts.get("round4") else ROUND3).items():
             os.environ.setdefault(k, os.path.join(here, v))
         import solve2
-        solve2.WEIGHTS_FILE = os.path.join(here, "data", "rank_weights3.json")
-    lim = int(os.environ.get("PLC_WORKER_MEM", 850 << 20))
-    resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
+        solve2.WEIGHTS_FILE = os.path.join(here, "data", "rank_weights4.json" if opts.get("round4")
+                                           else "rank_weights3.json")
     import prior
     import retrieve
     _PRIOR = prior.Prior.load()
     _RETR = retrieve.Retriever.load()
+    if opts.get("round4"):
+        # load every table before the memory limit is set (round 3 loaded some lazily, inside the limit)
+        import rank
+        import solve2
+        solve2.weights()
+        solve2.spec_model()
+        solve2.mined_retriever()
+        rank._codelm()
+        rank._align()
+        import learned_sketch
+        learned_sketch.library()
+    default = (1536 << 20) if opts.get("round4") else (850 << 20)  # round 4: 1.5 GB per worker
+    lim = int(os.environ.get("PLC_WORKER_MEM", default))
+    resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
 
 
 def _work(job):
     bench, tid = job
     import solve2
     task = {t.task_id: t for t in tasks.load(bench)}[tid]
+    import memwatch
+    memwatch.reset()
     t0, c0 = time.time(), time.process_time()
     err = None
     try:
@@ -64,14 +82,18 @@ def _work(job):
             rec_extra = {"second_pass": len(more)}
         else:
             rec_extra = {}
-    except BaseException:
+    except BaseException as e:
         import traceback
         err = traceback.format_exc()[-800:]
+        if isinstance(e, MemoryError):
+            memwatch.hit("fatal")
         best, scored = None, []
     rec = {"bench": bench, "task_id": tid, "split": task.split, "n_examples": len(task.examples),
            "time": round(time.time() - t0, 2), "cpu": round(time.process_time() - c0, 2), "error": err,
            "n_cands": len(scored)}
     rec.update(locals().get("rec_extra") or {})
+    rec["mem_errors"] = memwatch.COUNT
+    rec["mem_where"] = dict(memwatch.WHERE)
     if _OPTS.get("dump") and task.split == "dev" and scored:
         import rank_fit
         pr = _pool_dump(task, cands)
@@ -113,6 +135,8 @@ def main():
     ap.add_argument("--ids", default="")
     ap.add_argument("--dump", action="store_true")
     ap.add_argument("--second", action="store_true", help="search again when the verifier rejects the answer")
+    ap.add_argument("--round4", action="store_true", help="round 3 plus the larger mined corpus, learned "
+                    "sketches, tables loaded before a 1.5 GB worker limit")
     ap.add_argument("--round3", action="store_true", help="mined prior, mined retrieval, code n-gram and alignment "
                     "features, round-3 ranker weights")
     a = ap.parse_args()
@@ -134,7 +158,7 @@ def main():
         n += 1
         ok += r["passed"]
         ab += r["abstain"]
-    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second, "round3": a.round3}
+    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second, "round3": a.round3, "round4": a.round4}
     pool_fh = open(a.out.replace(".jsonl", ".pool.jsonl"), "a") if a.dump else None
     beh_fh = open(a.out.replace(".jsonl", ".pool.beh.jsonl"), "a") if a.dump else None
     with open(a.out, "a") as fh, ProcessPoolExecutor(a.workers, initializer=_init, initargs=(opts,)) as ex:

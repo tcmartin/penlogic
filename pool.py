@@ -26,6 +26,9 @@ _OPTS = {}
 def load_set(name):
     if name == "train":
         return tasks.load_train()
+    if name.startswith("file:"):  # file:PATH.jsonl of generated tasks (synth_tasks format)
+        import synth_tasks
+        return synth_tasks.load_all(name[5:])
     if name.startswith("minedt"):
         import synth_tasks
         ts = synth_tasks.load_all(os.path.join(HERE, "data", "mined", "tasks.jsonl"))
@@ -116,6 +119,12 @@ def _work(job):
         import traceback
         err = traceback.format_exc()[-500:]
         cands = []
+    if os.environ.get("PLC_SKETCH_LIB") and not _OPTS.get("only_sketch"):
+        try:
+            import learned_sketch
+            cands += learned_sketch.candidates(task, exclude_key=f"{task.bench}/{task.task_id}")
+        except Exception:
+            pass
     if _OPTS.get("mined") and not _OPTS.get("only_sketch"):
         import solve2
         mr = solve2.mined_retriever()

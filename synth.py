@@ -468,6 +468,10 @@ class Search:
                 vals = tuple(fn(*xs) for xs in zip(*[a.vals for a in args]))
             else:
                 vals = [fn(*xs) for xs in zip(*[a.vals[:nr] for a in args])]
+        except MemoryError:
+            import memwatch
+            memwatch.hit()
+            return
         except Exception:
             return
         if nr != self.n:
@@ -548,8 +552,11 @@ class Search:
                     found_at = c
                 if found_at is not None and stop_on_solution and c >= found_at + extra_after:
                     break
-        except (Budget, MemoryError):
+        except Budget:
             pass
+        except MemoryError:
+            import memwatch
+            memwatch.hit()
         return self.solutions
 
     def all_terms(self):

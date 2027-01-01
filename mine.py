@@ -185,12 +185,25 @@ def main():
     max_files = int(sys.argv[sys.argv.index("--max-files") + 1]) if "--max-files" in sys.argv else 0
     bl_names, bl_bodies, bl_phr = benchmark_blocklist()
     seen_files, seen_bodies = set(), set()
+    skip_paths = set()
+    if "--resume-from" in sys.argv:
+        # continue an earlier mining run: skip files it already mined, keep its deduplication
+        for pp in sys.argv[sys.argv.index("--resume-from") + 1].split(","):
+            for line in open(pp):
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                skip_paths.add(r["path"])
+                seen_bodies.add(r["body_hash"])
     stats = dict(files=0, unique_files=0, funcs=0, kept=0, dup=0, contam_name=0, contam_body=0, contam_text=0)
     t0 = time.time()
     with open(out, "w") as fh:
         roots = sys.argv[sys.argv.index("--roots") + 1].split(",") if "--roots" in sys.argv else None
         for p in iter_files(max_files, roots):
             stats["files"] += 1
+            if p in skip_paths:
+                continue
             try:
                 data = open(p, "rb").read()
             except OSError:

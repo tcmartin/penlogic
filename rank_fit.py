@@ -39,6 +39,10 @@ def task_index():
                 _TASKS[f"{t.bench}/{t.task_id}"] = t
             for t in synth_tasks.load_all(os.path.join(HERE, "data", "mined", "tasks.jsonl")):
                 _TASKS[f"{t.bench}/{t.task_id}"] = t
+            for p in os.environ.get("PLC_EXTRA_TASKS", "").split(","):
+                if p:
+                    for t in synth_tasks.load_all(p):
+                        _TASKS[f"{t.bench}/{t.task_id}"] = t
         except Exception:
             pass
     return _TASKS

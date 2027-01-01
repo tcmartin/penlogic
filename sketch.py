@@ -481,7 +481,10 @@ def candidates(task, budget=4.0, prior=None):
         try:
             with _limit(min(left, share * 1.5) * 2 + 0.5):
                 out += fn(task, consts, costs, min(left, share * 1.5))
-        except (synth.Budget, MemoryError, RecursionError, _Slow):
+        except MemoryError:
+            import memwatch
+            memwatch.hit("sketch")
+        except (synth.Budget, RecursionError, _Slow):
             pass
     return out
 
