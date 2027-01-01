@@ -250,8 +250,9 @@ Whole system, strict scoring (pass / wrong / refused over the 294 cross-module d
 |---|---|---|---|---|---|---|
 | workspace-freeze-3 code (run `base0`) | 52/3/0 | 59/3/0 | 50/7/0 | 58/0/2 | 30/6/24 | 249/19/26 |
 | new core, TD off (run `full5`) | 52/3/0 | 59/3/0 | 50/7/0 | 59/0/1 | 54/5/1 | 274/18/2 |
+| freeze-4 code, TD off (run `full6`) | 52/3/0 | 59/3/0 | 50/7/0 | 59/0/1 | 55/4/1 | 275/17/2 |
 
-Each piece with and without it (`ws/ablate.py`): the system is deterministic, so only the cases where a
+Each piece with and without it (`ws/ablate.py`, on run `full5`): the system is deterministic, so only the cases where a
 piece fired can change; those are rerun with the piece switched off. Pass / wrong / refused on those cases:
 
 | Piece | Fired in | With | Without | Gain |
@@ -266,6 +267,9 @@ piece fired can change; those are rerun with the piece switched off. Pass / wron
 | TD values (10) | all | see below | | 0 |
 
 The gains overlap (a case can need the board and the chart), so they do not add up to the +25 total.
+
+**ICL first or program search first.** With the ICL library at `icl-freeze-1`, asking it before penlogic-code's
+search gave the same result on all 59 cases with examples (57/1/0 either way). Search stays first.
 
 **TD.** Trained by `ws/td.py` on dev, probes and held-out 1-2 (234 questions, 8 epochs, 15% exploration),
 tested on held-out 3 (three runs, failure reward -0.2, -0.05 and 0). With the failure reward at -0.2: 53/60 with the values and 53/60 without; routing

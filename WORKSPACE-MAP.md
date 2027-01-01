@@ -166,6 +166,13 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | Held-out 2 (60), written by the same author after round one | once, at `workspace-freeze-2b` | 53 / 2 / 5 | 55 / 0 / 5 | 3 / 35 / 22 |
 | Held-out 3 (60), written blind by a separate agent | once, at `workspace-freeze-3` | 30 / 7 / 23 | 31 / 6 / 23 | 4 / 33 / 23 |
 
+Round four (shared core, section 8), all development splits, TD off, run `full6` at the freeze code:
+dev 52/3/0, probes 59/3/0, held-out 1 50/7/0, held-out 2 59/0/1, held-out 3 55/4/1; total 275 / 17 / 2
+of 294 (the freeze-3 code on the same questions: 249 / 19 / 26). Regression checks 27/28. Round-four
+probes 16/20 (12/20 before the fixes they prompted). Per-piece gains: `LLM-MECHANISMS.md` section 3.
+ICL first versus program search first: identical on the 59 cases with examples (57/1/0 both); search
+stays first because it shows readable code.
+
 After round three (all of the above except held-out 3 used as development data): dev 52/55,
 probes 59/62, held-out 1 50/57 (all 7 misses are photo-classifier errors), held-out 2 59/60.
 
