@@ -1,11 +1,12 @@
 #!/bin/bash
-# Usage: ws/snap_run.sh TAG  -- all-on run (TD off) plus per-piece ablations from a snapshot worktree of HEAD,
+# Usage: ws/snap_run.sh TAG [PIECES] [COMMIT]  -- all-on run (TD off) plus per-piece ablations from a snapshot worktree of HEAD,
 # so development can continue while it runs; results are copied back to ws/results/.
 set -e
 cd "$(dirname "$0")/.."
-SNAP=/tmp/claude-1001/s/092890535642/scratchpad/ws-snap
-[ -d $SNAP ] || git worktree add --detach $SNAP HEAD -q
-git -C $SNAP checkout -q --detach $(git rev-parse HEAD)
+SNAP=/tmp/claude-1001/s/092890535642/scratchpad/ws-snap-$1
+COMMIT=$(git rev-parse ${3:-HEAD})
+[ -d $SNAP ] || git worktree add --detach $SNAP $COMMIT -q
+git -C $SNAP checkout -q --detach $COMMIT
 $SNAP/ws/pin_icl.sh > /dev/null
 TAG=$1; PIECES="${2:-board soft chart settle ground icl vote iclfirst}"; PY=/home/trevor/anaconda3/envs/cool/bin/python3; BACK=$(pwd)/ws/results
 systemd-run --user -p MemoryMax=3G -p MemorySwapMax=0 -p OOMScoreAdjust=800 --nice 10 --collect --unit ws-snap-$TAG \
