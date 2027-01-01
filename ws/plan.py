@@ -128,6 +128,14 @@ def extract_problem(text, ws):
         m = re.fullmatch(r"(?:if|suppose|say) (.+?),\s*(how (?:many|much) .+\?)", s.strip(), re.I)
         if m and re.search(r"\d|" + NUMWORDS, m.group(1), re.I):
             sents[i:i + 1] = [m.group(1)[0].upper() + m.group(1)[1:] + ".", m.group(2)[0].upper() + m.group(2)[1:]]
+    if getattr(ws, "board", None) is not None:        # "as many eggs as the number spoken in the audio" -> "4 eggs"
+        for i, s in enumerate(sents):
+            if not re.match(r"how (?:many|much)\b", s, re.I):
+                g, n = wboard.ground(ws, s)
+                if n:
+                    ws.trace.append(("ground", s, g))
+                    ws.stats["ground"] = ws.stats.get("ground", 0) + n
+                    sents[i] = g
     for qi, q in enumerate(sents):
         if not re.match(r"how (?:many|much)\b", q, re.I) or MEDIA.search(q) or not q.rstrip().endswith("?"):
             continue
@@ -244,6 +252,10 @@ class Workspace:
             self.inputs["image"] = Image(image, "") if isinstance(image, bytes) else Image(Path(image).read_bytes(), image)
         if audio:
             self.inputs["audio"] = Audio(audio, "") if isinstance(audio, bytes) else Audio(Path(audio).read_bytes(), audio)
+        self.stats, self.chart_memo, self.chart_off = {}, {}, 0
+        self.board = wboard.Board()
+        if on("board"):
+            wboard.seed(self, grids=False)          # media facts first, so extractors can ground text in them
         rest = text
         for ex in EXTRACTORS:
             rest = ex(rest, self)
@@ -259,11 +271,9 @@ class Workspace:
             demos = [(conv(a), conv(b)) for a, b in pairs]
         self.flow = WFlow(self, self.state, story, None, demos, text)
         self.depth = 0
-        self.stats, self.chart_memo, self.chart_off = {}, {}, 0
         self.attempts, self.explore, self.explore_eps = [], None, 0.0
-        self.board = wboard.Board()
         if on("board"):
-            wboard.seed(self)
+            wboard.seed(self, media=False)
 
     # ------------------------------------------------------------------ shared fallbacks (board, chart)
     def fallback_np(self, s):

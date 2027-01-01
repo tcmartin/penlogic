@@ -21,7 +21,7 @@ FILLER = set("""the a an of in on at to for is are was were be been it its this 
 do does did i my me you your here there please from which one ones given shown see can could would will tell give
 say me we us our value exactly just all any some has have had with by as into inside out shown currently now then
 also so right actually contained contains contain containing appear appears appearing present
-she he they them his her their him someone person""".split())
+she he they them his her their him someone person every each per""".split())
 
 SYN = {}
 for canon, ws in {
@@ -205,12 +205,12 @@ class Board:
 
 
 # ---------------------------------------------------------------------------- what perception posts
-def seed(ws):
+def seed(ws, grids=True, media=True):
     """Post every fact the inputs make available (lazily computed)."""
     b = ws.board
-    if "image" in ws.inputs:
+    if media and "image" in ws.inputs:
         _seed_image(ws, b)
-    if "audio" in ws.inputs:
+    if media and "audio" in ws.inputs:
         from ws.mods import speech
 
         def digit():
@@ -218,6 +218,8 @@ def seed(ws):
             ws.trace.append(("speech", "digit", f"{d} ({'confident' if conf else 'uncertain'})"))
             return int(d)
         b.post("the number digit spoken in the audio recording", digit, "number", "speech")
+    if not grids:
+        return
     if "grid_demos" in ws.inputs:
         from ws.mods import arc
         _seed_grid(b, lambda: arc.solved(ws), "output grid", 0.3)
@@ -298,3 +300,52 @@ def _seed_grid(b, getg, name, bonus):
     b.post(f"the number of columns of the {name}", lazy(lambda G: len(G[0])), "number", "arc", bonus)
     b.post(f"the number of cells of the {name}", lazy(lambda G: len(G) * len(G[0])), "number", "arc", bonus)
     b.post(f"the number of nonzero cells of the {name}", lazy(lambda G: sum(v != 0 for r in G for v in r)), "number", "arc", bonus)
+
+
+# ---------------------------------------------------------------------------- grounding text for other modules
+MODAL = r"(?:this|the|that|my|your) (?:picture|image|photo|photograph|pic|recording|audio|clip|sound|voice|grid|output|output grid|test grid)"
+
+
+def ground(ws, text):
+    """Replace phrases in a text that refer to an input ("every shape in this picture", "as many eggs as
+    the number spoken in the audio") by the values on the board, so a module that only reads text (the
+    word-problem solver) can use what perception found. Returns (text, n_replaced)."""
+    from ws.settings import off
+    if off("board") or off("ground"):
+        return text, 0
+    n = 0
+
+    def num(span):
+        v = ws.board.find(span, kind="number")
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+    def as_many(m):
+        nonlocal n
+        v = num(m.group(3))
+        if v is None:
+            return m.group(0)
+        n += 1
+        return f"{v} {m.group(2)}"
+    text = re.sub(r"\b(as many|as much) ([a-z]+(?: [a-z]+)?) as (the [\w\s-]{1,40}? (?:in|on|from|of) " + MODAL + r")", as_many, text, flags=re.I)
+
+    def each(m):
+        nonlocal n
+        v = num(m.group(0))
+        if v is None:
+            return m.group(0)
+        n += 1
+        noun = m.group(2)
+        plural = noun if noun.endswith("s") else noun + "s"
+        return f"each of the {v} {plural}"
+    text = re.sub(r"\b(every|each|per) ([a-z]+(?: [a-z]+)?) (?:in|on|of) " + MODAL, each, text, flags=re.I)
+
+    def the_number(m):
+        nonlocal n
+        v = num(m.group(0))
+        if v is None:
+            return m.group(0)
+        n += 1
+        return str(v)
+    text = re.sub(r"\bthe (?:number|digit|numeral|count|amount)(?: of [a-z]+(?: [a-z]+)?)?(?: (?:spoken|said|heard|read out|shown|pictured|seen))? "
+                  r"(?:in|on|from|of) " + MODAL, the_number, text, flags=re.I)
+    return text, n

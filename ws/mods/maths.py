@@ -19,14 +19,27 @@ def asks_problem(ws, phrase):
                 or re.fullmatch(r"(?:the )?(?:answer|result|solution) (?:to|of) the (?:word )?problem", p))
 
 
+def grounded(ws):
+    """The word problem with references to the inputs replaced by what the board holds (ws/board.py)."""
+    if "grounded" not in ws.cache:
+        from ws.board import ground
+        t, n = ground(ws, ws.inputs["problem"])
+        if n:
+            ws.trace.append(("ground", ws.inputs["problem"], t))
+            ws.stats["ground"] = ws.stats.get("ground", 0) + n
+        ws.cache["grounded"] = t
+    return ws.cache["grounded"]
+
+
 @op("math.word_problem", ins=("problem",), out="number",
     cues="many much answer problem left total cost spend spent have has altogether keep")
 def word_problem(ws, phrase):
     if not asks_problem(ws, phrase):
         return None
-    key = ("wp", ws.inputs["problem"])
+    text = grounded(ws)
+    key = ("wp", text)
     if key not in ws.cache:
-        ws.cache[key] = workers.get("math").call("word_problem", text=ws.inputs["problem"], strict=STRICT)
+        ws.cache[key] = workers.get("math").call("word_problem", text=text, strict=STRICT)
     r = ws.cache[key]
     ws.trace.append(("maths", "word_problem", r))
     if r.get("value") is None:
@@ -41,9 +54,10 @@ def word_problem_guess(ws, phrase):
     expression uses the operations the wording signals ("each" -> *, "ate"/"left" -> -, ...)."""
     if not asks_problem(ws, phrase):
         return None
-    key = ("wpg", ws.inputs["problem"])
+    text = grounded(ws)
+    key = ("wpg", text)
     if key not in ws.cache:
-        ws.cache[key] = workers.get("math").call("word_problem_ranked", text=ws.inputs["problem"])
+        ws.cache[key] = workers.get("math").call("word_problem_ranked", text=text)
     ranked = ws.cache[key].get("ranked") or []
     if not ranked:
         raise Fail("word problem not solved")
