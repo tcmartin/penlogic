@@ -586,6 +586,26 @@ workspace with ws.plan.answer on six questions (memory, list rule, arithmetic, g
   question; "What about Greer?" re-runs it with the name swapped. Memory corrections already go through
   remember(). Rewrites: "N years after that" -> "that plus N", "taking the X off" -> "minus the X", "before the
   discount" dropped.
+* Several values and no operation is not an answer: readings that only listed tool fields ("8; 10") are now
+  refused.
+* "new total / now" re-runs the last question only after a correction was applied; "same question" always.
+
+Measurements (pass / wrong / refused). Used sets: multi-turn parts of blind sets 4-6 plus the dev half of set 2
+(412 cases): freeze-7 59/72/281 -> now 63/68/281; blind set 1 114/28/78 -> 113/27/80; blind set 3 unchanged
+266/4/30; train 443/2/43 unchanged; golden 153/1/14, gate passes at 89,993 bytes.
+
+Fresh blind set 7 (300, scored once per system, before the last fix):
+
+| System | all | A | B | C multi-turn | outside |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 40/32/228 (-24) | 16/7/77 | 24/8/48 | 0/17/83 | 0/0/20 |
+| learn-freeze-7 | 67/37/196 (-7) | 30/8/62 | 32/12/36 | 4/17/79 | 1/0/19 |
+| this round | 67/41/192 (-15) | 30/8/62 | 32/12/36 | 4/21/75 | 1/0/19 |
+
+All four extra wrong answers came from one template ("Drop the course with the fewest credits. What's the new
+total?" re-ran the old question); the fix above came after scoring, so set 7 is dev data now. The record store
+and dialogue state have not yet produced a measurable gain on fresh multi-turn conversations.
+
 * Bytes: more regex strings and word sets (CNT, SYN, CAPS, REV, WDAY, TW, FW, AFTER, MARK, TOOLQ, ENDBAN, QW,
   NOISE) and the small learned tables (learned_rules, learned_lexicon, learned_words, learned_cues,
   learned_ignore, learned_block) are packed into tables.z by build_tables.py; rerun it after any learner
