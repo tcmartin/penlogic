@@ -15,6 +15,10 @@ questions but is right twice as often when it answers: 20 of 40 answered (50%
 precision, 1.5% accuracy) on all of GSM8K test, against 35 of 138 (25%, 2.7%) before.
 Its search would get 9.3% if it never refused. See the gsm2 section below.
 
+**Update, math-freeze-4 (Jan 1):** the strict z3 formaliser now answers alone when
+everything else refuses: 39 of 70 answered on all of GSM8K test (55.7% precision, 3.0%
+accuracy, above the old solver's 2.7%), and 23 of 32 (71.9%) on the old held-out half.
+
 **Update, math-freeze-3 (Dec 31, late):** a world-state scorer, 11,645 number-swapped
 variants of real training problems and a z3 check of story facts raise this to 30 of 53
 answered (56.6% precision, 2.3% accuracy) on all of GSM8K test, and 15 of 23 (65.2%) on
@@ -338,6 +342,45 @@ set that forces *some* value, and 308 accepted examples with local word features
 pick the right one. The variants confirm a set when they find one, but they cannot make
 a weak scorer precise. No model beat math-freeze-3, so there is no math-freeze-4 and the
 test was not scored again.
+
+### Round 6: the strict formaliser answers alone (`math-freeze-4`)
+
+Keeping the strict structure of `formal.py`, `gsm2/formal2.py` adds patterns one at a
+time and keeps a pattern only if precision on number-swapped variants of the *tune*
+problems (2,237 variants of 579 tune problems, answers known) stays at 80% or more:
+- one measured unit throughout (pounds, miles, hours, ...): kept;
+- guards against time shifts ("next year", "ago", "will be"), the ambiguous "N times
+  more", unknown starting amounts ("some money"), ratios, and questions about profit,
+  percentages, averages or shares: kept;
+- reading only the asked clause (without a trailing if-clause) as the question, and only
+  the if-clause as a stated total: kept;
+- stories with no named owner: rejected (4 more answers, none right);
+- "N things at M each" pairs: no effect.
+
+On the held-out tune variants formal2 forced 45 answers and 36 were right (80%); on the
+dev-train variants 114 of 149 (77%). Mining which reading of the question target works
+(`mine_target.py`) found only 29 sources where some reading forces the right answer on
+every variant, so target choice is not what limits coverage: most stories cannot be
+expressed in the strict language at all.
+
+math-freeze-4 is math-freeze-3 plus one rule: when everything else refuses, a value
+forced by formal2 is the answer. Dev-check (recomputed from the saved freeze-3 outputs):
+85 answered, 63 correct (74.1%, 4.2% accuracy) against 68 / 51 (75.0%, 3.4%).
+
+**GSM8K test, scored once after the `math-freeze-4` tag (5dbcf28):**
+
+| Set | Solver | Answered | Correct | Precision | Accuracy |
+|---|---|---|---|---|---|
+| all 1,319 | math-freeze-1 | 138 | 35 | 25.4% | 2.7% |
+| all 1,319 | math-freeze-3 | 53 | 30 | 56.6% | 2.3% |
+| all 1,319 | **math-freeze-4** | 70 | 39 | 55.7% | **3.0%** |
+| old held-out half | math-freeze-1 | 74 | 14 | 18.9% | 2.1% |
+| old held-out half | **math-freeze-4** | 32 | 23 | **71.9%** | **3.4%** |
+
+formal2 answered 17 test questions alone and got 9 right (53%), well under the 80% it
+showed on the tune variants: variants share their source's wording, so they overstate
+how well a pattern carries to new wording. math-freeze-4 is the first version that beats
+the old solver on accuracy as well as precision on all of the test set.
 
 ### Reproduce math-freeze-2
 
