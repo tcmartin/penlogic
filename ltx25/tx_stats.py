@@ -15,7 +15,7 @@ r = Reader(TX); h = header(TX)
 def natkey(s): return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
 keys = sorted([k for k in h if not k.endswith(("comfy_quant", "weight_scale"))], key=natkey)
 # the machine is shared: big int8 matrices only for a sample of depths; small tensors for every block
-SAMPLE = {0, 1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 46, 47}
+SAMPLE = {0, 4, 12, 20, 28, 36, 44, 47}
 def wanted(k):
     m = re.search(r"transformer_blocks\.(\d+)\.", k)
     return not (m and h[k]["dtype"] == "I8" and "embeddings_connector" not in k and int(m.group(1)) not in SAMPLE)

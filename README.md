@@ -303,7 +303,9 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 | block-matching warp, cross-fade, k-means-gated tables | | no gain | no gain |
 | in-sample ceiling of the 3-frame table | | | 22.00 / 2.64 |
 
-- The best code decoder captures about 29% of the motion energy. More training data helped every table (0.2-0.6 dB from 24 to 62 clips) and the ceiling is 1.2 dB higher, so data, not the form of the model, is the current limit. VIDEO_MORE
+- The best code decoder captures about 29% of the motion energy. More training data helped every table (0.2-0.6 dB from 24 to 62 clips) and the ceiling is 1.2 dB higher, so data, not the form of the model, is the current limit. Two more explicit rules were tried on the larger set:
+  - A motion field read from the latents (`video_motion4.py`): per voxel, a small table (1,925 numbers) predicts a velocity and a brightness change, and the still image is moved along its own gradient. With the real decoder's images and the best velocities this would give +1.2 dB over still (27.0 against 25.8); from latents it adds 0.13 dB and 0.43 dB of motion SNR. The cheapest motion model by far, but weak.
+  - Reduced-rank tables (`video_motion6.py`): the 3-frame block table keeps its full score at rank 128 (20.81 dB / 1.50), so it can be stored as 128 basis movies of 8 x 32 x 32 px plus a 385 x 128 table (3.2 M numbers instead of 10.6 M). Lower ranks lose.
 - The same tables on LTX-2's latents imitate LTX-2's decoder about 0.2 dB better (20.98 dB for the 3-frame table), but that decoder is 5.6 dB further from the real video.
 - The weights-only straight-through path of the 2.5 decoder is useless as a decoder (12.7 dB): without LTX-2's residual copies, nothing linear runs from latent to pixel.
 
@@ -323,6 +325,8 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 | patch-embedding gain curves (4 models) | 57-66 numbers each, under 100 bytes each |
 | k-means classifier: dictionary + whitening (float32, unpacked) | 739,018 (+ ridge weights 8,000 x 10) |
 | LTX-2 still-patch video decoder table at 6 bits | about 371,520 |
+| LTX-2.5 audio decoder, best (`ltx25/audio_codec.py`, float16) | 2,885,632 |
+| LTX-2.5 video decoder, 3-frame block table at rank 128 (float16) | about 6,400,000 |
 
 ## What is not done, and what fails
 

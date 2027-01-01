@@ -144,6 +144,23 @@ A random matrix would put 3.1% (video) or 6.25% (audio) there.
 - The last two blocks write the answer. Block 47's audio text cross-attention puts 33% of its output there (block 46: 13%), its video feed-forward 6.9%, and its audio -> video attention 5.7%. Block 0's audio feed-forward (20%) and block 2's video feed-forward (8.4%) also write directly, early.
 - So for audio, the final word comes from text: the last block's audio cross-attention to the prompt writes straight into the predicted audio latent.
 
+## Where attention is flat enough to be an average (`ltx25/tx_flat.py`, `tx_heads.py`)
+
+Queries and keys are RMS-normalised over the whole layer and then multiplied by the q-norm and k-norm gains, so a head's logits are bounded by about |g_q,h| |g_k,h| / sqrt(d). When that bound B is small, all attention weights are within a factor exp(2B) of each other and the attention is simply the average of the values.
+
+| attention | median head bound, block 0 / 8 / 16 / 24 / 32 / 47 |
+|---|---|
+| video self-attention | 0.53 / 3.0 / 5.8 / 10.6 / 13.9 / 21.5 |
+| video text cross-attention | **0.11 / 0.18 / 0.33 / 1.96 / 3.73 / 2.0** |
+| audio self-attention | 0.39 / 3.4 / 3.9 / 6.5 / 8.0 / 8.8 |
+| audio text cross-attention | 2.1 / 2.2 / 2.8 / 4.0 / 5.1 / 6.4 |
+| audio -> video / video -> audio | 0.15-0.17 / 1.8 / 2.5-2.9 / 5.2-5.5 / 6.4-7.0 / 7.1-7.7 |
+
+- The video stream's text cross-attention is almost uniform in the first half of the network: in blocks 0-6, 8, 9 and 14 every head stays within a factor 2 of uniform (bound < 0.35). There it just adds the average of the 1024 text-context tokens, the same vector for every video token. For a given prompt that is one fixed vector per block: a table entry, computed once.
+- The audio stream reads text selectively from the start (bound about 2 from block 0), which fits the last block's audio text attention writing the audio prediction directly.
+- In block 0 every attention is close to flat (bounds 0.15-0.53): the first block mostly mixes global averages.
+- Sharpness grows with depth everywhere; video self-attention ends the sharpest (21).
+
 ## The video VAE 2.5 (`ltx25/vae25_read.py`, `vae25_read.json`)
 
 ```
@@ -179,7 +196,8 @@ The real 2.5 VAE reproduces the original clips at **30.4 dB; LTX-2's VAE manages
 - A perfect still decoder (each 8-frame block replaced by its mean) would score 25.8 dB against the real decoder. So motion costs at most about 5 dB here; the rest of the gap is spatial detail.
 - The change inside a block has a simple time shape. One profile shared by all pixels holds 56% of it (three hold 85%): a step from the first half of the block to the second, with the switch in frames 3-5 (profile -0.46 -0.43 -0.24 -0.13 0.01 0.35 0.45 0.46). This matches the weights: the time-doubling convs write the two halves of each step almost independently.
 - With the best per-pixel amplitude on that profile (an oracle), the score rises from 25.8 to 28.4 dB.
-- It is not translation of the block images: warping each block's mean along block-matching flow between neighbouring blocks gives nothing (25.65 dB, below still). A cross-fade between neighbouring block means gives +0.5 dB.
+- Pure translation inside the block explains part of it: moving each block's image along its own gradient with the best velocity per voxel gives 27.0 dB (still: 25.8; best per-pixel step: 28.4).
+- It is not translation between blocks: warping each block's mean along block-matching flow between neighbouring blocks gives nothing (25.65 dB, below still). A cross-fade between neighbouring block means gives +0.5 dB.
 - Code-only results (latents in, frames out), against the real decoder:
 
 | decoder | numbers | 24 training clips | 62 training clips |
@@ -195,6 +213,8 @@ The real 2.5 VAE reproduces the original clips at **30.4 dB; LTX-2's VAE manages
 | still table + 3 step profiles (3 latent frames) | 3.9 M | - | 20.75 / 1.47 |
 | **3x3 still table + 3 step profiles, with neighbours** | 16.5 M | - | **20.91** / 1.19 |
 | in-sample ceiling of the 3-frame block table (fitted on the held-out clips too) | | | 22.00 / 2.64 |
+| still table + motion field read from the latents (velocity + brightness change per voxel) | 0.79 M + 1,925 | - | 20.52 / 0.43 (66 clips) |
+| 3-frame block table at rank 128 | 3.2 M | - | 20.81 / 1.50 (66 clips) |
 
 Entries are PSNR / motion SNR against the real decoder on the 21 held-out clips. The 62-clip set adds 38 clips that were only encoded; their training target is the original video.
 (Motion SNR: how much of each block's change around its mean is reproduced; 0 dB means none, 3 dB would mean half.)
@@ -254,7 +274,7 @@ The real encoder-decoder round trip is very accurate: held-out log-mel error 0.8
 | late blocks (37-45) | heavy feature writing by FF (gates up to 2.7) | gates |
 | last blocks (46-47) | write the prediction; for audio, the text cross-attention writes it directly | **supported**: 13% and 33% of audio text cross-attention output lands in the output subspace (random 6%) |
 | AV cross-attention heads | a fixed ladder of time scales, from "whole clip" to "same 20 ms" | **read** from RoPE frequencies and norm gains; two thirds of q/k energy in the loose-alignment heads |
-| text cross-attention | the same strength at every depth and step | gate 0.87-0.89 everywhere |
+| text cross-attention | the same strength at every depth and step; for video, a plain average of the text context in the first half | gate 0.87-0.89 everywhere; head logit bounds below 0.35 in 10 early blocks |
 | video VAE decoder | first stage = gain control; middle = time synthesis; last = spatial detail per frame | weights (time taps, rank-one test, upsampler time halves) |
 | audio VAE decoder | shift-invariant painting of 8 patterns + a smooth nonlinearity | **supported**: weight patterns match data tables (cosine 0.83); squared features cut the error by 22% |
 
