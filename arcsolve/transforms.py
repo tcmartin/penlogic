@@ -650,6 +650,68 @@ def scale_into_frame(g):
     return None
 
 
+def seed_stripes(g):
+    """Two seed cells of different colours start alternating full lines across the grid: lines run
+    along the shorter side, and repeat forward with period twice the seeds' distance."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    pts = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if len(pts) != 2 or pts[0][2] == pts[1][2]:
+        return None
+    vertical = w >= h          # lines are columns when the grid is wide
+    (y1, x1, c1), (y2, x2, c2) = sorted(pts, key=lambda p: (p[1], p[0]) if vertical else (p[0], p[1]))
+    a, b = (x1, x2) if vertical else (y1, y2)
+    d = b - a
+    if d <= 0:
+        return None
+    m = [[bg] * w for _ in range(h)]
+    n = w if vertical else h
+    k = 0
+    while a + k * 2 * d < n:
+        for pos, c in ((a + k * 2 * d, c1), (b + k * 2 * d, c2)):
+            if pos < n:
+                for i in range(h if vertical else w):
+                    if vertical:
+                        m[i][pos] = c
+                    else:
+                        m[pos][i] = c
+        k += 1
+    return G(m)
+
+
+def scale_to_frame(g):
+    """A hollow rectangular frame and one other object: the object is scaled by the integer factor that
+    makes it fill the frame's interior, and the framed rectangle is the output."""
+    bg = bg_of(g)
+    obs = objects(g, bg, True, False)
+    frames = []
+    for o in obs:
+        if o.h >= 3 and o.w >= 3 and o.size == 2 * (o.h + o.w) - 4 and \
+                all((y in (o.y0, o.y1 - 1) or x in (o.x0, o.x1 - 1)) for y, x in o.pts):
+            frames.append(o)
+    if len(frames) != 1:
+        return None
+    f = frames[0]
+    others = [o for o in objects(g, bg, True, True) if not (set(o.pts) & set(f.pts))]
+    if len(others) != 1:
+        return None
+    t = others[0]
+    ih, iw = f.h - 2, f.w - 2
+    if ih % t.h or iw % t.w or ih // t.h != iw // t.w:
+        return None
+    k = ih // t.h
+    out = [[g[y][x] if (y, x) in set(f.pts) else bg for x in range(f.x0, f.x1)] for y in range(f.y0, f.y1)]
+    for y in range(t.h):
+        for x in range(t.w):
+            v = g[t.y0 + y][t.x0 + x]
+            if v == bg:
+                continue
+            for i in range(k):
+                for j in range(k):
+                    out[1 + y * k + i][1 + x * k + j] = v
+    return G(out)
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -1911,6 +1973,7 @@ def build():
     ]
     L += make_obj_picks()
     L += [("stair_bar", stair_bar), ("max_obj_cols", max_objects_columns)]
+    L += [("seed_stripes", seed_stripes), ("scale_to_frame", scale_to_frame)]
     L += [("into_holes", fit_into_holes), ("reflect_lines", lambda g: reflect_across_lines(g, False)),
           ("reflect_lines_keep", lambda g: reflect_across_lines(g, True)), ("scale_into_frame", scale_into_frame)]
     L += [("complete_tpl", lambda g: complete_templates(g, False)), ("complete_tpl8", lambda g: complete_templates(g, True)),
