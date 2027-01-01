@@ -41,7 +41,7 @@ def play_synth(args):
     w = {k: v for k, v in agent.mem.get("w", {}).items() if not k.startswith(("('tc'", "('cc'", "('fc'", "('dc'"))}
     return dict(family=family, seed=seed, levels=level, total=g.nlev, won=obs.state == GameState.WIN,
                 used=used, baselines=g.baselines, actions=total, why=agent.why_counts, w=w,
-                contacts=agent.mem.get("contacts", []))
+                contacts=agent.mem.get("contacts", []), rules=agent.mem.get("rules", []))
 
 
 def main():
@@ -57,6 +57,7 @@ def main():
     ap.add_argument("--memory", default="")
     ap.add_argument("--learn", default="")
     ap.add_argument("--contacts-out", default="", help="fit contact values (ridge) and write them here")
+    ap.add_argument("--rules-out", default="", help="write the cross-game prior over first-contact outcomes")
     args = ap.parse_args()
     params = json.loads(args.params)
     memory = json.loads(Path(args.memory).read_text()) if args.memory else {}
@@ -66,7 +67,7 @@ def main():
     with Pool(args.workers) as pool, open(args.out, "w") as fo:
         for r in pool.imap_unordered(play_synth, jobs):
             rows.append(r)
-            fo.write(json.dumps({k: v for k, v in r.items() if k not in ("w", "contacts")}) + "\n")
+            fo.write(json.dumps({k: v for k, v in r.items() if k not in ("w", "contacts", "rules")}) + "\n")
             fo.flush()
     if args.contacts_out:
         import numpy as np
@@ -78,6 +79,14 @@ def main():
             Path(args.contacts_out).write_text(json.dumps(dict(features=names, w=[round(float(v), 4) for v in w],
                                                           samples=len(X), games=len(rows)), indent=1))
             print("contact values", dict(zip(names, [round(float(v), 3) for v in w])), "samples", len(X))
+    if args.rules_out:
+        prior = defaultdict(lambda: defaultdict(int))
+        for r in rows:
+            for x, out in r["rules"]:
+                prior[json.dumps(list(x))][out] += 1
+        Path(args.rules_out).write_text(json.dumps(dict(prior={k: dict(v) for k, v in prior.items()},
+                                                        games=len(rows)), indent=1))
+        print("rule prior", {k: dict(v) for k, v in prior.items()})
     if args.learn:
         acc = defaultdict(list)
         for r in rows:

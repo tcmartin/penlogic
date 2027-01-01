@@ -212,6 +212,47 @@ shape (or its box's outline) can be chosen, places' colours are learned and neve
 placed piece is left alone and another selected, and the avatar is re-learned after a selection
 click. The wider selection only turns on after a piece has been placed in this game.
 
+## Round 6 (not frozen): an EMPA-style theory learner
+
+After Tsividis et al. 2021 (EMPA). `theory.py` holds the world model as a small program: object
+classes are colours at the avatar's lattice positions; each class has interaction rules from a
+DSL (pass, block, destroy, push, kill, win, toggle other classes), fitted per (class, agent
+state) from every contact, whoever chose the move. As in EMPA the maximum-a-posteriori rule is
+kept, and a contradiction makes the rule conditional instead of discarding it: rare passable or
+blocking classes are retested when the agent state (pick-ups) changes; a class that won a level
+before but not now needs the classes present now (and never at a win) cleared first (EMPA's
+count(class) == 0 termination rules); a failed win is retried only after the world changes.
+Exploration contacts each class the theory cannot predict; a cross-game prior over first-contact
+outcomes (colour-free features, counted in self-play on training families) orders those
+contacts. Planning is breadth-first search with novelty pruning over predicted states (avatar
+position, removed and moved objects, pick-ups, toggled classes) towards a predicted win, else an
+exploratory contact, else a pick-up; every step replans from the refitted theory.
+
+Results on synthetic families (10 games each, seeds 0-9):
+
+| | no theory (round 5) | theory, full | theory + rule prior | theory, exploit only |
+|---|---|---|---|---|
+| keydoor (train) | 27 | 39 | 39 | 30 |
+| coins (train) | 27 | 38 | 33 | 23 |
+| push (train) | 19 | 6 | 13 | 20 |
+| energy (train) | 33 | 32 | 27 | 33 |
+| hazard (train) | 47 | 43 | 41 | 47 |
+| switch (held out) | 42 | 42 | 42 | 42 |
+| mixed (held out) | 34 | 32 | 32 | 34 |
+| rotkey (held out) | 30 | 23 | 20 | 25 |
+| select (held out) | 8 | 4 | 7 | 8 |
+| held-out total | 114 | 101 | 101 | 109 |
+
+The theory learner wins where it was traced (keydoor, coins) and loses on the held-out families,
+mostly rotkey, where the thing that matters (the key's orientation) is not in its agent state.
+On the real development games (seeds 0-1, everything else as in round 5) the full theory
+learner clears 24 levels against 27 without it (cn04 -2, sc25 -1, the rest equal), so no
+cross-validation was spent on it and there is no freeze-5. It is off by default
+(`theory=False`). Why it falls short, as far as the traces show: the agent state is only a
+pick-up count, so rules that depend on other state (a key's orientation, a selected piece) look
+contradictory; classes are single colours at lattice cells, which splits multi-colour objects;
+and exploring every unknown class costs more actions than the 5x budget leaves on easy levels.
+
 ## Parts and how they connect
 
 ```

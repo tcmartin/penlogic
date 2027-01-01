@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from horizon import Planner  # experience graph with discounted value propagation
 from patterns import MiniMap, SlotFill, indicator_pairs
 from priors import RegionMatch, EffectModel, ClickModel
+from theory import Theory, TheoryPlanner
 
 RESET = (0,)
 # The floor under a move is the changed colour that also surrounds the changed area (always,
@@ -183,7 +184,8 @@ class Agent:
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
                            unknown_cost=3.0, target_patience=40, odd_bonus=0.0, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=False, dock=True, pattern=True, deadly=True, select=True, indicator=True, minimap=True, slotfill=True,
                            vol_strict=True, reset_cost=6.0, reset_fallback=False, replay=True, replay_bonus=0.5,
-                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5, clickmodel=True, multipush=True, mirror_plan=False, select_model=True, vi_nav=True, vi_mode="fallback", vi_gamma=0.93, contact_values=False, cv_weight=1.0, carry=True,
+                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5, clickmodel=True, multipush=True, mirror_plan=False, select_model=True, vi_nav=True, vi_mode="fallback", vi_gamma=0.93, contact_values=False, cv_weight=1.0, carry=True, theory=False, theory_mode="full", rule_prior=False,
+                           rp_file=str(Path(__file__).resolve().parent / "rule_prior.json"),
                            cv_file=str(Path(__file__).resolve().parent / "contact_values.json"),
                            lt_file=str(Path(__file__).resolve().parent / "learned_targets.json"))
         if params:
@@ -223,6 +225,15 @@ class Agent:
         self.slots = SlotFill()
         self.rmatch = RegionMatch()
         self.cmodel = ClickModel()  # kept across levels: stencil and colour cycle
+        self.theory = Theory()  # kept across levels: interaction rules per class
+        if self.params["rule_prior"]:
+            try:
+                import json
+                raw = json.loads(Path(self.params["rp_file"]).read_text())["prior"]
+                self.theory.prior = {tuple(json.loads(k)): Counter(v) for k, v in raw.items()}
+            except Exception:
+                self.theory.prior = None
+        self.tplanner = TheoryPlanner(self.theory)
         self.effects = EffectModel()  # kept across levels: what each colour does when entered
         self.solution = []  # appearance signatures of what the last cleared level's solution touched
 
@@ -269,6 +280,7 @@ class Agent:
         if not cleared_last:
             self.credit(0)
         self.close_contacts(cleared_last)
+        self.mem["rules"] = list(self.theory.first)
 
     # ---------------- per-level state ----------------
     def close_contacts(self, cleared):
@@ -333,6 +345,10 @@ class Agent:
         self.mirror_calls = 0
         self.revisits = 0
         self.since_revisit = 0
+        self.picks = 0  # agent state for the theory: pick-ups this level
+        self.t_pending = None  # (position, class, state) of a contact awaiting its outcome
+        self.t_leave = []  # (position, class, state): judged destroy/pass once the avatar leaves
+        self.t_floor = None
         self.placed = set()
         self.want_select = False
         self.touch_out = {}  # colour -> {"vanished", "stayed", "refused"} seen this level
@@ -913,6 +929,20 @@ class Agent:
             self.interact = 2
             return None
         self.mirror_calls = getattr(self, "mirror_calls", 0)
+        if self.params["theory"]:
+            self.safe("theory", self.theory_leave, f)
+            a = None
+            if self.params["push"] and self.pushable:
+                a = self.safe("push", self.push_step, f)  # a pushed object with a place comes first
+                if a is not None:
+                    self.goal = None
+                    self.why = "push"
+                    return (a,)
+            a = self.safe("theory", self.theory_step, f)
+            if a is not None:
+                self.goal = None
+                self.why = "theory"
+                return (a,)
         if self.params["mirror_plan"] and self.comp is not None and self.comp_pos is not None and self.mirror_calls < 40:
             self.mirror_calls += 1
             a = self.safe("mirror_plan", self.comp_step, f)
@@ -1112,6 +1142,166 @@ class Agent:
         if not m.any():
             return None
         return Counter(f[m].tolist()).most_common(1)[0][0]
+
+    # ---------------- theory learner (EMPA-style) ----------------
+    def lattice_classes(self, f):
+        """Class of every position the avatar could occupy: the rarest small colour under its
+        footprint there, else the majority colour. Returns (classes, floor class, step)."""
+        mv = self.moves()
+        step = max(max(abs(dy), abs(dx)) for dy, dx in mv.values())
+        if any(abs(v) not in (0, step) for d in mv.values() for v in d):
+            return None
+        ry, rx = self.av_offsets()
+        ah, aw = int(ry.max()) + 1, int(rx.max()) + 1
+        py, px = self.av_pos
+        ys = list(range(py % step, 64 - ah + 1, step))
+        xs = list(range(px % step, 64 - aw + 1, step))
+        if len(ys) * len(xs) > 2500:
+            return None
+        own = self.avatar_mask(self.av_pos)
+        g = f.astype(np.int16).copy()
+        g[own | self.vol] = -1
+        total = Counter(f[~own].ravel().tolist())
+        Y = np.array(ys)[:, None]
+        X = np.array(xs)[None, :]
+        counts = {}
+        for col in total:
+            m = (g == col).astype(float)
+            ii = np.zeros((65, 65))
+            ii[1:, 1:] = m.cumsum(0).cumsum(1)
+            counts[col] = ii[Y + ah, X + aw] - ii[Y, X + aw] - ii[Y + ah, X] + ii[Y, X]
+        volc = np.zeros((65, 65))
+        volc[1:, 1:] = self.vol.astype(float).cumsum(0).cumsum(1)
+        vcount = volc[Y + ah, X + aw] - volc[Y, X + aw] - volc[Y + ah, X] + volc[Y, X]
+        cols = sorted(total, key=lambda c: total[c])
+        small = [c for c in cols if total[c] < 0.15 * f.size]
+        big = [c for c in cols if c not in small]
+        self.theory.fixed.update(int(c) for c in big)
+        self.theory.present = frozenset(int(c) for c in small)
+        aarea = int(self.avatar[0].sum())
+        for r, c in enumerate(small):
+            if int(c) in self.theory.feat:
+                continue
+            _, nobj = label(f == c)
+            per = total[c] / max(nobj, 1)
+            self.theory.feat[int(c)] = (min(r, 3), min(nobj, 3), int(per > aarea))
+        classes = {}
+        for i, y in enumerate(ys):
+            for j, x in enumerate(xs):
+                if vcount[i, j] > 0:
+                    continue
+                cls = None
+                for c in small:
+                    if counts[c][i, j] > 0:
+                        cls = c
+                        break
+                if cls is None:
+                    best = max(big or cols, key=lambda c: counts[c][i, j])
+                    if counts[best][i, j] == 0:
+                        continue
+                    cls = best
+                classes[(y, x)] = int(cls)
+        # Floor: the common colour the avatar has been seen to walk over.
+        walked = [c for c in total if self.passable[c] > 0 and self.blocking[c] <= self.passable[c]]
+        if walked:
+            self.t_floor = int(max(walked, key=lambda c: total[c]))
+        elif self.t_floor is None:
+            ring = binary_dilation(own, iterations=2) & ~own
+            self.t_floor = Counter(f[ring].tolist()).most_common(1)[0][0] if ring.any() else None
+        # The avatar's own cell counts as floor.
+        classes[tuple(self.av_pos)] = self.t_floor
+        return classes, self.t_floor, step
+
+    def cell_class(self, f, pos):
+        """Class of one lattice position (same rule as lattice_classes)."""
+        own = self.avatar_mask(self.av_pos)
+        ry, rx = self.av_offsets()
+        ny, nx = ry + pos[0], rx + pos[1]
+        ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+        if not ok.all():
+            return None
+        m = np.zeros((64, 64), bool)
+        m[ny, nx] = True
+        m &= ~own & ~self.vol
+        if not m.any():
+            return None
+        total = Counter(f[~own].ravel().tolist())
+        here = Counter(f[m].tolist())
+        small = [c for c in here if total[c] < 0.15 * f.size]
+        if small:
+            return int(min(small, key=lambda c: total[c]))
+        return int(here.most_common(1)[0][0])
+
+    def theory_step(self, f):
+        """Plan with the best theory: reach a predicted win, else the contact the theory cannot
+        predict (exploration), else a pick-up. Returns the first key or None."""
+        if self.avatar is None or self.av_pos is None or len(self.moves()) < 2:
+            return None
+        lc = self.lattice_classes(f)
+        if lc is None:
+            return None
+        classes, floor, step = lc
+        avoid = frozenset(self.dead_cells)
+        refused = {k for k, v in self.blocked_moves.items() if v >= 1}
+        keys, kind = self.tplanner.plan(classes, tuple(self.av_pos), self.moves(), floor, self.picks, avoid=avoid,
+                                        refused=refused)
+        if not keys:
+            return None
+        if self.params["theory_mode"] == "exploit" and kind[0] != "win":
+            # Exploit mode: the theory plans only towards a predicted win; exploring and
+            # subgoals stay with the target-based navigator (which still feeds the theory).
+            self.t_pending = None
+            return None
+        if self.timer_len and len(keys) >= self.timer_len - self.since_reset:
+            return None  # cannot get there before the timer runs out
+        a = keys[0]
+        d = self.moves()[a]
+        tgt = (self.av_pos[0] + d[0], self.av_pos[1] + d[1])
+        cls = classes.get(tgt)
+        self.t_pending = (tgt, cls, self.picks) if cls is not None and cls != floor else None
+        self.t_kind = kind
+        return a
+
+    def theory_outcome(self, f0, f1, diff, before):
+        """Classify the outcome of the contact just made, and any effect on other classes."""
+        tgt, cls, st = self.t_pending
+        self.t_pending = None
+        if self.av_pos is None or before is None:
+            return
+        if tuple(self.av_pos) == tuple(before):
+            self.theory.observe(cls, "block", st)
+            return
+        if getattr(self, "pushed", False) and cls in self.pushable:
+            self.theory.observe(cls, "push", st)
+            return
+        # pass or destroy: judged when the avatar leaves the cell.
+        self.t_leave.append((tgt, cls, st))
+        # Effects elsewhere: colours that vanished far from the avatar.
+        own = binary_dilation(self.avatar_mask(before) | self.avatar_mask(self.av_pos), iterations=2)
+        c0 = Counter(f0[diff & ~own].tolist())
+        c1 = Counter(f1[~own].tolist())
+        t0 = Counter(f0[~own].tolist())
+        gone = {c for c, n in c0.items() if n >= 3 and c1[c] <= 0.5 * t0[c] and c != cls}
+        self.theory.observe_toggle(cls, gone)
+
+    def theory_leave(self, f):
+        keep = []
+        own = self.avatar_mask(self.av_pos)
+        ry, rx = self.av_offsets()
+        for tgt, cls, st in self.t_leave:
+            m = np.zeros((64, 64), bool)
+            ny, nx = ry + tgt[0], rx + tgt[1]
+            ok = (ny >= 0) & (ny < 64) & (nx >= 0) & (nx < 64)
+            m[ny[ok], nx[ok]] = True
+            if (m & own).any():
+                keep.append((tgt, cls, st))
+                continue
+            if (f[m] == cls).any():
+                self.theory.observe(cls, "pass", st)
+            else:
+                self.theory.observe(cls, "destroy", st)
+                self.picks += 1
+        self.t_leave = keep
 
     # ---------------- pushing ----------------
     def learn_push(self, f0, f1, before):
@@ -1685,7 +1875,8 @@ class Agent:
         else:
             a = self.navigate(f)
         if a is not None:
-            self.why = f"nav pos={self.av_pos} goal={self.goal[0] if self.goal else None} moves={self.moves()}"
+            if not self.why.startswith("theory"):
+                self.why = f"nav pos={self.av_pos} goal={self.goal[0] if self.goal else None} moves={self.moves()}"
             return a
         self.why = "explore" 
         a, ft = self.explore(s, cands, f)
@@ -1709,6 +1900,14 @@ class Agent:
         if f0 is None:
             f0 = np.array(obs.frame[-1], dtype=np.uint8)
         contact = self.contact_colour(f0, a[0]) if self.params["effect_model"] and a[0] != 6 else None
+        if self.params["theory"] and self.t_pending is None and a[0] != 6 and self.avatar is not None \
+                and self.av_pos is not None and a[0] in self.moves():
+            # Every contact is evidence for the theory, whoever chose the move.
+            d = self.moves()[a[0]]
+            tgt = (self.av_pos[0] + d[0], self.av_pos[1] + d[1])
+            cls = self.safe("theory", self.cell_class, f0, tgt)
+            if cls is not None and cls != self.t_floor:
+                self.t_pending = (tgt, cls, self.picks)
         self.level_steps = getattr(self, "level_steps", 0) + 1
         if contact is not None:
             x = self.safe("contact_rec", self.colour_features, f0, contact)
@@ -1716,6 +1915,9 @@ class Agent:
                 self.contacts.append((x, self.level_steps))
         if nxt.levels_completed > self.level:
             self.effects.observe(contact, "clear")
+            if self.t_pending is not None and a[0] != 6:
+                self.theory.observe(self.t_pending[1], "win", self.t_pending[2])
+            self.t_pending = None
             if self.params["replay"]:
                 self.safe("replay", self.record_solution, f0, a)
             return
@@ -1724,6 +1926,9 @@ class Agent:
             t = self.since_reset
             if not (self.params["timer"] and any(abs(t - u) <= 1 for u in self.death_times)):
                 self.effects.observe(contact, "die")
+                if self.t_pending is not None and a[0] != 6:
+                    self.theory.observe(self.t_pending[1], "kill", self.t_pending[2])
+            self.t_pending = None
             if self.params["timer"] and any(abs(t - u) <= 1 for u in self.death_times):
                 # Two lives ended after the same number of actions: a timer (energy, moves left),
                 # not a place. Take back what the earlier deaths at this time taught.
@@ -1813,6 +2018,8 @@ class Agent:
         before = self.av_pos
         if a[0] != 6:
             self.learn_motion(a[0], f0, f1, diff)
+            if self.params["theory"] and self.t_pending is not None:
+                self.safe("theory", self.theory_outcome, f0, f1, diff, before)
             if contact is not None and a[0] in self.moves():
                 pushed_now = getattr(self, "pushed", False) and contact in self.pushable
                 self.effects.observe(contact, "blocked" if self.av_pos == before else ("push" if pushed_now else "pass"))
@@ -1840,6 +2047,11 @@ class Agent:
                 self.goal = None
         # TD backup on the experience graph: unusual world changes count as small rewards.
         self.td.observe(s, a, 0.3 if self.world_changed else 0.0, t)
+        if self.params["theory"] and changed and self.avatar is not None:
+            # Something besides the avatar changed: a failed win may work now.
+            own = binary_dilation(self.avatar_mask(before) | self.avatar_mask(self.av_pos), iterations=1)
+            if (diff & ~own).sum() > 2:
+                self.theory.stale_win = set()
 
     def learn_deadly(self, frames):
         """The rarest non-avatar colour that moved during the death animation is the killer.

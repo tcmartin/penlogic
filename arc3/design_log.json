@@ -310,6 +310,41 @@
    },
    "since": "round 5",
    "note": "Click-to-select: pieces are single-colour regions too (touching pieces), any piece with a place of its shape (or the outline of its box) elsewhere can be selected, places' colours are learned and never selected, a placed piece is left and another selected, and the avatar is re-learned after a selection click. Tuned on the pick family (sources ka59, cn04); the select family stays held out."
+  },
+  "theory": {
+   "games": [],
+   "synthetic": [
+    "keydoor",
+    "hazard",
+    "coins",
+    "push",
+    "energy"
+   ],
+   "params": {
+    "theory": false
+   },
+   "since": "round 6",
+   "note": "theory.py: EMPA-style theory learner for keyboard games. Classes are colours at avatar-lattice positions; rules (pass, block, destroy, push, kill, win, toggle other classes) are fitted per (class, agent state) from every contact; passable and blocking rare classes are retested after the agent state changes; a class that won before but not now needs the classes present now (and never at a win) cleared first. Breadth-first search with novelty pruning plans to a predicted win, else the contact the theory cannot predict, else a pick-up. Designed from the paper and traced on synthetic keydoor, hazard, coins, push and energy games; no real game traced."
+  },
+  "rule_prior": {
+   "games": [],
+   "synthetic": [
+    "maze",
+    "keydoor",
+    "push",
+    "coins",
+    "energy",
+    "hazard",
+    "mirror",
+    "multipush",
+    "mirror2",
+    "pick"
+   ],
+   "params": {
+    "rule_prior": false
+   },
+   "since": "round 6",
+   "note": "Cross-game prior over the first-contact outcome of a class, by colour-free features (rarity rank, number of objects, object size vs avatar), counted from self-play on training families. Orders exploratory contacts (expected value minus path length)."
   }
  },
  "rejected": {
