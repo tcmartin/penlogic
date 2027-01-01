@@ -218,3 +218,14 @@ Freeze-2 = freeze-1 + no pruning of harmless entries + library ops searched firs
   could never be proposed again, so the grid and digit lifts of stage 1's programs never came back (grids stayed
   at baseline, unlike dev2). Fixed after the freeze (continual-freeze-2b); stream 2's full run used freeze-2
   with the bug, though its library had nothing to lift after a rollback.
+
+## 7. After the freezes: post-hoc runs (NOT blind: I had seen each stream's scores and diagnosed on it)
+
+**Stream 1 with freeze-2b** (freeze-2 + the lift-cache fix), runs-stream1-posthoc/full-freeze2b: ACC 54.2%
+(freeze-1: 51.7%, baseline 37.5%), BWT +4.0, FWT +16.0, wrong 0.8%. The no-pruning fix did what it was for: the
+mixed stage's "odd-position digits" stays solved through stage 6 (mixed 0% -> 20%). Searching library ops first
+did not fix "collapse then swap ends": there the library op is the *second* step, and icl's DP never applied it
+to the state "runs collapsed" because the state table had filled before its loop reached that state (the same
+solve finds nothing in 28 s). Freeze-3b adds a DP pass that applies library ops to every state outside the cap;
+with it the same episode is solved (`lib:L15 . std:itertools.groupby:keys`, 38 s at this load). That check used a
+stream-1 episode, so stream 1 is now dev data for that change.
