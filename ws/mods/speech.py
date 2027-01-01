@@ -29,5 +29,8 @@ def digit(ws, phrase):
     if a is None:
         raise Fail("no audio")
     d, confident = _digit(a.raw)
+    ws.stats["speech"] = ws.stats.get("speech", 0) + 1
+    if not confident:
+        ws.stats["speech_unsure"] = ws.stats.get("speech_unsure", 0) + 1
     ws.trace.append(("speech", "digit", f"{d} ({'confident' if confident else 'uncertain'})"))
     return int(d)

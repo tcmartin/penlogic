@@ -235,6 +235,9 @@ def seed(ws, grids=True, media=True):
 
         def digit():
             d, conf = speech._digit(ws.inputs["audio"].raw)
+            ws.stats["speech"] = ws.stats.get("speech", 0) + 1
+            if not conf:
+                ws.stats["speech_unsure"] = ws.stats.get("speech_unsure", 0) + 1
             ws.trace.append(("speech", "digit", f"{d} ({'confident' if conf else 'uncertain'})"))
             return int(d)
         b.post("the number digit spoken in the audio recording", digit, "number", "speech")
@@ -252,6 +255,7 @@ def _seed_image(ws, b):
     from ws.mods import vision
 
     def label():
+        ws.stats["photo_label"] = ws.stats.get("photo_label", 0) + 1
         lab, conf = vision._classify(ws.inputs["image"].raw)   # a refusal here only empties this entry
         ws.trace.append(("vision", "classify", f"{lab} ({'confident' if conf else 'uncertain'})"))
         return lab

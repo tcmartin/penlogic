@@ -18,6 +18,10 @@ class ICLProgram(Program):
         return f"(learned from the examples: {self.desc})"
 
 
+def bump(ws, k, n=1):
+    ws.stats[k] = ws.stats.get(k, 0) + n
+
+
 def icl_examples(ws):
     return [(a[0] if len(a) == 1 else list(a), b) for a, b in ws.inputs["examples"]]
 
@@ -44,12 +48,16 @@ def program(ws):
         r = workers.get("code").call("write", timeout=90, examples=ex, description=ws.rest)
         ws.trace.append(("code", "write", {k: r.get(k) for k in ("source", "error")}))
         ws.cache["program"] = Program(r["code"], r["name"], r.get("source", "")) if r.get("code") else None
+        if ws.cache["program"] is not None:
+            bump(ws, "code_search")
         if ws.cache["program"] is None and on("icl"):
             # in-context learning as the second path: is there a mapping that explains the examples,
             # checked by leave-one-out? (probe with the first example's input; the answer is not used)
             probe = icl(ws, icl_examples(ws)[0][0])
             if not probe.get("error") and probe.get("kind") and not probe.get("refused"):
                 ws.cache["program"] = ICLProgram(probe.get("program"))
+                bump(ws, "code_icl")
+                bump(ws, "icl_kind_" + str(probe.get("kind")).replace("+", "_"))
     if ws.cache["program"] is None:
         raise Fail("no program fits the examples")
     return ws.cache["program"]
@@ -67,6 +75,8 @@ def run_program(ws, p, x):
     v = r.get("value")
     if on("icl") and on("vote"):
         a = icl(ws, x)
+        if not a.get("error") and not a.get("refused") and a.get("answer") is not None:
+            bump(ws, "icl_agree" if a.get("answer") == v else "icl_disagree")
         if (not a.get("error") and not a.get("refused") and a.get("answer") is not None and a.get("answer") != v
                 and a.get("confidence", 0) >= 0.75 and a.get("kind") in ("identity", "recognize", "compose")):
             ws.trace.append(("vote", "icl overrules search", f"{v!r} -> {a['answer']!r}"))

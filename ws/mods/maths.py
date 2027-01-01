@@ -5,6 +5,10 @@ from flow import Fail
 from ws.core import op
 from ws import workers
 
+
+def bump(ws, k, n=1):
+    ws.stats[k] = ws.stats.get(k, 0) + n
+
 STRICT = os.environ.get("WS_GSM_STRICT", "1") == "1"   # keep the solver's own abstention threshold
 
 
@@ -42,6 +46,7 @@ def word_problem(ws, phrase):
         ws.cache[key] = workers.get("math").call("word_problem", text=text, strict=STRICT)
     r = ws.cache[key]
     ws.trace.append(("maths", "word_problem", r))
+    bump(ws, "math_strict")
     if r.get("value") is None:
         r = canonical_retry(ws, text)
     if r is None or r.get("value") is None:
@@ -82,6 +87,7 @@ def word_problem_guess(ws, phrase):
     want = {sym for sym, pat in CUES.items() if re.search(pat, ws.inputs["problem"], re.I)}
     best = max(enumerate(ranked), key=lambda ir: (len(want & set(re.findall(r"[-+*/]", ir[1]["expr"]))), -ir[0]))[1]
     ws.trace.append(("maths", "word_problem_guess", {"want": sorted(want), "chosen": best, "top": ranked[0]}))
+    bump(ws, "math_guess")
     return best["value"]
 
 
@@ -111,6 +117,7 @@ def expression(ws, phrase):
         ws.cache[key] = workers.get("math").call("expression", text=phrase)
     r = ws.cache[key]
     ws.trace.append(("maths", "expression", r))
+    bump(ws, "math_expr")
     if r.get("value") is None:
         raise Fail("expression not solved")
     if r.get("var"):

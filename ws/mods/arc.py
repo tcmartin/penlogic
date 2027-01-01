@@ -26,6 +26,7 @@ def solved(ws):
             ws.trace.append(("arc", "error", str(e)))
         ws.cache["arc"] = Grid(preds[0][0]) if preds and preds[0] else None
         ws.trace.append(("arc", "solve", ws.cache["arc"] is not None))
+        ws.stats["arc"] = ws.stats.get("arc", 0) + 1
         from ws.settings import on
         if ws.cache["arc"] is None and on("icl"):         # in-context learning as the second path
             from ws.mods.code import icl

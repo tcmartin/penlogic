@@ -99,6 +99,7 @@ def qa(ws, method, **kw):
     if r.get("error") or r.get("refused") or not r.get("answer"):
         return None
     ws.citations = getattr(ws, "citations", []) + list(r.get("citations") or [])[:2]
+    ws.stats["qa_answered"] = ws.stats.get("qa_answered", 0) + 1
     return r
 
 

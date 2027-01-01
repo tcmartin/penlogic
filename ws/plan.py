@@ -617,6 +617,11 @@ def run(ws):
         for name in formats:
             tgt[0] = tf(name, tgt[0])
         tgt[1], tgt[2] = True, None
+    ws.stats["n_out"] = len(outs)
+    ws.stats["resolved_late"] = sum(1 for t in ws.trace if t[0] == "settle" and "resolved on pass" in str(t[2]))
+    fin = next((o for o in reversed(outs) if o[0] is not None or o[2]), None)
+    if fin is not None:
+        ws.stats["final_" + ("verdict" if fin[2] else kind_of(fin[0]))] = 1
     outs = [(show(v) if v is not None else None, is_out, verdict) for v, is_out, verdict in outs]
     if getattr(ws, "photo_refused", False) and "image" in ws.inputs and re.search(
             r"\b(?:photo|picture|image|pic|photograph|pictured|shown|class|label|object|thing)\b", ws.rest, re.I):

@@ -172,6 +172,7 @@ def classify(ws, phrase):
         return None
     if set(re.findall(r"[a-z]+", low)) - CLASSIFY_WORDS:
         return None                     # the phrase says more than "what is in the image"
+    ws.stats["photo_label"] = ws.stats.get("photo_label", 0) + 1
     try:
         label, confident = _classify(image(ws).raw)
     except Fail:
