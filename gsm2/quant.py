@@ -161,7 +161,8 @@ def extract(question):
                     kind = "frac"
             elif "-" in t and False:
                 pass
-            if t == "one" and kind == "word" and j < n and low[j] in ("of", "another", "day", "time", "more"):
+            if t == "one" and kind == "word" and ((j < n and low[j] in ("of", "another", "day", "time", "more", "to", "at", "by", "after", "who", "that", "is", "was", "and", ".", ",")) or
+                                                  (i > 0 and low[i - 1] in ("each", "every", "any", "no", "which", "the", "this", "that", "another", "someone", "no"))):
                 continue
         elif "-" in t and t.split("-")[0] in NUM_WORDS and t.split("-")[-1] not in FRACTION_WORDS and \
                 not all(p in NUM_WORDS for p in t.split("-")) and len(t.split("-")) == 2:

@@ -178,6 +178,59 @@ What generalised: unit typing and conversions, derived values for "half as many"
 top plan went from about 3% to 9% of unseen problems). What did not: the hand-written
 rule patterns, and any way to predict when the top plan is right.
 
+### Round 3 experiments after math-freeze-2 (dev only, Dec 31 evening)
+
+These were run on dev-train and generated problems only; GSM8K test was not touched.
+
+**Search width is not the bottleneck.** On 150 tune items the beam (6 plans per subset)
+reached the right value in 31% of problems; a 4x wider beam reached 45% and a 10x
+wider one 53%; an exhaustive search (`gsm2/oracle_reach.py`) reached 69%, though with
+about 220 distinct candidate values per problem many of those hits are coincidences.
+Top-plan accuracy stayed at exactly 15 of 150 for all three beam widths. The scoring
+model, not the search, decides the score.
+
+**GPU.** Checking candidate programs on the GPU (`torch`, 300 MB beside Glimmer) ran at
+397 million programs per second against 1.2 million on the loaded CPU. That would make
+exhaustive search cheap, but the point above means exhaustive search alone does not
+raise accuracy, so the GPU was not wired into the solver.
+
+**Faster search.** Switching the search from exact fractions to rounded floats gave
+the same answers on 60 test problems from dev-train and cut CPU time by 44%.
+
+**Generated problems (`gsm2/gen.py`).** 16 families of word problems with answers known
+by construction: shopping, wages, speed, percentages, fractions used up, comparison
+chains, stock changes, sharing, unit conversions, working backwards, profit, nested
+containers, savings goals, schedules, unit prices, percentages of a group; three more
+families (ages, averages, work rates) are held out entirely. Levels 1-4 add steps,
+minutes-to-hours conversions and distractor sentences. Training used the intermediate
+values of each generated program, the same way it uses GSM8K worked solutions, in a
+curriculum from easy (levels 1-2) to hard (levels 1-4), mixed with GSM8K dev-train.
+
+| Model | Generated, trained families | Generated, held-out families | GSM8K tune (300) |
+|---|---|---|---|
+| math-freeze-2 search | 38% | 28% | 33 (11.0%) |
+| + generated curriculum (S3) | 72% | 16% | 26 (8.7%) |
+| GSM8K only, with role, count and template features and a wider training beam (S5) | - | - | 32 (10.7%) |
+
+The generated curriculum taught its own templates well but transferred badly: the
+held-out families and real GSM8K problems both got worse. The model learned the
+generator's wording, not the arithmetic of stories. We stopped that line.
+
+**New ranking features did not help either.** S5 added, for every number, its role in
+the plan (added, subtracted, multiplied, divided) joined with the words around it; a
+soft "counted things" unit (7 stickers x $13 each is money, 7 x $130 is not); the plan's
+template (its shape with numbers replaced by kinds) joined with the question type; and a
+wider beam during training. On the 300 tune problems it scored 32 against 33 for
+math-freeze-2. Agreement between differently trained models (math-freeze-2, S3, S5)
+also did not separate right from wrong answers: when all four agree, 21 of 68 are right.
+
+**Conclusion.** The linear ranker over local word features is stuck near 10% top-plan
+accuracy on real GSM8K, whatever the search width, training data or features we tried.
+No model beat math-freeze-2 on the tune set, so there is no math-freeze-3 and the test
+set was not scored again. The next step would need a different scorer: one that reads
+which entity each number belongs to and tracks it through the story (the PenLogic
+value grammar is the closest thing we have), rather than more of the same features.
+
 ### Reproduce math-freeze-2
 
 ```sh

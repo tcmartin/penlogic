@@ -15,10 +15,25 @@ from data import load
 from gold import parse_steps
 from solver import prepare, candidates, all_feats
 
-out, epochs, start, end = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+out, epochs = sys.argv[1], int(sys.argv[2])
+spec = sys.argv[3]   # "train:START:END" (GSM8K dev-train) and/or generated jsonl files, joined by '+'
+end = sys.argv[4]    # kept for the old call form: START END
 init = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] != "-" else None
 shard, nsh = (int(sys.argv[6]), int(sys.argv[7])) if len(sys.argv) > 7 else (0, 1)
-items = load("train")[start:end]
+def load_spec(spec, end):
+    if end != "-":
+        return load("train")[int(spec):int(end)]
+    out = []
+    for part in spec.split("+"):
+        if part.startswith("train:"):
+            _, a, b = part.split(":")
+            out += load("train")[int(a):int(b)]
+        else:
+            out += [json.loads(l) for l in open(part)]
+    return out
+
+
+items = load_spec(spec, end)
 items = [x for i, x in enumerate(items) if i % nsh == shard]
 w = defaultdict(float)
 if init:
@@ -37,11 +52,15 @@ def upd(good, bad, extra_g=(), extra_b=()):
 from solver import decide
 itemlog = open(out.replace(".json", ".items.jsonl"), "w")
 for ep in range(epochs):
-    random.Random(ep).shuffle(items)
+    if "--ordered" not in sys.argv:
+        random.Random(ep).shuffle(items)
     t0 = time.time(); stats = defaultdict(int)
     for x in items:
-        steps = parse_steps(x["solution"]) or []
-        G = {r for _, r in steps} | {Fraction(x["answer"])}
+        if "steps" in x:
+            G = {Fraction(v) for v in x["steps"]} | {Fraction(x["answer"])}
+        else:
+            steps = parse_steps(x["solution"]) or []
+            G = {r for _, r in steps} | {Fraction(x["answer"])}
         prob = prepare(x["question"])
         cur[0] = prob
         cands = candidates(prob, w, gold=G, upd=upd)

@@ -95,6 +95,9 @@ def question_target(prob):
         target["dims"] = (("$", 1),)
     elif "kunits" in OPTS and re.search(r"\bnumber of\b", t):
         target["dims"] = ()
+    target["cnt"] = 1 if (target["noun"] and not unit_class(target["noun"]) and target["dims"] == ()) else 0
+    if re.search(r"\b(each|per|every) (friend|person|student|child|kid|member|guest|player|one|of them|team|group|box|bag|class|table|row)\b", t):
+        target["cnt"] -= 1
     for w in ("per", "each", "every", "a", "an"):
         mm = re.search(r"\b%s ([a-z]+)\b" % w, t)
         if mm and w in ("per", "every", "each", "a", "an"):
@@ -144,7 +147,7 @@ def dsig(d):
 
 
 class Leaf:
-    __slots__ = ("val", "dims", "consumed", "covered", "mod", "desc", "feats", "tree", "src", "pos", "sent", "score", "noun", "pol")
+    __slots__ = ("val", "dims", "consumed", "covered", "mod", "desc", "feats", "tree", "src", "pos", "sent", "score", "noun", "pol", "cnt")
 
     def __init__(self, val, dims, consumed, covered, mod, desc, feats, tree, src, pos, sent):
         self.val, self.dims, self.consumed, self.covered, self.mod = val, dims, consumed, covered, mod
@@ -152,6 +155,7 @@ class Leaf:
         self.score = 0.0
         self.noun = None
         self.pol = "0"
+        self.cnt = 0
 
 
 CUE_WORDS = {"more", "less", "fewer", "than", "as", "times", "of", "off", "discount", "each", "per", "every",
@@ -308,6 +312,8 @@ def make_leaves(prob):
         leaves.append(Leaf(val, dims, bit, bit, mod, desc, feats, ("Q", i), i, q["pos"][0], q["sent"]))
         leaves[-1].noun = q.get("of_noun") or q.get("noun")
         leaves[-1].pol = polarity(prob, q)
+        if not mod and q["kind"] != "clock":
+            leaves[-1].cnt = (1 if q.get("cls") is None else 0) - (1 if q.get("den") and q.get("den_cls") is None else 0)
     base_leaves = list(leaves)
     low = prob["low"]
     # derived values: modifier m applied to referent r (r stays usable). Scalars first, then
@@ -364,6 +370,7 @@ def make_leaves(prob):
                     feats.append("dv:%s|chain" % tag)
                 leaves.append(Leaf(v, r.dims, m.consumed, m.covered | r.covered, False, "der", feats,
                                    ("D", tag, m.tree, r.tree), m.src, a, q["sent"]))
+                leaves[-1].cnt = r.cnt
     # unit conversions for units present in the text or the question
     have = set()
     for q in Q:
@@ -398,9 +405,17 @@ def make_leaves(prob):
             leaves.append(Leaf(Fraction(val), dims, 1 << k, 0, False, "kc", ["kc:%s" % tag],
                                ("C", val, tag, ""), None, 10 ** 6, -1))
             k += 1
+    if "c12" in OPTS and re.search(r"\b(total|together|in all|combined|altogether|sum)\b", " ".join(low[:prob["qstart"]])) \
+            and re.search(r"\b(more|fewer|less|times|twice|as many|as much)\b", text):
+        for val in (1, 2):
+            leaves.append(Leaf(Fraction(val), (), 1 << k, 0, False, "c%d" % val, ["cback%d" % val],
+                               ("C", val, "", ""), None, 10 ** 6, -1))
+            k += 1
     if re.search(r"\b(round trip|round-trip|to and from|there and back|back and forth|both ways|each way|and back)\b", text):
         leaves.append(Leaf(Fraction(2), (), 1 << k, 0, False, "c2", ["c2trip"], ("C", 2, "", ""), None, 10 ** 6, -1))
         k += 1
+    for l in leaves:
+        l.val = float(l.val)  # the search works in floats (exact answers are integers)
     return leaves, n
 
 
@@ -425,11 +440,12 @@ KNOWLEDGE = [
 # search
 
 class Node:
-    __slots__ = ("val", "dims", "consumed", "covered", "mod", "score", "tree", "feats", "head")
+    __slots__ = ("val", "dims", "consumed", "covered", "mod", "score", "tree", "feats", "head", "cnt")
 
-    def __init__(self, val, dims, consumed, covered, mod, score, tree, feats, head):
+    def __init__(self, val, dims, consumed, covered, mod, score, tree, feats, head, cnt=0):
         self.val, self.dims, self.consumed, self.covered, self.mod = val, dims, consumed, covered, mod
         self.score, self.tree, self.feats, self.head = score, tree, feats, head
+        self.cnt = cnt
 
 
 OPS = ("+", "-", "*", "/")
@@ -488,13 +504,34 @@ def small_feats(op, ka, kb, sa, sb, a, b, v):
          "n:%s|%s%s,%s%s" % (op, ka, sa, kb, sb)]
     if op in ("-", "/"):
         f.append("%s|big:%s" % (op, "a" if a.val > b.val else "b"))
-    f.append("%s|int:%d" % (op, Fraction(v).denominator == 1))
+    f.append("%s|int:%d" % (op, _isint(v)))
     return f
+
+
+def node_cnt(op, a, b):
+    if op in ("+", "-"):
+        return a.cnt
+    return max(-2, min(2, a.cnt + b.cnt if op == "*" else a.cnt - b.cnt))
+
+
+def cnt_key(op, a, b):
+    return (max(-2, min(2, a.cnt)), max(-2, min(2, b.cnt)))
+
+
+def cnt_feats(op, a, b):
+    """Counted things behave like a soft unit: 7 stickers x $13 each is money, 7 x $130 is not."""
+    ca, cb = cnt_key(op, a, b)
+    if op in ("+", "-"):
+        return ["cnt:%s|%s" % (op, "same" if ca == cb else "diff"), "cnt:%s|%d,%d" % (op, ca, cb)]
+    return ["cnt:%s|%d,%d" % (op, ca, cb), "cnt:%s|->%d" % (op, node_cnt(op, a, b))]
 
 
 def node_feats(op, a, b, v, prob):
     a, b, ka, kb, sa, sb = _orient(op, a, b)
-    return small_feats(op, ka, kb, sa, sb, a, b, v) + pair_feats(op, a.head, b.head, prob)
+    f = small_feats(op, ka, kb, sa, sb, a, b, v) + pair_feats(op, a.head, b.head, prob)
+    if "cnt" in OPTS:
+        f += cnt_feats(op, a, b)
+    return f
 
 
 def bad_dims(d):
@@ -507,6 +544,14 @@ def bad_dims(d):
 CLOCK = (("clock", 1),)
 
 
+def _isint(v):
+    return abs(v - round(v)) < 1e-9
+
+
+def _iscent(v):
+    return abs(v * 100 - round(v * 100)) < 1e-6
+
+
 def combine(a, b, op):
     if a.dims == CLOCK or b.dims == CLOCK:
         if op == "-" and a.dims == b.dims and a.val > b.val:
@@ -515,24 +560,24 @@ def combine(a, b, op):
     if op in ("+", "-"):
         if a.dims != b.dims or a.mod != b.mod:
             return None
-        v = a.val + b.val if op == "+" else a.val - b.val
+        v = round(a.val + b.val if op == "+" else a.val - b.val, 9)
         if v <= 0:
             return None
         return v, a.dims, a.mod
     if op == "*":
         if a.mod and b.mod:
-            return a.val * b.val, (), True
+            return round(a.val * b.val, 9), (), True
         d = dmul(a.dims, b.dims)
         if bad_dims(d):
             return None
-        return a.val * b.val, d, False
+        return round(a.val * b.val, 9), d, False
     if op == "/":
         if b.val == 0 or (a.mod and not b.mod):
             return None
         d = dmul(a.dims, b.dims, -1)
         if bad_dims(d):
             return None
-        return a.val / b.val, d, a.mod and b.mod
+        return round(a.val / b.val, 9), d, a.mod and b.mod
     return None
 
 
@@ -552,8 +597,12 @@ def search(prob, w, K=6, max_n=8, budget=4.0, gold=None, upd=None):
     import time
     t_end = time.process_time() + budget
     leaves, n = make_leaves(prob)
+    if "trainK" in OPTS and gold is not None:
+        K = {1: 40, 2: 40, 3: 24, 4: 16}.get(n, 10)
     if "bigK" in OPTS and gold is None:
-        K = {1: 40, 2: 40, 3: 24, 4: 12}.get(n, K)
+        K = {1: 40, 2: 40, 3: 24, 4: 16}.get(n, 10)
+    if "hugeK" in OPTS and gold is None:
+        K = {1: 80, 2: 80, 3: 60, 4: 40, 5: 24}.get(n, 16)
     ALL = (1 << n) - 1
     for i, q in enumerate(prob["quants"]):
         if q["val"] == 0:
@@ -561,13 +610,14 @@ def search(prob, w, K=6, max_n=8, budget=4.0, gold=None, upd=None):
     if n > max_n or n == 0:
         return [], leaves
     nice = "nice" in OPTS
+    usecnt = "cnt" in OPTS
     W = w.get
     pcache = {}
     scache = {}
     by_mask = defaultdict(list)
     for l in leaves:
         l.score = sum(W(f, 0.0) for f in l.feats)
-        by_mask[l.consumed].append(Node(l.val, l.dims, l.consumed, l.covered, l.mod, l.score, l, l.feats,
+        by_mask[l.consumed].append(Node(l.val, l.dims, l.consumed, l.covered, l.mod, l.score, l, l.feats, cnt=l.cnt, head=
                                         l if l.src is not None else None))
     nbits = max(l.consumed.bit_length() for l in leaves)
     masks_by_pop = defaultdict(list)
@@ -596,7 +646,7 @@ def search(prob, w, K=6, max_n=8, budget=4.0, gold=None, upd=None):
                                     if r is None:
                                         continue
                                     v, d, mod = r
-                                    if nice and (v * 100).denominator != 1:
+                                    if nice and not _iscent(v):
                                         continue
                                     oa, ob, ka, kb, sa, sb = _orient(op, a, b)
                                     key = (op, id(oa.head), id(ob.head))
@@ -604,14 +654,19 @@ def search(prob, w, K=6, max_n=8, budget=4.0, gold=None, upd=None):
                                     if ps is None:
                                         ps = sum(W(f, 0.0) for f in pair_feats(op, oa.head, ob.head, prob))
                                         pcache[key] = ps
-                                    k2 = (op, ka, kb, sa, sb, oa.val > ob.val, Fraction(v).denominator == 1)
+                                    nc = node_cnt(op, a, b)
+                                    k2 = (op, ka, kb, sa, sb, oa.val > ob.val, _isint(v),
+                                          cnt_key(op, oa, ob) if usecnt else None)
                                     ss = scache.get(k2)
                                     if ss is None:
                                         ss = sum(W(f, 0.0) for f in small_feats(op, ka, kb, sa, sb, oa, ob, v))
+                                        if usecnt:
+                                            ss += sum(W(f, 0.0) for f in cnt_feats(op, oa, ob))
+                                        scache[k2] = ss
                                         scache[k2] = ss
                                     s = a.score + b.score + ps + ss
                                     new[m1 | m2].append(Node(v, d, m1 | m2, a.covered | b.covered, mod, s,
-                                                             (op, a, b), None, _head(a, b)))
+                                                             (op, a, b), None, _head(a, b), nc))
         for m, lst in new.items():
             if m not in by_mask:
                 masks_by_pop[pop].append(m)
@@ -619,7 +674,9 @@ def search(prob, w, K=6, max_n=8, budget=4.0, gold=None, upd=None):
     finals = []
     tdims = (prob.get("target") or {}).get("dims")
     droppable = 0
-    if "drop1" in OPTS:
+    if "dropany" in OPTS:
+        droppable = ALL
+    elif "drop1" in OPTS:
         for i, q in enumerate(prob["quants"]):
             if q["val"] == 1 or q["kind"] in ("word",) and q["val"] <= 2:
                 droppable |= 1 << i
@@ -628,8 +685,9 @@ def search(prob, w, K=6, max_n=8, budget=4.0, gold=None, upd=None):
             miss = ALL & ~nd.covered
             if nd.mod or (miss and not (miss & (miss - 1) == 0 and miss & droppable)):
                 continue
-            if nd.val < 0 or Fraction(nd.val).denominator != 1:
+            if nd.val < 0 or not _isint(nd.val):
                 continue
+            nd.val = float(round(nd.val))
             if tdims is not None and nd.dims != tdims:
                 continue
             finals.append(nd)
@@ -644,8 +702,9 @@ def _prune(lst, K, gold=None, upd=None):
             best[key] = nd
     out = sorted(best.values(), key=lambda x: -x.score)
     if gold is not None and upd is not None and out:
-        if out[0].val not in gold:
-            good = [x for x in out if x.val in gold]
+        gf = gold if isinstance(gold, frozenset) else frozenset(round(float(g), 6) for g in gold)
+        if round(out[0].val, 6) not in gf:
+            good = [x for x in out if round(x.val, 6) in gf]
             if good:
                 upd(good[0], out[0])
     return out[:K]
@@ -666,11 +725,68 @@ def all_feats(nd, prob):
     return out
 
 
+def shape(nd):
+    """The plan with numbers replaced by their kinds: a reusable solution template."""
+    t = nd.tree
+    if isinstance(t, Leaf):
+        return t.desc if t.desc not in ("conv", "kc") else "k"
+    op, a, b = t
+    sa, sb = shape(a), shape(b)
+    if op in ("+", "*") and sa > sb:
+        sa, sb = sb, sa
+    return "(%s%s%s)" % (sa, op, sb)
+
+
+def leaf_roles(nd, sign=1, num=1, out=None):
+    """(leaf, additive sign, numerator or denominator) for every leaf of a plan."""
+    if out is None:
+        out = []
+    t = nd.tree
+    if isinstance(t, Leaf):
+        out.append((t, sign, num))
+        return out
+    op, a, b = t
+    if op == "+":
+        leaf_roles(a, sign, num, out); leaf_roles(b, sign, num, out)
+    elif op == "-":
+        leaf_roles(a, sign, num, out); leaf_roles(b, -sign, num, out)
+    elif op == "*":
+        leaf_roles(a, sign, num, out); leaf_roles(b, sign, num, out)
+    else:
+        leaf_roles(a, sign, num, out); leaf_roles(b, sign, -num, out)
+    return out
+
+
+def role_feats(nd):
+    f = []
+    for leaf, sg, nm in leaf_roles(nd):
+        if leaf.src is None:
+            continue
+        role = ("+" if sg > 0 else "-") + ("n" if nm > 0 else "d")
+        f.append("role:%s|%s" % (role, leaf.desc))
+        for w in leaf.feats:
+            if w.startswith(("xC:", "xpol", "xR:", "xL:", "xinq", "xtn", "xqn", "xper", "dv:", "xk:")):
+                f.append("role:%s|%s" % (role, w))
+    return f
+
+
 def root_feats(nd, prob):
     t = nd.tree
     op = t[0] if isinstance(t, tuple) and t[0] in OPS else "leaf"
     qw = set(prob["low"][prob["qstart"]:])
     f = ["root:%s" % op, "root:%s|u:%s" % (op, dsig(nd.dims))]
+    if "cnt" in OPTS:
+        tc = (prob.get("target") or {}).get("cnt", 0)
+        f.append("rcnt:%d" % max(-2, min(2, nd.cnt - tc)))
+        f.append("rcnt:%d|t%d" % (max(-2, min(2, nd.cnt)), tc))
+    if "roles" in OPTS:
+        f += role_feats(nd)
+    if "shapes" in OPTS:
+        sh = shape(nd)
+        if len(sh) < 60:
+            f.append("shape:" + sh)
+            for qt in prob.get("qtype") or qtype(prob):
+                f.append("shape:%s|qt:%s" % (sh, qt))
     for qt in prob.get("qtype") or qtype(prob):
         f.append("root:%s|qt:%s" % (op, qt))
         if op == "leaf" or isinstance(t, Leaf):
@@ -698,7 +814,8 @@ def root_feats(nd, prob):
     if miss:
         i = miss.bit_length() - 1
         q = prob["quants"][i]
-        f += ["drop", "drop:%s:%s" % (q["kind"], q["val"]), "drop:n:%s" % q.get("noun")]
+        f += ["drop", "drop:%s:%s" % (q["kind"], min(q["val"], 3000)), "drop:n:%s" % q.get("noun")]
+        f += ["drop|" + w for w in ctx_feats(prob, q, "")[:12]]
     f.append("nder:%d" % min(nder, 3))
     f.append("nleaf:%d" % min(nleaf, 8))
     if nd.head is not None:
@@ -734,6 +851,8 @@ def prepare(question):
 
 
 def candidates(prob, w, K=6, gold=None, upd=None, budget=4.0):
+    if gold is not None:
+        gold = frozenset(round(float(g), 6) for g in gold)
     finals, leaves = search(prob, w, K=K, gold=gold, upd=upd, budget=budget)
     if finals is None:
         return None
@@ -756,7 +875,7 @@ def decide(cands):
             best[nd.val] = s
     vals = sorted(best.values(), reverse=True)
     margin = vals[0] - vals[1] if len(vals) > 1 else float("inf")
-    return cands[0][1].val, margin, cands[0]
+    return Fraction(int(round(cands[0][1].val))), margin, cands[0]
 
 
 def decide_verified(cands, prob, topn=30):
