@@ -221,3 +221,9 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   "Birds that nest ..."). On 44 dev explanation questions: 4 answered, 2 by the strict key-point grader,
   about 3.5 by my reading (the sky, acid rain, ice floating; migration partly). Before the filters it
   answered 6–9 with 1–3 right, so the filters trade coverage for precision.
+- 10:00 — **qa-freeze-3** (bfab483). Dev (258; optimistic, ranker saw part of it): 88/98 (0.90), factoid
+  57/61, explanation 1/2. Fresh blind set 2 (310 questions, no overlap with set 1), scored once:
+  **97 correct of 117 answered (precision 0.829), accuracy 0.313, refusal 0.623; 31 of 32 unanswerable
+  refused**. By type: factoid 39/45, definition 37/39, explanation 1/5, how-to 2/6, yes/no 5/5, compute
+  10/13, multiple choice 3/3. Astra's reader on set 2: 89/146 (0.610), accuracy 0.287, 3 unanswerable
+  answered.
