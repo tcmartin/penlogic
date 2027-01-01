@@ -152,3 +152,5 @@
 {"name": "68b16354", "solved": true, "program": "grid:flip_ud", "conf": 0.8, "kind": "recognize", "cands": ["grid:flip_ud", "fit:grid_cells"], "half": "mine", "secs": 0.7}
 {"name": "8efcae92", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 3.5}
 {"name": "6773b310", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.6}
+{"name": "e9afcf9a", "solved": true, "program": "fit:grid_cells", "conf": 0.75, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:rot180", "str:reverse . fit:grid_cells", "list:reverse . fit:grid_cells", "grid:flip_lr . fit:grid_cells"], "half": "mine", "secs": 1.1}
+{"name": "50c07299", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 4411.8}

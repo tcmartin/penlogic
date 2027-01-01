@@ -88,3 +88,9 @@
 {"name": "95755ff2", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
 {"name": "47c1f68c", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 7.3}
 {"name": "8e1813be", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 7.7}
+{"name": "ce22a75a", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "9caf5b84", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 4418.5}
+{"name": "67e8384a", "solved": true, "program": "grid:mtile2x2", "conf": 0.8333333333333334, "kind": "recognize", "cands": ["grid:mtile2x2"], "half": "check", "secs": 4.3}
+{"name": "9d9215db", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 4417.6}
+{"name": "8886d717", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "a1570a43", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 4408.6}

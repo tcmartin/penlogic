@@ -271,3 +271,40 @@ known outputs), used for a relation only if it answers more known pairs correctl
 
 Gating the in-context offset learners as well made antonyms, plurals and comparatives worse (e.g. comparative
 58% -> 47%), so that change was reverted.
+
+## R2.4 Fresh blind families, scored once (the round's main number)
+690 tasks in 46 families (grids 12, lists 10, words 8, numbers 8, sequences 8; 15 tasks each, 3-5 examples),
+written by a separate general-purpose agent in `/home/trevor/Projects/Research/nonneural-icl-blind/round2`
+without my seeing them; I read only API.md-level results until the one scoring run. Both versions scored on the
+same tasks through `icl.api.solve` with the agent's scorer (60 s per task; timeouts count as refusals):
+
+| Skill | icl-freeze-1 right / wrong | **icl-freeze-2 right / wrong** |
+|---|---|---|
+| grids (180) | 47.2% / 4.4% | **77.2% / 5.0%** |
+| lists (150) | 40.0% / 1.3% | **56.7% / 4.0%** |
+| numbers (120) | 50.8% / 0.0% | **61.7% / 2.5%** |
+| words (120) | 38.3% / 4.2% | 39.2% / 5.0% |
+| sequences (120) | 64.2% / 1.7% | 64.2% / 1.7% |
+| **all (690)** | **47.7% / 2.5%** | **61.2% / 3.8%** |
+
+Where the gain came from (families whose score changed): grids gravity 0 -> 100%, crop the unique-colour object
+0 -> 100%, crop largest object then scale 0 -> 87%, tile pattern 27 -> 80%, scale up 73 -> 100%; lists rotate
+left 0 -> 100%, top-k descending 0 -> 67%; numbers mod k 7 -> 60% (20% wrong), plus own reverse 0 -> 33%; nonce
+category labels 53 -> 60%. Symmetry completion got worse (40 -> 33% right, 33 -> 40% wrong).
+
+Still at 0%: count objects into a grid, reverse-plus-index, count occurrences, run-length encoding, keep items
+greater than the first (33% wrong), country -> capital (the blind words are lowercase, and my relations are keyed
+on capitalised names: a case-handling failure), animal -> young, antonym then reverse, sort digits, Collatz step,
+primes through an affine map, add own digit sum. Antonyms 13% right / 13% wrong.
+
+Honest reading:
+- The pool that made the grid gain is hand-written from ARC concepts I know (gravity, object crops, tiling,
+  symmetry); only its costs came from ARC data, and those changed nothing. The stdlib pool is mined
+  automatically and is what moved lists and numbers. The blind agent wrote ARC-like families, so ARC concept
+  knowledge transferring to them is fair but it is not "learned from data".
+- Round-1 blind grid families scored 45-58% with the cell-rule learner alone; this set gives freeze-1 47% on
+  grids, so the round-1 picture held on fresh families, and freeze-2 lifts it to 77%.
+- Sequences and words did not move: no round-2 change targeted sequences; the word fixes (capitals, gender) did
+  not reach the blind words because of lowercase inputs and relations I do not have (animal -> young).
+- Under the new rule this set is dev from now on. Per-task results: `results/blind_r2_freeze{1,2}.jsonl`;
+  family list: `results/blind_r2_README.md`.
