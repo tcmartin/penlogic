@@ -79,14 +79,14 @@ def fit(pkls, tune_frac=0.35, seed=0):
         rows += pickle.load(open(p, "rb"))
     rnd = random.Random(seed)
     # tune split: a random share of hand-written dev questions (d*), never synthetic
-    hand = [r for r in rows if r["id"].startswith("d")]
+    hand = [r for r in rows if r["id"].startswith(("d", "b2"))]
     rnd.shuffle(hand)
     tune_ids = {r["id"] for r in hand[:int(len(hand) * tune_frac)]}
     train = [r for r in rows if r["id"] not in tune_ids]
     tune = [r for r in rows if r["id"] in tune_ids]
     # relabel strictly from stored candidate text (collect may have used a looser rule)
     gold = {}
-    for fn in ("dev/dev.jsonl", "dev/synth.jsonl"):
+    for fn in ("dev/dev.jsonl", "dev/synth.jsonl", "dev/set2.jsonl"):
         for l in open(fn):
             it = json.loads(l)
             gold[it["id"]] = it["answers"]
@@ -132,7 +132,7 @@ def fit(pkls, tune_frac=0.35, seed=0):
             out.append((rank.conf_feats(cl), cl[0].lab))
         return out
     # calibrate on real (hand-written) questions only: synthetic ones are easier and would inflate confidence
-    tt = tops([r for r in train if r["id"].startswith("d")] if os.environ.get("CAL_HAND", "1") == "1" else train)
+    tt = tops([r for r in train if r["id"].startswith(("d", "b2"))] if os.environ.get("CAL_HAND", "1") == "1" else train)
     Xc = [[f[k] for k in CONF] for f, lab in tt if f]
     yc = [lab for f, lab in tt if f]
     km = lr_fit(np.array(Xc), np.array(yc), C=1.0)
@@ -149,7 +149,7 @@ def fit(pkls, tune_frac=0.35, seed=0):
             right = sum(l for _, l in ans)
             print(f"   th {th:.1f}: answered {len(ans):4d} right {right:4d} prec {right / max(1, len(ans)):.3f}")
     # threshold: smallest th whose tune precision >= 0.85 (fallback 0.8)
-    t = tops(tune + [r for r in train if r["id"].startswith("d")])
+    t = tops(tune + [r for r in train if r["id"].startswith(("d", "b2"))])
     best = 0.8
     for th in [x / 100 for x in range(20, 96)]:
         ans = [lab for f, lab in t if f and conf(f) >= th]

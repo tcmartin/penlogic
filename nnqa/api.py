@@ -55,6 +55,42 @@ def clean_passage(x):
 
 
 # ------------------------------------------------------------------ factoid
+GENERIC_LAT = {"", "person", "people", "one", "thing", "name", "man", "woman", "place", "year", "date", "number"}
+PLACE_KINDS = {"country", "city", "town", "state", "province", "river", "mountain", "lake", "island", "sea", "ocean",
+               "continent", "capital", "region", "desert", "volcano", "county", "village", "planet", "moon", "star", "galaxy"}
+
+
+def type_filter(q, cl, leads):
+    """Hard answer-type check against each candidate's own opening paragraph (DeepQA's soft filter, made hard).
+
+    Drop a candidate whose own article says it is a different kind of thing: a country when a river was
+    asked for, a place or a company when a person was asked for. Candidates without an article are kept
+    for the ranker, which already discounts them.
+    """
+    if q.atype not in ("PERSON", "PLACE", "ORG", "WORK", "THING"):
+        return cl
+    lat = stem(q.lat) if q.lat and q.lat not in GENERIC_LAT else ""
+    out = []
+    for c in cl:
+        gz = getattr(c, "gz", "")
+        ld = leads.get(c.key)
+        if q.atype == "PERSON" and gz in ("PLACE", "ORG", "WORK"):
+            continue
+        if q.atype in ("PLACE", "ORG", "WORK") and gz == "PERSON":
+            continue
+        if lat and ld and gz not in ("AMBIG",):
+            head = ld["x"][:350]
+            toks = content(head)
+            if not any(t == lat or soft(t, lat) >= 0.75 for t in toks):
+                # a specific type word ("river", "state") must be confirmed by the candidate's own lead
+                if q.atype == "PLACE" and lat in {stem(w) for w in PLACE_KINDS}:
+                    continue
+                if q.atype in ("ORG", "WORK"):
+                    continue
+        out.append(c)
+    return out
+
+
 def factoid_core(q):
     """Candidates with features (unscored), or (None, reason)."""
     hits, subj = F.gather(q)
@@ -79,6 +115,9 @@ def factoid_core(q):
     if q.atype in ("PERSON", "PLACE", "ORG", "WORK", "THING"):
         for c, t in zip(cl, F.lookup_types([c.text for c in cl])):
             c.gz = t
+    cl = type_filter(q, cl, leads)
+    if not cl:
+        return None, "no candidate of the asked type"
     F.featurize(q, cl, hits, subj, leads)
     # first pass ranks, then supporting-evidence search for the leaders, then the final rank
     for c in cl:
@@ -530,9 +569,8 @@ def howto(q):
                 r = ok("howto", text, conf, [best[3]])
                 r["answer"] = text + f" [{r['citations'][0]}]"
                 return r
-    r = explanation(q)
-    r["route"] = "howto-wiki"
-    return r
+    # no Wikipedia fallback: without a named command's man page, how-to answers were unrelated sentences
+    return refuse("howto", "no man page for a named command")
 
 
 # ------------------------------------------------------------------ yes / no
@@ -1031,11 +1069,7 @@ def answer(question, options=None):
         q.qclass = "compute"
     try:
         if q.qclass == "compute":
-            r = compute(q)
-            if r["refused"]:
-                r2 = factoid(q)
-                if not r2["refused"]:
-                    r = r2
+            r = compute(q)  # no factoid fallback: it returned date fragments instead of computing
         elif q.qclass == "definition":
             r = definition(q)
         elif q.qclass == "explanation":
