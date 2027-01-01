@@ -121,6 +121,9 @@ INSTR = re.compile(r"^(?:add|multiply|subtract|divide|write|solve|compute|evalua
 MEDIA = re.compile(r"\b(?:picture|image|photo|grid|cells?|recording|audio|spoken|letters?|vowels?)\b", re.I)
 
 
+QUESTION = r"how (?:many|much)\b"   # "what is the total ...?" tried: the guess op answered it wrongly (t55), so not used
+
+
 def extract_problem(text, ws):
     """A word problem: statement sentences with quantities, then a How many / How much question."""
     sents = [s for s in re.split(r"(?<=[.?!])\s+|(?<=:)\s+(?=[A-Z])", text.strip()) if s.strip()]
@@ -130,14 +133,14 @@ def extract_problem(text, ws):
             sents[i:i + 1] = [m.group(1)[0].upper() + m.group(1)[1:] + ".", m.group(2)[0].upper() + m.group(2)[1:]]
     if getattr(ws, "board", None) is not None:        # "as many eggs as the number spoken in the audio" -> "4 eggs"
         for i, s in enumerate(sents):
-            if not re.match(r"how (?:many|much)\b", s, re.I):
+            if not re.match(QUESTION, s, re.I):
                 g, n = wboard.ground(ws, s)
                 if n:
                     ws.trace.append(("ground", s, g))
                     ws.stats["ground"] = ws.stats.get("ground", 0) + n
                     sents[i] = g
     for qi, q in enumerate(sents):
-        if not re.match(r"how (?:many|much)\b", q, re.I) or MEDIA.search(q) or not q.rstrip().endswith("?"):
+        if not re.match(QUESTION, q, re.I) or MEDIA.search(q) or not q.rstrip().endswith("?"):
             continue
         st = []
         k = qi - 1
@@ -165,7 +168,14 @@ def extract_age(text, ws):
     return text
 
 
-EXTRACTORS = [extract_grids, extract_examples, extract_problem, extract_age]
+def seed_grids(text, ws):
+    """Post grid facts as soon as grids are extracted, so later extractors can ground text in them."""
+    if on("board"):
+        wboard.seed(ws, media=False)
+    return text
+
+
+EXTRACTORS = [extract_grids, seed_grids, extract_examples, extract_problem, extract_age]
 
 
 # ---------------------------------------------------------------------------- the grammar, extended
@@ -272,8 +282,6 @@ class Workspace:
         self.flow = WFlow(self, self.state, story, None, demos, text)
         self.depth = 0
         self.attempts, self.explore, self.explore_eps = [], None, 0.0
-        if on("board"):
-            wboard.seed(self, media=False)
 
     # ------------------------------------------------------------------ shared fallbacks (board, chart)
     def fallback_np(self, s):
