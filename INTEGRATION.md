@@ -7,6 +7,7 @@ decide whether to wire it in.
 
 | Owner / module | Call | What it gives | Evidence (RESULTS.md) |
 |---|---|---|---|
+| **Shared workspace (branch `workspace`)**: any request that carries examples, in any skill | `icl.api.solve(examples, query)` (API.md, version 1.0); `Answer.refused` says when not to use it | recognition, fitting, and compositions of two known or fitted steps found by DP over value tuples; words, numbers, lists, grids, bare sequences | two-step compositions on held-out op pairs: 96.5% right / 3.5% wrong vs 23.9% for one-step solving |
 | PenLogic chat and learner (`penlogic/learn`, `workspace`) | `icl.api.solve(examples, query)` when a message gives example pairs ("hot -> cold, big -> small, fast -> ?", "dax=A, wug=B ...") | answer + confidence + method, or a refusal | words: 71% right / 13% wrong on held-out known relations, 81% / 4.5% on held-out made-up mappings; today's system 0% |
 | PenLogic relation questions ("opposite of X", "plural of X") | `icl.words.WordOps(...).ops["rel:antonym"][0](word)` | one operation per relation answering from the hand list, then rules induced from the list, then the Glimmer head, then a stored relation direction (gated to the relation's domain) | recognition route: 96.5% precision |
 | Workspace router | `icl.core.Solver` and its leave-one-out confidence | a generic "does this fit the examples I was shown" check for any list of candidate operations | LOO halves wrong answers at equal coverage (words 23% -> 13%, functions: 3-4x lower error than training-fit choice) |

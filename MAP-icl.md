@@ -111,5 +111,9 @@ function learning 3-4x lower error than the best fixed learner at k=20; sequence
 blind ones; byte LM -1.33% bits per byte on dev text from a tuned mixer rate plus a word-level induction input.
 
 ## 6. Open questions
-- How does Glimmer carry the retrieved token from the early induction heads to the late copy heads?
+- How does Glimmer carry the retrieved token from the early induction heads to the late copy heads? (needs activations)
+- Coverage, not search, is now the limit: blind grid families land at 45-58% however good the search; new
+  operations have to come from somewhere (mined from solved tasks, from weights, or from other modules).
+- The learned prior over operations did nothing on held-out op pairs; a prior over *kinds* of steps (or TD
+  credit across multi-step requests in the workspace) is the next thing to try.
 - Does a fuzzy word-level induction component help the byte LM on running text?
