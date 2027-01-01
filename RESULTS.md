@@ -308,3 +308,41 @@ Honest reading:
   not reach the blind words because of lowercase inputs and relations I do not have (animal -> young).
 - Under the new rule this set is dev from now on. Per-task results: `results/blind_r2_freeze{1,2}.jsonl`;
   family list: `results/blind_r2_README.md`.
+
+# Round 3 (Jan 1): the round-2 failures, more mined operations, anytime search
+
+## R3.1 What changed (all in icl-freeze-3, API v1.2, backward-compatible)
+- **Case-insensitive relations**: every known relation and cycle answers "france" as well as "France" and
+  returns the answer in the input's style. Antonymy is symmetric (b -> a added for every a -> b).
+- **Mined operations, more sources**: collections.Counter / itertools.groupby / enumerate list ops (run-length
+  encoding, occurrence counts, index arithmetic, filters relative to the first/last/mean/max element); int ops
+  generated from a grammar (u(x) o v(x) over id, reversal, digit sum, square, digit count, sorted digits, digit
+  product; parity branches e(x) if x even else o(x)); 33 grid ops mined from numpy (shifts, repeats, sorts and
+  running maxima along each axis, triangles, pads and crops, line deduplication, strides, reductions), each kept
+  only if it behaves differently from everything else on probe grids.
+- **Grids**: symmetry repair (find the solid mask rectangle, fill it from the mirror image); a counting fitter
+  (the output is a fixed canvas with k cells filled, k a count of the input and the colour the counted one,
+  which count/layout/colour are fitted); cell-rule fits now cost more than one known operation.
+- **Sequences**: a library of 2,235 sequences generated from a grammar (classic closed forms plus every
+  recurrence of size <= 5 over the two previous terms and t, with six initial pairs), matched up to an affine map
+  a*K+b; the search grammar gained digit sum, digit reversal and alternating rules; independent methods that
+  agree on the next term raise the confidence.
+- **mod k / div k fitter** for numbers.
+- **Anytime search**: solve() returns its best candidate after about 40 s instead of running into the caller's
+  time limit; program search stops at the same deadline.
+- **Description-length confidence**: confidence is multiplied by sigmoid((bits in the example outputs - bits to
+  name the program) / 3). With ~600 operations, a two-step program that fits three small numbers is likely a
+  coincidence and is now refused (the API test "1->7, 2->3, 3->9" started passing again only with this).
+
+## R3.2 Why symmetry completion got worse in round 2
+The blind family paints a solid rectangle in a mask colour over a mirror-symmetric picture. My `symm_*` ops fill
+*background* cells from the mirror, so they never applied; the cell-rule learner then fitted rules that matched
+the three examples and failed on the query (40% wrong). Freeze-1 had fewer cell features and refused more often.
+The new `repair_*` ops reproduce every example pair of all 15 tasks; on the dev sample the family goes 2 wrong + 1
+refused -> 3 right of 3.
+
+## R3.3 Dev check on round-2's blind set (now dev: 5 tasks per family, 230 tasks)
+Designed from these failures, so this is not a generalisation number; it checks the fixes and looks for
+regressions. freeze-2 on the same 230 tasks: 57.4% right; round-3 code: **83.5% right, 2.2% wrong**
+(grids 83%, lists 94%, numbers 100%, sequences 90%, words 48%). 69 outcomes improved, 2 got worse (one
+geometric-composition grid task and one tribonacci task now refused).
