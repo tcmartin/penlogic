@@ -548,6 +548,14 @@ def constant(tin, tout, qs):
         yield 90, "constant", [tout[0] for _ in qs]
 
 
+def _fit(tin, tout, qs, deadline):
+    from .fit import fit_cells, fit_objects
+    for r in fit_objects(tin, tout, qs, deadline):
+        yield r
+    for r in fit_cells(tin, tout, qs, deadline):
+        yield r
+
+
 FAM_TIME = {}
 FAM_SHARE = 0.3  # one family may use at most this share of the family budget (CPU time)
 
@@ -571,7 +579,7 @@ def run_all(tin, tout, qs, t0, budget):
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
-                lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
+                lambda: cell_tables(tin, tout, qs, deadline), lambda: _fit(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
                 lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline),
                 lambda: object_then_cells(tin, tout, qs, deadline), lambda: post_transformed(tin, tout, qs, deadline)):
         now = time.process_time()
@@ -826,7 +834,7 @@ def post_transformed(tin, tout, qs, deadline):
     its top-left block of the input's size (tiling, mirroring, scaling of a rule's result)."""
     from .g import INV_VIEWS
     from .transforms import TRANSFORMS
-    fams = (lambda a, b, q: cell_tables(a, b, q, deadline), lambda a, b, q: object_tables(a, b, q),
+    fams = (lambda a, b, q: cell_tables(a, b, q, deadline), lambda a, b, q: _fit(a, b, q, deadline), lambda a, b, q: object_tables(a, b, q),
             lambda a, b, q: stamps(a, b, q), lambda a, b, q: rays(a, b, q), lambda a, b, q: templates(a, b, q),
             lambda a, b, q: move_toward(a, b, q), lambda a, b, q: repair(a, b, q))
     jobs = []
@@ -887,7 +895,7 @@ def pre_transformed(tin, tout, qs, deadline):
         seen.add(key)
         if any(v > 9 for z in ta + tq for r in z for v in r):
             continue
-        for fam in (lambda: cell_tables(ta, tout, tq, deadline), lambda: stamps(ta, tout, tq), lambda: rays(ta, tout, tq),
+        for fam in (lambda: cell_tables(ta, tout, tq, deadline), lambda: _fit(ta, tout, tq, deadline), lambda: stamps(ta, tout, tq), lambda: rays(ta, tout, tq),
                     lambda: object_tables(ta, tout, tq), lambda: pattern_fill(ta, tout, tq)):
             if time.process_time() > deadline:
                 return
