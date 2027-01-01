@@ -1,0 +1,8 @@
+Reworded GSM8K (420 problems), counts only, at tag structure-freeze-3.
+problems with at least one sentence rewritten from frames: 47 of 420
+math-freeze-4, raw text                                        24 answered, 13 right
+math-freeze-4, raw then canonical                              26, 14
+formal2, raw then canonical                                     9, 3
+role formaliser alone                                           2, 1
+math-freeze-4 then role formaliser                             26, 14
+(unchanged from freeze-2)
