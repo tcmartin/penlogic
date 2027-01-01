@@ -280,6 +280,65 @@ def topic_terms(q):
     return [t for t in ts if t not in EXPL_SKIP] or q.terms[:1]
 
 
+def explanation_frames(q, hits, topic):
+    """Reason / means / purpose clauses attached to a predicate that matches the question's event.
+
+    "Why do leaves change color?" -> a sentence whose frame is change(leaf, color) with a "because ..."
+    clause on "change". "How does X work / produce Y?" -> a "by -ing" or "through" clause, or a purpose
+    clause. "What causes X?" -> "X is caused by ...", "... causes X", "X occurs when ...".
+    Returns (confidence, sentence, hit, clause) or None.
+    """
+    qf, wh = QF.question_frame(q)
+    ql = q.stem.lower()
+    why = ql.startswith("why") or ql.startswith(("what causes", "what caused", "what makes", "what leads"))
+    causes = ql.startswith(("what causes", "what caused"))
+    want = {"reason"} if why else {"means", "purpose", "reason"}
+    best = None
+    for hi, h in enumerate(hits[:40]):
+        fiction = bool(FICTION.search(h["t"])) and not FICTION.search(q.text)
+        if fiction:
+            continue
+        for s_ in sentences(clean_passage(h["x"])):
+            if len(s_) > 400 or len(s_.split()) < 6:
+                continue
+            toks = content(s_)
+            if not any(t in toks for t in topic):
+                continue
+            sc = 0.0
+            clause = ""
+            if causes:
+                x = " ".join(topic)
+                m = re.search(r"\b(?:is|are|was|were|can be) (?:mainly |usually |often |primarily |mostly )?caused by (.+)", s_, re.I)
+                m2 = re.search(r"\b(?:results?|arises?|occurs?|happens?|forms?) (?:from|when|because) (.+)", s_, re.I)
+                if (m or m2) and any(t in content(s_[: (m or m2).start()]) for t in topic):
+                    sc, clause = 0.8, (m or m2).group(0)
+            if qf is not None and not sc:
+                for f in QF.frames_of(s_):
+                    ps = QF._pred_sim(qf, f, soft)
+                    if ps < 0.7:
+                        continue
+                    roles_q = {k: r for k, r in qf["roles"].items() if not r.get("wh")}
+                    hit_ = 0
+                    for r in roles_q.values():
+                        hd = str(r.get("head", "")).lower()
+                        if hd and any(hd in (str(x.get("head", "")).lower() + " " + (x.get("text") or "").lower()) for x in f["roles"].values()):
+                            hit_ += 1
+                    agree = hit_ / max(1, len(roles_q))
+                    if agree < 0.5:
+                        continue
+                    for head, kind, mk, text in QF.causal_clauses(s_):
+                        if head.split()[0] == f["pred"].split()[0] and kind in want and len(text.split()) >= 3:
+                            c = 0.55 + 0.2 * ps + 0.15 * agree + (0.05 if kind == "reason" and why else 0.0)
+                            if c > sc:
+                                sc, clause = c, text
+            if sc:
+                tl = set(content(h["t"]))
+                sc += 0.05 if tl & set(topic) else 0.0
+                if best is None or sc > best[0]:
+                    best = (sc, s_, h, clause)
+    return best
+
+
 def explanation(q, src="wiki"):
     S = search.wiki() if src == "wiki" else search.docs()
     if S is None:
@@ -306,6 +365,13 @@ def explanation(q, src="wiki"):
                 break
     if not hits:
         return refuse("explanation", "no passages")
+    if src == "wiki":
+        fb = explanation_frames(q, hits, topic)
+        if fb and fb[0] >= rank.threshold("explanation_frame", 0.8):
+            r = ok("explanation-frame", fb[1], min(0.95, fb[0]), [fb[2]])
+            r["answer"] = fb[1] + f" [{cite(fb[2])}]"
+            r["support"] = fb[3]
+            return r
     qw = idf(src)(terms)
     why = q.wh == "why" or q.text.lower().startswith(("what causes", "what caused", "what is the reason", "what are the reasons", "what are the causes", "what makes", "what leads"))
     top = max(h["s"] for h in hits) or 1.0
