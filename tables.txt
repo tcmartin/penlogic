@@ -12,6 +12,8 @@ fav	(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (
 fav2	\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)
 fav	\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)
 taste	\bi (?:really |just |absolutely )?(like|love|enjoy|hate|dislike|adore|detest|loathe|can'?t stand|cannot stand|don'?t like)(?: the (?:word|colou?r))? ['\"]?([\w'-]+(?: [\w'-]+)?)['\"]?(?=\s*[.,!]|$)|\bi'?m (?:really )?(into) ([\w-]+)
+home	\b(?:i'?m an? ([A-Z][a-z]+) local|([A-Z][a-z]+) is where i live)\b
+work	\bmy (?:occupation|job|profession)\s*(?::|is)\s*(?:an? )?([a-z]+)
 =MEMQ
 \b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:said i )?(?:like|love|prefer|enjoy)(?: (?:the )?(?:best|most))\b|\b(?:the )?(\w+) i said i like best\b	my favorite \1\2
 \bwhich (\w+) do i like (?:the )?(?:best|most)\b	what is my favorite \1
@@ -53,6 +55,8 @@ taste	\bi (?:really |just |absolutely )?(like|love|enjoy|hate|dislike|adore|dete
 \b(?:fav|fave)\b	favorite
 \b(\d+) more\b	plus \1
 (?<!my )\b(?:bday|birthday)\b	my birthday
+\bto the (\d+)(?:st|nd|rd|th)(?: power)?\b	to the power of \1
+,?\s*(?:not (?:in )?digits|in (?:digits|numerals|figures))\b	
 =CONTEXT
 ^\s*\[.*\]\s*(?:->|→|=>)
 \b(?:always )?tells? the truth or (?:always )?lies?\b

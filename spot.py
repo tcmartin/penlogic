@@ -13,7 +13,6 @@ re._MAXCACHE = max(re._MAXCACHE, 4096)
 COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5, "uncov": 1.2}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
-OPB = {int(k): v for k, v in COST.get("op", {}).items()}  # learned value of each operation (learn_td.py)
 
 
 # --- message normalisation
@@ -163,7 +162,7 @@ OPS = [
 	(REV, "w:w", lambda f, w: wd(w)[::-1].lower()), (REV, "n:w", lambda f, n: F.show(num(n))[::-1]), (REV, "l:l", lambda f, l: lst(l)[::-1]),
 	(r"(?:in|into) words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n))),
 	(r"digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
-	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?: of)?", "n:n", lambda f, n: num(n) ** 3),
+	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
 	(r"(?:a )?prime(?: numbers?)?", "n:y", lambda f, n: prime(n)),
 	(r"even or odd|odd or even|odd/even|even/odd|(even|odd)", "n:y", lambda f, q, n: parity(num(n), q)),
@@ -171,7 +170,8 @@ OPS = [
 	(r"(?:greater|more|bigger|larger|higher) than|over|above", "nn:y", lambda f, a, b: yes(num(a), num(a) > num(b), F.show(num(a)))),
 	(r"(?:smaller|less|lower|fewer) than|under|below", "nn:y", lambda f, a, b: yes(num(a), num(a) < num(b), F.show(num(a)))),
 	(r"(" + "|".join(O[:5]) + r"|last|final) letter|(initial)|(?:begins|starts) with|(ends) with", "w:w", lambda f, k, i, e, w: wd(w)[-1 if e or k in ("last", "final") else O.index(k) if k else 0]),
-	(r"(?:the )?square root(?: of)?", "n:n", lambda f, n: num(n) ** .5),
+	(r"(?:the )?(square|cube) root(?: of)?", "n:n", lambda f, k, n: round(num(n) ** (1 / (2 + (k < "d"))), 9)),
+	(r"(?:the )?middle (?:number|one|value|entry)(?: of| in)?", "l:n", lambda f, l: lst(l)[len(l) // 2] if len(l) % 2 else None),
 	(r"(?:an? )?perfect (square|cube)", "n:y", lambda f, k, n: yes(num(n), round(num(n) ** (1 / (2 + (k < "d")))) ** (2 + (k < "d")) == num(n), f"{F.show(num(n))} is {'' if round(num(n) ** (1 / (2 + (k < 'd')))) ** (2 + (k < 'd')) == num(n) else 'not '}a perfect {k}")),
 	(r"(?:the )?(first|last) (two|three|four|five|\d+)(?: numbers| entries| items| elements)?(?: of| in)?", "l:l", lambda f, a, k, l: lst(l)[:as_num(k)] if a == "first" else lst(l)[-as_num(k):]),
 	(r"multiply|product of", "l:n", lambda f, l: __import__("math").prod(lst(l)) if len(l) > 1 else None),
@@ -181,7 +181,7 @@ OPS = [
 	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
 	(r"(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
 	(r"(?:the )?(plural|past tense)(?: form)?(?: of| for)?", "w:w", lambda f, k, w: relword(k[:2], wd(w))),
-	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|give(?=\W*$)|maps? to|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
+	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|give(?=\W*$)|(?:that|the same) way|maps? to|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
 	(r"(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added", "l:n", lambda f, l: sum(lst(l))),
 	(r"how many (?:numbers|values|items|elements|entries)|(?:the )?(?:number|count) of (?:numbers|values|items|elements|entries)|length", "l:n", lambda f, l: len(lst(l))),
@@ -207,13 +207,14 @@ OPS = [
 	(r"(?:less|fewer) than", "nn:n", lambda f, a, b: num(b) - num(a)),
 	(r"minus|less|subtract(?:ed)?|take away|taken away|take off|−|-(?= ?\d)", "nn:n", lambda f, a, b: num(a) - num(b)),
 	(r"(?:the )?(?:difference|gap) (?:between|of)", "nn:n", lambda f, a, b: abs(num(a) - num(b))),
-	(r"(?:raised )?to the power of|\^", "nn:n", lambda f, a, b: num(a) ** num(b)),
+	(r"(?:raised )?to the power of|\^", "nn:n", lambda f, a, b: num(a) ** num(b) if abs(num(b)) < 64 and abs(num(a)) < 1e6 else None),
 	(r"times|multiplied by|multiply|x|×|\*|product of", "nn:n", lambda f, a, b: num(a) * num(b)),
 	(r"divided by|divide|/(?= ?\d)|÷|quotient of", "nn:n", lambda f, a, b: num(a) / num(b)),
 ]
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
+POW = {OPS[k][2] for k, (p, _, _) in enumerate(OPS) if re.search(r"squared\|square|cubed", p.pattern)}  # powers bind before a prefix operation ("half of 3 cubed")
 LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2], OPS[-2][2], OPS[-1][2]}
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
 TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
@@ -222,7 +223,7 @@ CONN = {"by", "to", "from", "and", "with", "into", "than", "of", "in", "for", "o
 QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
 NOISE = (ENDBAN | QW | CONN | TOOLQ) - {"into", "my", "q", "than", "whats"} | set("about advise among answer appear appears been between calculate check cheers choose come comes compute confirm contain contains cool count day determine ended er establish fall falls figure finally get got great haha has have hello here hey hi hmm it's just kindly know land lands leave leaves let letters like list lol make makes many much name need next ngl nice number oh out pick place pls plus provide question quick result right rn room say select show sorry state sum take takes tbh thank thanks that this together total uh us value want well whichever word work write yeah yes".split())
 AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
-RN = r"(?:result|answer|number|word|day|room|place|name|person|total|sum|square|cube|figure|value|count|list|grid|synonym|weekday|location|amount|product|difference|outcome|results)"
+RN = r"(?:result|answer|number|word|spelling|day|room|place|name|person|total|sum|square|cube|figure|value|count|list|grid|synonym|weekday|location|amount|product|difference|outcome|results)"
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)(?=\W*$| and\b| so\b)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+|the final (?:figure|result|answer|total|value)"
 		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
@@ -254,13 +255,10 @@ def marked(cl):
 
 
 # --- tokens
-REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/"}.get(m[2], "*") + " ")]
+REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by|to the power of) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
 
 
-B = P.with_name("learned_block.json")
-BLOCK = set(json.loads(B.read_text()) if B.exists() else [])
-I = P.with_name("learned_ignore.json")  # words that may stay unexplained, learned by learn_ignore.py
-IGNORE = set(json.loads(I.read_text())) if I.exists() else None
+IGNORE = set(TAB["IGNORE"][0][0].split()) if "IGNORE" in TAB else None  # learned by learn_ignore.py, packed by build_tables.py
 dropped = lambda toks, wop: [t for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
 Q = P.with_name("learned_cues.json")
 REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
@@ -293,7 +291,7 @@ def tokens(f, s, text):
 		if len(o) >= 2 and not any(x.group(1) in OSTOP or any(p.fullmatch(x.group(1)) for p, _, _ in OPS) for x in o):
 			spans.append((m.start() + o[0].start(), m.start() + o[-1].end(), "v", [x.group(1) for x in o], "lit"))
 	for m in re.finditer(r"[(\d][\d\s+*/x×().-]*[\d)]", s):
-		v = f.c.arithmetic(m.group(0)) if re.search(r"\d\s*[-+*/x×]\s*[\d(]", m.group(0)) and m.group(0).count("(") == m.group(0).count(")") else None
+		v = f.c.arithmetic(m.group(0)) if re.search(r"\d\s*[-+*/x×]\*?\s*[\d(]", m.group(0)) and m.group(0).count("(") == m.group(0).count(")") else None
 		if v is not None:
 			spans.append((m.start(), m.end(), "v", v, "np"))
 	for m in re.finditer(r"(?<![\w'])" + REFS + r"(?![\w'])", low):
@@ -361,7 +359,7 @@ def tokens(f, s, text):
 			spans.append((a, b, "c", w, ""))
 		elif w in people or w in things:
 			spans.append((a, b, "v", w.capitalize() if w in people else w, "ent"))
-		elif not re.search(r"\bmy $", low[:a]) and (w not in NOISE or re.search(r"\b(?:of|for) $", low[:a]) and w not in OSTOP) and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):
+		elif not re.search(r"\bmy $", low[:a]) and w not in ("my", "your", "his", "her", "its", "their") and (w not in NOISE or re.search(r"\b(?:of|for) $", low[:a]) and w not in OSTOP) and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):
 			spans.append((a, b, "w", s[a:b].strip("'\"").removesuffix("'s"), ""))
 	return sorted(spans, key=lambda x: x[0])
 
@@ -404,7 +402,7 @@ def parse_tokens(f, toks, hist, ctx):
 				if all(fits(v, t) for (_, v), t in zip(combo, sig)):
 					r = apply(f, e, [unv(v) for _, v in combo])
 					if r is not None:
-						add(i, j, r, c + sum(x for x, _ in combo) + OPB.get(e[2], 0))
+						add(i, j, r, c + sum(x for x, _ in combo))
 
 	for i, (a, b, k, p, *_) in enumerate(toks):
 		if k in "vw":
@@ -440,8 +438,8 @@ def parse_tokens(f, toks, hist, ctx):
 				for e in toks[o][3] if toks[o][2] == "op" else ():
 					sig, side = e[0].split(":")[0], COST["side"] * (o == j - 1)
 					if len(sig) == 1:
-						late = COST["scope"] * (o == j - 1 and (i > 0 and (comma(o) or j == n) and sig != "l" or not comma(o) and any(toks[q][2] == "op" and any(g[1] in LOW for g in toks[q][3]) for q in range(i, o))))
-						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1 and "l:l" not in [g[0] for g in toks[y - 1][3]]) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 for g in toks[q][3]) for q in range(x + 1, y - 1))
+						late = COST["scope"] * (o == j - 1 and (i > 0 and (comma(o) or j == n) and sig != "l" and not (toks[i - 1][2] == "op" and e[1] in POW) or e[1] in POW and toks[i][2] == "op" or not comma(o) and any(toks[q][2] == "op" and any(g[1] in LOW for g in toks[q][3]) for q in range(i, o))))
+						wide = o == i and (toks[y - 1][2] == "op" and y - x > 1 and "l:l" not in [g[0] for g in toks[y - 1][3]]) or o == i and any(toks[q][2] == "op" and any(len(g[0].split(":")[0]) == 2 and g[1] != OPS[-3][2] for g in toks[q][3]) for q in range(x + 1, y - 1))
 						use(i, j, e, [cell(x, y)], (side * (sig != "w") if o == i else late) + COST["scope"] * wide)
 					elif len(sig) == 2:
 						for m in range(x + 1, y) if o == i or sig != "nn" else ():
@@ -515,8 +513,6 @@ def parse(f, cl, text, ctx=()):
 		if unc and F.MODE["hard"] and F.MODE["multi"]:
 			raise F.Fail("a word not covered")
 		drop += COST["uncov"] / COST["drop"] * unc
-		if any(t[2] == "w" and t[3].lower() in BLOCK for t in toks):
-			raise F.Fail("an operation we do not know")
 		toks = [t for k, t in enumerate(toks) if t[2] != "w" or any(abs(k - q) == 1 for q in wop)]
 		if len(toks) > 16:
 			raise F.Fail("too long")

@@ -47,7 +47,7 @@ def main():
         for w in set(SEEN):
             by[w][r] += 1
     (S / "pl/ignore_counts.json").write_text(json.dumps({w: dict(c) for w, c in by.items()}))
-    ign = sorted(w for w, c in by.items() if c["pass"] >= K and c["wrong"] <= R * c["pass"] and w not in spot.BLOCK)
+    ign = sorted(w for w, c in by.items() if c["pass"] >= K and c["wrong"] <= R * c["pass"])
     (HERE / "learned_ignore.json").write_text(json.dumps(ign, separators=(",", ":")))
     print(len(cases), "cases", dict(tot), len(by), "words seen unexplained,", len(ign), "ignorable")
     print("not ignorable, most frequent:", sorted((w for w in by if w not in ign), key=lambda w: -sum(by[w].values()))[:60])

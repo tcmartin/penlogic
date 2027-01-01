@@ -26,7 +26,13 @@ def dump():
 
 
 def build():
-    (HERE / "tables.z").write_bytes(zlib.compress((HERE / "tables.txt").read_bytes(), 9))
+    """tables.txt, plus the learned ignorable words (learned_ignore.json, learn_ignore.py) as section IGNORE."""
+    import json
+    txt = (HERE / "tables.txt").read_text().rstrip("\n")
+    ign = HERE / "learned_ignore.json"
+    if ign.exists():
+        txt += "\n=IGNORE\n" + " ".join(json.loads(ign.read_text()))
+    (HERE / "tables.z").write_bytes(zlib.compress((txt + "\n").encode(), 9))
 
 
 if __name__ == "__main__":

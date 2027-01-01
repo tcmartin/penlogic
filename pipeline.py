@@ -156,12 +156,13 @@ class Ctx:
 		return list(recurrence.apply(rule, tuple(int(t) for t in re.findall(r"-?\d+", m.group(1))))) if rule else None
 
 	def arithmetic(self, s):
-		for m in re.finditer(r"[(\s]*-?\d+(?:\.\d+)?(?:[\s()]*[-+*/x×][\s(]*-?\d+(?:\.\d+)?[\s)]*)+", s):
+		for m in re.finditer(r"[(\s]*-?\d+(?:\.\d+)?(?:[\s()]*[-+*/x×]\*?[\s(]*-?\d+(?:\.\d+)?[\s)]*)+", s):
 			e = m.group(0).replace("x", "*").replace("×", "*").strip()
 			if e.count("(") != e.count(")"):
 				continue
 			try:
-				return clean(eval(e, {"__builtins__": {}}))
+				v = eval(e, {"__builtins__": {}}) if not re.search(r"\*\*\s*\d{3}", e) else None
+				return clean(v) if v is not None and abs(v) < 1e15 else None
 			except Exception:
 				continue
 		return None
