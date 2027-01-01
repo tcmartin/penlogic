@@ -265,16 +265,24 @@ def answer_features(a, examples, query, domain):
     return f
 
 
+MIN_DOMAIN_ROWS = 20
+
+
 class Checker:
-    """P(answer right | features): gradient-boosted trees retrained from scratch on all rows (replay)."""
+    """P(answer right | features): gradient-boosted trees retrained from scratch on all rows (replay). It only
+    overrides icl's decision in domains it has at least MIN_DOMAIN_ROWS training rows for (dev run 1: trained on
+    lists/strings/numbers, it refused right grid answers, a domain it had never seen)."""
 
     def __init__(self):
+        self.domain_rows = {}
         self.model = None
         self.t_refuse = 0.0   # answered with p below this -> refused
         self.t_accept = 1.1   # refused with p at or above this -> answered
         self.n = 0
 
-    def fit(self, X, y, seed=0):
+    def fit(self, X, y, seed=0, domains=None):
+        from collections import Counter as _C
+        self.domain_rows = dict(_C(domains or []))
         from sklearn.ensemble import GradientBoostingClassifier
         from sklearn.model_selection import StratifiedKFold
         X = np.asarray(X, float); y = np.asarray(y, int)
@@ -293,8 +301,8 @@ class Checker:
         for tr_ in [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]:
             for ta in [1.1, 0.95, 0.9, 0.85, 0.8]:
                 ans = (answered_base & (p >= tr_)) | (refused & (p >= ta))
-                score = (ans & (y == 1)).sum() - 3.0 * (ans & (y == 0)).sum()
-                base = (answered_base & (y == 1)).sum() - 3.0 * (answered_base & (y == 0)).sum()
+                score = (ans & (y == 1)).sum() - 2.0 * (ans & (y == 0)).sum()
+                base = (answered_base & (y == 1)).sum() - 2.0 * (answered_base & (y == 0)).sum()
                 if score - base > best[0]:
                     best = (score - base, tr_, ta)
         self.t_refuse, self.t_accept = best[1], best[2]
@@ -302,9 +310,11 @@ class Checker:
         self.cv_gain = best[0]
         return self
 
-    def apply(self, a, feats):
+    def apply(self, a, feats, domain=None):
         if self.model is None or a.answer is None:
             return a
+        if self.domain_rows.get(domain, 0) < MIN_DOMAIN_ROWS:
+            return a  # no evidence about this domain yet: leave icl's own decision alone
         p = float(self.model.predict_proba(np.asarray([feats], float))[0, 1])
         if not a.refused and p < self.t_refuse:
             a.refused = True
@@ -398,7 +408,7 @@ class WeightState:
         return {"glimmer_cat": (fit, 0.05, ("str",))}
 
     def check(self, a, examples, query, domain=None):
-        return self.checker.apply(a, answer_features(a, examples, query, domain))
+        return self.checker.apply(a, answer_features(a, examples, query, domain), domain)
 
     # -- sleep
     def consolidate(self, store, dev, system, version):
@@ -435,5 +445,5 @@ class WeightState:
         if new.rows:
             X = [f for f, _, _ in new.rows]
             y = [l for _, l, _ in new.rows]
-            new.checker.fit(X, y)
+            new.checker.fit(X, y, domains=[d for _, _, d in new.rows])
         return new
