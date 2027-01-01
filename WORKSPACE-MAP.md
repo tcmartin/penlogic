@@ -343,6 +343,24 @@ so those are not pinned):
 * Stated facts ("Remember these: red is 3, ...", "my lucky number is 5", "the code word is 'lantern'") are
   posted on the board; "which colour has the number said in the clip" looks a value up in reverse.
 
+## 8d. Round seven (in progress, toward workspace-freeze-6)
+
+* **Blind set 6**: 144 cases written blind by a separate agent reading only ws/cases.py (sha256 24772763...),
+  committed unread (51c28ca). To be scored once at workspace-freeze-6 against workspace-freeze-5.
+* **Photo labels with ImageNet** (opt-in `WS_ON=imagenet` until the ImageNet agent's sealed score is
+  confirmed): nonneural-visual `imagenet-freeze-1` pinned as a subtree (ws/worker_imagenet.py). On 300
+  Imagenette validation photos (indices 300-329 per class) the Imagenette classifier is 81.3% right and
+  ImageNet's 1000-way top-1 is 81.3% on these classes. Rule: state the Imagenette label when it is confident
+  and in ImageNet's top 5, or when ImageNet's top 1 is the same class: 226 of 300 photos, all 226 right; an
+  ImageNet label outside the ten is stated at probability >= 0.7 (never happened on these photos);
+  otherwise the label is refused and so is any request that needed it (the parser had read "the name of the
+  object in the photo" as the word "object" when the photo op refused).
+* **Signature traces** (ws/collect_sigs.py, ws/sigroute.py; 1,064 clause readings): 771 clauses were read by
+  the grammar itself ("flow"), 159 refused; 233 clauses had no frame. At clause level a frame-signature
+  table mostly predicts "flow" (108 of 122 keys have one operation, nearly all "flow"), so it cannot route
+  between modules there. The table has to be learned at the noun-phrase level, from the operations the
+  grammar calls inside a clause; that collection is the next step.
+
 ## 9. Gaps
 
 After round four (development data; held-out 4 result in section 7):
