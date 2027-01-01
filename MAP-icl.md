@@ -120,6 +120,13 @@ training tasks) plug into the same DP. A learned prior over candidates did not b
 because most small-k tasks have a single candidate: coverage, not ranking, is the limit. Output-domain gates
 fixed part of the capital and gender errors. Fresh blind families written by a separate agent: see RESULTS.md R2.4.
 
+## 5c. Round 3
+The round-2 failures were mostly missing operations, plus one wrong primitive (symmetry completion filled
+background instead of a mask). More operations came from the same kind of source that worked before: library
+introspection (collections, itertools, numpy) and grammars (int expressions, recurrences for a 2,235-sequence
+library). A bigger library makes coincidental fits likelier, so confidence now pays for the bits needed to
+name a program (description length), the code analogue of a prior that prefers simple hypotheses.
+
 ## 6. Open questions
 - How does Glimmer carry the retrieved token from the early induction heads to the late copy heads? (needs activations)
 - Coverage, not search, is now the limit: blind grid families land at 45-58% however good the search; new

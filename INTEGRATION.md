@@ -31,3 +31,12 @@ Rules of use:
 - Word relations for capitals and gender now use the Glimmer heads found in round 2 (`data/head_*.json`:
   capital L40H18, gender L44H16) with a validated output-domain gate.
 - `icl.ranker.Ranker` is available but off by default: it did not beat leave-one-out + cost.
+
+## Round 3 additions (v1.2)
+- `icl.gridops.numpy_ops()` (33 numpy-mined grid ops), `repair_symm`, `fit_count_render`; `icl.stdops.mined_ops()`
+  now also has run-length encoding, occurrence counts, index arithmetic, relative filters and grammar-generated
+  int ops. All plug into `ComposeSolver.add_ops()` / the fitter table.
+- `icl.sequences.build_library()` is a 2,235-sequence table generated from a grammar; `p_known_affine()`
+  recognises any affine image of a window of it. The maths agent can use it for "what comes next" questions.
+- `solve()` now answers within ~40 s (anytime) and discounts confidence by description length; callers with
+  their own time limits should allow 45 s per call.
