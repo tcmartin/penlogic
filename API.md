@@ -26,7 +26,7 @@ The first-class path for any request that carries examples.
 | `answer` | the predicted output (same kinds as inputs; grids as lists of lists), or `None` |
 | `confidence` | (LOO hits + 1) / (LOO trials + 2) for the chosen candidate |
 | `refused` | `True` when the caller should not use the answer (confidence below the route's tuned threshold, or no candidate) |
-| `program` | readable description, composition written right to left: `"str:upper . rel:past"` = past tense, then upper case; `fit:NAME` = a step fitted on the examples |
+| `program` | readable description, composition written right to left: `"str:upper . rel:past"` = past tense, then upper case; `fit:NAME` = a step fitted on the examples. Answers from the single-step word solver use its own names (`rel:antonym`, `label_centroid@q08`, `compose:g∘f`) |
 | `kind` | `identity`, `recognize` (one known op), `compose` (known ops), `learn` (one fitted step), `compose+learn` (known ops then a fitted step), `learn+compose` (fitted step then a known op) |
 | `loo` | (held-out examples reproduced, examples tried) |
 | `candidates` | the best few alternatives: (program, confidence, loo, answer) |
@@ -54,6 +54,17 @@ word -> number, cell-wise grid decision lists, numeric regression chosen by LOO.
 - `induction_copier(space="q08", min_cos=0.35)`: returns `f(tokens) -> (next, score, mass) | None`, a fuzzy
   induction head over tokens (case, stems, Qwen3.5-0.8B embedding cosine).
 - `word_solver()`, `compose_solver(depth, words)`: the underlying solvers, cached.
+
+## Examples (checked Dec 31)
+```
+solve([('hot','cold'),('big','small'),('fast','slow')], 'happy')           -> 'sad'        rel:antonym
+solve([('walk','WALKED'),('jump','JUMPED'),('play','PLAYED')], 'go')      -> 'WENT'       compose:str:upper∘rel:past
+solve([('dog','dax'),('cat','dax'),('apple','wug'),('banana','wug')], 'horse') -> 'dax'  label_centroid@q08
+solve([('cat','catzzcatzz'),('dog','dogzzdogzz'),('box','boxzzboxzz')], 'hat') -> 'hatzzhatzz'  str:double . fit:suffix_rules
+solve([(3,10),(4,17),(5,26)], 6)                                          -> 37           fit:affine . num:square
+solve([((3,1,2),(9,4,1)),((5,2),(25,4))], (1,3,2))                        -> [9,4,1]      list:map_square . list:sortdesc
+solve([], [3,6,12,24])                                                    -> 48           const@ratio (sequence)
+```
 
 ## Cost
 First word call builds the relation tables (about a minute on this machine). After that: word tasks ~1-4 s,
