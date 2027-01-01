@@ -9,7 +9,7 @@ COMMIT=$(git rev-parse ${3:-HEAD})
 git -C $SNAP checkout -q --detach $COMMIT
 $SNAP/ws/pin_icl.sh > /dev/null
 $SNAP/ws/pin_ext.sh structure /home/trevor/Projects/Research/nonneural-structure structure-freeze-1 > /dev/null
-$SNAP/ws/pin_ext.sh qa /home/trevor/Projects/Research/nonneural-qa qa-freeze-2 > /dev/null
+$SNAP/ws/pin_ext.sh qa /home/trevor/Projects/Research/nonneural-qa qa-freeze-2.1 > /dev/null
 $SNAP/ws/pin_ext.sh imagenet /home/trevor/Projects/Research/nonneural-visual imagenet-freeze-1 imagenet > /dev/null
 TAG=$1; PIECES="${2:-board soft chart settle ground icl vote iclfirst}"; PY=/home/trevor/anaconda3/envs/cool/bin/python3; BACK=$(pwd)/ws/results
 systemd-run --user -p MemoryMax=3G -p MemorySwapMax=0 -p OOMScoreAdjust=800 --nice 10 --collect --unit ws-snap-$TAG \

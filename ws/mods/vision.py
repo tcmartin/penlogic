@@ -52,6 +52,9 @@ def km_features(raw):
     return np.sqrt(np.concatenate(pools))
 
 
+# calibrated on the ImageNet classifier's own dev split (25,000 images, ws/calib_imagenet.py): a top-1 softmax
+# probability >= 0.5 is right 92.2% of the time (9.9% of images); >= 0.7 96.6% (4.5%); >= 0.3 81.8% (20.4%)
+IMAGENET_STATE = 0.5
 IMAGENETTE_IN_IMAGENET = {"tench": 0, "English springer": 217, "cassette player": 482, "chain saw": 491, "church": 497,
                           "French horn": 566, "garbage truck": 569, "gas pump": 571, "golf ball": 574, "parachute": 701}
 
@@ -61,7 +64,8 @@ def _classify(raw):
     """The photo's label. With the ImageNet classifier on (WS_ON=imagenet, nonneural-visual imagenet-freeze-1):
     the Imagenette label is stated when it is confident and in ImageNet's top 5, or when ImageNet's top 1 is the
     same class (226 of 300 calibration photos, all right); an ImageNet label outside the ten classes is stated
-    when its probability is at least 0.7; otherwise the label is refused (Fail), not stated with a caveat."""
+    when its probability is at least IMAGENET_STATE (right 92% of the time on ImageNet dev); otherwise the label
+    is refused (Fail), not stated with a caveat."""
     from ws.settings import on
     lab, conf = _classify_nette(raw)
     if not on("imagenet"):
@@ -76,7 +80,7 @@ def _classify(raw):
     mine = IMAGENETTE_IN_IMAGENET[lab]
     if (conf and mine in idx) or idx[0] == mine:
         return lab, True
-    if idx[0] not in IMAGENETTE_IN_IMAGENET.values() and top[0][2] >= 0.7:
+    if idx[0] not in IMAGENETTE_IN_IMAGENET.values() and top[0][2] >= IMAGENET_STATE:
         return top[0][1].split(",")[0].strip(), True
     raise Fail("the photo's label is too uncertain to state")
 
