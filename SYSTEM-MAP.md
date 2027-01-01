@@ -514,6 +514,19 @@ every expected part. Measured without the fallback on sets already used (pass / 
 Partial answers turn refusals into wrong answers and are off. Hard coverage helps on every set, but golden
 loses one sealed case with it (mixed_sealed 11, pass -> refuse, even with the fallback), so it is off by default.
 
+**Fresh blind set 5 (300, scored once per system; pass / wrong / refused, score = pass - 2 wrong).**
+
+| System | all | A example style | B single-turn | C multi-turn | outside (20) |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 45/23/232 (-1) | 17/5/78 | 20/8/52 | 8/9/83 | 0/1/19 |
+| (a) no fallback | 71/38/191 (-5) | 34/6/60 | 26/14/40 | 11/16/73 | 0/2/18 |
+| (b) fallback | 71/41/188 (-11) | 34/8/58 | 26/15/39 | 11/16/73 | 0/2/18 |
+| (a) + hard coverage | 65/31/204 (3) | 32/6/62 | 26/14/40 | 7/9/84 | 0/2/18 |
+| (b) + hard coverage | 69/37/194 (-5) | 32/10/58 | 26/15/39 | 11/10/79 | 0/2/18 |
+
+(a) fits the budget (89.5 KB) but fails golden on three sealed cases; (b) passes golden's answers with no
+regressions but needs 121.8 KB; hard coverage adds one more sealed regression in both.
+
 **Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
 with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
 and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
