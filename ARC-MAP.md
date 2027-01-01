@@ -123,6 +123,33 @@ separates good fits from lucky ones well, which is the point. Most right answers
 families already find (they add agreement); new development solves are few (db3e9e38), as expected for
 a split that was mined already. Held-out generator families and the holdout measure the rest.
 
+## Search as dynamic programming, with a TD-learned value (round 2, Trevor's direction)
+
+- Observational equivalence: a partial program is expanded only if its outputs on the train inputs are
+  new (`TRAIN_EQUIV`); transform results are memoised per grid (`MEMO`), so the search is dynamic
+  programming over grid states. A duplicate on the train inputs is still checked as a solution, because
+  its test outputs may differ (that keeps second attempts).
+- Value of a partial program (`gen/td_value.py`, `arcsolve/value.json`): coarse features of its train
+  outputs against the targets (shapes match; share of cells already right, in 5 bands; needed colours
+  present; last transform), with a back-off key without the transform. Search trees are recorded on
+  train-split generated tasks and development tasks; TD(0) with reward 1 for "reproduces every train
+  pair", gamma 0.9, only expanded nodes as targets. The frontier at each depth is sorted by value.
+
+## Specification checks on the test answer (`arcsolve/spec.py`)
+
+26 exactly checkable properties of an (input, output) pair (same shape, colours subset/equal/superset,
+only adds / only removes, same histogram, symmetric output, same object count, output is a crop of the
+input, ...). The properties every demonstration satisfies are the task's specification; each candidate
+test answer is checked, and a violation costs priority in proportion to the property's reliability. On
+the true test outputs of 895 development and generated tasks the false-alarm rate per property is 0-6%
+(`gen/spec_check.py`), which sets the weights. This is verification used as a ranking signal; it cannot
+make a wrong program right, only push it below a consistent one.
+
+## Fitting combined with the program library (`fit_cells_prog`)
+
+The outputs of the first transforms in the learned order (macros included) become per-cell colour
+features, and the fitted tree chooses cell by cell between the input and those programs' outputs.
+
 ## Building blocks
 
 | Layer | File | What it provides |
