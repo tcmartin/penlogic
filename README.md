@@ -252,12 +252,16 @@ Scores below are held-out log-mel error against the real decoder (lower is bette
 | + two tables chosen by a nearest-centroid rule | 787 k | 1.66 dB |
 | same recipe, 5x the training clips (self-training round, `audio_more.py`, `audio_learn.py`) | 787 k | 1.36 dB |
 | recipe found by the heuristic search on a dev split (squares, products of neighbouring frames, hinges, a 4th frame; K = 2) | 1.44 M | 1.26 dB |
-| same recipe, 10x the training clips (246) | 1.44 M | **1.20 dB** |
+| same recipe, 10x the training clips (246) | 1.44 M | 1.20 dB |
+| wider search on the GPU (adds cubes and neighbouring-band products; `audio_learn_gpu.py`) | 1.84 M | 1.19 dB |
+| + a post-filter in the mel domain: per band, a ridge on a 3 x 5 window of stage-1 values and their squares (`audio_post.py`) | + 1,984 | **1.18 dB** |
+| (a nearest-neighbour residual correction instead, `audio_knn.py`) | + 28 M stored | 1.18 dB |
 
 - The weight-read painting patterns match the data tables' patterns: cosine 0.83 (median over channels and frequency rows; channel 4 only 0.6). So the weights say correctly what each channel paints. As a decoder they are poor (9 dB) because most of the detail comes from the nonlinear branches.
 - The decoder is causal: each mel frame depends on the current latent frame and the two before it (about 100 ms), as the weights say.
-- Storage: float16 (2.9 MB for the best one). 8-bit and 6-bit storage cost 1.5 and 3.7 dB, because the ridge solution relies on cancelling weights.
-- In SNR terms (against the band-average baseline): code 27.1 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
+- Gains are now small: each search round improves the dev score by under 1%, and a 28 M-number nearest-neighbour memory buys no more than a 2,000-number post-filter. This model family has levelled off at about 1.18 dB, against 0.83 dB for the real decoder.
+- Storage: float16 (2.9-3.7 MB). 8-bit and 6-bit storage cost 1.5 and 3.7 dB, because the ridge solution relies on cancelling weights.
+- In SNR terms (against the band-average baseline): code 27.3 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
 
 Waveforms (`audio_eval.py`, 11 non-silent held-out clips): a code-only vocoder (non-negative least squares from 64 mel bands to 513 STFT bins, then 60 Griffin-Lim iterations). Distance is the RMS log-mel difference of the resulting waveform, after the best time shift.
 
@@ -325,7 +329,7 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 | patch-embedding gain curves (4 models) | 57-66 numbers each, under 100 bytes each |
 | k-means classifier: dictionary + whitening (float32, unpacked) | 739,018 (+ ridge weights 8,000 x 10) |
 | LTX-2 still-patch video decoder table at 6 bits | about 371,520 |
-| LTX-2.5 audio decoder, best (`ltx25/audio_codec.py`, float16) | 2,885,632 |
+| LTX-2.5 audio decoder, best (`audio_codec_r6.npz` + `audio_post_r6.npy`, float16) | about 3,680,000 |
 | LTX-2.5 video decoder, 3-frame block table at rank 128 (float16) | about 6,400,000 |
 
 ## What is not done, and what fails
