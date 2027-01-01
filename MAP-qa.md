@@ -321,3 +321,15 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   multiple choice 4/4 both. So round 5 helps compute and how-to precision, but factoid coverage on this
   set is very low for both freezes (about 14 of 108 answered): its answers are mostly "things" (animals,
   plants, foods, instruments), where candidate generation and typing are weakest.
+- Manual review of set 4 (blind author): qa-freeze-5 about **70/77 (0.91) by hand**, 7 confident false
+  answers (4 same-name collisions via disambiguation/list pages, 1 yes/no polarity, 1 wrong man page,
+  1 fictional world); qa-freeze-4 about 67/78 (0.86). **Why factoid coverage is low:** of 94 refused
+  factoids, 58 are *reverse lookups* ("which animal has ...", "what is the name of the dish made of ...")
+  whose answer is the title of an article whose first paragraph matches the description (32 animals,
+  13 plants/foods/drinks, 5 instruments, 4 events, 4 styles/genres/forms); the other 36 are forward
+  questions whose answer is in the subject's own lead (25 in the first paragraph).
+- **Next (round 6):** a title-oriented candidate generator, as DeepQA did for title-oriented sources: BM25
+  over lead passages only, candidate = article title, scored by description coverage and type (the lead's
+  "is a species of / dish / instrument"); plus subject-lead extraction for forward questions; and a
+  collision guard (never answer from disambiguation, list or same-name band/show pages unless the
+  question names them). Expected to reach most of the 58 + 25.
