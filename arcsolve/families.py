@@ -2530,7 +2530,56 @@ def _derived_colors(o, bg):
         m = c.most_common(2)
         if m and (len(m) == 1 or m[0][1] > m[1][1]):
             out[name] = m[0][0]
+    out.update(_relation_colors(o, bg))
     return out
+
+
+_REL_CACHE = {}
+
+
+def _relation_colors(o, bg):
+    """Colours an object could read from its relations to other objects (rules read from the grid):
+    the nearest other object, another object of the same shape (a legend pair), the smallest object whose
+    box contains it."""
+    key = (o.g, bg, o.pts[0], o.size)
+    r = _REL_CACHE.get(key)
+    if r is not None:
+        return r
+    if len(_REL_CACHE) > 4000:
+        _REL_CACHE.clear()
+    others = [p for p in objects(o.g, bg, True, False) if p.pts[0] not in o.pts and p.color != o.color]
+    r = {}
+    if others and len(others) <= 40:
+        ds = []
+        for p in others:
+            d = min(max(abs(a - c), abs(b - e)) for a, b in o.pts for c, e in p.pts) if o.size * p.size <= 400 else \
+                max(abs((o.y0 + o.y1) - (p.y0 + p.y1)), abs((o.x0 + o.x1) - (p.x0 + p.x1))) // 2
+            ds.append((d, p.color))
+        ds.sort()
+        if len(ds) == 1 or ds[0][0] < ds[1][0] or ds[0][1] == ds[1][1]:
+            r["near"] = ds[0][1]
+        sk = o.shape_key()
+        same = {p.color for p in others if p.shape_key() == sk}
+        if len(same) == 1:
+            r["twin"] = same.pop()
+        # a key elsewhere: other objects of my colour, and the colour they touch (a legend entry)
+        g = o.g
+        H, W = len(g), len(g[0])
+        mates = [p for p in objects(g, bg, True, False) if p.color == o.color and p.pts[0] not in o.pts]
+        touch = set()
+        for p in mates:
+            for a, b in p.pts:
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    y, x = a + dy, b + dx
+                    if 0 <= y < H and 0 <= x < W and g[y][x] not in (bg, o.color):
+                        touch.add(g[y][x])
+        if len(touch) == 1:
+            r["key"] = touch.pop()
+        encl = [p for p in others if p.y0 <= o.y0 and p.x0 <= o.x0 and p.y1 >= o.y1 and p.x1 >= o.x1 and p.size > o.size]
+        if encl:
+            r["inside"] = min(encl, key=lambda p: (p.y1 - p.y0) * (p.x1 - p.x0)).color
+    _REL_CACHE[key] = r
+    return r
 
 
 def _obj_actions(o, b, bg):
