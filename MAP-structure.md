@@ -85,6 +85,27 @@ frames: [{event, roles: {agent, theme, recipient, ...}, numbers, polarity, tense
 - Canonical rewriting of original GSM8K wording doesn't help formal2 (it was built on that wording);
   its possible value is on new wording.
 
+## Round 2 (toward structure-freeze-2)
+
+```
+tagger (feature v2: neighbours' ambiguity classes)  ──top-3 candidate tags──┐
+                                                                             ▼
+joint beam parser: SHIFT comes in three variants, one per candidate tag; candidate features
+(tag x stack/buffer context) score on the shift class; preposition-affinity templates (fset 1)
+                                                                             ▼
+roles.py ── quantity.py: rates (per), durations, proportions, units, each; relations
+            (more / times / rate / percent / fraction / rest); wh-adverbs, stranded prepositions,
+            embedded questions, support verbs and event nouns, clefts, scene inheritance
+```
+
+- Two model sets: `nnstruct/models/` (EWT+GUM, non-commercial) and `nnstruct/models/ewt/` (EWT only,
+  CC BY-SA), chosen with NNSTRUCT_MODELS; `scripts/chain.sh` trains a whole set.
+- A fresh blind set (`../nonneural-structure-blind2/`, 300 groups, 100 dev / 200 test, plus 150
+  quantity-relation items) replaces the used one. It is much harder: on its dev half the freeze-1
+  frames got 41% of wordings exactly right against 76% on the first set's dev half.
+- Joint tags come out slightly below the tagger's own (EWT UPOS 95.3 vs 95.5), so output POS stays
+  the tagger's; the joint model's gain is in the trees.
+
 ## structure-freeze-1 (held-out, once)
 
 UD test, gold tokens: EWT UPOS 95.82, UAS 86.85, LAS 84.08; GUM 97.00 / 87.28 / 84.78. Raw text:
