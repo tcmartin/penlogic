@@ -92,6 +92,9 @@ Any Python 3.9+ works: `python3 -m nnstruct serve` from the repo folder.
    transfers, gains, losses, comparisons ("4 more than", "twice as many as") and group totals,
    solved exactly, refusing unless every number is used and the answer is forced
    (12 of 14 right on GSM8K dev-train, 0 of 1 on the reworded set: precise but narrow).
+   Since freeze-2 it also multiplies rates by quantities (`per`, `per_value`, unit conversion) and
+   takes proportions of a stock: 20 of 24 right on dev-train, 1 of 2 on the reworded set. Chained
+   after math-freeze-4 and the canonical rewrite it lifts the reworded set from 13 to 15 right.
    `forced_value(question) -> Fraction | None`.
    Neither edits gsm2; `downstream/run_math.py` shows how to call gsm2 from its venv.
 
@@ -116,10 +119,10 @@ descriptions if any appear.
 
 ## Limits to know about
 
-- Parser accuracy on held-out UD test: 86.9% (EWT) and 87.3% (GUM) of words attached correctly,
-  84.1% / 84.8% with the right label. Simple declarative sentences do better, but one wrong
-  attachment changes a role. On the blind role set, 72% of single wordings come out exactly right
-  and 45% of groups give one identical frame for every wording.
+- Parser accuracy on held-out UD test (freeze-2): 87.2% (EWT) and 87.3% (GUM) of words attached
+  correctly, 84.5% / 84.6% with the right label; the EWT-only set gets 86.5% / 83.6% on EWT. Simple declarative sentences do better, but one wrong
+  attachment changes a role. On the harder second blind set, 58% of single wordings come out exactly
+  right and 27% of groups give one identical frame for every wording.
   Check `frame["voice"]` and the role set before trusting a frame for a computation.
 - Only verbs make frames. Nominal predicates ("Tim's payment was $300") give no frame; light verbs
   ("made a payment", "gave Kim a call") are mapped to their verb.

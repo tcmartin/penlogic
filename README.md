@@ -65,8 +65,9 @@ GUM text.
 
 **Roles, fresh blind set (set 2).** Written by a new agent for this round and never seen by me:
 300 groups (100 dev, 200 test), much harder than set 1: more relative clauses, clefts, nominal
-wordings, and a location or time in most groups. On its dev half the freeze-1 frames got 40.7% of
-wordings exactly right.
+wordings, and a location or time in most groups. On its dev half, the freeze-1 role code (run with
+the round-2 tagger, early in this round) got 40.7% of wordings exactly right; the frozen round-2 code
+gets 57.1% there.
 
 | set 2, test half (200 groups, 809 wordings) | freeze-2 |
 |---|---|
@@ -97,7 +98,23 @@ we add from a phrase the gold leaves out, or a goal where the gold says location
 | rest ("the rest of the cookies") | 12 | 31/37 | 7 | thing 97% |
 | all | 100 | **228/341 (66.9%)** | 27 | 55 wordings gave no relation of the right type |
 
-DOWNSTREAM2_PLACEHOLDER
+**Downstream, reworded GSM8K (420 problems, counts only, frozen code):**
+
+| reader | answered | right |
+|---|---|---|
+| math-freeze-4 alone (raw text) | 24 | 13 |
+| math-freeze-4, then canonical text from frames when it refuses | 26 | 14 |
+| math-freeze-4, then the role formaliser when it refuses | 26 | 14 |
+| math-freeze-4, then canonical text, then the role formaliser | **28** | **15** |
+| role formaliser alone | 2 | 1 |
+
+The role formaliser now also multiplies rates by quantities ("$18 an hour" x "5 hours", "6 turns
+every 30 seconds" x "two hours", with minute/hour/second and cent/dollar conversion) and takes a
+proportion of a stock ("lost 20% of them"). On all 5,983 GSM8K dev-train problems it answers 24 and
+gets 20 right (83%); the four wrong ones are a fraction of an amount someone earned, a "20 percent
+fewer" comparison, a counterfactual ("if Beth had $35 more"), and a nested comparison. On the
+reworded set it still refuses almost everything, mostly because of units it doesn't model
+(135 problems) and percentages or fractions outside the patterns it knows (81).
 
 ### Round 1 (structure-freeze-1)
 

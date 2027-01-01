@@ -106,6 +106,17 @@ roles.py ── quantity.py: rates (per), durations, proportions, units, each; r
 - Joint tags come out slightly below the tagger's own (EWT UPOS 95.3 vs 95.5), so output POS stays
   the tagger's; the joint model's gain is in the trees.
 
+## structure-freeze-2 (held-out, once)
+
+UD test, gold tokens, default models: EWT UAS/LAS 87.21/84.49 (+0.4), GUM 87.27/84.58 (flat).
+EWT-only models: EWT 86.48/83.64. Blind set 2 test: 27.0% of groups fully invariant, 57.8% of
+wordings exactly right, 95.8% numbers right; relations 66.9% of wordings exactly right.
+Reworded GSM8K: freeze-4 then canonical text then role formaliser 28 answered / 15 right (was 24 / 13).
+
+What fails now: extra roles the gold leaves out (136 on test, mostly location/goal), goal vs
+location for the same phrase, nominal wordings (13% of groups invariant), time groups (14.5%),
+percent relations (20 of 42 wordings), rates whose 'thing' is the earner or item (81%).
+
 ## structure-freeze-1 (held-out, once)
 
 UD test, gold tokens: EWT UPOS 95.82, UAS 86.85, LAS 84.08; GUM 97.00 / 87.28 / 84.78. Raw text:
