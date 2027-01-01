@@ -44,8 +44,13 @@ def verbless_repair(forms, tags, on=True):
         # a title before a name is part of the name ("Chef Marco cooked ...")
         if forms[i][:1].isupper() and forms[i].lower().rstrip(".") in TITLES and forms[i + 1][:1].isupper() and up[i + 1] in ("PROPN", "NOUN", "X"):
             up[i], xp[i] = "PROPN", "NNP"
-    # "How much did the pen cost?": do-support with no main verb
+    # "Kim has twice as many books as Jo": a have-form tagged AUX with no participle after it is the main verb
     low = [f.lower() for f in forms]
+    for k, l in enumerate(low):
+        if l in ("has", "have", "had") and up[k] == "AUX" and not any(up[j] == "VERB" for j in range(k + 1, len(forms))):
+            up[k], xp[k] = "VERB", {"has": "VBZ", "have": "VBP", "had": "VBD"}[l]
+            return up, xp
+    # "How much did the pen cost?": do-support with no main verb
     # "When did the Berlin Wall fall?": a do-question ends in its main verb
     if forms[-1] == "?" and len(forms) >= 4 and any(l in ("do", "does", "did") for l in low[:4]):
         from . import wordnet as wn

@@ -178,6 +178,15 @@ def passage_state(text):
     ants = coref(trees)
     tree_of = {T.w[0].sent: T for T in trees}
     events = []
+    rels_by_sent = {}
+    ctx = {}
+    for T in trees:
+        try:
+            for r_ in relations_in(T, ants, ctx):
+                if r_.get("type") in ("more", "times") and r_.get("subject") and r_.get("than"):
+                    rels_by_sent.setdefault(T.w[0].sent, []).append(r_)
+        except Exception:
+            pass
     for fr in frames:
         T = tree_of[fr["sent"]]
         ro = fr["roles"]
@@ -201,11 +210,22 @@ def passage_state(text):
         elif th is not None:
             thing = E.of_filler(th)
         if thing is None:
-            continue
+            rl = [r_ for r_ in fr.get("relations") or [] if r_.get("type") in ("more", "times") and r_.get("thing")]
+            if not rl:
+                continue
+            thing = E.of_filler({"head": rl[0]["thing"], "sent": None, "i": None})
         val, vkind = _amount(qty_f, T, None, None)
+        akind = vkind if qty_f is not None else ("item" if th is not None else "unknown")
+        if qty_f is None and th is not None and th.get("sent") == fr["sent"] and th.get("i") and th["i"] <= len(T.w):
+            tw = T[th["i"]]
+            dets = {c.form.lower() for c in T.children(tw.i) if c.deprel in ("det", "nmod:poss", "det:poss")}
+            if tw.xpos in ("NN", "NNP") and (dets & {"a", "an", "one", "the", "this", "that", "his", "her", "their", "my", "its",
+                                                      "our", "your"} or any(c.deprel == "nmod:poss" for c in T.children(tw.i))):
+                val, akind = Fraction(1), "number"      # a single item: "the key", "a red ball", "her book"
+            elif tw.upos == "PRON" and tw.form.lower() in ("it", "him", "her"):
+                val, akind = Fraction(1), "number"
         ev = {"sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
-              "text": " ".join(w.form.lower() for w in T.w),
-              "amount_kind": vkind if qty_f is not None else ("item" if th is not None else "unknown"), "type": None}
+              "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None}
         if fr["event"] == "exist":
             loc = ro.get("location")
             ev["type"] = "has"; ev["agent"] = E.of_filler(loc, "place") if loc else None
@@ -237,6 +257,15 @@ def passage_state(text):
                 ev["type"] = "gives"
             else:
                 continue
+        # "got 3 apples from Jo", "bought a kite from the shop": the source gives to the doer
+        src = ro.get("source")
+        if ev["type"] in ("gains", "moves") and src is not None and ag is not None and (
+                src.get("type") in PERSON_KINDS or src.get("upos") == "PROPN" or src.get("pron")):
+            ev["type"], ev["agent"], ev["recipient"] = "gives", E.of_filler(src, "person"), ag
+        # handing something over with the receiver parsed as a goal: "passed the salt over to Ben"
+        if ev["type"] == "loses" and goal is not None and (base in GIVE or vn_kind(base) == "give") and (
+                goal.get("type") in PERSON_KINDS or goal.get("upos") == "PROPN" or goal.get("pron")):
+            ev["type"], ev["recipient"] = "gives", E.of_filler(goal, "person")
         # "4 pencils to each of her 2 cousins": the recipient is the group; amounts are per member
         rf = ro.get("recipient")
         if rf and _low(rf.get("head")) in ("each", "every", "all", "both") and rf.get("sent") == fr["sent"] and rf.get("i"):
@@ -252,6 +281,16 @@ def passage_state(text):
                     ev["amount_kind"] = "unknown"
         elif rf and rf.get("num") and re.search(r"\beach\b", ev["text"]):
             ev["per_member"] = int(rf["num"])
+        # "Kim has 5 more apples than Jo", "twice as many as Jo": the amount is relative to another stock
+        if ev["type"] in ("has", "gains") and ag is not None:
+            me = _low(E.get(ag)["name"])
+            for r_ in rels_by_sent.get(fr["sent"], []):
+                subj, than = _low(r_["subject"]), _low(r_["than"])
+                if me in (subj, than) and subj != than:
+                    other = than if me == subj else subj
+                    ev["relative"] = {"type": r_["type"], "value": Fraction(r_["value"]), "other": other,
+                                      "inverse": me != subj}
+                    break
         events.append(ev)
         # "Priya and her brother Karan had 30 stickers altogether": a group agent with members
         af = ro.get("agent")
@@ -322,6 +361,28 @@ def passage_state(text):
                 if c_ == o and e_ is not None and E.get(h)["kind"] in ("person", "group", "place"):
                     setq(h, t, add(stock.get((h, t), const(0)), scale(e_, Fraction(a_))), s_)
             continue
+        if ev.get("relative") and o is not None:
+            rl = ev["relative"]
+            oth = next((e_["id"] for e_ in E.list if _low(e_["name"]) == rl["other"] or
+                        _low(e_["name"]).split()[0:1] == [rl["other"]]), None)
+            if oth is not None:
+                if (oth, t) not in stock:
+                    stock[(oth, t)] = var(oth + t)
+                base_ = stock[(oth, t)]
+                v_ = rl["value"]
+                if rl["type"] == "more":
+                    rel_expr = add(base_, const(v_), -1 if rl["inverse"] else 1)
+                else:
+                    rel_expr = scale(base_, 1 / v_ if rl["inverse"] else v_)
+                if ev["type"] == "has":
+                    if (o, t) in stock and stock[(o, t)] is not None:
+                        c_, b_ = add(stock[(o, t)], rel_expr, -1)
+                        eqs.append(((c_, b_), Fraction(0)))
+                    setq(o, t, rel_expr, s_)
+                else:
+                    setq(o, t, add(stock.get((o, t), const(0)), rel_expr), s_)
+                ev["amount_kind"] = "relative"
+                continue
         if ev["type"] == "has":
             if o is None:
                 continue
@@ -337,6 +398,13 @@ def passage_state(text):
                 setq(key[0], t, const(0), s_)
             if r is not None:
                 setq(r, t, const(1), s_)
+            continue
+        if ev["type"] == "gains" and k == "number" and a_ == 1 and o is not None and \
+                any(key[1] == t and key[0] != o and e_ is not None for key, e_ in stock.items()):
+            ev["type"] = "moves"; ev["recipient"] = o; r = o      # "Ben picked up the key": he becomes its holder
+            for key in [key for key in stock if key[1] == t]:
+                setq(key[0], t, const(0), s_)
+            setq(o, t, const(1), s_)
             continue
         # whose stock changes: a doer without any stock of the thing acts on its holder's ("her sister ate a quarter")
         if ev["type"] in ("loses", "gives") and (o is None or (o, t) not in stock):
@@ -366,6 +434,8 @@ def passage_state(text):
                 setq(r, t, var(r + t), s_)
             continue
         ev["_amt"] = amt
+        if ev["type"] in ("gains", "loses") and (o is None or have is None):
+            continue
         if ev["type"] == "gives":
             if o is not None:
                 setq(o, t, add(have, amt, -1), s_)
@@ -377,6 +447,17 @@ def passage_state(text):
         elif ev["type"] == "loses":
             setq(o, t, add(have, amt, -1), s_)
     sol = _solve(eqs)
+    firsts = {}
+    for st in states:
+        firsts.setdefault((st["owner"], st["thing"]), st)
+    for ev in events:
+        if ev["type"] == "has" and not ev.get("members"):
+            st = firsts.get((ev["agent"], ev["thing"]))
+            if st is not None and st["after_sent"] == ev["sent"] and not any(
+                    e2["sent"] < ev["sent"] and e2["thing"] == ev["thing"] and ev["agent"] in (e2["agent"], e2["recipient"])
+                    for e2 in events):
+                states.insert(0, {"after_sent": -1, "owner": st["owner"], "thing": st["thing"], "_expr": st["_expr"]})
+                firsts[(ev["agent"], ev["thing"])] = None
 
     def value(expr):
         if expr is None:
@@ -402,7 +483,8 @@ def passage_state(text):
     for v, val in sol.items():
         o_t = v.split("#")[0]
         for (o, t) in stock:
-            if o + t == o_t and not any(st["owner"] == o and st["thing"] == t and st["after_sent"] == -1 for st in states):
+            if o + t == o_t and not any(st["owner"] == o and st["thing"] == t and st["after_sent"] == -1 and
+                                        st["quantity"] is not None for st in states):
                 states.insert(0, {"after_sent": -1, "owner": o, "thing": t, "quantity": _num(val)})
     for ev in events:
         ev["amount"] = _num(ev["amount"])
@@ -513,10 +595,12 @@ def _question(qtext, E, events, states, nsent):
             if e["kind"] in ("person", "group") and re.search(r"\b%s\b" % re.escape(_low(e["name"])), low):
                 owner = e["id"]
                 break
-    if owner is None:
+    named = [x for r in ("agent", "recipient") for x in [ro.get(r)] if x and not x.get("wh") and
+             (x.get("upos") == "PROPN" or (x.get("head") or "")[:1].isupper())]
+    if owner is None and not named:
         people = [e for e in E.list if e["kind"] in ("person", "group")]
         if len(people) == 1:
-            owner = people[0]["id"]
+            owner = people[0]["id"]          # "How many does she have now?" with one person in the story
     out["owner"], out["thing"] = owner, thing
     verb = f["pred"].split()[0]
     if verb not in HAVE and verb not in ("do", "leave", "remain") and not re.search(r"\b(left|now|have|has|had|remain)\b", low):

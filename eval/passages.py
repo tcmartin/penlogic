@@ -12,6 +12,7 @@ from nnstruct.roles import Tree
 rows = [json.loads(l) for l in open("/home/trevor/Projects/Research/nonneural-structure-blind4/passages.jsonl")]
 rows = [r for r in rows if r["split"] == split]
 C = collections.Counter()
+D = collections.Counter()
 PRON = {"he", "him", "his", "she", "her", "hers", "it", "its", "they", "them", "their", "theirs", "himself", "herself",
         "themselves", "itself"}
 
@@ -58,7 +59,9 @@ for p in rows:
         trees = [Tree(x) for x in parse(narrative, repair=True) if x]
         chains = corefmodel.chains(trees, passage=True) or {}
     except Exception as e:
-        C["error:" + type(e).__name__] += 1
+        import traceback
+        tb = traceback.extract_tb(e.__traceback__)[-1]
+        C["error:%s at %s:%d" % (type(e).__name__, os.path.basename(tb.filename), tb.lineno)] += 1
         continue
     C["passages"] += 1
     C["sent_match"] += st["sentences"] == len(p["passage"])
@@ -120,10 +123,20 @@ for p in rows:
         C["states"] += 1
         o, t = ours_of.get(gs["owner"]), ours_of.get(gs["thing"])
         if o is None or t is None:
+            D["unmapped %s %s" % ("owner" if o is None else "", "thing" if t is None else "")] += 1
             C["states_unmapped"] += 1; continue
         v = ours_at(o, t, gs["after_sent"])
+        first = gs is next(x for x in p["states"] if x["owner"] == gs["owner"] and x["thing"] == gs["thing"])
+        D["state %s %s %s" % ("first" if first else "later", "nonnum" if "nonnumeric" in p["tags"] else "num",
+                              "missing" if v in ("missing", None) else "right" if abs(float(v) - float(gs["quantity"])) < 1e-6 else "wrong")] += 1
         if v == "missing" or v is None:
             C["states_missing"] += 1
+            if "nonnumeric" not in p["tags"]:
+                why = ("null value" if v is None else
+                       "pair has later states only" if any(x["owner"] == o and x["thing"] == t for x in st["states"]) else
+                       "owner has other things" if any(x["owner"] == o for x in st["states"]) else
+                       "thing has other owners" if any(x["thing"] == t for x in st["states"]) else "neither")
+                D["missing num: " + why + (" (gold at -1)" if gs["after_sent"] == -1 else "")] += 1
         elif abs(float(v) - float(gs["quantity"])) < 1e-6:
             C["states_right"] += 1
         else:
@@ -133,6 +146,13 @@ for p in rows:
         C["events"] += 1
         t = ours_of.get(ge["thing"])
         hit = [e for e in st["events"] if e["sent"] == ge["sent"] and e["thing"] == t]
+        anyhit = [e for e in st["events"] if e["sent"] == ge["sent"]]
+        D["ev %-8s -> %s" % (ge["type"], hit[0]["type"] if hit else ("other thing:" + anyhit[0]["type"]) if anyhit else "nothing")] += 1
+        if hit:
+            D["amount %s gold=%s ours=%s" % (ge["type"], "num" if ge["amount"] is not None else "none",
+                                             hit[0]["amount_kind"] + ("" if hit[0].get("amount_value") is None else "+val"))] += 1
+            if ge.get("agent") is not None:
+                D["agent right %s" % (ours_of.get(ge["agent"]) == hit[0]["agent"])] += 1
         C["events_found"] += bool(hit)
         C["events_type_ok"] += any(e["type"] == ge["type"] or {e["type"], ge["type"]} == {"gives", "receives"} for e in hit)
     # ---- question
@@ -167,6 +187,9 @@ print("answers: %d answered, %d right (%.1f%% of questions, %.1f%% of answered)"
 for k in ("quantity", "amount", "location", "owner"):
     if C["q:" + k]:
         print("   %-9s %3d questions, %3d answered, %3d right" % (k, C["q:" + k], C["q_answered:" + k], C["q_right:" + k]))
+if "-d" in sys.argv:
+    for k, v in sorted(D.items()):
+        print("   %-50s %d" % (k, v))
 errs = {k: v for k, v in C.items() if k.startswith("error")}
 if errs:
     print("errors:", errs)
