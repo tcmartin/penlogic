@@ -371,9 +371,13 @@ def respond(messages, tools_spec=None, state=None):
 
 def cross(messages, state, text):
     """Questions that need several modules: parse them with the value grammar in flow.py (via asks.py)."""
-    import asks, flow
+    import asks, flow, dialog
     remember(state, text)
-    return asks.cross(messages, state, text, flow, EVENT, FACTS)
+
+    def ask(ms, t):  # the core on a rewritten conversation: the last user turn replaced by t
+        ms = ms[:-1] + [dict(ms[-1], content=t)]
+        return asks.cross(ms, state, t, flow, EVENT, FACTS)
+    return dialog.handle(messages, state, ask) or asks.cross(messages, state, text, flow, EVENT, FACTS)
 
 
 def replay(history):

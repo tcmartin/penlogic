@@ -105,6 +105,7 @@ def main():
     print(f"golden: {c['pass']}/{len(res)} pass, {c['wrong']} wrong, {c['refuse']} refused  ({time.time() - t0:.0f}s)")
     print("sizes:", ", ".join(f"{f} {s}" for f, s in sizes.items()), f"= {sum(sizes.values())} B of {TOTAL}")
     ok = sum(sizes.values()) <= TOTAL
+    print(f"dialog.py (own budget line, pending approval): {(HERE / 'dialog.py').stat().st_size} B")
     if BASELINE.exists():
         base = json.loads(BASELINE.read_text())
         bc = Counter(base.values())
