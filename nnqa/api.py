@@ -71,6 +71,10 @@ def factoid_core(q):
             cl = [c for c in cl if c.key in leads or c.text[:1].isupper()]
     if not cl:
         return None, "no typed candidates"
+    if q.atype in ("PERSON", "PLACE", "ORG", "WORK"):
+        cl = [c for c in cl if not (len(c.text.split()) == 1 and c.text in F.DEMONYMS)]
+        if not cl:
+            return None, "no typed candidates"
     if q.atype in ("PERSON", "PLACE", "ORG", "WORK", "THING"):
         for c, t in zip(cl, F.lookup_types([c.text for c in cl])):
             c.gz = t
@@ -394,7 +398,7 @@ def howto(q):
                     sc = m
                 if best is None or sc > best[0]:
                     best = (sc, m, desc, h)
-        if best and best[1] >= 0.5 and (cmd or best[1] >= 0.7):
+        if best and best[1] >= 0.5 and cmd:  # without a named command, man-page matches pick the wrong tool
             name = best[3]["t"]
             conf = min(0.95, 0.35 + 0.55 * best[1] + 0.1) if cmd else min(0.7, 0.2 + 0.5 * best[1])
             if conf >= rank.threshold("howto", 0.6):
@@ -765,6 +769,19 @@ def compute(q):
     if not pair:
         return refuse("compute", "could not find two things to compare")
     a, b = [re.sub(r"^(?:the start of|the beginning of|the end of|the )\s*", "", p.strip(" ?.,"), flags=re.I) for p in pair]
+    if re.search(r"\blived (longer|shorter|the longest|the shortest)\b|\blonger life\b|\bolder when (they|he|she) died\b", tl):
+        la, lb = life_dates(a), life_dates(b)
+        if not (la and lb and la[1] and lb[1]):
+            return refuse("compute", "missing a lifespan")
+        age_a, age_b = _years_between(la[0], la[1]), _years_between(lb[0], lb[1])
+        if age_a == age_b:
+            return refuse("compute", "same age at death to the year")
+        longer = re.search(r"longer|longest|older", tl) is not None
+        pick = (a if age_a > age_b else b) if longer else (a if age_a < age_b else b)
+        facts = (f'{a}: {_fmt(la[0])} – {_fmt(la[1])}, about {age_a} years ("{la[3][:160]}" [{cite(la[2])}]); '
+                 f'{b}: {_fmt(lb[0])} – {_fmt(lb[1])}, about {age_b} years ("{lb[3][:160]}" [{cite(lb[2])}])')
+        return {"answer": f"{pick}. {facts}", "refused": False, "confidence": 0.85, "citations": [cite(la[2]), cite(lb[2])],
+                "route": "compute-lifespan"}
     a_ev = b_ev = ev
     m_st = re.findall(r"\b(start|beginning|end)\b of", tl)
     if not ev and m_st:
