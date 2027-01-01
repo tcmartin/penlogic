@@ -282,7 +282,7 @@ def flat(t, pre=()):
 
 
 def best(f, m):
-	lo = m in ("least", "lowest", "fewest", "smallest", "cheapest", "colder", "less", "lower")
+	lo = m in "least lowest fewest smallest cheapest colder less lower"
 	for ks, v in flat(f.tool):
 		if isinstance(v, list) and kind(v) == "l":
 			names = [x for k, x in flat(f.tool) if isinstance(x, list) and len(x) == len(v) and all(isinstance(y, str) for y in x)]
