@@ -39,4 +39,45 @@ Files:
 | `make_dev_shards.py` | writes 2,494 dev images into 3 parquet files to test `score.py` |
 | `model/` | the frozen tables and classifier |
 
-__REST__
+## Pilot and the weight-reading test (100 classes)
+
+`pilot.py`: classes 0, 10, ..., 990 from training shards 0-19 (no dev images), about 67 training and 17 test
+images per class, kernel ridge on the Fisher vectors. One run, numbers in `pilot_results.jsonl`.
+
+| descriptor block | top-1 | top-5 |
+|---|---|---|
+| dense SIFT Fisher vector | 37.4% | 59.9% |
+| colour Fisher vector | 37.4% | 62.0% |
+| SIFT + colour | **46.2%** | 70.3% |
+| raw 14x14 patches projected on Muse Glimmer's first-layer subspace (top 64 directions) | 34.1% | 61.1% |
+| same patches, top-64 PCA of the data (weight-free control) | 34.2% | 60.6% |
+| same patches, random 64-dim subspace | 29.8% | 54.0% |
+| raw 16x16 patches on Qwen3.5-0.8B's first-layer subspace | 29.0% | 55.7% |
+| same patches, data PCA (control) | 32.6% | 59.6% |
+| SIFT + colour + Glimmer patches | 47.5% | 71.6% |
+| SIFT + colour + PCA patches (control) | 47.7% | 70.8% |
+
+What was read from weights: the first-layer patch filters of Muse Glimmer 1.5 (1,536 x 3x14x14, from its mmproj GGUF)
+and Qwen3.5-0.8B (768 x 3x16x16), as fixed projections for raw patches. Glimmer's subspace is exactly as good as
+plain PCA of the data (34.1% vs 34.2%, and 47.5% vs 47.7% on top of SIFT + colour); Qwen's is worse than PCA
+(29.0% vs 32.6%). Neither beats the weight-free control, so nothing read from weights is in the final model.
+This matches the Imagenette result in `../README.md`: first-layer filters amount to "a complete set of local
+filters", which the data's own PCA already gives. The patch block added about 1.3 points over SIFT + colour,
+but it costs CPU time this machine didn't have, so it was left out.
+
+__RESULTS2__
+
+## Published non-neural ImageNet numbers
+
+- Sanchez, Perronnin, Mensink, Verbeek, "Image Classification with the Fisher Vector: Theory and Practice",
+  IJCV 105(3), 2013 ([PDF](https://pure.uva.nl/ws/files/19494509/SanchezIJCV2013.pdf)). ILSVRC 2010 (1.2M training
+  images): 64K-dim Fisher vectors (SIFT + local colour statistics, 256 Gaussians each, no spatial pyramid,
+  one-vs-rest linear SVMs) reach 73.1% top-5; 4K-dim Fisher vectors reach 39.7% top-1. The paper quotes
+  Sanchez & Perronnin (CVPR 2011) at 74.5% top-5 with 1M-dim vectors, and the 2010 winner (NEC-UIUC) at 71.8% top-5.
+- Russakovsky et al., "ImageNet Large Scale Visual Recognition Challenge", IJCV 2015
+  ([arXiv:1409.0575](https://arxiv.org/abs/1409.0575)). ILSVRC 2012 classification: ISI (Fisher vectors)
+  26.2% top-5 error and XRCE (Fisher vectors) 27.1%, against 15.3% for SuperVision (AlexNet).
+- Our setup is much smaller than those: images of 160x212 pixels instead of about 100k pixels, 5,000 instead of
+  about 10,000 descriptors per image, 4-bit codes, and a CPU shared with many other jobs.
+  Our dev split is drawn from the training set; the published numbers are on the official val/test sets.
+

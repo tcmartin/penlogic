@@ -1,0 +1,32 @@
+dev top1 0.2469 top5 0.4396
+most confused pairs (count on dev, both directions):
+   14  601 hoopskirt, crinoline  <->  689 overskirt
+    9  66 horned viper, cerastes, sand v  <->  68 sidewinder, horned rattlesnake
+    9  810 space bar  <->  878 typewriter keyboard
+    9  484 catamaran  <->  871 trimaran
+    9  378 capuchin, ringtail, Cebus capu  <->  379 howler monkey, howler
+    8  0 tench, Tinca tinca  <->  389 barracouta, snoek
+    8  977 sandbar, sand bar  <->  978 seashore, coast, seacoast, sea
+    7  780 schooner  <->  914 yawl
+    7  939 zucchini, courgette  <->  943 cucumber, cuke
+    7  663 monastery  <->  698 palace
+    7  101 tusker  <->  386 African elephant, Loxodonta af
+    7  809 soup bowl  <->  925 consomme
+    7  789 shoji  <->  905 window shade
+    7  631 lotion  <->  838 sunscreen, sunblock, sun block
+    7  461 breastplate, aegis, egis  <->  524 cuirass
+    6  603 horse cart, horse-cart  <->  690 oxcart
+    6  799 sliding door  <->  894 wardrobe, closet, press
+    6  459 brassiere, bra, bandeau  <->  639 maillot, tank suit
+    6  595 harvester, reaper  <->  866 tractor
+    6  493 chiffonier, commode  <->  881 upright, upright piano
+    6  140 red-backed sandpiper, dunlin,   <->  141 redshank, Tringa totanus
+    6  526 desk  <->  527 desktop computer
+    6  302 ground beetle, carabid beetle  <->  306 rhinoceros beetle
+    6  511 convertible  <->  717 pickup, pickup truck
+    6  5 electric ray, crampfish, numbf  <->  6 stingray
+worst classes (dev error): [(499, 'cleaver, meat cleave', 1.0), (596, 'hatchet', 1.0), (265, 'toy poodle', 1.0), (585, 'hair spray', 1.0), (134, 'crane', 1.0), (558, 'flute, transverse fl', 1.0), (543, 'dumbbell', 1.0), (541, 'drum, membranophone,', 1.0), (523, 'crutch', 1.0), (515, 'cowboy hat, ten-gall', 1.0), (151, 'Chihuahua', 1.0), (502, 'clog, geta, patten, ', 1.0), (488, 'chain', 1.0), (159, 'Rhodesian ridgeback', 1.0), (473, 'can opener, tin open', 1.0)]
+fitted 300 pair specialists
+1950 dev images have a specialist pair as their top 2
+choice half: base 0.2489 {0: 0.2489, 0.25: 0.2512, 0.5: 0.253, 1: 0.2538, 2: 0.2541, 4: 0.2541, 1000000000.0: 0.2541}
+REPORT half: base top1 0.2447, with specialists (threshold 2) 0.2511

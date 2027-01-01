@@ -8,7 +8,7 @@ D=/home/trevor/Projects/Research/nonneural-visual/imagenet
 # GPU extractor joining the same pass from the last shard downwards (waits in gpu_run.sh until the GPU has room).
 if [ "$1" = "gpu" ]; then
 systemd-run --user --unit=inet-extract-gpu -p MemoryMax=12G -p MemorySwapMax=2G -p OOMScoreAdjust=800 -p Nice=10 --collect \
-  --setenv=EXTRACT_ORDER=desc --setenv=GPU_CAP_MB=95 --setenv=GPU_BATCH=2 --working-directory=$D bash -c "/home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh 400 $PY extract.py $D/model 2 cuda dev:0:25 train:25:225 >> /srv/ai/projects/nonneural-visual/imagenet/extract_gpu.log 2>&1"
+  --setenv=EXTRACT_ORDER=desc --setenv=GPU_CAP_MB=95 --setenv=GPU_BATCH=2 --working-directory=$D bash -c "$D/gpu_retry.sh 400 $PY extract.py $D/model 2 cuda dev:0:25 train:25:225 >> /srv/ai/projects/nonneural-visual/imagenet/extract_gpu.log 2>&1"
 fi
 # Pass R: every remaining training image (ranks 225 and up), CPU. Memory capped at 4 GB (RAM is tight).
 if [ "$1" = "rest" ]; then
@@ -17,5 +17,10 @@ systemd-run --user --unit=inet-extractR-cpu -p MemoryMax=4G -p MemorySwapMax=2G 
 fi
 if [ "$1" = "restgpu" ]; then
 systemd-run --user --unit=inet-extractR-gpu -p MemoryMax=4G -p MemorySwapMax=2G -p OOMScoreAdjust=800 -p Nice=10 --collect \
-  --setenv=EXTRACT_ORDER=desc --setenv=GPU_CAP_MB=90 --setenv=GPU_BATCH=2 --working-directory=$D bash -c "/home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh 400 $PY extract.py $D/model 2 cuda trainR:225:2000 >> /srv/ai/projects/nonneural-visual/imagenet/extractR_gpu.log 2>&1"
+  --setenv=EXTRACT_ORDER=desc --setenv=GPU_CAP_MB=90 --setenv=GPU_BATCH=2 --working-directory=$D bash -c "$D/gpu_retry.sh 400 $PY extract.py $D/model 2 cuda trainR:225:2000 >> /srv/ai/projects/nonneural-visual/imagenet/extractR_gpu.log 2>&1"
+fi
+# Mirrored dev images, for the test-time flip experiment.
+if [ "$1" = "devflip" ]; then
+systemd-run --user --unit=inet-extract-devflip -p MemoryMax=3G -p MemorySwapMax=1G -p OOMScoreAdjust=800 -p Nice=10 --collect \
+  --setenv=EXTRACT_FLIP=1 --working-directory=$D bash -c "$PY extract.py $D/model 2 cpu devflip:0:25 >> /srv/ai/projects/nonneural-visual/imagenet/extract_devflip.log 2>&1"
 fi

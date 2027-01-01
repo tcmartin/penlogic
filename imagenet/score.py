@@ -27,6 +27,13 @@ if __name__ == "__main__":
     P = pipeline.Pipeline(MODEL, device)
     clf = np.load(f"{MODEL}/classifier.npz")
     W = torch.from_numpy(clf["W"].astype(np.float32)); b = torch.from_numpy(clf["b"])
+    # optional pair specialists (confusions.py): when the top two classes are a known confused pair and the
+    # main margin is below the threshold, a two-class ridge classifier decides their order
+    SP = None
+    if os.path.exists(f"{MODEL}/specialists.npz"):
+        sp = np.load(f"{MODEL}/specialists.npz")
+        SP = ({(int(a), int(c)): k for k, (a, c) in enumerate(sp["pairs"])}, torch.from_numpy(sp["W"].astype(np.float32)),
+              torch.from_numpy(sp["b"]), float(sp["threshold"]))
     t0 = time.time(); n = 0
     with Pool(workers, initializer=pipeline.worker_init, initargs=(MODEL if device == "cpu" else None,)) as pool:
         for path in shards:
@@ -40,7 +47,17 @@ if __name__ == "__main__":
             del blobs, col
             for s in range(0, len(codes), 512):
                 x = pipeline.unpack(torch.from_numpy(codes[s:s + 512]), P.bits, P.qscale, P.dims)
-                top = (x @ W + b).topk(5, 1).indices.numpy()
+                sc = x @ W + b
+                tv, ti = sc.topk(5, 1)
+                top = ti.numpy()
+                if SP is not None:
+                    for j in range(len(top)):
+                        a, c = int(top[j, 0]), int(top[j, 1]); key = (min(a, c), max(a, c))
+                        if key in SP[0] and float(tv[j, 0] - tv[j, 1]) < SP[3]:
+                            k = SP[0][key]
+                            first = key[0] if float(x[j] @ SP[1][:, k] + SP[2][k]) > 0 else key[1]
+                            if first != a:
+                                top[j, 0], top[j, 1] = c, a
                 for j, t in enumerate(top):
                     r = s + j
                     fh.write(json.dumps({"shard": os.path.basename(path), "row": r, "path": names[r],

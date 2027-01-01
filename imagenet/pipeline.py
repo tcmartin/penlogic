@@ -85,17 +85,19 @@ class Pipeline:
 
 
 def unpack(codes, bits, qscale, dims):
-    """uint8 codes (n, packed) torch tensor -> float32 (n, dim) at the unit-norm-per-block scale. CPU or GPU."""
+    """uint8 codes (n, packed) torch tensor -> float32 (n, dim) at the unit-norm-per-block scale. CPU or GPU.
+    Written to keep temporaries small (the GPU slice is tiny)."""
     c = codes
+    n = c.shape[0]
     if bits == 4:
-        lo = (c & 15).to(torch.int8) - 8
-        hi = (c >> 4).to(torch.int8) - 8
-        q = torch.stack([lo, hi], -1).reshape(c.shape[0], -1)
+        x = torch.empty(n, c.shape[1], 2, dtype=torch.float32, device=c.device)
+        x[:, :, 0] = (c & 15).to(torch.float32)
+        x[:, :, 1] = (c >> 4).to(torch.float32)
+        x = x.view(n, -1).sub_(8)
     else:
-        q = c.to(torch.int16) - 128
-    x = q.to(torch.float32)
+        x = c.to(torch.float32).sub_(128)
     s = torch.cat([torch.full((d,), 1.0 / (np.sqrt(d) * qscale)) for d in dims]).to(x.device)
-    return x * s
+    return x.mul_(s)
 
 
 _P = None
@@ -110,9 +112,13 @@ def worker_encode_cpu(b):
     return _P.encode_cpu(worker_decode(b))
 
 
+FLIP = os.environ.get("EXTRACT_FLIP") == "1"     # mirror images left-right (test-time flip experiment)
+
+
 def worker_decode(b):
     try:
-        return feats.decode_fixed(b)
+        k, a = feats.decode_fixed(b)
+        return (k, np.ascontiguousarray(a[:, ::-1])) if FLIP else (k, a)
     except Exception as e:                       # undecodable image: all-zero Fisher vector
         print("decode error", repr(e), flush=True)
         return None
