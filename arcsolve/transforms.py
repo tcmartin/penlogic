@@ -274,7 +274,7 @@ def frame_objects(g, diag, gap):
     return G(m)
 
 
-def shoot_to_contact(g, max_size=1):
+def shoot_to_contact(g, max_size=1, big_only=False):
     """Every small object (<= max_size cells) draws straight lines (4 directions) over background toward
     any cell of another colour it would hit, stopping at contact; lines take the object's colour. Lines that would run off
     the grid are not drawn."""
@@ -285,6 +285,10 @@ def shoot_to_contact(g, max_size=1):
         return None
     m = [list(r) for r in g]
     ch = False
+    bigcells = None
+    if big_only:
+        mx = max(o.size for o in obs)
+        bigcells = {p for o in obs if o.size == mx for p in o.pts}
     for o in obs:
         if o.size > max_size:
             continue
@@ -295,7 +299,7 @@ def shoot_to_contact(g, max_size=1):
                 while 0 <= a < h and 0 <= b < w and g[a][b] == bg:
                     seg.append((a, b))
                     a, b = a + dy, b + dx
-                if 0 <= a < h and 0 <= b < w and g[a][b] != o.color and seg:
+                if 0 <= a < h and 0 <= b < w and g[a][b] != o.color and seg and (bigcells is None or (a, b) in bigcells):
                     for p, q in seg:
                         m[p][q] = o.color
                         ch = True
@@ -456,6 +460,44 @@ def cut_through(g):
                     m[p][q] = v
                     ch = True
     return G(m) if ch else None
+
+
+def stair_bar(g):
+    """A horizontal bar starting at the left edge grows a staircase: rows above get one more cell per row
+    (PH), rows below one fewer (11)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    bars = [y for y in range(h) if g[y][0] != bg]
+    if len(bars) != 1:
+        return None
+    y0 = bars[0]
+    c = g[y0][0]
+    L = 0
+    while L < w and g[y0][L] == c:
+        L += 1
+    if any(g[y][x] != bg for y in range(h) for x in range(w) if not (y == y0 and x < L)):
+        return None
+    m = [list(r) for r in g]
+    for y in range(h):
+        k = L + (y0 - y)
+        for x in range(max(0, min(k, w))):
+            if y != y0:
+                m[y][x] = PH if y < y0 else 11
+    return G(m)
+
+
+def max_objects_columns(g):
+    """The largest objects (all of the maximum size), left to right, as columns of their colour whose
+    height is that size."""
+    bg = bg_of(g)
+    obs = objects(g, bg, False, False)
+    if not obs:
+        return None
+    mx = max(o.size for o in obs)
+    big = sorted((o for o in obs if o.size == mx), key=lambda o: (o.x0, o.y0))
+    if mx > 30 or len(big) > 30:
+        return None
+    return tuple(tuple(o.color for o in big) for _ in range(mx))
 
 
 def recolor_rank(g, rank):
@@ -1718,9 +1760,11 @@ def build():
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
+    L += [("stair_bar", stair_bar), ("max_obj_cols", max_objects_columns)]
     L += [("complete_tpl", lambda g: complete_templates(g, False)), ("complete_tpl8", lambda g: complete_templates(g, True)),
           ("cut_through", cut_through)]
     L += [("shoot1", lambda g: shoot_to_contact(g, 1)), ("shoot3", lambda g: shoot_to_contact(g, 3)),
+          ("shoot_big", lambda g: shoot_to_contact(g, 1, True)),
           ("point_line", lambda g: sweep_pointer(g, False, False)), ("point_line_away", lambda g: sweep_pointer(g, True, False)),
           ("point_sweep", lambda g: sweep_pointer(g, False, True)), ("point_sweep_away", lambda g: sweep_pointer(g, True, True))]
     L += [("frame8", lambda g: frame_objects(g, True, 1)), ("frame4", lambda g: frame_objects(g, False, 1)),
