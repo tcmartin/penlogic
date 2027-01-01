@@ -1,0 +1,30 @@
+ops checked 46 total mismatches 0
+== exit 0 : env PHASE=gpu nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_grids ops /run/user/1001/nonneural-gpu/gpud.sock
+tasks 399 depth 2: identical 399, different 0; cpu 15.8 CPU-s (wall 94.6 s), service run 14.952677 s, wall 16.32 s, metrics {'oom_retries': 0, 'run_s': 14.952677, 'items': 2399314, 'items_per_s': 160460.5, 'occupancy': 0.9795, 'chunks': 56, 'peak_mb': 52, 'reserved_mb': 22, 'free_mb': 1178, 'free_min_mb': 1164, 'scale': 1.0, 'batched_jobs': 1, 'graph_rows': [512, 1024], 'grid_evals': 2399314, 'frontier': [399, 11671], 'queue_s': 0.006936}
+== exit 0 : env PHASE=gpu GRAPH=1 nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 train
+tasks 400 depth 2: identical 400, different 0; cpu 10.5 CPU-s (wall 60.8 s), service run 14.28766 s, wall 14.96 s, metrics {'oom_retries': 0, 'run_s': 14.28766, 'items': 1733694, 'items_per_s': 121342.1, 'occupancy': 0.9686, 'chunks': 42, 'peak_mb': 52, 'reserved_mb': 22, 'free_mb': 1180, 'free_min_mb': 1164, 'scale': 1.0, 'batched_jobs': 1, 'graph_rows': [512, 1024], 'grid_evals': 1733694, 'frontier': [400, 7997], 'queue_s': 0.004628}
+== exit 0 : env PHASE=gpu GRAPH=1 nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 /home/trevor/Projects/Research/penlogic/arc/gen/data/train-s0.jsonl
+tasks 60 depth 3: identical 60, different 0; cpu 44.6 CPU-s (wall 256.5 s), service run 31.134262 s, wall 60.14 s, metrics {'oom_retries': 0, 'run_s': 31.134262, 'items': 6490416, 'items_per_s': 208465.4, 'occupancy': 0.9949, 'chunks': 148, 'peak_mb': 51, 'reserved_mb': 26, 'free_mb': 1176, 'free_min_mb': 1164, 'scale': 1.0, 'batched_jobs': 1, 'graph_rows': [512, 512, 1024], 'grid_evals': 6490416, 'frontier': [60, 1833, 30729], 'queue_s': 28.714763}
+== exit 0 : env PHASE=gpu GRAPH=1 nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 60 3 train
+tasks 200 depth 3: identical 200, different 0; cpu 78.4 CPU-s (wall 395.8 s), service run 59.710079 s, wall 60.25 s, metrics {'oom_retries': 0, 'run_s': 59.710079, 'items': 14400622, 'items_per_s': 241175.7, 'occupancy': 0.9958, 'chunks': 327, 'peak_mb': 53, 'reserved_mb': 32, 'free_mb': 1224, 'free_min_mb': 1158, 'scale': 1.0, 'batched_jobs': 1, 'graph_rows': [512, 512, 1024], 'grid_evals': 14400622, 'frontier': [200, 4046, 64922], 'queue_s': 0.020041}
+== exit 0 : env PHASE=gpu GRAPH=1 nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 200 3 /home/trevor/Projects/Research/penlogic/arc/gen/data/train-s0.jsonl
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_adapter_continual.py", line 20, in <module>
+    c = pickle.loads(pickle.dumps(b))
+                     ^^^^^^^^^^^^^^^
+_pickle.PicklingError: Can't pickle <class 'continual.weights.Scatter'>: it's not the same object as continual.weights.Scatter
+== exit 1 : nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_adapter_continual /run/user/1001/nonneural-gpu/gpud.sock
+{"t": "2027-01-01T15:22:42", "kind": "arc", "mode": "gpu", "wall_s": 336.45, "process_s": 0.94, "load1": 48.2, "gpu_client": {"jobs": 6, "ok": 6, "gpu_s": 442.480592250824, "queue_s": 205.25634241104126, "queue_max_s": 106.05113506317139, "refused": 0, "errors": 0, "items": 96392448}, "devices": ["gpu", "gpu"], "service_run_s": 213.1, "workload": "gen.make.stream('train', 500) tasks, search depth 3 over the 46 ops", "generation_wall_s": 21.86, "tasks": 500, "solved": 133}
+== exit 0 : nice -n 10 /srv/ai/venvs/pytorch/bin/python tools/e2e.py arc gpu /tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e 500 3
+arc: identical 500/500
+== exit 0 : nice -n 10 /srv/ai/venvs/pytorch/bin/python tools/e2e.py compare arc /tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e
+/e2e
+{"t": "2027-01-01T15:25:38", "kind": "icl", "mode": "gpu", "wall_s": 164.4, "process_s": 4.87, "load1": 44.2, "workload": "compose_bench number/list templates (1744 tasks), ComposeSolver dp2 over the 38 base int/list ops", "states_from": {"gpu": 1744, "cpu": 0}, "right": 1711, "tasks": 1744, "gpu_client": {"jobs": 2, "ok": 2, "gpu_s": 17.282217741012573, "queue_s": 0.05303788185119629, "queue_max_s": 0.03684496879577637, "refused": 0, "errors": 0, "items": 4818400}}
+== exit 0 : nice -n 10 /srv/ai/venvs/pytorch/bin/python tools/e2e.py icl gpu /tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e 4
+icl: identical 1744/1744
+== exit 0 : nice -n 10 /srv/ai/venvs/pytorch/bin/python tools/e2e.py compare icl /tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e
+groups per domain {'noun.artifact': 40, 'noun.person': 37, 'noun.act': 37}
+frozen {'noun.artifact': 0.504, 'noun.person': 0.6048888888888889, 'noun.act': 0.4524444444444444}
+gate {'stage': 'noun.artifact', 'old_dev': {'noun.artifact': 0.5383333333333333}, 'chosen': 'adapter', 'cand': {'noun.artifact': 0.5683333333333334}}

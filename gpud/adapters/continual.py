@@ -98,11 +98,18 @@ class GpuScatter:
         W, e2 = gpu().call("linalg.adapter", self.Sw, self.Sb, nw=self.nw, nb=self.nb, r=r, shrink=shrink, cpu=cpu)
         return W, e2
 
-    def __reduce__(self):
-        # pickled as the agent's own Scatter (references continual.weights.Scatter only)
-        import copyreg
-        return (copyreg._reconstructor, (_orig, object, None),
-                {"Sw": self.Sw, "Sb": self.Sb, "nw": self.nw, "nb": self.nb})
+    # Pickled under the agent's own name (continual.weights.Scatter) with the agent's own state layout, so a saved
+    # state loads as the agent's Scatter when gpud isn't installed, and as GpuScatter when it is.
+    def __getstate__(self):
+        return {"Sw": self.Sw, "Sb": self.Sb, "nw": self.nw, "nb": self.nb}
+
+    def __setstate__(self, st):
+        self._Sw, self._Sb, self.nw, self.nb = st["Sw"], st["Sb"], st["nw"], st["nb"]
+        self._pending = []
+
+
+GpuScatter.__module__ = "continual.weights"
+GpuScatter.__qualname__ = "Scatter"
 
 
 def install():

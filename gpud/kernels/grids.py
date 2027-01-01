@@ -329,7 +329,7 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
     max_sol = int(p.get("max_solutions", 6))
     train_equiv = bool(p.get("train_equiv", True))
     max_front = int(p.get("max_frontier", 100000))
-    use_graph = (bool(p.get("graph", True)) and ctx.device.type == "cuda") or p.get("graph") == "eager"
+    use_graph = (bool(p.get("graph", False)) and ctx.device.type == "cuda") or p.get("graph") == "eager"
     Runner = EagerRunner if p.get("graph") == "eager" else GraphRunner
     tk = Tasks(ctx, X, H, W, rtask, rdemo, rtgt, TX, TH, TW)
     T = tk.T
@@ -595,11 +595,14 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
             return True
 
         runner = None
-        if use_graph:
+        # the graph evaluates every child in full; at the last depth the eager path's first-demonstration filter
+        # (CPU search's `cand`) cuts the work about 4x, which measured faster (Jan 1: 60 tasks d3 18 s vs 31 s)
+        if use_graph and (not last or p.get("graph_last", False)):
             # rows per graph chunk from the room we have: ~110 kB per row for the ops' temporaries, plus the
             # stored outputs of every op when the next depth needs them
-            per_row = 110_000 + (nops * (S * S + 16) if not last else 0)
-            R = int(min(4096, max(64, ctx.headroom() * 0.5 // per_row)))
+            # measured on the 3090 (Jan 1): a 1,024-row graph peaked at ~10 MB plus the stored outputs
+            per_row = 16_000 + (nops * (S * S + 16) if not last else 0)
+            R = int(min(int(p.get("graph_rows", 8192)), max(64, ctx.headroom() * 0.6 // per_row)))
             R = 1 << (R.bit_length() - 1)
             while R >= 64 and runner is None:
                 try:

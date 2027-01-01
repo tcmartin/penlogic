@@ -17,7 +17,11 @@ for e in range(200):
 ok = np.allclose(a.Sw, b.Sw, rtol=1e-12, atol=1e-9) and np.allclose(a.Sb, b.Sb, rtol=1e-12, atol=1e-9) and (a.nw, a.nb) == (b.nw, b.nb)
 Wa, ea = a.adapter(16); Wb, eb = b.adapter(16)
 ok &= np.allclose(np.abs(Wa), np.abs(Wb), rtol=1e-8, atol=1e-10) and np.allclose(ea, eb)
-c = pickle.loads(pickle.dumps(b))
-ok &= type(c) is Orig and np.allclose(c.Sw, a.Sw)
+blob = pickle.dumps(b)
+c = pickle.loads(blob)                      # installed: comes back as GpuScatter with the same statistics
+ok &= np.allclose(c.Sw, a.Sw) and np.allclose(c.Sb, a.Sb) and c.nw == a.nw
+gc.uninstall()
+c2 = pickle.loads(blob)                     # not installed: the agent's own Scatter
+ok &= type(c2) is Orig and np.allclose(c2.Sw, a.Sw)
 print("GpuScatter identical to Scatter:", bool(ok), "device:", gc.gpu().last_info.get("device"))
 sys.exit(0 if ok else 1)
