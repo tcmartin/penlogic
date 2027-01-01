@@ -57,6 +57,10 @@ add, and it is exactly the part that is plain statistics (regression, nearest ne
 - **Layer 0 holds 12 previous-token heads. Solid (exact read).** Layer 0's input is the token itself (RMSNorm removes any embedding scale), so its QK circuit with rotary positions can be read exactly. With keys at offsets 0-32 drawn at random, heads L0H6, H14 and H7 put 0.98, 0.97 and 0.96 of their attention on the previous token; H19 and H31 0.90, H3 0.81, H23 0.75, H9 0.67, H8 0.63, H0 0.49, H10 0.43, H20 0.34. The rotary layout is adjacent pairs (it gives this structure; split halves give almost none). Layers 1-11 show none (best 0.08), but that read assumes the token still dominates the residual, so it is weaker.
 - **Induction heads by K-composition sit in layers 2-15. Supported (approximate read).** For each later head, the query for token t was compared with keys carrying a previous-token head's write of token t': 384 frequent tokens, t = t' should win. Most heads are at chance (median rank ~150-175 of 384, z ~0.2). Clear outliers: L2H17 (the matching key ranks first for 88% of tokens, z 3.45), L7H10 (67-69%, z 3.0), L7H12 (65%, z 2.9), L7H5 (57%, z 2.8), L15H13 (47%, z 2.8), L5H4, L7H2, plus heads in L9 and L11. Counting heads with z > 1.5: layer 2: 6, 5: 14, 7: 29, 9: 35, 11: 17, 15: 14, all later layers: 1. So matching happens early-middle, in both local and global layers, and it works with any of the layer-0 previous-token heads (they write compatible codes).
 - **The copy step is not a direct two-head chain. Solid as a negative.** The induction heads' own outputs do not vote for the attended token in the output space (copy z 0.0-0.1, against 5.0 for the late copy heads L43H14 and L50H11), and sending their writes through the late copy heads' OV circuits gives no diagonal (z -0.35 to 0.18). A control (random early heads into L43H14) reaches z 2.5 for one head, so the test can detect a chain. The retrieved token is re-coded in the middle layers before the late layers write it out; reading that hand-off needs activations.
+- **Round 2: more relation heads (solid as weight readings, held-out pairs).** Country -> capital is carried
+  best by L40H18 (held-out hit@1 0.52 among 1,674 tokens), not by L40H27, which prefers the adjective. Male <->
+  female is carried by L44H16, the antonym/successor head (female hit@1 0.45, top-5 0.82): Glimmer treats gender
+  pairs as opposites. So one late head does "the other member of a pair" for several relations.
 - **Relation heads (antonym L44H16, plural L51H27, past tense L47H9, capital/adjective L40H27)** sit in layers 35-51 (FINDINGS-DEEP). Their output gates (a sigmoid per head computed from the current token) open most for the format tokens of a mapping prompt: ":" (z 1.4-1.8), "->" (0.8-2.2) and "=" (0.9-1.6), more than for the words naming the task ("opposite" 0.56 on the antonym head, "past" 0.96 on the past-tense head). Speculative (late layers read through raw embeddings): the gate says "apply a mapping here", and which mapping must come from the task representation built in the middle layers.
 
 ### Putting the two models together
@@ -109,6 +113,12 @@ words 71% right / 13% wrong on known relations and 81% / 4.5% on made-up mapping
 function learning 3-4x lower error than the best fixed learner at k=20; sequences 86% / 1.6%; fuzzy induction
 88-100% on inflected repeats with 1.7% false copies; ARC-style cell rules 93% on my families but 58% / 24% on
 blind ones; byte LM -1.33% bits per byte on dev text from a tuned mixer rate plus a word-level induction input.
+
+## 5b. Round 2 in one paragraph
+Operations mined from data (Python stdlib: 174 distinct behaviours; 69 grid primitives checked on public ARC
+training tasks) plug into the same DP. A learned prior over candidates did not beat leave-one-out + cost,
+because most small-k tasks have a single candidate: coverage, not ranking, is the limit. Output-domain gates
+fixed part of the capital and gender errors. Fresh blind families written by a separate agent: see RESULTS.md R2.4.
 
 ## 6. Open questions
 - How does Glimmer carry the retrieved token from the early induction heads to the late copy heads? (needs activations)
