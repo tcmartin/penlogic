@@ -116,14 +116,23 @@ class Router:
     FLOW_SEED = 3.0
     MARGIN = 0.5
 
-    def __init__(self, table=None, learned=True):
+    TD_WEIGHT = 1.0
+
+    def __init__(self, table=None, learned=True, td=None):
         self.table = table if table is not None else {}
         self.learned = learned
+        self.td = td or {}                 # TD values Q(op | phrase features), ws/td.py
 
     @classmethod
-    def load(cls, path=HERE / "router_table.json", learned=True):
+    def load(cls, path=HERE / "router_table.json", learned=True, td_path=HERE / "td_table.json"):
+        from ws.settings import on
         t = json.loads(Path(path).read_text()) if Path(path).exists() else {}
-        return cls(t, learned)
+        td = json.loads(Path(td_path).read_text()) if (on("td") and Path(td_path).exists()) else {}
+        return cls(t, learned, td)
+
+    def q(self, name, feats):
+        row = self.td.get(name)
+        return sum(row.get(f, 0.0) for f in feats) if row else 0.0
 
     def features(self, phrase, level):
         ws = [w for w in tokens(phrase) if w not in STOP]
@@ -137,6 +146,8 @@ class Router:
         if self.learned:
             row = self.table.get(o.name, {})
             s += sum(row.get(f, 0.0) for f in feats)
+        if self.td:
+            s += self.TD_WEIGHT * self.q(o.name, feats)
         return s
 
     def rank(self, phrase, kinds, level, wants=None):

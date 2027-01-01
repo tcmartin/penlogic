@@ -26,6 +26,13 @@ def solved(ws):
             ws.trace.append(("arc", "error", str(e)))
         ws.cache["arc"] = Grid(preds[0][0]) if preds and preds[0] else None
         ws.trace.append(("arc", "solve", ws.cache["arc"] is not None))
+        from ws.settings import on
+        if ws.cache["arc"] is None and on("icl"):         # in-context learning as the second path
+            from ws.mods.code import icl
+            r = icl(ws, test, examples=demos)
+            a = r.get("answer")
+            if not r.get("error") and not r.get("refused") and isinstance(a, list) and a and all(isinstance(x, list) for x in a):
+                ws.cache["arc"] = Grid(a)
         MEMO[key] = ws.cache["arc"]
     if ws.cache["arc"] is None:
         raise Fail("no grid program fits")

@@ -16,6 +16,8 @@ sys.path.insert(0, str(ROOT))
 import flow  # noqa: E402
 from flow import Fail, show as flow_show  # noqa: E402
 from ws.core import Image, Audio, Grid, Program, Router, NUMBER_HEAD, kind_of  # noqa: E402
+from ws.settings import on  # noqa: E402
+from ws import board as wboard, chart  # noqa: E402
 
 # ---------------------------------------------------------------------------- literals
 LIT = r"(\[(?:[^\[\]]|\[[^\[\]]*\])*\]|'[^']*'|\"[^\"]*\"|-?\d+(?:\.\d+)?|True|False)"
@@ -183,6 +185,15 @@ class WFlow(flow.Flow):
         self.ws = ws
 
     def np(self, s):
+        try:
+            return self.np0(s)
+        except Fail:
+            v = self.ws.fallback_np(s)
+            if v is None:
+                raise
+            return v
+
+    def np0(self, s):
         s2 = normalise(s.strip())
         try:
             return self.ws.route(s2, "np", lambda: flow.Flow.np(self, s2))
@@ -192,6 +203,15 @@ class WFlow(flow.Flow):
             return self.ws.route(s.strip(), "np", lambda: flow.Flow.np(self, s.strip()))   # the reading as written
 
     def clause(self, raw):
+        try:
+            return self.clause0(raw)
+        except Fail:
+            r = self.ws.fallback_clause(raw)
+            if r is None:
+                raise
+            return r
+
+    def clause0(self, raw):
         n = normalise(raw)
         if n != raw:
             try:
@@ -239,6 +259,35 @@ class Workspace:
             demos = [(conv(a), conv(b)) for a, b in pairs]
         self.flow = WFlow(self, self.state, story, None, demos, text)
         self.depth = 0
+        self.stats, self.chart_memo, self.chart_off = {}, {}, 0
+        self.attempts, self.explore, self.explore_eps = [], None, 0.0
+        self.board = wboard.Board()
+        if on("board"):
+            wboard.seed(self)
+
+    # ------------------------------------------------------------------ shared fallbacks (board, chart)
+    def fallback_np(self, s):
+        """A noun phrase nothing else read: blackboard retrieval, then the span chart."""
+        if self.chart_off:
+            return None
+        wants = "number" if NUMBER_HEAD.match(s.strip()) else None
+        v = self.board.find(s, kind=wants)
+        if v is not None:
+            self.stats["board_np"] = self.stats.get("board_np", 0) + 1
+            self.trace.append(("board", s, repr(v)[:40]))
+            return v
+        if on("chart"):
+            return chart.read(self, s)
+        return None
+
+    def fallback_clause(self, raw):
+        if self.chart_off or not on("chart"):
+            return None
+        r = chart.clause(self, raw)
+        if r is not None:
+            self.stats["chart_clause"] = self.stats.get("chart_clause", 0) + 1
+            self.trace.append(("chart-clause", raw, repr(r[0])[:40]))
+        return r
 
     # ------------------------------------------------------------------ kinds and values
     def kinds(self):
@@ -282,10 +331,14 @@ class Workspace:
             order = cands[start:start + 1]          # training: test exactly this alternative here
         else:
             order = cands[start:] + cands[:start] if start < len(cands) else cands
+        if self.explore is not None and len(order) > 1 and self.explore.random() < self.explore_eps:
+            j = self.explore.randrange(1, len(order))           # TD training: try another candidate first
+            order = [order[j]] + order[:j] + order[j + 1:]
         last_err = None
         self.depth += 1
         try:
             for _, o in order:
+                self.stats["tries"] = self.stats.get("tries", 0) + 1
                 try:
                     if o.fn is None:
                         v = flow_fn()
@@ -295,12 +348,16 @@ class Workspace:
                             v = (v, True, None)
                 except Fail as e:
                     last_err = e
+                    self.attempts.append((level, phrase, o.name, "fail"))
                     continue
                 except (TypeError, ValueError, ZeroDivisionError, AttributeError, IndexError, KeyError) as e:
                     last_err = Fail(f"{type(e).__name__}: {e}")
+                    self.attempts.append((level, phrase, o.name, "fail"))
                     continue
                 if v is None or (level == "clause" and v[0] is None and v[2] is None):
+                    self.attempts.append((level, phrase, o.name, "none"))
                     continue
+                self.attempts.append((level, phrase, o.name, "ok"))
                 self.decisions[k][3] = o.name
                 self.trace.append((level, phrase, o.name))
                 return v
@@ -329,7 +386,7 @@ def run(ws):
     """flow.run, with the workspace grammar."""
     import chat
     fl = ws.flow
-    outs = []
+    todo = []
     for cl in clauses(ws.rest):
         if any(re.search(p, cl, 0 if i in (3, 4) else re.I) for i, p in enumerate(flow.CONTEXT)):
             continue
@@ -339,14 +396,70 @@ def run(ws):
             continue
         if re.fullmatch(r"\W*(?:thanks|thank you|ok(?:ay)?|cool|great|hi|hello|hey|here are (?:some )?examples|examples)\W*", cl, re.I):
             continue
+        todo.append(cl)
+    outs, pending, formats = [], [], []
+
+    def attempt(cl):
         v, is_out, verdict = fl.clause(cl)
         if verdict == "__skip__":
-            continue
+            return "skip"
         if v is None and verdict is None:
             raise Fail("empty clause")
         if v is not None:
             fl.hist.append(flow.clean(v) if isinstance(v, float) else v)
-        outs.append((show(v) if v is not None else None, is_out, verdict))
+            if on("board") and not isinstance(v, (Image, Audio)):
+                ws.board.post(cl, v, kind_of(v), "clause")
+        ws.board.tick()
+        return [v, is_out, verdict]
+
+    for cl in todo:
+        try:
+            r = attempt(cl)
+        except Fail:
+            if not on("settle"):
+                raise
+            ws.stats["settle"] = ws.stats.get("settle", 0) + 1
+            d = chart.directive(ws, cl)
+            if d and d[0] == "format":
+                formats.append(d[1])
+                continue
+            if d and d[0] == "skip":
+                ws.trace.append(("settle", cl, "skipped: only points at an input"))
+                continue
+            r = [None, False, None]
+            pending.append((cl, r))
+            ws.trace.append(("settle", cl, "deferred"))
+        if r != "skip":
+            outs.append(r)
+    passes = 0
+    while pending and passes < 4:                  # iterate until settled: retry deferred clauses on the richer board
+        passes += 1
+        left = []
+        for cl, slot in pending:
+            try:
+                r = attempt(cl)
+            except Fail:
+                left.append((cl, slot))
+                continue
+            if r == "skip":
+                outs[:] = [o for o in outs if o is not slot]
+            else:
+                slot[:] = r
+                ws.trace.append(("settle", cl, f"resolved on pass {passes}"))
+        if len(left) == len(pending):
+            break
+        pending = left
+    if pending:
+        raise Fail("unresolved: " + pending[0][0])
+    if formats:
+        from ws.mods.words import apply as tf
+        tgt = next((o for o in reversed(outs) if o[0] is not None), None)
+        if tgt is None:
+            raise Fail("nothing to format")
+        for name in formats:
+            tgt[0] = tf(name, tgt[0])
+        tgt[1], tgt[2] = True, None
+    outs = [(show(v) if v is not None else None, is_out, verdict) for v, is_out, verdict in outs]
     if not outs:
         raise Fail("nothing to answer")
     parts = []
@@ -369,12 +482,17 @@ def run(ws):
 REFUSAL = "I can't answer that: I couldn't work out every part of the request."
 
 
-def answer(text, image=None, audio=None, pre=(), router=None, force=None):
+def answer(text, image=None, audio=None, pre=(), router=None, force=None, explore=None, eps=0.0):
     import ws.mods  # noqa: F401  (registers the operations)
     w = None
     try:
         w = Workspace(text, image, audio, pre, router, force)
-        return run(w), w
+        w.explore, w.explore_eps = explore, eps
+        try:
+            return run(w), w
+        finally:
+            w.stats["board_hits"] = sum(1 for e in w.board.log if e[0] == "find")
+            w.stats["soft"] = w.board.softened
     except Fail as e:
         if w is not None:
             w.trace.append(("fail", str(e), None))

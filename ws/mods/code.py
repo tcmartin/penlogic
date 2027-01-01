@@ -4,6 +4,31 @@ import re
 from flow import Fail
 from ws.core import op, Program, Grid
 from ws import workers
+from ws.settings import on
+
+
+class ICLProgram(Program):
+    """A function learned in context by nonneural-icl (no code text): run = icl.api.solve(examples, x)."""
+
+    def __init__(self, desc):
+        super().__init__(None, "icl", "icl")
+        self.desc = desc
+
+    def __str__(self):
+        return f"(learned from the examples: {self.desc})"
+
+
+def icl_examples(ws):
+    return [(a[0] if len(a) == 1 else list(a), b) for a, b in ws.inputs["examples"]]
+
+
+def icl(ws, x, examples=None):
+    """nonneural-icl's answer for x from the request's examples: dict with answer/confidence/refused/kind."""
+    ex = examples if examples is not None else icl_examples(ws)
+    r = workers.get("icl").call("solve", timeout=420, examples=ex, query=x)
+    ws.trace.append(("icl", "solve", {k: r.get(k) for k in ("answer", "confidence", "refused", "kind", "program", "error")}))
+    ws.stats["icl_calls"] = ws.stats.get("icl_calls", 0) + 1
+    return r
 
 
 def program(ws):
@@ -14,9 +39,37 @@ def program(ws):
         r = workers.get("code").call("write", timeout=90, examples=ex, description=ws.rest)
         ws.trace.append(("code", "write", {k: r.get(k) for k in ("source", "error")}))
         ws.cache["program"] = Program(r["code"], r["name"], r.get("source", "")) if r.get("code") else None
+        if ws.cache["program"] is None and on("icl"):
+            # in-context learning as the second path: is there a mapping that explains the examples,
+            # checked by leave-one-out? (probe with the first example's input; the answer is not used)
+            probe = icl(ws, icl_examples(ws)[0][0])
+            if not probe.get("error") and probe.get("kind") and probe.get("confidence", 0) >= 0.5:
+                ws.cache["program"] = ICLProgram(probe.get("program"))
     if ws.cache["program"] is None:
         raise Fail("no program fits the examples")
     return ws.cache["program"]
+
+
+def run_program(ws, p, x):
+    """Run program p on x; ICL programs ask the ICL library; with voting, ICL can overrule the search."""
+    if isinstance(p, ICLProgram):
+        r = icl(ws, x)
+        if r.get("error") or r.get("refused") or r.get("answer") is None:
+            raise Fail("icl refused")
+        return r["answer"]
+    r = workers.get("code").call("run", code=p.code, name=p.name, args=[x])
+    ws.trace.append(("code", "run", r))
+    v = r.get("value")
+    if on("icl") and on("vote"):
+        a = icl(ws, x)
+        if (not a.get("error") and not a.get("refused") and a.get("answer") is not None and a.get("answer") != v
+                and a.get("confidence", 0) >= 0.75 and a.get("kind") in ("identity", "recognize", "compose")):
+            ws.trace.append(("vote", "icl overrules search", f"{v!r} -> {a['answer']!r}"))
+            ws.stats["vote_overrule"] = ws.stats.get("vote_overrule", 0) + 1
+            return a["answer"]
+    if v is None:
+        raise Fail("program failed")
+    return v
 
 
 @op("code.write", ins=("examples",), out="program",
@@ -53,12 +106,7 @@ def run(ws, phrase):
             raise Fail("nothing to run on")
     if isinstance(x, Grid) or hasattr(x, "raw"):
         raise Fail("cannot run code on that")
-    p = program(ws)
-    r = workers.get("code").call("run", code=p.code, name=p.name, args=[x])
-    ws.trace.append(("code", "run", r))
-    if r.get("value") is None:
-        raise Fail("program failed")
-    return r["value"]
+    return run_program(ws, program(ws), x)
 
 
 @op("code.show", ins=("program",), out="program", cues="show code function program print display")
