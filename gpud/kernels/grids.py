@@ -156,6 +156,21 @@ def _check(tk, X, H, W, ok, L, full=False):
     return sol, mp, cost, lb == 0, tm
 
 
+def _cand(tk, X, H, W, ok, tg):
+    """Per row (one per parent): output has the target's shape and a consistent colour map to it."""
+    dev = X.device
+    R = X.shape[0]
+    TH, TW = tk.TH[tg], tk.TW[tg]
+    shape_ok = ok & (H == TH) & (W == TW)
+    use = shape_ok.view(R, 1, 1) & arcops.valid_mask(TH, TW)
+    key = torch.where(use, torch.arange(R, device=dev).view(R, 1, 1) * 160 + X.long().clamp(max=15) * 10 +
+                      tk.TX[tg].long().clamp(max=9), torch.full((R, S, S), R * 160, dtype=torch.long, device=dev))
+    h = torch.zeros(R * 160 + 1, dtype=torch.int32, device=dev)
+    h.index_add_(0, key.view(-1), torch.ones(key.numel(), dtype=torch.int32, device=dev))
+    cons = ((h[:-1].view(R, 16, 10) > 0).sum(-1) <= 1).all(-1)
+    return shape_ok & cons
+
+
 class SeenSet:
     """Keys seen so far, as a few sorted blocks (merged when there are too many). Keys are (c1, c2) int64."""
 
@@ -310,31 +325,68 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
             ptask = f_task[c0:c1_]
             nst = c1_ - c0
             L = tk.layout(ctx, ptask)
-            V = torch.empty(nst, nops, dtype=torch.bool, device=dev)
-            HS = torch.empty(nst, nops, 4, dtype=torch.long, device=dev)
-            SO = torch.empty(nst, nops, dtype=torch.bool, device=dev)
-            for k, fn in enumerate(ops):
-                Xo, Ho, Wo, oko = fn(PX, PH_, PW)
-                V[:, k] = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
-                HS[:, k] = _hashes(Xo, Ho, Wo, L)
-                SO[:, k] = _check(tk, Xo, Ho, Wo, oko, L)
-            evals += (r1 - r0) * nops
-            ctx.occupancy((r1 - r0) * nops, (r1 - r0) * nops)
-            # duplicate detection in breadth-first order (row-major over [parent, op])
-            tt = ctx.t(np.repeat(ptask, nops))
-            a1, a2, b1, b2 = keys(HS.view(-1, 4), tt)
-            valid = V.view(-1) & ~ctx.t(np.repeat(done[ptask], nops))
-            newf = _first_new(a1, a2, valid, seen_full)
-            seen_full.add(a1[newf], a2[newf])
-            if train_equiv:
-                newt = _first_new(b1, b2, newf, seen_train)
-                seen_train.add(b1[newt], b2[newt])
-                expand = newt
+            if last:
+                # pass A (the CPU search's `cand` test): every op on each parent's first demonstration only;
+                # a child can only solve if that output has the target's shape and a consistent colour map
+                fr = ctx.t(poff[c0:c1_] - r0)
+                tg0 = tk.tgt[ctx.t(tk.start[ptask])]
+                CA = torch.empty(nst, nops, dtype=torch.bool, device=dev)
+                for k, fn in enumerate(ops):
+                    xo, ho, wo, oko = fn(PX[fr], PH_[fr], PW[fr])
+                    CA[:, k] = _cand(tk, xo, ho, wo, oko, tg0.clamp(min=0)) & (tg0 >= 0)
+                evals += nst * nops
+                cidx = ctx.np(torch.nonzero(CA.view(-1)).flatten())     # row-major = breadth-first order
+                nc = len(cidx)
+                V = torch.zeros(nc, dtype=torch.bool, device=dev)
+                HS = torch.zeros(nc, 4, dtype=torch.long, device=dev)
+                SO = torch.zeros(nc, dtype=torch.bool, device=dev)
+                cj, ck = cidx // nops, cidx % nops
+                for k in np.unique(ck):
+                    sel = np.flatnonzero(ck == k)
+                    js = cj[sel]
+                    rows = np.concatenate([np.arange(poff[c0 + j] - r0, poff[c0 + j + 1] - r0) for j in js])
+                    rt = ctx.t(rows)
+                    xo, ho, wo, oko = ops[k](PX[rt], PH_[rt], PW[rt])
+                    Lk = tk.layout(ctx, ptask[js])
+                    st = ctx.t(sel)
+                    V[st] = torch.zeros(len(js), dtype=torch.long, device=dev).index_add_(0, Lk["sidx"], (~oko).long()) == 0
+                    HS[st] = _hashes(xo, ho, wo, Lk)
+                    SO[st] = _check(tk, xo, ho, wo, oko, Lk)
+                    evals += len(rows)
+                ctx.occupancy(nc, nst * nops)
+                tt = ctx.t(ptask[cj])
+                a1, a2, b1, b2 = keys(HS, tt)
+                valid = V & ~ctx.t(done[ptask[cj]])
+                newf = _first_new(a1, a2, valid, seen_full)
+                seen_full.add(a1[newf], a2[newf])
+                sol_idx = cidx[ctx.np(torch.nonzero(newf & SO).flatten())]
+                exp_idx = np.zeros(0, np.int64)
             else:
-                expand = newf
-            solk = newf & SO.view(-1)
-            sol_idx = ctx.np(torch.nonzero(solk).flatten())
-            exp_idx = ctx.np(torch.nonzero(expand).flatten()) if not last else np.zeros(0, np.int64)
+                V = torch.empty(nst, nops, dtype=torch.bool, device=dev)
+                HS = torch.empty(nst, nops, 4, dtype=torch.long, device=dev)
+                SO = torch.empty(nst, nops, dtype=torch.bool, device=dev)
+                for k, fn in enumerate(ops):
+                    Xo, Ho, Wo, oko = fn(PX, PH_, PW)
+                    V[:, k] = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
+                    HS[:, k] = _hashes(Xo, Ho, Wo, L)
+                    SO[:, k] = _check(tk, Xo, Ho, Wo, oko, L)
+                evals += (r1 - r0) * nops
+                ctx.occupancy((r1 - r0) * nops, (r1 - r0) * nops)
+            if not last:
+                # duplicate detection in breadth-first order (row-major over [parent, op])
+                tt = ctx.t(np.repeat(ptask, nops))
+                a1, a2, b1, b2 = keys(HS.view(-1, 4), tt)
+                valid = V.view(-1) & ~ctx.t(np.repeat(done[ptask], nops))
+                newf = _first_new(a1, a2, valid, seen_full)
+                seen_full.add(a1[newf], a2[newf])
+                if train_equiv:
+                    newt = _first_new(b1, b2, newf, seen_train)
+                    seen_train.add(b1[newt], b2[newt])
+                    expand = newt
+                else:
+                    expand = newf
+                sol_idx = ctx.np(torch.nonzero(newf & SO.view(-1)).flatten())
+                exp_idx = ctx.np(torch.nonzero(expand).flatten())
             # solutions (rare): recompute their op on their parent's rows and record them in order
             if len(sol_idx):
                 sj, sk = sol_idx // nops, sol_idx % nops

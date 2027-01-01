@@ -20,6 +20,7 @@ import numpy as np
 import torch
 
 from ..registry import kernel
+from .grids import SeenSet, _first_new, _MIX
 
 BIG = 1 << 62
 I64MAX = (1 << 63) - 1
@@ -370,7 +371,8 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
     overflow = np.zeros(T, bool)
     done = np.zeros(T, bool)
     hist = [(np.arange(T), np.full(T, -1), np.full(T, -1))]
-    seen = {}
+    seen = SeenSet(dev)
+    mixT = torch.tensor(_MIX, device=dev)
 
     def layout(st_task):
         n = nslot[st_task]
@@ -407,8 +409,7 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
         results[i].update(reached=True, depth=0, program=[], answer=None)
         done[i] = True
     h1, h2 = _hash(F, L0["slot"], L0["sidx"], T, ~L0["isq"])
-    for i, (a, b) in enumerate(zip(ctx.np(h1), ctx.np(h2))):
-        seen[(i, int(a), int(b))] = True
+    seen.add(h1 ^ (ctx.t(st_task) * mixT), h2)
     answers_rows = {}
     f_task = st_task[~done]
     keep = ctx.t(np.concatenate([np.arange(L0["off"][j], L0["off"][j + 1]) for j in f_task])) if len(f_task) else None
@@ -441,41 +442,35 @@ def search(ctx, p, vk, vi, vL, vn, rtask, rrole):
             child_ovf.append(applies & sovf)
             outs.append(out if not last else None)
             evals += int(len(out.k))
-        V_ = ctx.np(torch.stack(child_valid, 1)); H1 = ctx.np(torch.stack(child_h1, 1)); H2 = ctx.np(torch.stack(child_h2, 1))
-        RC = ctx.np(torch.stack(child_reach, 1)); OV = ctx.np(torch.stack(child_ovf, 1))
+        Vt = torch.stack(child_valid, 1)
+        RC = ctx.np(torch.stack(child_reach, 1))
         if not last:     # an unrepresentable state at the last depth can't reach the targets: no harm
+            OV = ctx.np(torch.stack(child_ovf, 1))
             for j in np.flatnonzero(OV.any(1)):
                 overflow[int(f_task[j])] = True
-        nxt = []
-        if last:
-            # no duplicate detection needed at the last depth: the first reaching child in breadth-first
-            # order is the DP's path (a duplicate of an earlier state cannot equal the unreached targets)
-            flat = np.flatnonzero(RC.ravel())
-            if len(flat):
-                tj = f_task[flat // nops]
-                _, first = np.unique(tj, return_index=True)
-                for f in flat[first]:
-                    j, k = int(f // nops), int(f % nops)
-                    ti = int(f_task[j])
-                    if not done[ti]:
-                        results[ti].update(reached=True, depth=d, program=program(d - 1, int(f_ids[j])) + [names[k]],
-                                           _src=(j, k))
-        # breadth-first, first path wins (dedup on the example values; seen across all depths)
-        for j in (range(nst) if not last else ()):
-            ti = int(f_task[j])
-            if done[ti]:
-                continue
-            for k in range(nops):
-                if not V_[j, k]:
-                    continue
-                key = (ti, int(H1[j, k]), int(H2[j, k]))
-                if key in seen:
-                    continue
-                seen[key] = True
-                if RC[j, k] and not results[ti]["reached"]:
+        # the first reaching child in breadth-first order is the DP's path (it is always new: the targets
+        # were not reached before, and the first occurrence of a tuple is the one the DP keeps)
+        flat = np.flatnonzero(RC.ravel())
+        if len(flat):
+            tj = f_task[flat // nops]
+            _, first = np.unique(tj, return_index=True)
+            for f in flat[first]:
+                j, k = int(f // nops), int(f % nops)
+                ti = int(f_task[j])
+                if not done[ti]:
                     results[ti].update(reached=True, depth=d, program=program(d - 1, int(f_ids[j])) + [names[k]],
                                        _src=(j, k))
-                nxt.append((j, k))
+        nxt = []
+        if not last:
+            # breadth-first, first path wins (dedup on the example values, against every earlier depth), on the GPU
+            tt = ctx.t(np.repeat(f_task, nops))
+            c1 = torch.stack(child_h1, 1).view(-1) ^ (tt * mixT)
+            c2 = torch.stack(child_h2, 1).view(-1)
+            valid = Vt.view(-1) & ~ctx.t(np.repeat(done[f_task], nops))
+            newf = _first_new(c1, c2, valid, seen)
+            seen.add(c1[newf], c2[newf])
+            fl = ctx.np(torch.nonzero(newf).flatten())
+            nxt = list(zip((fl // nops).tolist(), (fl % nops).tolist()))
         # answers of the reaching paths: the query value of that child
         for ti in range(T):
             src = results[ti].pop("_src", None)

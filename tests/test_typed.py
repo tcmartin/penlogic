@@ -61,7 +61,8 @@ print("packed-out (cpu only):", len(skip), "overflow:", len(info["overflow"]))
 ovf = set(info["overflow"])
 
 solver = C.ComposeSolver(ops=OPS, fitters={}, max_depth=depth, prefit=False)
-solver.beam = 10 ** 9           # exhaustive: no beam (matches depth <= 2 exactly; the CPU default beams depth 3)
+solver.beam = 10 ** 9           # exhaustive: no beam and no state cap (matches depth <= 2 exactly; the CPU default beams depth 3)
+solver.max_states = 10 ** 9
 t0 = time.process_time()
 same = diff = skipped = reached = 0
 for t, (ex, q) in enumerate(tasks):
