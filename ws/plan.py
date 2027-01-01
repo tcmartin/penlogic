@@ -280,7 +280,7 @@ class Workspace:
         """A noun phrase nothing else read: blackboard retrieval, then the span chart."""
         if self.chart_off:
             return None
-        wants = "number" if NUMBER_HEAD.match(s.strip()) else None
+        wants = "number" if NUMBER_HEAD.match(s.strip()) else ("list" if re.match(r"(?:a|the) list\b", s.strip(), re.I) else None)
         v = self.board.find(s, kind=wants)
         if v is not None:
             self.stats["board_np"] = self.stats.get("board_np", 0) + 1

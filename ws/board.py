@@ -181,7 +181,8 @@ class Board:
             rest = q - unknown
             # a unit noun the board has never heard of ("the number of days said in this clip") is dropped,
             # but only if what remains still names an input, and never a member of a contrast set
-            if unknown and rest & MODALITY and len(rest) >= 2 and not any(w in c for w in unknown for c in CONTRAST):
+            if (len(unknown) == 1 and rest & MODALITY and len(rest) >= 2 and not any(w.isdigit() for w in unknown)
+                    and not any(w in c for w in unknown for c in CONTRAST)):
                 q = rest
                 self.softened += 1
         best = []

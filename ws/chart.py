@@ -190,7 +190,9 @@ def _splits(prefix, sep, suffix, s):
         return []
     start = m.end() if m else 0
     e = re.search(r"(?:" + suffix + r")$", s, re.I) if suffix else None
-    end = e.start() if e and e.start() >= start else len(s)
+    if suffix and (not e or e.start() < start):
+        return []
+    end = e.start() if e else len(s)
     body = s[start:end]
     out = []
     for sm in re.finditer(r"(?:^|(?<=\s))(?:" + sep + r")(?=\s)", body, re.I):

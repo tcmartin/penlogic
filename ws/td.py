@@ -80,10 +80,36 @@ def train(epochs, splits, eps=0.15, seed=0):
                "seconds": round(time.time() - t0)}
         log.append(row)
         print(json.dumps(row), flush=True)
-        (HERE / "td_table.json").write_text(json.dumps(td, indent=0, sort_keys=True))
+        if os.environ.get("TD_SAVE", "1") == "1":
+            (HERE / "td_table.json").write_text(json.dumps(td, indent=0, sort_keys=True))
     return td, log
+
+
+def experiment(epochs, splits, test, r_fail, tag):
+    """Train on `splits`, then score `test` greedily with and without the learned values."""
+    global R_FAIL
+    R_FAIL = r_fail
+    from ws import cases
+    from ws.core import Router
+    from ws.eval import grade
+    from ws.plan import answer
+    td, log = train(epochs, splits)
+    out = {"tag": tag, "r_fail": r_fail, "epochs": epochs, "train_log": log[-1]}
+    for name, table in (("without", {}), ("with", td)):
+        router = Router.load()
+        router.td = table
+        res, tries = {"pass": 0, "wrong": 0, "refuse": 0}, 0
+        for c in [c for s in test.split(",") for c in cases.split(s)]:
+            text, w = answer(c.text, c.image, c.audio, c.pre, router=router)
+            res[grade(c, text)] += 1
+            tries += len(w.attempts) if w else 0
+        out[name] = {**res, "tries": tries}
+    print(json.dumps(out), flush=True)
+    (HERE / f"td_table-{tag}.json").write_text(json.dumps(td, indent=0, sort_keys=True))
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "train":
         train(int(sys.argv[2]), sys.argv[3])
+    elif sys.argv[1] == "experiment":
+        experiment(int(sys.argv[2]), sys.argv[3], sys.argv[4], float(sys.argv[5]), sys.argv[6])
