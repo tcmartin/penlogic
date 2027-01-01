@@ -58,8 +58,20 @@ def letters(v):
 
 
 class Flow:
-	def clause1(self, raw):  # workspace compatibility: one (value, is_output, verdict)
-		return (self.clause(raw) or [(None, False, None)])[-1]
+	def pieces(self, raw):
+		"""One clause: a list of (value, is_output, verdict), one per request in it."""
+		import spot
+		if not hasattr(self, "ctx"):
+			self.ctx = spot.context_values(self.text or "")
+		return spot.parse(self, raw, self.text, self.ctx)
+
+	def clause(self, raw):  # the workspace's contract (ws/plan.py): one (value, is_output, verdict)
+		r = self.pieces(raw)
+		for v, *_ in r[:-1]:
+			self.hist += [v] if v is not None else []
+		return r[-1] if r else (None, False, "__skip__")
+
+	clause1 = clause
 
 	def word_np(self, t):  # workspace compatibility: a noun phrase, or the bare word itself
 		try:
@@ -68,10 +80,6 @@ class Flow:
 			if re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)?", t.strip("?.!,;:'\" ")):
 				return t.strip("?.!,;:'\" ")
 			raise
-
-	def clause(self, raw):
-		import spot
-		return spot.parse(self, raw, self.text, self.ctx)
 
 	def __init__(self, state, story, tool, demos, text):
 		self.c = Ctx(state, story, tool, demos, text)
@@ -370,8 +378,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 			continue
 		cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
 		try:
-			res = fl.clause(cl)
-			res = [res] if isinstance(res, tuple) else res
+			res = fl.pieces(cl)
 		except ERRS as e:
 			if not spot.asks_for(cl, fl) and (asks.filler(cl) or marks):
 				continue

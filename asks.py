@@ -244,20 +244,6 @@ def context(s):
 	return None
 
 
-def old_run(*a):
-	"""The learn-freeze-6 grammar (freeze6.z), asked only when the value search refuses."""
-	import pathlib, types, zlib
-	p = pathlib.Path(__file__).with_name("freeze6.z")
-	if not p.exists():
-		return None
-	if not hasattr(old_run, "m"):
-		old_run.m = types.ModuleType("flow6")
-		exec(zlib.decompress(p.read_bytes()), old_run.m.__dict__)
-	out, new = old_run.m.run(*a), __import__("flow")
-	new.LAST_VALUES[:], new.LAST_PARTS[:] = old_run.m.LAST_VALUES, old_run.m.LAST_PARTS
-	return out
-
-
 def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	import json
 	users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
@@ -301,7 +287,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	try:
 		flow.LAST_VALUES[:] = []
 		args = (canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
-		out = flow.run(*args) or old_run(*args)
+		out = flow.run(*args)
 	except Exception:
 		return None
 	req = " ".join(keep)
