@@ -9,12 +9,13 @@ from safetensors.torch import load_file
 from safetensors import safe_open
 from comfy.ldm.mmaudio.vae.distributions import DiagonalGaussianDistribution
 D = "/srv/ai/projects/nonneural-visual/ltx25"; N = int(sys.argv[1]) if len(sys.argv) > 1 else 160
+TAG = sys.argv[2] if len(sys.argv) > 2 else ""; SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 7
 vae = av.AudioVAE(metadata=safe_open(AV, "pt").metadata())
 vae.load_state_dict({("autoencoder." + k[len("audio_vae."):] if k.startswith("audio_vae.") else k): v.float() for k, v in load_file(AV).items()}, strict=False)
 vae = vae.float().eval()
 info = json.load(open(f"{D}/audio_ref.json")); used_spk = {c["path"].split("/")[-3] for c in info if c["name"] == "speech"}
 used_paths = {c["path"] for c in info}
-rng = np.random.default_rng(7); clips = []
+rng = np.random.default_rng(SEED); clips = []
 V = "/home/trevor/Videos/"
 for name, p in [("tutorial", V + "How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm"), ("cat", V + "Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm"), ("homerec", V + "audio1934095787.m4a")]:
     x = load(p); lim = int((len(x) - L - SR) * 0.62)               # held-out clips start in the last third
@@ -36,6 +37,6 @@ with torch.no_grad():
         lat.append(z[0].numpy()); mel.append(d[0].numpy()); names.append(nm)
         if j % 10 == 0:
             print(j, nm, f"{time.time()-t:.1f}s", flush=True)
-            np.savez(f"{D}/audio_more.npz", lat=np.stack(lat), mel_dec=np.stack(mel), name=np.array(names))
-np.savez(f"{D}/audio_more.npz", lat=np.stack(lat), mel_dec=np.stack(mel), name=np.array(names))
+            np.savez(f"{D}/audio_more{TAG}.npz", lat=np.stack(lat), mel_dec=np.stack(mel), name=np.array(names))
+np.savez(f"{D}/audio_more{TAG}.npz", lat=np.stack(lat), mel_dec=np.stack(mel), name=np.array(names))
 print("AUDIO_MORE_DONE", len(lat))

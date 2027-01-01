@@ -40,6 +40,45 @@ for K in (2, 4):
     for shrink in (0.1, 0.5):
         Ws = [fit(Ztr, Rtr, [-1, 0, 1], [1, 2], lam=1e-2, mask_fn=lambda Z, t, j=j: sel(Z, t) == j, shrink=(A, B, shrink))[0] for j in range(K)]
         score(f"gated_K{K}_shrink{shrink}", decode(Zva, W0, Ws, [-1, 0, 1], sel=sel), dict(cluster_sizes=np.bincount(a, minlength=K).tolist()))
+# step-profile amplitude tables on the larger training set, with 1 and 3 temporal profiles (profiles from the decoded clips)
+def dev(v):
+    v = v.astype(np.float32) / 127.5 - 1
+    return (v - blockmean_f(v))[:, 1:].reshape(len(v), 2, F, *v.shape[2:])
+d = dev(R1); Mx = d.transpose(2, 0, 1, 3, 4, 5).reshape(F, -1); U = np.linalg.svd(Mx @ Mx.T)[0]; del d, Mx
+def Xs(Z, t, taps, r):
+    """temporal taps at the voxel plus a (2r+1)^2 spatial neighbourhood of the centre frame (edge padded)."""
+    X = X_of(Z, t, taps)[..., :-1]
+    if r:
+        Zt = np.pad(Z[:, :, t], ((0, 0), (0, 0), (r, r), (r, r)), mode="edge"); h, w = Z.shape[3:]
+        nb = [Zt[:, :, dy:dy + h, dx:dx + w] for dy in range(2 * r + 1) for dx in range(2 * r + 1) if (dy, dx) != (r, r)]
+        X = np.concatenate([X, np.concatenate(nb, 1).transpose(0, 2, 3, 1)], -1)
+    return np.concatenate([X, np.ones(X.shape[:-1] + (1,))], -1)
+def blocks_t(R, t, kind, prof):
+    v = R.astype(np.float32) / 127.5 - 1; fr = v[:, :1] if t == 0 else v[:, 1 + F * (t - 1):1 + F * t]
+    y = fr.mean(1) if kind == "mean" else np.einsum("nj...,jk->nk...", fr - fr.mean(1, keepdims=True), prof).transpose(0, 2, 3, 4, 1)
+    n, H, W = y.shape[:3]
+    return y.reshape(n, H // P, P, W // P, P, -1).transpose(0, 1, 3, 2, 4, 5).reshape(n, H // P, W // P, -1)
+def fitX(Z, R, ts, taps, r, kind, prof=None, lam=1e-2):
+    A = 0; B = 0
+    for t in ts:
+        for i in range(0, len(Z), 8):
+            x = Xs(Z[i:i + 8], t, taps, r).reshape(-1, Xs(Z[:1], t, taps, r).shape[-1]); y = blocks_t(R[i:i + 8], t, kind, prof).reshape(len(x), -1)
+            A = A + x.T @ x; B = B + x.T @ y
+    A[np.diag_indices_from(A)] += lam * np.trace(A) / len(A); return np.linalg.solve(A, B)
+def unv(y, c):
+    n = y.shape[0]; return y.reshape(n, 8, 8, P, P, c).transpose(0, 1, 3, 2, 4, 5).reshape(n, 256, 256, c)
+for r in (0, 1):
+    W0m = fitX(Ztr, Rtr, [0], [0], r, "mean"); W1m = fitX(Ztr, Rtr, [1, 2], [0], r, "mean")
+    still = np.zeros((len(Zva), 17, 256, 256, 3), np.float32); still[:, 0] = unv(Xs(Zva, 0, [0], r) @ W0m, 3)
+    for t in (1, 2): still[:, 1 + F * (t - 1):1 + F * t] = unv(Xs(Zva, t, [0], r) @ W1m, 3)[:, None]
+    score(f"still_r{r}", still)
+    for npf in (1, 3):
+        prof = U[:, :npf]; Wa = fitX(Ztr, Rtr, [1, 2], [-1, 0, 1], r, "amp", prof)
+        out = still.copy()
+        for t in (1, 2):
+            a = unv(Xs(Zva, t, [-1, 0, 1], r) @ Wa, 3 * npf).reshape(len(Zva), 256, 256, 3, npf)
+            out[:, 1 + F * (t - 1):1 + F * t] += np.einsum("nhwck,jk->njhwc", a, prof)
+        score(f"still_r{r}+steps{npf}_taps3_r{r}", out, dict(numbers=int(W1m.size + Wa.size)))
 # in-sample ceiling for 't-1..1'
 Zall = np.concatenate([Ztr, Zva]); Rall = np.concatenate([Rtr, Rva])
 W0a, _ = fit(Zall, Rall, [-1, 0, 1], [0]); W1a, _ = fit(Zall, Rall, [-1, 0, 1], [1, 2]); score("t-1..1_in_sample_ceiling", decode(Zva, W0a, W1a, [-1, 0, 1])); del Zall, Rall

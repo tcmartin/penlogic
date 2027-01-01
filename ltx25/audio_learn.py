@@ -8,7 +8,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from audio_codec import features, GROUPS, AudioCodec, FLOOR
 from audio_decoder import load, targets, untarget, melerr
 D = "/srv/ai/projects/nonneural-visual/ltx25"
-z, info, val = load(); more = np.load(f"{D}/audio_more.npz")
+import glob
+z, info, val = load(); mores = [np.load(p) for p in sorted(glob.glob(f"{D}/audio_more*.npz"))]
+more = {k: np.concatenate([m[k] for m in mores]) for k in ("lat", "mel_dec")}
 lat = np.concatenate([z["lat"][~val], more["lat"]]).astype(np.float64); mel = np.concatenate([z["mel_dec"][~val], more["mel_dec"]])
 latv, melv = z["lat"][val].astype(np.float64), z["mel_dec"][val]
 T = lat.shape[2]; Y = targets(mel, T); dev = np.arange(len(lat)) % 5 == 0; fit = ~dev
@@ -39,7 +41,8 @@ def score(recipe):
     X = features(lat, recipe["kind"]); cen, Ws = train(X[fit], Y[fit], recipe["K"], recipe["lam"])
     return melerr(predict(X[dev], cen, Ws), mel[dev])
 
-recipe = dict(kind="sq", K=2, lam=1e-5); best = score(recipe); log = [dict(recipe, dev=best)]
+recipe = json.load(open(f"{D}/audio_learn.json"))["final"] if os.path.exists(f"{D}/audio_learn.json") and os.environ.get("RESUME") else dict(kind="sq", K=2, lam=1e-5)
+recipe = {k: recipe[k] for k in ("kind", "K", "lam")}; best = score(recipe); log = [dict(recipe, dev=best)]
 print("start", recipe, round(best, 3), flush=True)
 for rnd in range(8):
     cands = []
@@ -68,4 +71,4 @@ for name, rc in [("final", recipe), ("round2_recipe_more_data", dict(kind="sq", 
 c = AudioCodec.load(f"{D}/audio_codec.npz")
 out["final"]["heldout_dB_float16_codec"] = float(np.sqrt(np.mean([((c.decode(l) - m) ** 2).mean() for l, m in zip(latv, melv)])) * 20 / np.log(10))
 out["final"]["bytes_float16"] = int(out["final"]["numbers"] * 2)
-json.dump(out, open(f"{D}/audio_learn.json", "w"), indent=1); print(json.dumps(out["final"]))
+json.dump(out, open(f"{D}/audio_learn{os.environ.get('TAG', '')}.json", "w"), indent=1); print(json.dumps(out["final"]))

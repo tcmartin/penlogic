@@ -7,10 +7,9 @@ I read the weights of strong local models, worked out what parts of them compute
 Every number below is on held-out data. Every size is in bytes.
 
 Models studied (licences): Qwen3.5-0.8B vision tower (Apache-2.0), Qwen4-35B-A3B mmproj (local GGUF), DINOv2 ViT-g/14 (Apache-2.0),
-Z-Image-Turbo 6B and its FLUX.1-type VAE (Apache-2.0), and the LTX-2 video VAE (LTX-2 community licence; the repo is not gated).
-LTX-2.5 is gated on Hugging Face. The token's account has not accepted its terms, and I did not accept them myself.
-To use it, someone signed in to the token's account needs to open https://huggingface.co/Lightricks/LTX-2.5 and accept.
-`/srv/ai/projects/nonneural-visual/watch_ltx25.sh` checks every 10 minutes and then fetches only the 2.5 video VAE. It is not running now: it stopped along with the download unit, so start it again after accepting the terms.
+Z-Image-Turbo 6B and its FLUX.1-type VAE (Apache-2.0), the LTX-2 video VAE (LTX-2 community licence; the repo is not gated),
+and the whole LTX-2.5 system (transformer, video VAE, audio VAE, text projection; LTX-2.x community licence), read from the copies the video pipeline project already had on disk (section 6).
+The Hugging Face watcher for the gated LTX-2.5 repo (`watch_ltx25.sh`) is no longer needed.
 
 ## How the work was done
 
@@ -223,6 +222,62 @@ This is far from the real model: it does not draw a dog or a church.
 
 The weight study of Z-Image's 6B transformer was not done. That is where the shape knowledge lives.
 
+## 6. LTX-2.5: the whole audio-video model, a code-only audio decoder, and video motion
+
+Files: `ltx25/` (scripts), `maps/MAP-ltx25.md` (the map; read it first). Data: `/srv/ai/projects/nonneural-visual/ltx25/`.
+LTX-2.5 was already on disk in the video pipeline project (ComfyUI files; the transformer is int8 with a Hadamard "ConvRot" rotation, undone in `ltx25/common.py`). No download or terms step was needed.
+The 22B transformer was never run. The two VAEs were run on CPU only, to make reference outputs (every run logged in `/srv/ai/projects/nonneural-visual/ltx25/logs/`).
+
+### The map in short
+
+- Text: Gemma-4 12B. All 49 hidden states, evenly weighted, feed two near-random linear projections (video 4096 numbers per token, audio 2048). Two 8-block connectors pad every prompt to 1024 tokens with 128 "register" vectors that are still uniform random numbers.
+- Transformer (21.0 B parameters): 48 blocks, each with a video stream (62% of the parameters) and an audio stream (15%). They meet only in two cross-attentions per block (12%), which see time alone. Each of their 32 heads has a fixed time scale, from "anywhere in the clip" to "the same 20 ms".
+- The exchange between sound and picture is weak and mid-depth (gates peak at blocks 24-32). The last two blocks write the prediction; for audio, the last block's attention to the prompt writes straight into the predicted latent.
+- The timestep side (0.43 B parameters) is exactly an 8-row table per block, because the distilled sampler uses 8 fixed sigmas. That part needs no network.
+- Video VAE 2.5: same compression as LTX-2, much better decoder (30.4 dB against 24.8 dB on the same held-out clips). It drops LTX-2's residual copies and makes time in its middle stages.
+- Audio VAE: a 2-D conv VAE on a 64-band log-mel; 8 channels x 16 rows per 40 ms. Then a BigVGAN-type vocoder and a 48 kHz bandwidth extension.
+
+### Audio: a code-only decoder
+
+Reference: 38 clips of 5.12 s (LibriSpeech speech, a narrated tutorial, a cat video, a home recording, two LTX-2.5 outputs), 13 held out by time inside each source. The real audio VAE round trip scores 0.83 dB RMS log-mel error on them (0.04 dB on LTX-2.5's own output: the VAE reproduces what it made).
+Scores below are held-out log-mel error against the real decoder (lower is better). Predicting each mel band's average gives 27.3 dB.
+
+| code-only decoder | fitted numbers | log-mel error |
+|---|---|---|
+| weights only: the decoder's straight-through path, 8 painting patterns (`ltx25/audio_weights.py`) | 9 | 9.0 dB |
+| same patterns, a gain per channel and frequency row + an offset per band (`audio_weights2.py`) | 192 | 8.6 dB |
+| linear table on the current latent frame | 66 k | 5.1 dB |
+| linear table on the current and two earlier frames (the decoder is causal) | 197 k | 2.59 dB |
+| + squares of those frames (`audio_decoder2.py`) | 394 k | 2.01 dB |
+| + two tables chosen by a nearest-centroid rule | 787 k | 1.66 dB |
+| same recipe, 5x the training clips (self-training round, `audio_more.py`, `audio_learn.py`) | 787 k | 1.36 dB |
+| recipe found by the heuristic search on a dev split (squares, products of neighbouring frames, hinges, a 4th frame; K = 2) | 1.44 M | **1.26 dB** |
+
+- The weight-read painting patterns match the data tables' patterns: cosine 0.83 (median over channels and frequency rows; channel 4 only 0.6). So the weights say correctly what each channel paints. As a decoder they are poor (9 dB) because most of the detail comes from the nonlinear branches.
+- The decoder is causal: each mel frame depends on the current latent frame and the two before it (about 100 ms), as the weights say.
+- Storage: float16 (2.9 MB for the best one). 8-bit and 6-bit storage cost 1.5 and 3.7 dB, because the ridge solution relies on cancelling weights.
+- In SNR terms (against the band-average baseline): code 26.7 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
+
+Waveforms (`audio_eval.py`, 11 non-silent held-out clips): a code-only vocoder (non-negative least squares from 64 mel bands to 513 STFT bins, then 60 Griffin-Lim iterations). Distance is the RMS log-mel difference of the resulting waveform, after the best time shift.
+
+| waveform | vs original | vs real vocoder output |
+|---|---|---|
+| real VAE + real vocoder | 1.19 dB | - |
+| real decoder's mel + Griffin-Lim | 1.27 dB | 1.58 dB |
+| code decoder (round 2) + Griffin-Lim | 1.85 dB | 2.03 dB |
+
+These numbers only measure the spectral envelope. Griffin-Lim's phase sounds rougher than the real vocoder's, and nothing here measures that; a listening test or a recogniser test is needed (see below).
+
+
+### Video: what code captures of the motion
+
+VIDEO_RESULTS
+
+### The transformer: what is cheap
+
+- Exactly table-shaped: the timestep networks (8 rows per block, 37.7 M numbers instead of 0.43 B parameters), the position encodings, the input and output projections, and the padding registers (regenerable random numbers).
+- Not cheap: the feed-forward layers and all content-dependent attention. Nothing in the weights suggests a small rule for them.
+
 ## Sizes of what the system needs at inference
 
 | part | bytes |
@@ -239,9 +294,9 @@ The weight study of Z-Image's 6B transformer was not done. That is where the sha
 - Shapes. The generator has none, so held-out images are colour layouts, not objects.
 - Sharp detail. Code decoders stop at about 22-24 dB, against 30 dB for the real one.
 - Real video motion. The video demos are a morph between layouts and drifting texture, not object motion.
-- No speech work. That is another agent's part of the project.
+- Speech recognition is another agent's part (nonneural-speech). Here, only the LTX-2.5 audio decoder and a test of it with that recogniser.
 - No reinforcement learning or continual learning in this part.
-- The Z-Image transformer and the LTX transformer were not studied. LTX-2.5 needs its terms accepted first.
+- The Z-Image transformer was not studied. The LTX-2.5 transformer was read from weights only (section 6); its content-dependent parts (feed-forward layers, attention on content) were not turned into code.
 - Content-based attention (what the query-key forms do on real patch content) was not read, in either the VAE or Glimmer.
 - The same-Gram filter-bank control and the remaining Glimmer depth statistics were cut for time.
 

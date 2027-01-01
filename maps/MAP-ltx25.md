@@ -171,6 +171,30 @@ video 3 x T x H x W (T = 1 + 8k)
 | decoder upsamplers | write separate sub-frames; time detail is made here | the two time halves of each output channel are almost unrelated: median cosine 0.08 (first), 0.14 (second), 0.04 (the time-only step). LTX-2 had 0.32, 0.26, 0.15. The time-only step puts 47% of its energy in the time difference (50% would mean fully independent halves). Motion-like share is highest in the three time-doubling convs (0.26, 0.37, 0.33) |
 | decoder fine stages | spatial detail only | the space-only upsampler and the last 4 ResNets are centre-heavy in time (52-60% on the current frame) and least motion-like (0.05-0.07) |
 
+### What the decoder's motion looks like, and how much code captures (`ltx25/video_motion*.py`)
+
+Data: 21 held-out clips (cat video, home recording, screen capture; 17 frames, 256 px), decoded by the real 2.5 VAE. 24 training clips decoded the same way.
+The real 2.5 VAE reproduces the original clips at **30.4 dB; LTX-2's VAE manages 24.8 dB on the same clips**. Same compression, a far better decoder.
+
+- A perfect still decoder (each 8-frame block replaced by its mean) would score 25.8 dB against the real decoder. So motion costs at most about 5 dB here; the rest of the gap is spatial detail.
+- The change inside a block has a simple time shape. One profile shared by all pixels holds 56% of it (three hold 85%): a step from the first half of the block to the second, with the switch in frames 3-5 (profile -0.46 -0.43 -0.24 -0.13 0.01 0.35 0.45 0.46). This matches the weights: the time-doubling convs write the two halves of each step almost independently.
+- With the best per-pixel amplitude on that profile (an oracle), the score rises from 25.8 to 28.4 dB.
+- It is not translation of the block images: warping each block's mean along block-matching flow between neighbouring blocks gives nothing (25.65 dB, below still). A cross-fade between neighbouring block means gives +0.5 dB.
+- Code-only results (latents in, frames out), against the real decoder:
+
+| decoder | numbers | PSNR | motion SNR |
+|---|---|---|---|
+| still table (one patch per voxel, repeated) | 0.79 M | 20.20 dB | 0.00 dB |
+| full block table (voxel -> 8 frames) | 3.6 M | 20.37 dB | 0.64 dB |
+| full block table from 3 latent frames | 10.6 M | 20.22 dB | 1.02 dB (overfits: 24 clips) |
+| still table + cross-fade rule (16 fitted numbers) | 0.79 M | 20.30 dB | 0.39 dB |
+| block-matching warp of decoded key images | 0.79 M | 20.02 dB | -0.18 dB |
+| gated tables chosen by a k-means rule on the latent's time difference (K = 2) | 20 M | 19.91 dB | 0.62 dB (overfits) |
+| **still table + step-profile amplitude table from 3 latent frames** | 0.79 M + 1.2 M | **20.47 dB** | **1.04 dB** |
+
+(Motion SNR: how much of each block's change around its mean is reproduced; 0 dB means none, 3 dB would mean half.)
+The step-profile model is the best code-only result so far: it predicts 8x fewer numbers per voxel than the full block table and beats it on both scores. It still captures only about a fifth of the motion energy.
+
 So time is made in the middle of the 2.5 decoder (from 1024 channels down to 256), and the last two stages work frame by frame.
 Without LTX-2's residual copies, there is no plain "repeat the coarse frame" path; every output frame is synthesised by convolutions whose two time halves are nearly independent.
 
