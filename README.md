@@ -310,6 +310,35 @@ the answer cut and the rule modules were tuned on dev-train, and that tuning doe
 fully carry over. MATH-500 dev is unchanged (95 of 258, identical predictions).
 
 
+### Round 5: learning the formaliser with z3 as the reward (dev only, no new freeze)
+
+`gsm2/annot.py` replaces the hand-written annotator with options that a search picks and
+a perceptron scores. Each number gets an option over the amounts the story has named so
+far: a new amount, a change to one of the last three amounts, a comparison, multiplier
+or percentage of one of them (or of an amount not yet known, so backward problems fit),
+"N more than k times", or "these amounts add up to N". The question gets a target (the
+last amount, the first, the sum, a difference).
+
+- **Reward.** For each dev-train problem with at least two number-swapped variants,
+  option sets were tried best first; a set was accepted only if z3 forced the known
+  answer on the original *and* on its variants, which rules out lucky matches. Sets
+  that forced a wrong answer were kept as negatives (`gsm2/mine_annot.py`). Of 1,197
+  applicable problems (the run was stopped at about 45% of dev-train), 308 had an
+  accepted set and 1,146 had wrong-forcing sets.
+- **Learning.** A perceptron over the words around each number, its verb class and
+  the option shape was trained on the accepted sets, with the negatives pushed down
+  (`gsm2/train_annot.py`).
+- **Result on 300 tune problems.** The learned formaliser forced an answer on 54 and
+  was right on 3. Requiring the first three forcing option sets to agree left 1
+  answer (wrong); agreeing with the search left 1 (right). The hand-written formaliser
+  of math-freeze-3 is far more precise (16 of 20 on dev-check).
+
+Why it failed: the option space is loose enough that almost any story has *some* option
+set that forces *some* value, and 308 accepted examples with local word features cannot
+pick the right one. The variants confirm a set when they find one, but they cannot make
+a weak scorer precise. No model beat math-freeze-3, so there is no math-freeze-4 and the
+test was not scored again.
+
 ### Reproduce math-freeze-2
 
 ```sh
