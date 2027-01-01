@@ -65,6 +65,7 @@ def compose_solver(depth=2, words=True, pool=True, ranker=False):
                 S.add_ops(_macros(m))
             else:
                 S.add_ops(GO.as_ops())
+            S.add_ops(GO.numpy_ops())  # v1.2: grid ops mined from numpy
         if ranker:
             from .ranker import Ranker, DEFAULT
             if os.path.exists(DEFAULT):

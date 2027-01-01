@@ -1,4 +1,4 @@
-# API of the code-only in-context learner (version 1.1)
+# API of the code-only in-context learner (version 1.2)
 
 For the shared workspace and any other caller. Import from `icl.api` only; everything else is internal and may
 change. Compatible changes bump the minor version (`icl.api.API_VERSION`); a breaking change would bump the
@@ -8,6 +8,13 @@ Python 3.9+, numpy. Word tasks also need `data/wordvec.npz` (rebuild: `python we
 weights only) and the Glimmer head tables in `nonneural-lm/mechanisms-deep/tables` (read-only).
 
 ## `solve(examples, query, skill=None, depth=2, pool=True, ranker=False) -> Answer`
+
+v1.2 (Jan 1, round 3), backward-compatible: answers within about 40 s (anytime search: the best candidate so far
+when time runs out); confidence discounted by description length (a long program that fits few small outputs is
+likely a coincidence); more mined operations (collections/itertools/enumerate list ops, int ops generated from a
+grammar, grid ops mined from numpy, symmetry repair, counting into grids, mod-k); relations ignore capitalisation;
+`predict_next(..., extended=True)` adds a grammar-generated sequence library (2,235 sequences, matched up to an
+affine map) and a wider search grammar (digit sum, reversal, alternating rules).
 
 v1.1 (Jan 1) added, backward-compatible: `pool` (default on) adds the round-2 operation pools: 174 operations
 mined from the Python standard library (one per distinct behaviour), 69 grid primitives (object crops, scaling,

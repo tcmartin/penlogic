@@ -350,6 +350,8 @@ def _bits_part(p):
         return 5
     if p.startswith("macro:"):
         return 7
+    if p.startswith("gnp:"):
+        return 6
     if p.startswith("grid:") and "_" in p[5:]:
         return 6
     return 5

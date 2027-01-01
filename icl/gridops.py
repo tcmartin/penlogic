@@ -470,3 +470,76 @@ def as_ops(cost=0.03, costs=None):
     """Primitives in icl.compose's op format: name -> ('grid', fn, cost)."""
     costs = costs or {}
     return {"grid:" + n: ("grid", f, costs.get("grid:" + n, cost)) for n, f in primitives().items()}
+
+
+# ---------------------------------------------------------------- round 3: grid ops mined from numpy
+def _np_candidates():
+    """Array operations from numpy with small parameters (the grid analogue of the stdlib mining): shifts,
+    repeats, sorts along an axis, running max/min in each direction (ray fills), triangles, pads and crops,
+    row/column deduplication, strided sampling, logical reductions. Kept if they apply and behave differently."""
+    C = {}
+    for ax in (0, 1):
+        for k in (1, -1, 2, -2):
+            C[f"np.roll({k},ax{ax})"] = (lambda k, ax: lambda a: np.roll(a, k, axis=ax))(k, ax)
+        for k in (2, 3):
+            C[f"np.repeat({k},ax{ax})"] = (lambda k, ax: lambda a: np.repeat(a, k, axis=ax))(k, ax)
+        C[f"np.sort(ax{ax})"] = (lambda ax: lambda a: np.sort(a, axis=ax))(ax)
+        C[f"np.sort(ax{ax})[::-1]"] = (lambda ax: lambda a: np.flip(np.sort(a, axis=ax), axis=ax))(ax)
+        for fl in (False, True):
+            C[f"np.maximum.accumulate(ax{ax},{'rev' if fl else 'fwd'})"] = (lambda ax, fl: lambda a: (np.flip(np.maximum.accumulate(np.flip(a, ax), axis=ax), ax) if fl else np.maximum.accumulate(a, axis=ax)))(ax, fl)
+        C[f"np.unique(ax{ax})"] = (lambda ax: lambda a: _dedupe_lines(a, ax))(ax)
+        C[f"np.any(ax{ax})"] = (lambda ax: lambda a: (a != 0).any(axis=ax).astype(int)[None] if ax == 0 else (a != 0).any(axis=1).astype(int)[:, None])(ax)
+        C[f"stride2(ax{ax})"] = (lambda ax: lambda a: a[::2] if ax == 0 else a[:, ::2])(ax)
+    C["np.triu"] = np.triu; C["np.tril"] = np.tril
+    C["np.fliplr(np.triu)"] = lambda a: np.fliplr(np.triu(np.fliplr(a)))
+    C["np.pad(1)"] = lambda a: np.pad(a, 1)
+    C["crop_border"] = lambda a: a[1:-1, 1:-1] if min(a.shape) > 2 else None
+    C["fg_to_majority"] = lambda a: (lambda v: np.where(a != 0, v, 0))(np.bincount(a[a != 0]).argmax() if (a != 0).any() else 0)
+    C["np.diag_mask"] = lambda a: np.where(np.eye(*a.shape, dtype=bool) | np.fliplr(np.eye(*a.shape, dtype=bool)), a, 0)
+    C["np.kron(a!=0, a)"] = lambda a: np.kron((a != 0).astype(int), a) if a.size <= 25 else None
+    C["np.kron(a, ones2)_outline"] = lambda a: np.kron(a, np.array([[1, 1], [1, 0]]))
+    return C
+
+
+def _dedupe_lines(a, ax):
+    if ax == 0:
+        keep = [i for i in range(a.shape[0]) if i == 0 or not np.array_equal(a[i], a[i - 1])]
+        return a[keep]
+    keep = [j for j in range(a.shape[1]) if j == 0 or not np.array_equal(a[:, j], a[:, j - 1])]
+    return a[:, keep]
+
+
+_PROBES = None
+
+
+def numpy_ops(cost=0.035):
+    """name -> ('grid', fn, cost); one op per distinct behaviour on probe grids, none equal to a primitive."""
+    global _PROBES
+    rng = np.random.default_rng(0)
+    if _PROBES is None:
+        _PROBES = []
+        for h, w in ((3, 3), (4, 5), (5, 4), (6, 6)):
+            a = np.zeros((h, w), int)
+            m = rng.random((h, w)) < 0.35
+            a[m] = rng.integers(1, 5, m.sum())
+            _PROBES.append(a)
+    seen = set()
+    for f in primitives().values():
+        try:
+            seen.add(tuple(f(T(p)) for p in _PROBES))
+        except Exception:
+            pass
+    out = {}
+    for n, fn in _np_candidates().items():
+        def g(grid, fn=fn):
+            try:
+                r = fn(A(grid))
+            except Exception:
+                return None
+            return None if r is None else T(r)
+        sig = tuple(g(T(p)) for p in _PROBES)
+        if all(x is None for x in sig) or sig in seen or all(x == T(p) for x, p in zip(sig, _PROBES)):
+            continue
+        seen.add(sig)
+        out["gnp:" + n] = ("grid", g, cost)
+    return out
