@@ -15,6 +15,11 @@ questions but is right twice as often when it answers: 20 of 40 answered (50%
 precision, 1.5% accuracy) on all of GSM8K test, against 35 of 138 (25%, 2.7%) before.
 Its search would get 9.3% if it never refused. See the gsm2 section below.
 
+**Update, math-freeze-3 (Dec 31, late):** a world-state scorer, 11,645 number-swapped
+variants of real training problems and a z3 check of story facts raise this to 30 of 53
+answered (56.6% precision, 2.3% accuracy) on all of GSM8K test, and 15 of 23 (65.2%) on
+the old held-out half. The search alone would get 10.6% if it never refused.
+
 The Qwen MATH-500 run has not happened yet (see "Qwen status" below), so there
 is no MATH comparison yet.
 
@@ -231,9 +236,85 @@ set was not scored again. The next step would need a different scorer: one that 
 which entity each number belongs to and tracks it through the story (the PenLogic
 value grammar is the closest thing we have), rather than more of the same features.
 
+### Round 4: a world-state scorer, variants of real problems, and a formal check
+
+**Variants of real training problems (`gsm2/variants.py`).** Each dev-train problem in
+[0:5000] whose worked solution can be read as a program over the numbers of its text
+(every step reproduced exactly, no number used ambiguously, no constant that was itself
+computed from the story) gets new numbers, and often new names. The program is rerun on
+the new numbers, so every answer is checked; a variant is kept only when every step
+stays positive and a whole number of cents. 2,988 problems gave 11,645 variants in real
+GSM8K wording. Tune and dev-check problems were never used, so whole source problems are
+held out.
+
+**World-state scorer (`gsm2/state.py`).** Every number gets an owner (a named person,
+"her brother", resolved pronouns), a thing and an event: set, gain, loss, give to,
+get from, comparison with another owner, rate. Plans are scored on whether they use
+numbers as their events say: a loss by the asked-about owner is subtracted, a gift to
+them added, a rate multiplies the amount of what it is "per", and so on. The verb classes
+of the PenLogic story interpreter (penlogic/public/verbs.json, read only) seed the
+lexicon.
+
+**Formal check (`gsm2/formal.py`, z3).** The same annotations become constraints over
+stock variables (one per owner per event): "has 12", "buys 5 more", "gives 4 to Ben",
+"3 more than", "twice as many as", "8 more than twice as many as", "together they have
+40", with non-negative whole counts. An answer is verified when the constraints with it
+are satisfiable and the constraints with any other answer are not. When a number cannot
+be turned into a constraint there is no model and nothing is verified.
+
+**Training.** Starting from math-freeze-2, three curriculum rounds (variants with up to
+2, 3, then 4+ solution steps, mixed with the original dev-train problems), then one round
+over dev-train plus 6,000 variants with the formal-agreement feature added. Two shards
+per round, averaged.
+
+**Results on dev-train items never trained on (tune, 983) and dev-check (1,490):**
+
+| | math-freeze-2 | math-freeze-3 |
+|---|---|---|
+| tune, top plan right | 95 (9.7%) | 116 (11.8%) |
+| tune, answered / right (cross-validated cut) | 20 / 12 | 33 / 20 |
+| dev-check, answered / right | 43 / 32 (74.4%) | 68 / 51 (75.0%) |
+| dev-check accuracy | 2.1% | 3.4% |
+| dev-check, top plan always | 9.3% | 12.3% |
+
+The formal check forced an answer on 20 dev-check problems and 16 were right (80%); on
+tune it forced 12 and 9 were right. Its mistakes come from the annotator (a number given
+to the wrong owner, a "total" read from the wrong sentence), so on its own it is not
+trusted: it answers only when the search's top plan or a rule module gives the same
+value. That gate answered 9 dev-check problems and got 8 right.
+
+What we measured but did not use:
+- A wider beam still did not help: 35 of 300 tune problems right against 36 with the
+  normal beam, so the GPU program check (397 M programs/s) is still not worth wiring in.
+- The search already merges partial plans that reach the same value with the same unit
+  and cover the same numbers, keeping the best-scoring one. Keying states on the owner as
+  well was not tried.
+- A TD-learned value for partial plans was not built. The search already learns which
+  partial values lie on a worked solution (the in-search updates), and because wider
+  search does not raise accuracy, better search ordering would not either.
+
+**GSM8K test, scored once after the `math-freeze-3` tag (57e29e3):**
+
+| Set | Solver | Answered | Correct | Precision | Accuracy | Top plan always |
+|---|---|---|---|---|---|---|
+| all 1,319 | math-freeze-1 | 138 | 35 | 25.4% | 2.7% | - |
+| all 1,319 | math-freeze-2 | 40 | 20 | 50.0% | 1.5% | 9.3% |
+| all 1,319 | **math-freeze-3** | 53 | 30 | **56.6%** | 2.3% | 10.6% |
+| old held-out half, 673 | math-freeze-1 | 74 | 14 | 18.9% | 2.1% | - |
+| old held-out half, 673 | math-freeze-2 | 16 | 9 | 56.2% | 1.3% | 9.8% |
+| old held-out half, 673 | **math-freeze-3** | 23 | 15 | **65.2%** | 2.2% | 10.3% |
+
+On test the search answered 40 and got 21 right; the rule modules 10 and 7; the formal
+check with agreement 3 and 2. Precision on test (57%) is well below dev-check (75%):
+the answer cut and the rule modules were tuned on dev-train, and that tuning does not
+fully carry over. MATH-500 dev is unchanged (95 of 258, identical predictions).
+
+
 ### Reproduce math-freeze-2
 
 ```sh
+uv pip install --python .venv/bin/python z3-solver   # needed from math-freeze-3 on
+gsm2/run.sh gsm2/run.py gsm2/model_freeze3.json test           # math-freeze-3 (tag)
 gsm2/run.sh gsm2/run.py gsm2/model_freeze2.json check          # dev-check
 gsm2/run.sh gsm2/run.py gsm2/model_freeze2.json test           # once per frozen tag
 GSM2_OPTS=nice,cues,kconsts,kunits gsm2/train_rounds.sh C2 INIT.json 1   # retrain (2 shards)
