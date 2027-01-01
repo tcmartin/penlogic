@@ -498,6 +498,22 @@ C = multi-turn with tools, "outside" = 20 questions outside the skills, where re
 Pass minus twice wrong: freeze-6 -32, new alone -28, with fallback -49. Multi-turn requests with tool results
 (part C) are where both systems give most wrong answers; the fallback adds 10 there.
 
+**Hard coverage for multi-turn and tool requests, and partial answers (switches HARDCOV=1, PARTIAL=1).**
+Hard coverage refuses a clause in a multi-turn or tool-result conversation when any unexplained word is not on
+the ignorable list. Partial answers reply with what was understood and name the clauses that were not ("I
+answered that much, but I couldn't work out ..."); strict scoring counts such a reply as wrong unless it holds
+every expected part. Measured without the fallback on sets already used (pass / wrong / refused; score = pass
+- 2 wrong):
+
+| Variant | blind 1 (220) | blind 2 dev half (112) | blind 3 (300) |
+|---|---|---|---|
+| default (soft coverage) | 112/31/77 (50) | 33/15/64 (3) | 263/5/32 (253) |
+| hard coverage | 112/28/80 (56) | 31/12/69 (7) | 263/2/35 (259) |
+| partial answers | 114/38/68 (38) | 34/27/51 (-20) | 263/7/30 (249) |
+
+Partial answers turn refusals into wrong answers and are off. Hard coverage helps on every set, but golden
+loses one sealed case with it (mixed_sealed 11, pass -> refuse, even with the fallback), so it is off by default.
+
 **Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
 with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
 and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
