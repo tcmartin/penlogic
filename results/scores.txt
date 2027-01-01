@@ -36,3 +36,6 @@ best_gsm warmup 1.4156 bpb (1144248 bytes) | eval 1.4245 bpb (239766 bytes) | so
 a_r1soft warmup 1.4146 bpb (1144248 bytes) | eval 1.4567 bpb (1422847 bytes) | solo [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829, 2.659] | eval=fresh side=r1_soft_b22.bin  | 955s
 best_py warmup 1.4156 bpb (1144248 bytes) | eval 1.1610 bpb (2065777 bytes) | solo [4.986, 3.71, 5.969, 6.12, 5.718, 6.497, 2.89, 5.334, 5.688, 5.396, 3.693] | eval=code_py.txt side=best_b22.bin  | 937s
 best_rs warmup 1.4156 bpb (1144248 bytes) | eval 0.6904 bpb (1511485 bytes) | solo [5.346, 2.349, 3.774, 5.683, 5.269, 6.485, 2.279, 5.625, 6.125, 5.729, 2.775] | eval=code_rs.txt side=best_b22.bin  | 901s
+a_plain120m warmup 1.4140 bpb (1144248 bytes) | eval 1.4550 bpb (1422847 bytes) | solo [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829, 2.56] | eval=fresh side=plain120m_b22.bin  | 1194s
+dev_null_a warmup 1.4055 bpb (575495 bytes) | eval 1.4236 bpb (568753 bytes) | solo [1.92, 5.407, 7.66, 5.685, 4.493, 4.983, 3.46, 2.551, 3.28, 2.794, 1.92] | eval=val_b.txt side=none  | 688s
+a_softcf6_plain114 warmup 1.4140 bpb (1144248 bytes) | eval 1.4549 bpb (1422847 bytes) | solo [2.013, 5.658, 7.654, 5.851, 4.711, 4.958, 3.749, 2.653, 3.183, 2.829, 2.553] | eval=fresh side=softcf6_plain114_b22.bin  | 1529s

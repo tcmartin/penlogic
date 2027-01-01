@@ -67,10 +67,16 @@ between bytes4 and bytes4a; the fresh numbers for bytes4a came after that choice
 | bytes4a, teacher soft targets | 6.0 MB | 1.4567 |
 | **bytes4a, soft + alternative tokens** | **6.0 MB** | **1.4562** |
 | bytes4a, soft + alt. wiki, plus plain code and maths | 6.0 MB wiki + 124 MB code/maths | 1.4580 |
+| bytes4a, plain counts | 120 MB | 1.4550 |
+| **bytes4a, soft + alt. on the first 6 MB, plain counts on the other 114 MB** | **120 MB** | **1.4549** |
 
 Same text, same table size: the teacher's soft targets beat plain counts by 0.0026-0.0035 bits per byte
-(0.2%). Soft targets from 6 MB match plain counts from 30 MB. Plain counts from 120 MB (20x the text) still
-do about as well as 6 MB of soft targets (1.4569 vs 1.4562-1.4583).
+(0.2%). Soft targets from 6 MB match plain counts from 30-60 MB. But plain counts from 120 MB (20x the text)
+beat 6 MB of soft targets (1.4550 vs 1.4562), and swapping the plain counts of those 6 MB for soft targets
+inside the 120 MB table changes almost nothing (1.4549 vs 1.4550). The teacher's labels only matter while
+its text is a large share of what the side table holds; 6 MB is too little to move a 120 MB table.
+The best fresh-wiki score, 1.4549, is 0.0041 below the 1.4590 baseline; most of that comes from the plain
+side table and the one-input mixing, not from the teacher.
 
 Other held-out text (never seen by the teacher or any table):
 
