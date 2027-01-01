@@ -249,3 +249,13 @@ After round four (development data; held-out 4 result in section 7):
 * **Not wired:** the byte LM (paraphrase scoring), speech beyond single digits, real-photo object facts.
 * **Merge pending:** branch `learn` (value-search parser) will be merged by the coordinator; the
   board, chart and settle loop sit in ws/ and call flow.py only through `Flow.np` / `Flow.clause`.
+
+## Reading and writing in chat
+
+When the client supplies no tools, `chat.respond` checks explicit requests for
+passage reading, summaries, short poems, calendar comparisons and past tool
+values in `conversation.py`. Other turns go to the existing structured router.
+If it declines, the reader searches operator notes, local Wikipedia articles and
+science passages. A reply may cite a source and use it on the next turn.
+These routes never execute retrieved text or write to the blackboard.
+See `OPEN-CHAT.md` for index setup, tests and limits.

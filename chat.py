@@ -271,7 +271,7 @@ SMALL = [
     (r"\bwhat can you do\b|\bhelp\b$|\bcapabilities\b", lambda st: (
         "I can call tools you give me, remember what you tell me about yourself, follow short stories about people "
         "moving and handing things over, find rules behind number lists, solve logic puzzles, swaps, dates and arithmetic. "
-        "I can't write essays, give opinions or answer general knowledge questions.")),
+        "I can also answer from a passage or my local encyclopedia, summarize text, and write short poems.")),
     (r"^(?:ok|okay|cool|nice|great|got it|sure|alright)[.!]*$", lambda st: "Okay."),
 ]
 
@@ -312,6 +312,23 @@ def new_state():
 
 
 def respond(messages, tools_spec=None, state=None):
+    """Let a supplied passage or explicit writing request take priority over parsing its contents."""
+    from conversation import explicit, general
+    if not tools_spec:
+        out = explicit(messages)
+        if out:
+            return out, []
+    out, calls = _structured(messages, tools_spec, state)
+    if not calls and not tools_spec and out.startswith("I can't answer"):
+        evidence = general(messages)
+        if evidence:
+            return evidence, []
+        if out.startswith("I can't answer that. I'm a rule-based"):
+            out = "I can't answer that reliably. If you paste a passage, I can look for the answer in it."
+    return out, calls
+
+
+def _structured(messages, tools_spec=None, state=None):
     """Return (text, tool_calls). tool_calls is a list of {"name", "arguments"}."""
     import spot
     messages = [dict(m, content=spot.norm(m["content"])) if m.get("role") == "user" and isinstance(m.get("content"), str) else m for m in messages]
