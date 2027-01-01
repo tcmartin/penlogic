@@ -507,13 +507,48 @@ def relations_in(T, ants=None, context=None):
                     thing = context.get("last_counted")
             out.append({"type": "rest", "thing": thing.lower() if thing else None, "i": w.i, "sent": sent})
         # ---------------------------------------------------------------- rates
-        r = rate_at(T, w, ants)
+        r = rate_at(T, w, ants) or period_rate(T, w, ants)
         if r is not None:
             out.append(r)
     for w in T.w:
         if w.upos == "NOUN" and num_tokens(T, w.i) and w.lemma.lower() not in TIME_UNITS | MONEY:
             context["last_counted"] = w.lemma.lower()
     return out
+
+
+PERIOD_ADJ = {"hourly": "hour", "daily": "day", "weekly": "week", "monthly": "month", "yearly": "year", "annual": "year",
+              "annually": "year", "nightly": "night"}
+SPEED_UNITS = {"mph": ("mile", "hour"), "km/h": ("kilometre", "hour"), "kph": ("kilometre", "hour"),
+               "km/hr": ("kilometre", "hour"), "kmh": ("kilometre", "hour"), "m/s": ("metre", "second")}
+
+
+def period_rate(T, w, ants):
+    """'her hourly wage is $15', 'paid $15 hourly', 'travels at 90 km/h'."""
+    l = w.form.lower()
+    if l in SPEED_UNITS:
+        nt = [(number(T[w.i - 1]), T[w.i - 1])] if w.i > 1 and number(T[w.i - 1]) is not None else num_tokens(T, w.i)
+        if nt:
+            s_, _ = _subject(T, w.i, ants)
+            u, p = SPEED_UNITS[l]
+            return {"type": "rate", "thing": (s_ or "").lower() or None, "value": nt[0][0], "unit": u, "per": p, "i": w.i, "sent": w.sent}
+    if l in PERIOD_ADJ:
+        p_ = _pred(T, w.i)
+        # the money in the clause
+        for k in sorted(_clause(T, p_)):
+            x = T[k]
+            nt = num_tokens(T, k)
+            if nt and unit_kind(unit_of(T, k)) == "money":
+                owner = None
+                host = T[w.head] if w.head else None
+                if host is not None and host.upos == "NOUN":
+                    owner = _owner(T, host.i, ants)
+                if owner is None:
+                    owner, _ = _subject(T, w.i, ants)
+                    if _ and T[_].upos == "NOUN" and _owner(T, _, ants):
+                        owner = _owner(T, _, ants)
+                return {"type": "rate", "thing": (owner or "").lower() or None, "value": nt[0][0], "unit": "dollar",
+                        "per": PERIOD_ADJ[l], "i": w.i, "sent": w.sent}
+    return None
 
 
 def rate_at(T, w, ants):
@@ -545,7 +580,7 @@ def rate_at(T, w, ants):
                     return r
             for c in T.children(noun.head or 0) if noun.head else []:
                 pass
-        if noun.deprel in ("nsubj", "nsubj:pass") and (l in ("each", "every") or T[_pred(T, noun.i)].lemma.lower() in ("cost", "sell", "be", "weigh", "hold", "contain", "have", "take", "fetch", "go", "run")):
+        if noun.deprel in ("nsubj", "nsubj:pass") and (l in ("each", "every") or T[_pred(T, noun.i)].lemma.lower() in ("cost", "sell", "be", "weigh", "hold", "contain", "have", "take", "fetch", "go", "run", "price", "charge", "retail", "come")):
             p = _pred(T, noun.i)
             for c in T.children(p):
                 if c.i == noun.i:
@@ -572,7 +607,8 @@ def rate_at(T, w, ants):
                     unit = unit_of(T, c.i)
                     return {"type": "rate", "thing": nl, "value": nt[0][0], "unit": "dollar" if unit == "$" else unit,
                             "per": nl, "i": w.i, "sent": sent, "each": True}
-        if l in ("a", "an", "one", "every"):
+        if l in ("a", "an", "one", "every") and not (nl in MEASURE_UNITS | TIME_UNITS and noun.i == w.i + 1 and w.i > 1 and (
+                num_tokens(T, w.i - 1) or (w.i > 2 and num_tokens(T, w.i - 2)) or T[w.i - 1].upos == "NUM")):
             return None
     # quantity Q the rate applies to: the nearest number-bearing noun before w (or w's head)
     def q_before(k):
