@@ -36,6 +36,12 @@ lib.parser_beam_pass.argtypes = [P, P, P, ctypes.c_uint64, ctypes.c_int, ctypes.
                                  P, P, P, P, ctypes.c_int]
 lib.set_fset.restype = None
 lib.set_fset.argtypes = [ctypes.c_int]
+lib.parser_joint_pass.restype = ctypes.c_long
+lib.parser_joint_pass.argtypes = [P, P, P, ctypes.c_uint64, ctypes.c_int, ctypes.c_int, P, P, P, P, P, P, P,
+                                  ctypes.c_int, P, P, P, P, P, ctypes.c_int]
+lib.tagger_top3.restype = ctypes.c_long
+lib.tagger_top3.argtypes = [P, ctypes.c_uint64, ctypes.c_int, P, ctypes.c_int, P, ctypes.c_int, P, ctypes.c_int, P,
+                            ctypes.c_float]
 lib.scatter_f16.restype = None
 lib.scatter_f16.argtypes = [P, P, ctypes.c_long, P]
 lib.average.restype = None

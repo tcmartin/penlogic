@@ -5,7 +5,8 @@ from collections import Counter, defaultdict
 
 from . import wordnet as wn
 
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "lemma.json")
+from .config import models_dir
+PATH = os.path.join(models_dir(), "lemma.json")
 WNPOS = {"N": "n", "V": "v", "J": "a", "R": "r"}
 _M = [None]
 

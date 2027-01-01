@@ -113,10 +113,14 @@ typedef struct {
     int head[MAXN + 2], lab[MAXN + 2];
     int l1[MAXN + 2], l2[MAXN + 2], r1[MAXN + 2], r2[MAXN + 2], nl[MAXN + 2], nr[MAXN + 2];
     u64 lset[MAXN + 2], rset[MAXN + 2];
+    int tg[MAXN + 2];       // current tag of each word (joint model may change it at SHIFT)
+    const int *cand;        // joint: 3 candidate tags per word (index*3+j), -1 = none
+    const int *gtag;        // joint training: gold tags
 } State;
 
 static void st_init(State *s, int n, const u64 *W, const u64 *C, const int *T) {
-    s->n = n; s->W = W; s->C = C; s->T = T; s->sp = 0; s->b = 1;
+    s->n = n; s->W = W; s->C = C; s->T = T; s->sp = 0; s->b = 1; s->cand = NULL; s->gtag = NULL;
+    for (int i = 0; i <= n + 1; i++) s->tg[i] = T[i];
     for (int i = 0; i <= n + 1; i++) {
         s->head[i] = -1; s->lab[i] = -1; s->l1[i] = s->l2[i] = s->r1[i] = s->r2[i] = 0;
         s->nl[i] = s->nr[i] = 0; s->lset[i] = s->rset[i] = 0;
@@ -155,7 +159,7 @@ static int parse_feats(const State *s, u64 *f) {
     int s0l1 = s0 ? s->l1[s0] : 0, s0l2 = s0 ? s->l2[s0] : 0, s0r1 = s0 ? s->r1[s0] : 0, s0r2 = s0 ? s->r2[s0] : 0;
     int n0l1 = n0 ? s->l1[n0] : 0, n0l2 = n0 ? s->l2[n0] : 0, s1r1 = s1 ? s->r1[s1] : 0, s1l1 = s1 ? s->l1[s1] : 0;
 #define W_(p) V(p, s->W[p])
-#define T_(p) V(p, s->T[p] + 7)
+#define T_(p) V(p, s->tg[p] + 7)
 #define C_(p) V(p, s->C[p])
 #define L_(p) V(p, s->lab[p] + 3)
     u64 s0w = W_(s0), s0t = T_(s0), s0c = C_(s0), n0w = W_(n0), n0t = T_(n0), n0c = C_(n0);
@@ -319,7 +323,8 @@ static void st_copy(State *d, const State *s) {
     d->n = n; d->W = s->W; d->C = s->C; d->T = s->T; d->sp = s->sp; d->b = s->b;
     memcpy(d->stack, s->stack, sizeof(int) * s->sp);
 #define CP(a) memcpy(d->a, s->a, sizeof(s->a[0]) * m)
-    CP(head); CP(lab); CP(l1); CP(l2); CP(r1); CP(r2); CP(nl); CP(nr); CP(lset); CP(rset);
+    CP(head); CP(lab); CP(l1); CP(l2); CP(r1); CP(r2); CP(nl); CP(nr); CP(lset); CP(rset); CP(tg);
+    d->cand = s->cand; d->gtag = s->gtag;
 #undef CP
 }
 
@@ -458,4 +463,191 @@ static float h2f(uint16_t h) {
 }
 void scatter_f16(const uint32_t *idx, const uint16_t *val, long n, float *out) {
     for (long i = 0; i < n; i++) out[idx[i]] = h2f(val[i]);
+}
+
+
+// ---------------------------------------------------------------- joint tagging + parsing (beam)
+// SHIFT comes in 3 variants: shift the word with its 1st, 2nd or 3rd tagger candidate tag.
+// Moves: 0..2 SHIFT_j, 3+2l LEFT-l, 4+2l RIGHT-l. Weights use the legacy classes (0 = shift,
+// 1+2l, 2+2l); a SHIFT_j adds candidate features scored on class 0.
+#define NSH 3
+static int cand_feats(const State *s, int j, u64 *f) {
+    int b = s->b;
+    int c = s->cand[b * 3 + j];
+    int s0 = S_(s, 0), s1 = S_(s, 1), n1 = B_(s, 1);
+    u64 ct = (u64)c + 1000, s0t = T_(s0), s1t = T_(s1), n1t = T_(n1), bw = s->W[b], s0w = W_(s0);
+    int k = 0;
+    F1(201, ct); F2(202, ct, j); F2(203, ct, s0t); F3(204, ct, s0t, s1t); F2(205, ct, bw); F2(206, ct, n1t);
+    F2(207, ct, s0w); F3(208, ct, bw, s0t); F2(209, ct, s->C[b]); F3(210, ct, s0t, n1t); F3(211, ct, j, bw);
+    return k;
+}
+
+static void apply_joint(State *s, int mv, int root_label) {
+    if (mv < NSH) {
+        if (s->cand && s->cand[s->b * 3 + mv] >= 0) s->tg[s->b] = s->cand[s->b * 3 + mv];
+        s->stack[s->sp++] = s->b; s->b++; return;
+    }
+    apply_move(s, mv - NSH + 1, root_label);
+}
+
+static void replay_joint(Model *m, const State *init, const int *moves, int upto, float d, int root_label, State *tmp) {
+    u64 f[PF_MAX], g[32];
+    st_copy(tmp, init);
+    for (int t = 0; t < upto; t++) {
+        int nf = parse_feats(tmp, f);
+        int mv = moves[t];
+        update(m, f, nf, mv < NSH ? 0 : mv - NSH + 1, d);
+        if (mv < NSH && tmp->cand) { int ng = cand_feats(tmp, mv, g); update(m, g, ng, 0, d); }
+        apply_joint(tmp, mv, root_label);
+    }
+}
+
+long parser_joint_pass(float *w, double *u, long long *c, u64 mask, int nlab, int root_label,
+                       const u64 *W, const u64 *C, const int *T, const int *CAND, const int *GT, const int *offs,
+                       const int *order, int nsent, const int *gold_h, const int *gold_l,
+                       int *out_head, int *out_lab, int *out_tag, int B) {
+    int nm = 1 + 2 * nlab, njm = NSH + 2 * nlab;
+    Model m = {w, u, mask, nm, c};
+    State *beam = malloc(sizeof(State) * B), *nb = malloc(sizeof(State) * B), *tmp = malloc(sizeof(State)), *g = malloc(sizeof(State)), *init = malloc(sizeof(State));
+    float *bsc = malloc(sizeof(float) * B), *nsc = malloc(sizeof(float) * B);
+    int *isg = malloc(sizeof(int) * B), *nisg = malloc(sizeof(int) * B);
+    float *sc = malloc(sizeof(float) * nm);
+    float one[1];
+    int *cost = malloc(sizeof(int) * nm);
+    Cand *cand = malloc(sizeof(Cand) * B * njm);
+    int maxT = 2 * MAXN + 4;
+    int *bp_par = malloc(sizeof(int) * maxT * B), *bp_mv = malloc(sizeof(int) * maxT * B);
+    int *gmoves = malloc(sizeof(int) * maxT), *pmoves = malloc(sizeof(int) * maxT);
+    float *gscore = malloc(sizeof(float) * (maxT + 1));
+    u64 f[PF_MAX], cf[32];
+    long correct = 0;
+    Model m1 = {w, u, mask, 1, c};
+    for (int si = 0; si < nsent; si++) {
+        int sid = order ? order[si] : si;
+        int o = offs[sid], n = offs[sid + 1] - o - 2;
+        if (n < 1 || n > MAXN) continue;
+        const int *gh = gold_h ? gold_h + o : NULL, *gl = gold_l ? gold_l + o : NULL;
+        int training = gh && u;
+        st_init(init, n, W + o, C + o, T + o);
+        init->cand = CAND ? CAND + (long)o * 3 : NULL;
+        init->gtag = GT ? GT + o : NULL;
+        int Tn = 2 * n;
+        if (training) {
+            st_copy(g, init);
+            for (int t = 0; t < Tn; t++) {
+                int mv = oracle_move(g, gh, gl, nlab, root_label, cost);
+                if (mv == 0) {
+                    int j = 0;
+                    if (g->cand && g->gtag) for (int jj = 0; jj < NSH; jj++) if (g->cand[g->b * 3 + jj] == g->gtag[g->b]) { j = jj; break; }
+                    mv = j;
+                } else mv = mv - 1 + NSH;
+                gmoves[t] = mv; apply_joint(g, mv, root_label);
+            }
+            st_copy(g, init); gscore[0] = 0;
+        }
+        int nbeam = 1; st_copy(&beam[0], init); bsc[0] = 0; isg[0] = 1;
+        float maxv = 0; int maxt = -1, maxb = -1;
+        for (int t = 0; t < Tn; t++) {
+            int ncand = 0;
+            for (int b = 0; b < nbeam; b++) {
+                int v[3]; if (!valid_moves(&beam[b], v)) continue;
+                int nf = parse_feats(&beam[b], f);
+                score(&m, f, nf, sc);
+                if (v[0]) {
+                    for (int j = 0; j < NSH; j++) {
+                        float ex = 0;
+                        if (beam[b].cand) {
+                            int cj = beam[b].cand[beam[b].b * 3 + j];
+                            if (cj < 0 || (j > 0 && cj == beam[b].cand[beam[b].b * 3])) continue;
+                            int ng = cand_feats(&beam[b], j, cf); score(&m1, cf, ng, one); ex = one[0];
+                        } else if (j > 0) continue;
+                        cand[ncand].sc = bsc[b] + sc[0] + ex; cand[ncand].parent = b; cand[ncand].mv = j;
+                        cand[ncand].gold = training && isg[b] && j == gmoves[t]; ncand++;
+                    }
+                }
+                for (int mv = 1; mv < nm; mv++) {
+                    int kind = ((mv - 1) & 1) + 1;
+                    if (!v[kind]) continue;
+                    if (kind == 1 && beam[b].b == n + 1 && (mv - 1) / 2 != root_label) continue;
+                    int jm = mv - 1 + NSH;
+                    cand[ncand].sc = bsc[b] + sc[mv]; cand[ncand].parent = b; cand[ncand].mv = jm;
+                    cand[ncand].gold = training && isg[b] && jm == gmoves[t]; ncand++;
+                }
+            }
+            if (ncand == 0) break;
+            qsort(cand, ncand, sizeof(Cand), cand_cmp);
+            int k = ncand < B ? ncand : B;
+            int gold_in = 0;
+            for (int i = 0; i < k; i++) {
+                st_copy(&nb[i], &beam[cand[i].parent]); apply_joint(&nb[i], cand[i].mv, root_label);
+                nsc[i] = cand[i].sc; nisg[i] = cand[i].gold; gold_in |= cand[i].gold;
+                bp_par[t * B + i] = cand[i].parent; bp_mv[t * B + i] = cand[i].mv;
+            }
+            State *tsw = beam; beam = nb; nb = tsw;
+            float *fsw = bsc; bsc = nsc; nsc = fsw;
+            int *isw = isg; isg = nisg; nisg = isw;
+            nbeam = k;
+            if (training) {
+                int nf = parse_feats(g, f); score(&m, f, nf, sc);
+                int gm = gmoves[t];
+                float gs = gm < NSH ? sc[0] : sc[gm - NSH + 1];
+                if (gm < NSH && g->cand) { int ng = cand_feats(g, gm, cf); score(&m1, cf, ng, one); gs += one[0]; }
+                gscore[t + 1] = gscore[t] + gs;
+                apply_joint(g, gm, root_label);
+                float viol = bsc[0] - gscore[t + 1];
+                if (!isg[0] && viol >= maxv) { maxv = viol; maxt = t; maxb = 0; }
+                (void)gold_in;
+            }
+        }
+        if (training) {
+            (*c)++;
+            if (maxt >= 0) {
+                int b = maxb;
+                for (int tt = maxt; tt >= 0; tt--) { pmoves[tt] = bp_mv[tt * B + b]; b = bp_par[tt * B + b]; }
+                replay_joint(&m, init, gmoves, maxt + 1, 1.f, root_label, tmp);
+                replay_joint(&m, init, pmoves, maxt + 1, -1.f, root_label, tmp);
+            }
+        }
+        State *best = &beam[0];
+        for (int i = 1; i <= n; i++) {
+            int h = best->head[i];
+            if (h == n + 1) h = 0;
+            if (h < 0) { h = 0; best->lab[i] = root_label; }
+            if (out_head) { out_head[o + i] = h; out_lab[o + i] = best->lab[i]; }
+            if (out_tag) out_tag[o + i] = best->tg[i];
+            if (gh) { int gg = gh[i] == n + 1 ? 0 : gh[i]; if (gg == h) correct++; }
+        }
+    }
+    free(beam); free(nb); free(tmp); free(g); free(init); free(bsc); free(nsc); free(isg); free(nisg);
+    free(sc); free(cost); free(cand); free(bp_par); free(bp_mv); free(gmoves); free(pmoves); free(gscore);
+    return correct;
+}
+
+// top-3 classes per token from the tagger (prediction pass with the same features)
+long tagger_top3(const float *w, u64 mask, int nclass, const u64 *S, int K, const int *starts, int nsent,
+                 const int *R, int use_right, int *top3, float margin) {
+    Model m = {(float *)w, NULL, mask, nclass, NULL};
+    u64 f[TAG_MAXF + 16];
+    float *sc = malloc(sizeof(float) * nclass);
+    int *pred = malloc(sizeof(int) * (starts[nsent] + 1));
+    for (int s = 0; s < nsent; s++) {
+        int a = starts[s], b = starts[s + 1];
+        for (int t = a; t < b; t++) {
+            int nf = tag_feats(S, K, t, a, pred, R, use_right, b, f);
+            score(&m, f, nf, sc);
+            int b1 = -1, b2 = -1, b3 = -1;
+            for (int k = 0; k < nclass; k++) {
+                if (b1 < 0 || sc[k] > sc[b1]) { b3 = b2; b2 = b1; b1 = k; }
+                else if (b2 < 0 || sc[k] > sc[b2]) { b3 = b2; b2 = k; }
+                else if (b3 < 0 || sc[k] > sc[b3]) b3 = k;
+            }
+            pred[t] = b1;
+            // keep 2nd/3rd only when reasonably close
+            top3[t * 3] = b1;
+            top3[t * 3 + 1] = (b2 >= 0 && sc[b1] - sc[b2] < margin) ? b2 : -1;
+            top3[t * 3 + 2] = (b3 >= 0 && sc[b1] - sc[b3] < margin) ? b3 : -1;
+        }
+    }
+    free(sc); free(pred);
+    return 0;
 }

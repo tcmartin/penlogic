@@ -24,3 +24,16 @@ def frames(text, main_only=False):
 def signature(frame, with_event=True):
     from .roles import signature as _s
     return _s(frame, with_event)
+
+
+def relations(text):
+    """Quantity relations in the text: more/times/rate/percent/fraction/rest (see quantity.py)."""
+    from .pipeline import parse as _p
+    from .roles import Tree, coref
+    from .quantity import relations_in
+    trees = [Tree(s) for s in _p(text, repair=True) if s]
+    ants = coref(trees)
+    out, ctx = [], {}
+    for T in trees:
+        out.extend(relations_in(T, ants, ctx))
+    return out

@@ -10,12 +10,13 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "models", "tokdata.json")
+from .config import models_dir
+DATA = os.path.join(models_dir(), "tokdata.json")
 _D = [None]
 
 APOS = "'’`"
 CLITIC = re.compile(r"(?i)^(.+?)(n['’]t|['’](?:s|re|ve|ll|d|m))$")
-NUM = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%)?"
+NUM = r"[+-]?(?:\d+/\d+(?![\d/])|(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%)?)"
 TOKEN = re.compile(r"""
   (?P<url>(?:https?://|www\.)[^\s<>"]+[^\s<>".,;:!?)\]'])
  |(?P<email>[\w.+-]+@[\w-]+(?:\.[\w-]+)+)

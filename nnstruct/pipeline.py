@@ -5,7 +5,8 @@ from . import tokenise as tok
 from . import lemma as lem
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS = os.path.join(HERE, "models")
+from .config import models_dir
+MODELS = models_dir()
 _M = {}
 
 
@@ -51,10 +52,28 @@ def verbless_repair(forms, tags, on=True):
 def parse_words(sents_forms, spans=None, repair=False):
     """Tag, lemmatise and parse pre-tokenised sentences (lists of word forms)."""
     m = _models()
-    tags = m["tagger"].tag_many(sents_forms)
-    tags = [verbless_repair(f, t, repair) for f, t in zip(sents_forms, tags)]
+    P = m["parser"]
+    if getattr(P, "joint", False):
+        tags, cands = m["tagger"].tag_many(sents_forms, top3=True)
+    else:
+        tags, cands = m["tagger"].tag_many(sents_forms), None
     joint = [[u + "|" + x for u, x in zip(up, xp)] for up, xp in tags]
-    heads, labs = m["parser"].parse_many(sents_forms, joint)
+    if cands is not None:
+        heads, labs, jt = P.parse_many(sents_forms, joint, cands=cands)
+        tags = [([t.split("|")[0] for t in tt], [t.split("|")[1] for t in tt]) for tt in jt]
+        if repair:
+            fixed = [verbless_repair(f, t, True) for f, t in zip(sents_forms, tags)]
+            redo = [k for k, (a, b) in enumerate(zip(tags, fixed)) if a != b]
+            tags = fixed
+            if redo:
+                sub = [[u + "|" + x for u, x in zip(*tags[k])] for k in redo]
+                h2, l2 = P.parse_many([sents_forms[k] for k in redo], sub, cands=[[[t, None, None] for t in x] for x in sub])[:2]
+                for j, k in enumerate(redo):
+                    heads[k], labs[k] = h2[j], l2[j]
+    else:
+        tags = [verbless_repair(f, t, repair) for f, t in zip(sents_forms, tags)]
+        joint = [[u + "|" + x for u, x in zip(up, xp)] for up, xp in tags]
+        heads, labs = P.parse_many(sents_forms, joint)
     out = []
     for k, forms in enumerate(sents_forms):
         up, xp = tags[k]

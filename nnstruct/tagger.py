@@ -10,7 +10,8 @@ import array
 from .perceptron import Table, lib, ptr, zeros, np
 from . import wordfeat
 
-K = 32   # static feature slots per token
+K = 32   # static feature slots per token (feature version 1)
+KV = {1: 32, 2: 40}
 
 
 def norm(w):
@@ -31,12 +32,12 @@ def H(tid, s):
     return (tid << 32) | zlib.crc32(s.encode("utf-8", "surrogatepass"))
 
 
-def sent_feats(forms, amb=None):
+def sent_feats(forms, amb=None, fv=1):
     """Static features (K per token) for one sentence. amb: word -> ambiguity-class string."""
     n = len(forms)
     low = [norm(w) for w in forms]
     pad = ["<s2>", "<s1>"] + low + ["</s1>", "</s2>"]
-    out = [[0] * K for _ in range(n)]
+    out = [[0] * KV[fv] for _ in range(n)]
     cl = [wordfeat.cluster(w) for w in low]
     for i, w in enumerate(forms):
         lw = low[i]
@@ -71,6 +72,14 @@ def sent_feats(forms, amb=None):
         f[29] = H(29, wp + lw[-3:])
         f[30] = H(30, wp + " " + pad[p - 1][-2:])
         f[31] = H(31, wp + tc + ("K" if amb is not None and lw in amb else "u"))
+        if fv >= 2:
+            a = amb or {}
+            an = a.get(pad[p + 1], "?"); ap = a.get(pad[p - 1], "?")
+            f[32] = H(32, an); f[33] = H(33, ap); f[34] = H(34, a.get(pad[p + 2], "?"))
+            f[35] = H(35, lw[-5:]); f[36] = H(36, lw[:2] + shape(w)[:3])
+            f[37] = H(37, lw + " " + an)
+            f[38] = H(38, tc + a.get(lw, "?") + ("F" if i == 0 else "M"))
+            f[39] = H(39, lw[-3:] + " " + pad[p + 1][-3:] + " " + ap)
     return out
 
 
@@ -86,7 +95,9 @@ def wnpos(lw):
 
 
 class Tagger:
-    def __init__(self, classes=None, bits=24):
+    def __init__(self, classes=None, bits=24, fv=1):
+        self.fv = fv
+        self.K = KV[fv]
         self.classes = classes or []
         self.cidx = {c: i for i, c in enumerate(self.classes)}
         self.bits = bits
@@ -95,8 +106,8 @@ class Tagger:
 
     # ------------------------------------------------------------- data prep
     def _prep(self, sents):
-        feats = [sent_feats(s.form, self.amb) for s in sents]
-        S = np.array([row for f in feats for row in f], np.uint64).reshape(-1, K)
+        feats = [sent_feats(s.form, self.amb, self.fv) for s in sents]
+        S = np.array([row for f in feats for row in f], np.uint64).reshape(-1, self.K)
         starts = np.zeros(len(sents) + 1, np.int32)
         starts[1:] = np.cumsum([len(s) for s in sents])
         return S, starts
@@ -105,11 +116,11 @@ class Tagger:
         return np.array([self.cidx.get(u + "|" + x, 0) for s in sents for u, x in zip(s.upos, s.xpos)], np.int32)
 
     def _run(self, w, S, starts, R=None, gold=None):
-        n = len(S) if np is not None and not isinstance(S, array.array) else len(S) // K
+        n = len(S) if np is not None and not isinstance(S, array.array) else len(S) // self.K
         pred = zeros("i", n)
         use_right = R is not None
         c = array.array("q", [1])
-        correct = lib.tagger_pass(ptr(w), None, ptr(c), (1 << self.bits) - 1, len(self.classes), ptr(S), K,
+        correct = lib.tagger_pass(ptr(w), None, ptr(c), (1 << self.bits) - 1, len(self.classes), ptr(S), self.K,
                                   ptr(starts), None, len(starts) - 1, ptr(gold), ptr(pred),
                                   ptr(R) if use_right else None, int(use_right), None)
         return pred, correct
@@ -138,7 +149,7 @@ class Tagger:
         pred = np.zeros(len(S), np.int32)
         for ep in range(epochs):
             order = rng.permutation(len(starts) - 1).astype(np.int32)
-            corr = lib.tagger_pass(ptr(t1.w), ptr(t1.u), ptr(t1.c), t1.mask, nc, ptr(S), K, ptr(starts), ptr(order),
+            corr = lib.tagger_pass(ptr(t1.w), ptr(t1.u), ptr(t1.c), t1.mask, nc, ptr(S), self.K, ptr(starts), ptr(order),
                                    len(order), ptr(gold), ptr(pred), None, 0, None)
             msg = "tag pass1 ep %d train %.4f" % (ep, corr / len(S))
             if dev:
@@ -152,7 +163,7 @@ class Tagger:
         t2 = Table(self.bits, nc)
         for ep in range(epochs):
             order = rng.permutation(len(starts) - 1).astype(np.int32)
-            corr = lib.tagger_pass(ptr(t2.w), ptr(t2.u), ptr(t2.c), t2.mask, nc, ptr(S), K, ptr(starts), ptr(order),
+            corr = lib.tagger_pass(ptr(t2.w), ptr(t2.u), ptr(t2.c), t2.mask, nc, ptr(S), self.K, ptr(starts), ptr(order),
                                    len(order), ptr(gold), ptr(pred), ptr(R), 1, None)
             msg = "tag pass2 ep %d train %.4f" % (ep, corr / len(S))
             if dev:
@@ -173,20 +184,21 @@ class Tagger:
             pred = np.zeros(len(S), np.int32)
             for ep in range(max(3, epochs - 2)):
                 rng.shuffle(tr)
-                lib.tagger_pass(ptr(t.w), ptr(t.u), ptr(t.c), t.mask, nc, ptr(S), K, ptr(starts), ptr(tr), len(tr),
+                lib.tagger_pass(ptr(t.w), ptr(t.u), ptr(t.c), t.mask, nc, ptr(S), self.K, ptr(starts), ptr(tr), len(tr),
                                 ptr(gold), ptr(pred), None, 0, None)
             w = t.averaged(); del t
             te = np.flatnonzero(fold == k).astype(np.int32)
             c = np.ones(1, np.int64)
-            lib.tagger_pass(ptr(w), None, ptr(c), (1 << self.bits) - 1, nc, ptr(S), K, ptr(starts), ptr(te), len(te),
+            lib.tagger_pass(ptr(w), None, ptr(c), (1 << self.bits) - 1, nc, ptr(S), self.K, ptr(starts), ptr(te), len(te),
                             None, ptr(R), None, 0, None)
             log("jackknife fold %d done" % k)
         return R
 
     # ------------------------------------------------------------- inference
-    def tag_many(self, sents_forms):
-        """sents_forms: list of token lists. Returns list of (upos list, xpos list)."""
-        feats = [sent_feats(f, self.amb) for f in sents_forms]
+    def tag_many(self, sents_forms, top3=False, margin=None):
+        """sents_forms: list of token lists. Returns list of (upos list, xpos list); with
+        top3=True also a list per sentence of [c1, c2, c3] joint 'UPOS|XPOS' candidates (None = no candidate)."""
+        feats = [sent_feats(f, self.amb, self.fv) for f in sents_forms]
         if not feats:
             return []
         S = array.array("Q", [x for f in feats for row in f for x in row])
@@ -199,18 +211,32 @@ class Tagger:
         for i in range(len(feats)):
             tags = [self.classes[k].split("|") for k in P[starts[i]:starts[i + 1]]]
             out.append(([t[0] for t in tags], [t[1] for t in tags]))
+        if not top3:
+            return out
+        C3 = self.top3(S, starts, R, margin)
+        cands = [[[self.classes[k] if k >= 0 else None for k in C3[3 * t:3 * t + 3]] for t in range(starts[i], starts[i + 1])]
+                 for i in range(len(feats))]
+        return out, cands
+
+    def top3(self, S, starts, R, margin=None, w=None):
+        n = starts[-1]
+        out = zeros("i", 3 * n)
+        lib.tagger_top3(ptr(self.w2 if w is None else w), (1 << self.bits) - 1, len(self.classes), ptr(S), self.K,
+                        ptr(starts), len(starts) - 1, ptr(R), 1, ptr(out), float(margin or getattr(self, "margin", 8.0)))
         return out
 
     def save(self, path):
         Table.save_weights(path + ".p1.npz", self.w1, self.bits, len(self.classes))
         Table.save_weights(path + ".p2.npz", self.w2, self.bits, len(self.classes))
-        json.dump({"classes": self.classes, "amb": self.amb, "bits": self.bits}, open(path + ".json", "w"))
+        json.dump({"classes": self.classes, "amb": self.amb, "bits": self.bits, "fv": self.fv,
+                   "margin": getattr(self, "margin", 40.0)}, open(path + ".json", "w"))
 
     @classmethod
     def load(cls, path):
         m = json.load(open(path + ".json"))
-        t = cls(m["classes"], m["bits"])
+        t = cls(m["classes"], m["bits"], m.get("fv", 1))
         t.amb = m["amb"]
+        t.margin = m.get("margin", 40.0)
         t.w1 = Table.load(path + ".p1.npz")[0].w
         t.w2 = Table.load(path + ".p2.npz")[0].w
         return t
