@@ -206,3 +206,57 @@ def hashed_update(p, w, u, feats, cls, d, c, nf=None):
     np.add.at(w, idx.ravel(), dv.ravel())
     np.add.at(u, idx.ravel(), cd.ravel())
     return w, u
+
+
+_B = np.uint64(0x100000001b3)
+
+
+def _mix_np(h, k):
+    with np.errstate(over="ignore"):
+        x = h ^ (np.uint64(k) * np.uint64(0x9E3779B97F4A7C15))
+        x = x ^ (x >> np.uint64(33)); x = x * M1
+        x = x ^ (x >> np.uint64(33)); x = x * M2
+        return x ^ (x >> np.uint64(33))
+
+
+@fallback("text.ngram_counts")
+def ngram_counts(p, data):
+    k = int(p["k"])
+    t = np.asarray(data, np.uint8).astype(np.uint64) + np.uint64(1)
+    m = len(t) - k
+    if m <= 0:
+        z = np.zeros(0, np.int64)
+        return z, np.zeros(0, np.uint8), z
+    h = np.zeros(m, np.uint64)
+    with np.errstate(over="ignore"):
+        for j in range(k):
+            h = h * _B + t[j:j + m]
+    key = _mix_np(h, k).view(np.int64)
+    nb = (t[k:] - np.uint64(1)).astype(np.int64)
+    comb = np.stack([key, nb], 1)
+    u, c = np.unique(comb, axis=0, return_counts=True)
+    return u[:, 0], u[:, 1].astype(np.uint8), c.astype(np.int64)
+
+
+@fallback("text.bm25")
+def bm25(p, indptr, indices, tf, qptr, qterms, idf):
+    k1, b, topk = float(p.get("k1", 1.2)), float(p.get("b", 0.75)), int(p.get("topk", 10))
+    D = len(indptr) - 1
+    doc_of = np.repeat(np.arange(D), np.diff(indptr))
+    tf = np.asarray(tf, np.float32)
+    dlen = np.bincount(doc_of, weights=tf, minlength=D).astype(np.float32)
+    avgdl = float(p.get("avgdl", dlen.mean()))
+    w = np.asarray(idf, np.float32)[indices] * tf * (k1 + 1) / (tf + k1 * (1 - b + b * dlen[doc_of] / avgdl))
+    post = {}
+    for d, t_, x in zip(doc_of, indices, w):
+        post.setdefault(int(t_), []).append((int(d), float(x)))
+    I = np.zeros((len(qptr) - 1, min(topk, D)), np.int64)
+    Sc = np.zeros((len(qptr) - 1, min(topk, D)), np.float32)
+    for q in range(len(qptr) - 1):
+        s = np.zeros(D, np.float32)
+        for t_ in qterms[qptr[q]:qptr[q + 1]]:
+            for d, x in post.get(int(t_), ()):
+                s[d] += x
+        o = np.argsort(-s, kind="stable")[:min(topk, D)]
+        I[q], Sc[q] = o, s[o]
+    return I, Sc
