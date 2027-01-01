@@ -47,6 +47,7 @@ def continual(mode, out):
         gc.GpuScatter(8).update(np.ones((4, 8)), [0, 0, 1, 1]).adapter(2)    # warm-up: kernels, allocator
     import bench.weights_stream as WS
     d = os.path.join(out, f"continual_{mode}")
+    os.makedirs(d, exist_ok=True)          # part_a expects its output folder to exist
     _, wall, cpu = timed(lambda: WS.part_a(d))
     extra = {"workload": "nonneural-continual bench.weights_stream part A (whole job)"}
     if mode == "gpu":

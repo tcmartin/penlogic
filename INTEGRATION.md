@@ -169,7 +169,7 @@ steadier number; for the GPU path it is the client's own CPU time plus the servi
 |---|---|---|---|---|---|---|
 | ARC (grids.search) | 500 tasks from gen.make.stream("train"), depth 3 over the 46 ops | identical 500/500 | 1,691 s wall, 264.6 CPU-s | 185.7 s wall (service 176 s, client 0.9 CPU-s) | **9.1x** | 264.6 → 0.9 CPU-s |
 | ICL (typed.search states) | compose_bench number/list templates, 1,744 tasks, ComposeSolver dp2 over the 38 base int/list ops | identical 1,744/1,744 | 192.3 s wall, 24.8 CPU-s | 164.4 s wall (service 17.3 s, client 4.9 CPU-s) | 1.2x | 24.8 → 4.9 CPU-s (5.1x) |
-| continual (scatter, adapter) | bench.weights_stream part A (whole job) | CONTINUAL_OUT | CONTINUAL_CPU | CONTINUAL_GPU | CONTINUAL_WALL | CONTINUAL_FREED |
+| continual (scatter, adapter) | bench.weights_stream part A (whole job) | identical (every accuracy row, gate decision, cross-domain row; stats to 1e-15) | 5,120 s wall, 1,940 CPU-s | 1,159 s wall (service 36 s GPU, 52 jobs; client 422 CPU-s) | **4.4x** | 1,940 → 422 CPU-s (4.6x) |
 
 Notes:
 - ARC: the whole job is the search; the agent's process does almost nothing while the service works.
@@ -178,7 +178,12 @@ Notes:
   not covered (mined string ops, learned costs, depth-3 beam); `GpuStates.why_not` says so and it runs on
   the CPU.
 - continual: on the CPU, the adapter's eigh (about 110 s each at d=1792) and the scatter updates are most of
-  the cost; classify() per test episode stays on the CPU.
+  the cost; what remains (422 CPU-s) is classify() per test episode and the leave-one-out mixture statistics,
+  which stay on the CPU. Both continual runs ran in their own systemd scopes (same niceness), so their wall
+  times compare; the ARC and ICL GPU runs ran in the session's cgroup with a smaller CPU share than their
+  baselines, so those wall speedups are conservative.
+- Fallbacks during these runs: 0 for all three consumers (`python -m gpud.client clients`). One other agent
+  (client "penlogic-code") already used the service on its own during the window.
 
 ### Launch-bound searches: what was tried
 
