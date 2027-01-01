@@ -236,6 +236,6 @@ stream-1 episode, so stream 1 is now dev data for that change.
 sleep search verified 0, 0, 1, 6, 0, 0 extra episodes per stage (6 on grids) at a cost of 2-20 minutes per sleep.
 All 4 losses are the checker refusing right grid answers ("rotate then swap colours"): by stage 5 it had enough
 grid rows to act there, and the grid replay sample did not contain that family, so the gate could not see it.
-Across dev2, dev3, dev4 and both blind streams the checker never produced a net gain the gate let through; the
-library does all the work. Recommendation: run mode "library" (or drop the checker) until the checker has far
+Across dev2, dev3, dev4 and both blind streams the checker's net effect is one task gained (blind stream 1, an
+accepted grid answer) against 2-4 right answers refused in each dev run; the library does the real work. Recommendation: run mode "library" (or drop the checker) until the checker has far
 more rows per domain.
