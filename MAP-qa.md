@@ -239,3 +239,29 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   to Wikipedia or from compute to factoid; keep explanation answers off until a larger dev set shows
   precision; the answer-type check must use the specific type word ("river", "state", "person") against
   the candidate's own lead, as a filter rather than a weak feature.
+
+## Round 4
+
+- Applied the round-3 lessons: no how-to → Wikipedia fallback, no compute → factoid fallback, explanation
+  routes off by default (thresholds 1.01; the code stays), and a hard answer-type filter against each
+  candidate's own opening paragraph: a person question drops candidates the type list calls a place,
+  organisation or work; a place/organisation/work question drops people; a specific place word ("river",
+  "state", "mountain", "capital") or an organisation/work word must appear in the candidate's own lead.
+  Candidates without an article are left to the ranker.
+- Re-collected features with frames for 140 dev factoids, 109 set-2 factoids and 579 synthetic questions
+  (two processes, ~2 h). The ranker and calibrator were fitted without set 2; set 2's factoids were used
+  only to pick the threshold (0.8) and to compare with qa-freeze-2.1. Set-2 held-out factoids: top-1
+  0.67; at confidence 0.8, 44 answered, 41 right (0.93). Learned frame weights are now steadier:
+  fr_wrong −1.5, fr_slot +1.0, fr_all +0.6, fr_agree +0.6.
+- Whole set 2 through the official scorer (set 2 is dev now): **101/109 (0.927), coverage 0.352**, against
+  qa-freeze-2.1's 94/105 (0.895, 0.339) on the same set. It beats 2.1 on precision at higher coverage, so
+  it was frozen as **qa-freeze-4** (51c3267) and scored once on the fresh blind set 3, with qa-freeze-2.1 on
+  set 3 for comparison.
+- 12:25 — **Blind set 3** (308 questions, fresh), scored once each:
+  qa-freeze-4 **77/89 (precision 0.865), accuracy 0.250, all 32 unanswerable refused** (factoid 36/38,
+  definition 33/39, how-to 1/4, yes/no 2/3, compute 1/1, multiple choice 4/4, explanation off);
+  qa-freeze-2.1 74/94 (0.787), accuracy 0.240, 31/32 (factoid 33/41); astra's reader 79/127 (0.622),
+  accuracy 0.256, 29/32. On set 3 freeze-4 answers 5 fewer questions than 2.1 but gets 3 more right and
+  8 fewer wrong; the factoid gain is the type filter plus frames (0.95 vs 0.80). Compute coverage on
+  set 3 is very low (1 of 24 answered): without the factoid fallback, only questions the compute parser
+  understands are answered.
