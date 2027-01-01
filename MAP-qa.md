@@ -265,3 +265,13 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   8 fewer wrong; the factoid gain is the type filter plus frames (0.95 vs 0.80). Compute coverage on
   set 3 is very low (1 of 24 answered): without the factoid fallback, only questions the compute parser
   understands are answered.
+- Manual review of set 3 by the blind author: qa-freeze-4 about **81/89 (0.91) by hand** (the scorer misses
+  4 correct one-line definitions), 8 confident false answers (2.1: about 78/94 = 0.83, ~17 false). Fixed by
+  the type filter: "place or ocean instead of a person" (6 → 2). Still open: yes/no polarity (an aborted
+  mission read as done), how-to option choice, pathogen-vs-carrier type slips, and compute coverage:
+  ages phrased "when executed / when she disappeared" and two-article comparisons ("years between",
+  "which came first") are not parsed, so 23 of 24 compute questions were refused.
+- Next: widen the compute parser (age at any dated event in the lead, two-article comparisons) with its
+  own verified-fact checks; yes/no must read negation and modality ("intended", "aborted", "planned")
+  in the support sentence; how-to option ranking by the verb's frame; a larger explanation dev set before
+  turning explanations back on.
