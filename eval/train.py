@@ -82,6 +82,9 @@ def fit(pkls, tune_frac=0.35, seed=0):
     hand = [r for r in rows if r["id"].startswith(("d", "b2"))]
     rnd.shuffle(hand)
     tune_ids = {r["id"] for r in hand[:int(len(hand) * tune_frac)]}
+    if os.environ.get("TUNE_PREFIX"):
+        # a whole question set held out for tuning thresholds and comparing systems (e.g. blind set 2 = "b2")
+        tune_ids = {r["id"] for r in rows if r["id"].startswith(os.environ["TUNE_PREFIX"])}
     train = [r for r in rows if r["id"] not in tune_ids]
     tune = [r for r in rows if r["id"] in tune_ids]
     # relabel strictly from stored candidate text (collect may have used a looser rule)
@@ -149,7 +152,7 @@ def fit(pkls, tune_frac=0.35, seed=0):
             right = sum(l for _, l in ans)
             print(f"   th {th:.1f}: answered {len(ans):4d} right {right:4d} prec {right / max(1, len(ans)):.3f}")
     # threshold: smallest th whose tune precision >= 0.85 (fallback 0.8)
-    t = tops(tune + [r for r in train if r["id"].startswith(("d", "b2"))])
+    t = tops(tune if os.environ.get("TUNE_PREFIX") else tune + [r for r in train if r["id"].startswith(("d", "b2"))])
     best = 0.8
     for th in [x / 100 for x in range(20, 96)]:
         ans = [lab for f, lab in t if f and conf(f) >= th]
