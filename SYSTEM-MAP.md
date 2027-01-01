@@ -638,6 +638,37 @@ against, and on new conversations the core still cannot answer the base question
 (0 multi-turn passes for every system). The core change of this round (several values and no operation is no
 answer) removed 4 multi-turn wrong answers.
 
+### Record calculator in dialog.py (value search over tool records)
+
+When the core refuses a conversation with tool results, dialog.calc enumerates typed compositions of record
+fields: single fields; sums, maxima, minima, ranges and counts of columns; sums, differences and products of two
+fields (a product needs a count-like field, so price x price is never a quantity); a field with a number from the
+question (times, plus, minus, divided, with "for 3 days" multiplying only a field measured in days); start plus
+transactions; a number minus a column total; date plus days (and plus a given delay); days between two dates;
+the name of the largest or smallest record; and, for two results of one shape, a derived value per record
+compared (which one, and the gap). A composition is accepted only if every content word of the question is
+explained by its field names (split keys, with model-weight neighbours) or by its operation cue words, every
+number in the question is used, and its kind matches what the question asks for (number, name, date). Among
+the rest the one that uses more of the record wins; two different answers at the same score give a refusal.
+
+Measurements: tool conversations of the used sets (228): core 10/53/165, with the follow-up rewriter 35/47/146,
+with the calculator too 40/48/140. Train 444/2/42, golden 153/1/14 (gate passes). Fresh blind set 9 (300, 76
+multi-turn tool conversations, 40 of them single questions over records; scored once per system):
+
+| System | all | A | B | C multi-turn | outside |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 31/33/236 (-35) | 5/8/87 | 22/9/49 | 4/16/80 | 0/0/20 |
+| learn-freeze-7 | 56/44/200 (-32) | 18/8/74 | 33/12/35 | 4/24/72 | 1/0/19 |
+| core now | 56/44/200 (-32) | 18/8/74 | 33/12/35 | 4/24/72 | 1/0/19 |
+| core + dialog.py | 57/44/199 (-31) | 18/8/74 | 33/12/35 | 5/24/71 | 1/0/19 |
+
+One more pass ("the total of all claims"), no new wrong answers. After scoring (set 9 now dev data), run alone on
+its 76 tool conversations the calculator answers 9: 5 right, 4 wrong; it finds nothing on 67. Most of its
+silence is the strict explanation rule meeting words it cannot tie to a field or an operation, and follow-up
+questions whose meaning sits in the earlier turns. The core answers 24 of these conversations wrongly before
+the calculator is asked; ordering the calculator first would fix 4 of those and break none of its 5, but also
+add its 4 wrong answers.
+
 ### Blind set 8 versus sealed3: why freeze-7 looks worse on one and better on the other
 
 On sealed3 (scored once by the coordinator) learn-freeze-7 scored 51/17/82 against freeze-6's 37/15/98
