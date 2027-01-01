@@ -11,7 +11,10 @@ here reads game source, and nothing is tuned on held-out games (`split.json`).
 - **arc3-candidate-2** (not frozen): shape-based motion, avatar re-learning, undo keys, a click
   memory and novelty-based credit. Re-measured on the current machine it clears 23 levels
   (sc25 4, tn36 4 added) but loses cn04 (2 -> 0) and lf52 (4 -> 0), so it failed the gate.
-- **arc3-freeze-3** (frozen for the next held-out run): see "Round 3" below. Development,
+- **arc3-freeze-4** (frozen for the next held-out run): round 4. Development, seeds 0-4: 69
+  levels, unseen-game levels 29. Synthetic round-4 families: lights 84/90, cross 65/83 and
+  actuator about 70/81 (all 0 or 34 in freeze-3); held-out round-4 families barely move.
+- **arc3-freeze-3** (held-out run by the reviewer): see "Round 3" below. Development,
   seeds 0-4: 67 levels, unseen-game levels 27 (freeze-2: 62 and 27). Synthetic games: 584 of
   1080 levels (freeze-2 core: 233); held-out synthetic families 130 (freeze-2 core: 22).
 - **arc3-freeze-2** (held-out run done: 3, 4 and 3 levels): candidate-2 with the two regressions
@@ -50,6 +53,16 @@ Development levels (everything on) are secondary. `gate.py` still guards develop
 | candidate 3 (+ timer deaths, area curiosity) | 68 | 28 |
 | candidate 7 (+ fixes found on synthetic games) | 67 | 27 |
 | **freeze-3** (+ learned walk targets, online effect model) | 67 | 27 |
+| round-4 candidate a (+ click model, multi-push, mirror planning, value-iteration fallback) | 57 | 22 |
+| **freeze-4** (candidate a with the click model gated and mirror planning off) | 69 | 29 |
+
+Round 4, honest reading: the first candidate lost 10 development levels. The click model
+fired on sc25's panels and used up its budget (sc25 4 -> 0), and mirror planning cost ar25
+all five levels. Freeze-4 gates the click model: no planning in games where keys move an
+avatar, and no multi-click plan until the fitted stencil has predicted a click correctly.
+Mirror planning is off. With that, sc25 rises to 6 levels (unseen: sc25's fold has no
+mechanism built on it in round 4), giving 29 unseen-game levels, up from 27. It is a small gain
+on one game.
 
 Honest reading: nothing added in round 3 raised unseen-game levels on the development games.
 The development gain over freeze-2 (62 -> 67) is ar25, which shape coincidence was designed on.
@@ -116,6 +129,56 @@ Self-play runs: CPU, 25 rounds x 160 games (about 80 minutes); GPU, 60 rounds x 
 on the strong features (prefer colours not touched yet; after a pick-up, go on; two-object
 colours) and score the same on held-out families.
 
+## Round 4: real mechanics behind the unseen-fold failures
+
+Freeze-3 scores unseen-fold levels only in lf52, ls20, sc25, tn36 and tu93 (27 over five seeds).
+The mechanics that stop it, game by game, from traces and first frames:
+
+| Game | What the level needs | Mechanic class |
+|---|---|---|
+| ft09 | toggle tiles to satisfy 3x3 neighbourhood pictures; level 5: tiles that flip their four neighbours | clicks that change other cells (cross stencil), reference matching |
+| tn36 | click-only; buttons under a checkerboard move a figure; a target shape is shown below | click actuators (remote effects), programs of button presses |
+| lf52 | a board of pegs; clicking pegs and places; level 2+ needs a world change | clicks that affect other cells (peg removal), combinatorial search |
+| sb26 | fill slots from a palette in the order of a reference row | pick-and-place clicks, reference matching |
+| sk48 | a gripper on a rail sorts coloured blocks to match a reference row; undo key | keyboard editing towards a reference, multi-object ordering |
+| tr87 | keyboard cursor edits a row of symbols to translate a query through a rule table | keyboard editing, learned translation table |
+| sc25 | keys and clicks; a figure turns while moving; patterned panels | objects that turn, click actuators |
+| ar25 | move a piece so its mirror image covers an outline | mirror companion, blocked separately |
+| ka59, cn04 | click selects which piece moves; pieces go into holes or dock by pins | selection by click, placing shapes in holes |
+| ls20 | a rotator turns the key shown in the corner; the lock opens only when they match; energy refills | counters and indicators, rotation state, refills |
+| g50t | maze with a gate line; action 5 records or spawns a copy | extra action with a delayed effect |
+| dc22 | panels with silhouettes and objects to arrange | shape matching across panels |
+| tu93 | hazards strike when the avatar is next to them | timing hazards |
+
+Round 4 builds synthetic families for the classes that recur (`synth4.py`): cross-stencil
+boards, button actuators, multi-box pushing and a blocked mirror for training; row-and-column
+boards, key rotation (ls20 style) and click-to-select pieces (ka59 style) held out. All frames
+use the real style: 64x64, shuffled palette, a remaining-actions bar on the bottom row, level dots
+on top. Each family records its source games; a mechanism tuned on a family inherits those
+games in the design log, so the fold rule still applies.
+
+### Round 4 results on synthetic games (20 games per family, seeds 0-19)
+
+| Family | freeze-3 | round 4 |
+|---|---|---|
+| cross (train) | 0 / 83 | 65 |
+| actuator (train) | 34 / 81 | 76 (69 per 20 after the stricter button probing that protects tn36) |
+| lights (train since round 4) | 0 / 90 | 84 |
+| multipush (train) | 1 / 84 | 1-2 |
+| mirror2 (train) | 0 / 78 | 1-2 |
+| rowcol (held out) | 1 / 72 | 8 |
+| rotkey (held out) | 56 / 77 | 58 |
+| select (held out) | 2 / 78 | 0 |
+| switch (round-3 held out) | 78 / 90 | 78 |
+| mixed (round-3 held out) | 52 / 90 | 60 |
+
+Value iteration on the fitted effect model, used first (before target picking), lost on the
+held-out families (59 vs 66 on rowcol + rotkey + select); used as a fallback when no target is
+left it gained (204 vs 196 on all five held-out families), so it ships as a fallback. The
+contact-value prior learned from 168 self-play games (5,130 contacts; rarest colour +0.24,
+untouched +0.25, avatar colour -0.22) changed nothing on held-out families (205 vs 204), so it
+is off by default.
+
 ## Parts and how they connect
 
 ```
@@ -165,6 +228,10 @@ frame ──► PERCEPTION ──────────────► state k
 | Floor from the ring (round 3) | `find_motion` (`ring_floor`) | The floor colour of a move is the changed colour that also surrounds the change. Before, stepping onto a goal tile made the avatar's own colour the "floor", the move was missed and the goal learned as a wall | — |
 | Learned walk targets (round 3) | `lt_weights`, `targets` (`learned_targets`) | Adds w . features to each walk target's score; w learned by batched self-play (`gpu_learn.py`) | Off by default; see results |
 | Online effect model (round 3) | `priors.EffectModel`, `contact_colour`, `targets` (`effect_model`) | Learning inside the game, the way in-context learning fits a model during inference: every keyboard step adds a data point (colour stepped into, outcome: pass, blocked, vanish, stay, push, die, clear) to a count model that is refit at once and kept across levels. Walk targets are scored by the model's expected value plus a bonus that shrinks with evidence, so the agent tests what it cannot yet predict; colours that the model says kill are dropped | Clicks still use the older response-rate statistics |
+| Click-effect model (round 4) | `priors.ClickModel`, `solve_mod` | In-context fit for clicks: on a lattice board, each click adds evidence about which offsets change (counted against the offsets that were on the board, so edge clicks do not hide the stencil) and how colours step around a cycle; clickable objects off the board get their own observed effects. An interior tile is probed when nearby offsets are unknown; untested buttons are probed once a button has shown that it drives the board. Goals: a reference picture of the board's shape, else a uniform board; the click counts come from solving a linear system modulo the cycle length. A wrong prediction refits and replans. Gated: only in games without a moving avatar, and only after the stencil has predicted one click correctly | Stencils that depend on the tile (ft09's mixed tiles) and effects outside the lattice |
+| Multi-object pushing (round 4) | `push_step`, `push_search` | Every object-target pair is tried, nearest first, with the other pushed objects as obstacles and refused steps respected | Two-box interactions are still rarely solved |
+| Mirror planning (round 4) | `comp_step` (`mirror_plan`, off) | Search over (avatar, companion) positions where either can be blocked; capped at 40 calls a level. Off: it cost ar25 all its levels and did not solve the synthetic mirror family | Companion tracking drifts |
+| Value iteration (round 4) | `vi_step` | Dynamic programming over avatar positions on the fitted effect model (reward: each colour's expected outcome value plus its uncertainty bonus; walls and deadly colours excluded; integral images make the map fast). Fallback when no target is left | Rewards are not consumed in the model |
 | Reset economy (round 3) | `explore`, `path_to_frontier` | A reset costs 6 extra steps in the frontier search, and no reset is made when no frontier exists anywhere (a random action instead) | — |
 
 ## What goes wrong, grouped by missing capability

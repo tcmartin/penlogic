@@ -28,7 +28,7 @@ from scipy.ndimage import label, binary_dilation
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from horizon import Planner  # experience graph with discounted value propagation
 from patterns import MiniMap, SlotFill, indicator_pairs
-from priors import RegionMatch, EffectModel
+from priors import RegionMatch, EffectModel, ClickModel
 
 RESET = (0,)
 # The floor under a move is the changed colour that also surrounds the changed area (always,
@@ -183,7 +183,8 @@ class Agent:
         self.params = dict(max_clicks=64, nav=True, td_alpha=0.3, td_lambda=0.7,
                            unknown_cost=3.0, target_patience=40, odd_bonus=0.0, stuck_reset=1000, click_prior=(0.5, 0.5), anim_credit=False, memo=True, fresh_tie=0.05, credit_novel=False, dock=True, pattern=True, deadly=True, select=True, indicator=True, minimap=True, slotfill=True,
                            vol_strict=True, reset_cost=6.0, reset_fallback=False, replay=True, replay_bonus=0.5,
-                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5,
+                           rmatch=True, objness=0.0, coincide=True, timer=True, coarse=True, refill=True, enter_goal=True, push=True, revisit=True, learned_targets=True, fit_strict=True, effect_model=True, em_weight=0.5, clickmodel=True, multipush=True, mirror_plan=False, vi_nav=True, vi_mode="fallback", vi_gamma=0.93, contact_values=False, cv_weight=1.0,
+                           cv_file=str(Path(__file__).resolve().parent / "contact_values.json"),
                            lt_file=str(Path(__file__).resolve().parent / "learned_targets.json"))
         if params:
             self.params.update(params)
@@ -208,6 +209,8 @@ class Agent:
         self.legal_simple = set()
         self.guess_ok = {}
         self.trace = []  # features of options used in this level, newest last
+        self.contacts = []  # (colour features, action index) of contacts in this level
+        self.level_steps = 0
         self.bar_dec = Counter()  # colour -> steps on which its count in the status area fell a little
         self.energy = None  # (now, most seen) for the status bar colour
         self.refill_sigs = []  # appearance of things that refilled the bar when touched
@@ -218,6 +221,7 @@ class Agent:
         self.mini = MiniMap()
         self.slots = SlotFill()
         self.rmatch = RegionMatch()
+        self.cmodel = ClickModel()  # kept across levels: stencil and colour cycle
         self.effects = EffectModel()  # kept across levels: what each colour does when entered
         self.solution = []  # appearance signatures of what the last cleared level's solution touched
 
@@ -263,11 +267,25 @@ class Agent:
     def finish(self, cleared_last):
         if not cleared_last:
             self.credit(0)
+        self.close_contacts(cleared_last)
 
     # ---------------- per-level state ----------------
+    def close_contacts(self, cleared):
+        """Monte-Carlo/TD targets for contact features: discounted return of the level clear
+        from the time of each contact (0 if the level was not cleared). Kept in memory so that
+        self-play can fit a cross-game prior of what a contact is worth."""
+        g = self.params["vi_gamma"]
+        T = getattr(self, "level_steps", 0)
+        out = self.mem.setdefault("contacts", [])
+        for x, t in self.contacts[-200:]:
+            out.append((x, (g ** max(T - t, 0)) if cleared else 0.0))
+        self.contacts = []
+        self.level_steps = 0
+
     def new_level(self, level):
         if self.level >= 0 and level > self.level:
             self.credit(1)
+            self.close_contacts(True)
         self.level = level
         self.edges = {}
         self.td = Planner(0, discount=0.9)
@@ -309,6 +327,7 @@ class Agent:
         self.mini.new_level()
         self.slots.new_level()
         self.comp_pos = None
+        self.mirror_calls = 0
         self.revisits = 0
         self.since_revisit = 0
         self.touch_out = {}  # colour -> {"vanished", "stayed", "refused"} seen this level
@@ -317,6 +336,7 @@ class Agent:
         self.death_marks = []  # (time, state, action, avatar move, cell) recorded at each death
         self.timer_len = None  # lives last this many actions whatever the avatar does
         self.rmatch.new_level()
+        self.cmodel.new_level()
 
     def key(self, f):
         g = f.copy()
@@ -876,6 +896,14 @@ class Agent:
             self.goal = None
             self.interact = 2
             return None
+        self.mirror_calls = getattr(self, "mirror_calls", 0)
+        if self.params["mirror_plan"] and self.comp is not None and self.comp_pos is not None and self.mirror_calls < 40:
+            self.mirror_calls += 1
+            a = self.safe("mirror_plan", self.comp_step, f)
+            if a is not None:
+                self.goal = None
+                self.why = "mirror"
+                return (a,)
         if self.params["push"] and self.pushable:
             # A pushed object with a target comes first; walking to other things would shove it
             # about.
@@ -883,6 +911,11 @@ class Agent:
             if a is not None:
                 self.goal = None
                 self.why = "push"
+                return (a,)
+        if self.params["vi_nav"] and self.params["vi_mode"] == "first" and self.goal is None:
+            a = self.safe("vi_nav", self.vi_step, f)
+            if a is not None:
+                self.why = "vi"
                 return (a,)
         if self.goal is None:
             t = self.safe("dock", self.turn_for_dock, f)
@@ -912,6 +945,13 @@ class Agent:
                     self.since_revisit = 0
                     self.forget_blocks(f)
                     continue
+                if self.goal is None and self.params["vi_nav"] and self.params["vi_mode"] == "fallback":
+                    # Nothing left to aim at: plan by value iteration over the fitted model
+                    # (uncertain colours are worth testing) before wandering.
+                    a = self.safe("vi_nav", self.vi_step, f)
+                    if a is not None:
+                        self.why = "vi"
+                        return (a,)
                 if self.goal is None:
                     return self.safe("select", self.select_other, f)
             key, box, feats = self.goal
@@ -1019,45 +1059,61 @@ class Agent:
             self.pushed = True
 
     def push_step(self, f):
-        """Sokoban-style planning for one pushed object: breadth-first search over (avatar,
-        object) positions to put the object on a still object of the same size and another
-        colour (its target). Returns the first key, or None."""
+        """Sokoban-style planning: breadth-first search over (avatar, object) positions to put a
+        pushed object on a still object of the same size and area (its target). Every
+        object-target pair is tried, nearest first; the other pushed objects are obstacles.
+        Returns the first key, 0 (reset) when a pushed object is stuck, or None."""
         mv = self.moves()
         own = self.avatar_mask(self.av_pos)
         ry, rx = self.av_offsets()
         ah, aw = int(ry.max()) + 1, int(rx.max()) + 1
-        boxes = [c for c in components(f, self.vol | own) if c["color"] in self.pushable and c["area"] < 200]
+        comps = components(f, self.vol | own)
+        boxes = [c for c in comps if c["color"] in self.pushable and c["area"] < 200]
         if not boxes:
             return None
         avcols = set(self.avatar[1].tolist())
         total = Counter(f.ravel().tolist())
-        best = None
+        pairs = []
         for b in boxes:
             bh, bw = b["y1"] - b["y0"] + 1, b["x1"] - b["x0"] + 1
-            for t in components(f, self.vol | own):
+            for t in comps:
                 if t["color"] in self.pushable or t["color"] in avcols or (t["y1"] - t["y0"] + 1, t["x1"] - t["x0"] + 1) != (bh, bw):
                     continue
                 if t["area"] != b["area"] or total[t["color"]] > 0.05 * f.size or ("push", t["y0"], t["x0"]) in self.visited:
                     continue
                 if self.blocking[t["color"]] > self.passable[t["color"]]:
                     continue
-                dist = abs(t["y0"] - b["y0"]) + abs(t["x0"] - b["x0"])
-                if best is None or dist < best[0]:
-                    best = (dist, b, t)
-        if best is None:
+                pairs.append((abs(t["y0"] - b["y0"]) + abs(t["x0"] - b["x0"]), b, t))
+        if not pairs:
             return None
-        _, b, t = best
+        pairs.sort(key=lambda p: p[0])
+        tcols = {t["color"] for _, _, t in pairs}
+        okc = {c for c in total if self.passable[c] > 0 and self.blocking[c] <= self.passable[c]
+               and (c not in self.pushable or not self.params["multipush"])} | tcols
+        for _, b, t in pairs[:6]:
+            a = self.push_search(f, mv, own, ah, aw, b, t, okc)
+            if a is not None:
+                return a
+        if getattr(self, "pushed", False) and self.since_reset > 0:
+            # The objects were pushed somewhere they cannot come back from: start again.
+            self.pushed = False
+            return 0
+        for _, b, t in pairs:
+            self.visited.add(("push", t["y0"], t["x0"]))
+        return None
+
+    def push_search(self, f, mv, own, ah, aw, b, t, okc):
         bh, bw = b["y1"] - b["y0"] + 1, b["x1"] - b["x0"] + 1
         bmask = np.zeros((64, 64), bool)
         bmask[b["y0"]:b["y1"] + 1, b["x0"]:b["x1"] + 1] = True
-        okc = {c for c in total if self.passable[c] > 0 and self.blocking[c] <= self.passable[c]} | {t["color"]}
+        ignore = own | bmask
+        okl = list(okc)
 
-        def free(y, x, h, w, ignore):
+        def free(y, x, h, w):
             if y < 0 or x < 0 or y + h > 64 or x + w > 64:
                 return False
             reg = f[y:y + h, x:x + w][~ignore[y:y + h, x:x + w]]
-            return bool(np.isin(reg, list(okc)).all())
-        ignore = own | bmask
+            return bool(np.isin(reg, okl).all())
         start = (tuple(self.av_pos), (b["y0"], b["x0"]))
         goal = (t["y0"], t["x0"])
         prev = {start: None}
@@ -1072,28 +1128,23 @@ class Agent:
                 while prev[u] is not None:
                     u, a = prev[u]
                     path.append(a)
-                if not path:
-                    return None
-                return path[-1]
+                return path[-1] if path else None
             for a, (dy, dx) in mv.items():
+                if self.blocked_moves[((ay, ax), a)] >= 1:
+                    continue  # refused before from here (pushing into something fixed)
                 ny, nx = ay + dy, ax + dx
                 nb = (by, bx)
                 hit = not (ny + ah <= by or ny >= by + bh or nx + aw <= bx or nx >= bx + bw)
                 if hit:
                     nb = (by + dy, bx + dx)
-                    if not free(nb[0], nb[1], bh, bw, ignore):
+                    if not free(nb[0], nb[1], bh, bw):
                         continue
-                if not free(ny, nx, ah, aw, ignore) and not hit:
+                elif not free(ny, nx, ah, aw):
                     continue
                 v = ((ny, nx), nb)
                 if v not in prev:
                     prev[v] = (u, a)
                     q.append(v)
-        if getattr(self, "pushed", False) and self.since_reset > 0:
-            # The object was pushed somewhere it cannot come back from: start the level again.
-            self.pushed = False
-            return 0
-        self.visited.add(("push", t["y0"], t["x0"]))
         return None
 
     # ---------------- resources ----------------
@@ -1215,6 +1266,190 @@ class Agent:
                     continue
                 out.append((2.0, key, (y, y + amask.shape[0] - 1, x, x + amask.shape[1] - 1, True), (("coin", kind),)))
         return out
+
+    def comp_step(self, f):
+        """Plan for a companion (mirror image) whose moves can be blocked separately: breadth-
+        first search over (avatar, companion) positions until the companion sits on a still
+        object of its shape or on the outline of its block. Returns the first key or None."""
+        r = self.comp_ratio()
+        if r is None:
+            return None
+        mv = self.moves()
+        own = self.avatar_mask(self.av_pos)
+        cm = self.comp[0]
+        ch, cw = cm.shape
+        ry, rx = self.av_offsets()
+        ah, aw = int(ry.max()) + 1, int(rx.max()) + 1
+        cy0, cx0 = self.comp_pos
+        cmask = np.zeros((64, 64), bool)
+        cmask[cy0:cy0 + ch, cx0:cx0 + cw] = True
+        comps = components(f, self.vol | own | cmask)
+        ring = np.ones_like(cm)
+        ring[1:-1, 1:-1] = False
+        goals = []
+        for c in comps:
+            if (c["y1"] - c["y0"] + 1, c["x1"] - c["x0"] + 1) != (ch, cw) or ("mir", c["y0"], c["x0"]) in self.visited:
+                continue
+            crop = f[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1] == c["color"]
+            if (crop == cm).all() or (cm.all() and min(ch, cw) >= 3 and (crop == ring).all()):
+                if self.blocking[c["color"]] <= self.passable[c["color"]]:
+                    goals.append((c["y0"], c["x0"], c["color"]))
+        if not goals:
+            return None
+        total = Counter(f.ravel().tolist())
+        okc = {c for c in total if self.passable[c] > 0 and self.blocking[c] <= self.passable[c]} | {g[2] for g in goals}
+        okl = list(okc)
+        ignore = own | cmask
+
+        def free(y, x, h, w):
+            if y < 0 or x < 0 or y + h > 64 or x + w > 64:
+                return False
+            reg = f[y:y + h, x:x + w][~ignore[y:y + h, x:x + w]]
+            return bool(np.isin(reg, okl).all())
+        targets = {(g[0], g[1]) for g in goals}
+        start = (tuple(self.av_pos), (cy0, cx0))
+        prev = {start: None}
+        q = deque([start])
+        n = 0
+        while q and n < 8000:
+            u = q.popleft()
+            n += 1
+            (ay, ax), (cy, cx) = u
+            if (cy, cx) in targets:
+                path = []
+                while prev[u] is not None:
+                    u, a = prev[u]
+                    path.append(a)
+                return path[-1] if path else None
+            for a, (dy, dx) in mv.items():
+                na = (ay + dy, ax + dx)
+                if not free(na[0], na[1], ah, aw) or self.blocked_moves[((ay, ax), a)] >= 1:
+                    continue  # the avatar cannot move, so nothing moves
+                nc = (cy + int(r[0] * dy), cx + int(r[1] * dx))
+                collide = not (nc[0] + ch <= na[0] or nc[0] >= na[0] + ah or nc[1] + cw <= na[1] or nc[1] >= na[1] + aw)
+                if not free(nc[0], nc[1], ch, cw) or collide:
+                    nc = (cy, cx)
+                v = (na, nc)
+                if v != u and v not in prev:
+                    prev[v] = (u, a)
+                    q.append(v)
+        for g in goals:
+            self.visited.add(("mir", g[0], g[1]))
+        return None
+
+    def colour_features(self, f, col):
+        """Colour-free description of a colour in this frame (for the cross-game prior)."""
+        total = Counter(f.ravel().tolist())
+        floorish = {c for c, n in total.items() if n > 0.05 * f.size}
+        if col in floorish:
+            return None
+        rare = sorted((c for c in total if c not in floorish), key=lambda c: total[c])
+        r = min(rare.index(col), 3) if col in rare else 3
+        from scipy.ndimage import label as _label
+        _, nobj = _label(f == col)
+        aarea = int(self.avatar[0].sum()) if self.avatar is not None else 9
+        per = total[col] / max(nobj, 1)
+        avc = self.avatar is not None and col in set(self.avatar[1].tolist())
+        return (float(r == 0), float(r == 1), float(r == 2), float(r == 3), float(nobj == 1), float(nobj == 2),
+                float(nobj >= 3), float(per <= 2 * aarea), float(avc), float(self.effects.count(col) == 0), 1.0)
+
+    def cv_weights(self):
+        if not hasattr(self, "_cv"):
+            try:
+                import json
+                self._cv = json.loads(Path(self.params["cv_file"]).read_text())["w"]
+            except Exception:
+                self._cv = None
+        return self._cv
+
+    def vi_step(self, f):
+        """Dynamic programming on the fitted model: value iteration over avatar positions.
+        Stepping onto a position earns the effect model's value of the rare colours under it
+        (expected outcome plus an uncertainty bonus, with the self-play prior), refused and
+        deadly positions are walls or traps, and the discount favours near rewards. Returns the
+        key towards the best neighbour, or None when nothing is worth going for."""
+        mv = self.moves()
+        if len(mv) < 2 or self.avatar is None:
+            return None
+        step = max(max(abs(dy), abs(dx)) for dy, dx in mv.values())
+        if any(abs(v) not in (0, step) for d in mv.values() for v in d):
+            return None
+        ry, rx = self.av_offsets()
+        ah, aw = int(ry.max()) + 1, int(rx.max()) + 1
+        py, px = self.av_pos
+        ys = list(range(py % step, 64 - ah + 1, step))
+        xs = list(range(px % step, 64 - aw + 1, step))
+        if not ys or not xs or len(ys) * len(xs) > 2500:
+            return None
+        total = Counter(f.ravel().tolist())
+        floorish = {c for c, n in total.items() if n > 0.05 * f.size}
+        avcols = set(self.avatar[1].tolist())
+        g0 = f.copy()
+        g0[self.avatar_mask(self.av_pos)] = 255  # the avatar's own pixels count as nothing
+        Y = np.array(ys)[:, None]
+        X = np.array(xs)[None, :]
+        H, W = len(ys), len(xs)
+
+        def count(mask):
+            ii = np.zeros((65, 65))
+            ii[1:, 1:] = mask.cumsum(0).cumsum(1)
+            return ii[Y + ah, X + aw] - ii[Y, X + aw] - ii[Y + ah, X] + ii[Y, X]
+        ok = np.ones((H, W), bool)
+        R = np.zeros((H, W))
+        vm = count(self.vol.astype(float))
+        ok &= vm == 0
+        for col in set(np.unique(f).tolist()):
+            if col in avcols and col not in floorish:
+                continue
+            n = count((g0 == col).astype(float))
+            present = n > 0
+            if not present.any():
+                continue
+            wall = self.blocking[col] > self.passable[col]
+            deadly = (self.deadly[col] > 0 and self.passable[col] == 0) or \
+                (self.effects.count(col) > 0 and self.effects.prob(col, "die") > 0.5)
+            if wall or deadly:
+                ok &= ~present
+                continue
+            if col not in floorish:
+                v = self.effects.value(col)
+                cw = self.cv_weights() if self.params["contact_values"] else None
+                if cw is not None:
+                    x = self.colour_features(f, col)
+                    if x is not None:
+                        v += self.params["cv_weight"] * sum(a * b for a, b in zip(cw, x))
+                R = np.maximum(R, np.where(present, v, 0.0))
+        for (y, x) in self.dead_cells:
+            if y in ys and x in xs:
+                ok[ys.index(y), xs.index(x)] = False
+        ok[ys.index(py), xs.index(px)] = True
+        if not ok.any() or R.max() <= 0.05:
+            return None
+        V = np.zeros((H, W))
+        g = self.params["vi_gamma"]
+        for _ in range(H + W + 10):
+            best = np.full((H, W), -1e9)
+            for dy, dx in mv.values():
+                sy, sx = dy // step, dx // step
+                Q = np.full((H, W), -1e9)
+                src = (slice(max(0, -sy), H - max(0, sy)), slice(max(0, -sx), W - max(0, sx)))
+                dst = (slice(max(0, sy), H - max(0, -sy)), slice(max(0, sx), W - max(0, -sx)))
+                Q[src] = np.where(ok[dst], R[dst] + g * V[dst], -1e9)
+                best = np.maximum(best, Q)
+            newV = np.where(ok, np.maximum(best, 0.0), 0.0)
+            if np.abs(newV - V).max() < 1e-4:
+                V = newV
+                break
+            V = newV
+        i0, j0 = ys.index(py), xs.index(px)
+        choice, cv = None, 0.05
+        for a, (dy, dx) in mv.items():
+            i, j = i0 + dy // step, j0 + dx // step
+            if 0 <= i < H and 0 <= j < W and ok[i, j] and self.blocked_moves[((py, px), a)] < 1:
+                q = R[i, j] + g * V[i, j]
+                if q > cv:
+                    choice, cv = a, q
+        return choice
 
     # ---------------- what solved the last level ----------------
     def sig_maker(self, f, hide=None):
@@ -1340,6 +1575,11 @@ class Agent:
             if a is not None:
                 self.why = "slots"
                 return tuple(int(v) for v in a)
+            # Click planning is for boards: not in games where keys move an avatar.
+            a = self.safe("clickmodel", self.cmodel.plan, f, self.vol, legal) if len(self.moves()) < 2 else None
+            if a is not None:
+                self.why = "clickmodel"
+                return tuple(int(v) for v in a)
             a = self.safe("rmatch", self.rmatch.plan, f, self.vol, legal)
             if a is not None:
                 self.why = "rmatch"
@@ -1394,6 +1634,11 @@ class Agent:
         if f0 is None:
             f0 = np.array(obs.frame[-1], dtype=np.uint8)
         contact = self.contact_colour(f0, a[0]) if self.params["effect_model"] and a[0] != 6 else None
+        self.level_steps = getattr(self, "level_steps", 0) + 1
+        if contact is not None:
+            x = self.safe("contact_rec", self.colour_features, f0, contact)
+            if x is not None:
+                self.contacts.append((x, self.level_steps))
         if nxt.levels_completed > self.level:
             self.effects.observe(contact, "clear")
             if self.params["replay"]:
@@ -1443,6 +1688,7 @@ class Agent:
         if a[0] == 6:
             self.safe("minimap", self.mini.observe, f0, f1)
             self.safe("rmatch", self.rmatch.observe_click, f0, f1, a[1], a[2], self.vol)
+            self.safe("clickmodel", self.cmodel.observe, f0, f1, a[1], a[2], self.vol)
         self.safe("slotfill", self.slots.observe, f0, f1, a)
         diff = f0 != f1
         self.update_volatile(diff)

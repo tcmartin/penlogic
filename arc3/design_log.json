@@ -212,6 +212,80 @@
    },
    "since": "round 3",
    "note": "priors.EffectModel: an online count model of what happens when the avatar steps into each colour (pass, blocked, vanish, stay, push, die, clear), refit after every step and kept across levels. Walk targets get 0.5 x (expected value + 0.6 / (1 + observations)), so colours whose effect is still unknown are tested first; colours the model says kill are dropped. Designed from the in-context-learning idea, without tracing any game. On held-out families switch+mixed, seeds 900-939: 260 levels vs 244 without it."
+  },
+  "clickmodel": {
+   "games": [
+    "ft09",
+    "tn36"
+   ],
+   "synthetic": [
+    "lights",
+    "cross",
+    "actuator"
+   ],
+   "params": {
+    "clickmodel": false
+   },
+   "since": "round 4",
+   "note": "priors.ClickModel: online fit of a click stencil (offsets changed, with opportunity counts for edges), a colour cycle and per-button effects; probes an interior tile and untested buttons; solves the board as a linear system mod the cycle length towards a reference picture or a uniform board. Gated in freeze-4 (no avatar; stencil verified on one click) after it took sc25 from 4 to 0 levels."
+  },
+  "multipush": {
+   "games": [],
+   "synthetic": [
+    "multipush",
+    "push"
+   ],
+   "params": {
+    "multipush": false
+   },
+   "since": "round 4",
+   "note": "Push planning tries every object-target pair, nearest first, with other pushed objects as obstacles."
+  },
+  "mirror_plan": {
+   "games": [
+    "ar25"
+   ],
+   "synthetic": [
+    "mirror2"
+   ],
+   "params": {
+    "mirror_plan": false
+   },
+   "since": "round 4",
+   "note": "Search over (avatar, companion) positions where each can be blocked; capped at 40 calls a level. Off in freeze-4: it cost ar25 five levels and solved no mirror2 game."
+  },
+  "vi_nav": {
+   "games": [],
+   "synthetic": [],
+   "params": {
+    "vi_nav": false
+   },
+   "since": "round 4",
+   "note": "Value iteration over avatar positions on the online effect model (rewards: expected outcome value plus uncertainty bonus of the colours under each position; walls and deadly colours excluded). Tried first (before targets) and as a fallback when no target is left."
+  },
+  "contact_values": {
+   "games": [],
+   "synthetic": [
+    "maze",
+    "keydoor",
+    "push",
+    "coins",
+    "energy",
+    "hazard",
+    "mirror",
+    "toggle",
+    "odd",
+    "cross",
+    "actuator",
+    "multipush",
+    "mirror2",
+    "lights"
+   ],
+   "params": {
+    "contact_values": false
+   },
+   "since": "round 4",
+   "note": "Cross-game prior for the value iteration: Monte-Carlo/TD returns (discounted level clear) of every contact in self-play, regressed on colour-free features. Off: 205 vs 204 levels on held-out families."
   }
  },
  "rejected": {
@@ -224,5 +298,6 @@
    "note": "Cross-game option weights averaged over 160 synthetic games (maze, hazard, odd, toggle): 234 vs 235 levels on the held-out families. No effect, not shipped."
   }
  },
- "about_synthetic": "Since round 3 the agent is also trained and judged on synthetic games (synth.py). Families used to find failures and tune: maze, keydoor, push, coins, energy, hazard, mirror, toggle, odd. Held-out families, never looked at while designing: switch, lights, mixed. Development games are still judged by the fold rule."
+ "about_synthetic": "Since round 3 the agent is also trained and judged on synthetic games (synth.py). Families used to find failures and tune: maze, keydoor, push, coins, energy, hazard, mirror, toggle, odd. Held-out families, never looked at while designing: switch, lights, mixed. Development games are still judged by the fold rule.",
+ "about_synthetic_round4": "Round-4 families (synth4.py) record the real games they copy (synth4.SOURCES). A mechanism designed or tuned on a family inherits those games in 'games', so cv.py switches it off on their folds. Training families: cross (ft09), actuator (ft09, tn36), multipush (none), mirror2 (ar25); round-3 lights (none) also used. Held out, never traced: rowcol, rotkey, select."
 }

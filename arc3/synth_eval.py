@@ -18,10 +18,10 @@ sys.path.insert(0, str(HERE))
 
 def play_synth(args):
     family, seed, params, memory, mult = args
-    import synth
+    import synth, synth4
     from agent import Agent
     from arcengine import GameState
-    g = synth.SynthGame(family, seed)
+    g = synth4.Game4(family, seed) if family in synth4.FAMILIES4 else synth.SynthGame(family, seed)
     obs = g.obs()
     agent = Agent(g.baselines, seed=seed, params=params, memory=json.loads(json.dumps(memory or {})))
     level, cur, used, total = 0, 0, [], 0
@@ -40,7 +40,8 @@ def play_synth(args):
     agent.finish(obs.state == GameState.WIN)
     w = {k: v for k, v in agent.mem.get("w", {}).items() if not k.startswith(("('tc'", "('cc'", "('fc'", "('dc'"))}
     return dict(family=family, seed=seed, levels=level, total=g.nlev, won=obs.state == GameState.WIN,
-                used=used, baselines=g.baselines, actions=total, why=agent.why_counts, w=w)
+                used=used, baselines=g.baselines, actions=total, why=agent.why_counts, w=w,
+                contacts=agent.mem.get("contacts", []))
 
 
 def main():
@@ -55,6 +56,7 @@ def main():
     ap.add_argument("--mult", type=float, default=5)
     ap.add_argument("--memory", default="")
     ap.add_argument("--learn", default="")
+    ap.add_argument("--contacts-out", default="", help="fit contact values (ridge) and write them here")
     args = ap.parse_args()
     params = json.loads(args.params)
     memory = json.loads(Path(args.memory).read_text()) if args.memory else {}
@@ -64,8 +66,18 @@ def main():
     with Pool(args.workers) as pool, open(args.out, "w") as fo:
         for r in pool.imap_unordered(play_synth, jobs):
             rows.append(r)
-            fo.write(json.dumps({k: v for k, v in r.items() if k != "w"}) + "\n")
+            fo.write(json.dumps({k: v for k, v in r.items() if k not in ("w", "contacts")}) + "\n")
             fo.flush()
+    if args.contacts_out:
+        import numpy as np
+        X = np.array([x for r in rows for x, g in r["contacts"]], float)
+        G = np.array([g for r in rows for x, g in r["contacts"]], float)
+        if len(X):
+            w = np.linalg.solve(X.T @ X + 1.0 * np.eye(X.shape[1]), X.T @ G)
+            names = ["rank0", "rank1", "rank2", "rank3", "n1", "n2", "n3", "small", "avatar_colour", "untouched", "bias"]
+            Path(args.contacts_out).write_text(json.dumps(dict(features=names, w=[round(float(v), 4) for v in w],
+                                                          samples=len(X), games=len(rows)), indent=1))
+            print("contact values", dict(zip(names, [round(float(v), 3) for v in w])), "samples", len(X))
     if args.learn:
         acc = defaultdict(list)
         for r in rows:

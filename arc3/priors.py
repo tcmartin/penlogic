@@ -336,3 +336,288 @@ class EffectModel:
         """Expected value of stepping into this colour, plus a bonus that shrinks with evidence."""
         v = sum(self.prob(colour, o) * w for o, w in self.VALUE.items())
         return v + explore / (1.0 + self.count(colour))
+
+
+def solve_mod(A, b, p):
+    """Solve A x = b (mod p), p prime, by Gaussian elimination. Returns x or None.
+    Free variables are set to 0 (fewest clicks is not guaranteed, but any solution clears)."""
+    A = [list(r) for r in A]
+    b = list(b)
+    n, m = len(A), len(A[0]) if A else 0
+    piv_cols, r = [], 0
+    for c in range(m):
+        pr = next((i for i in range(r, n) if A[i][c] % p), None)
+        if pr is None:
+            continue
+        A[r], A[pr] = A[pr], A[r]
+        b[r], b[pr] = b[pr], b[r]
+        inv = pow(A[r][c] % p, p - 2, p)
+        A[r] = [(v * inv) % p for v in A[r]]
+        b[r] = (b[r] * inv) % p
+        for i in range(n):
+            if i != r and A[i][c] % p:
+                k = A[i][c]
+                A[i] = [(vi - k * vr) % p for vi, vr in zip(A[i], A[r])]
+                b[i] = (b[i] - k * b[r]) % p
+        piv_cols.append(c)
+        r += 1
+        if r == n:
+            break
+    if any(b[i] % p for i in range(r, n)):
+        return None
+    x = [0] * m
+    for i, c in enumerate(piv_cols):
+        x[c] = b[i] % p
+    return x
+
+
+class ClickModel:
+    """Online model of what a click does, fitted inside the game (in-context learning for clicks).
+
+    The board is a lattice of single-colour tiles. After every click it records which tiles
+    changed, as offsets from the clicked tile, and how each colour changed. Tiles share one
+    stencil (cell, cross, row, column, ...); other clickable objects (buttons, actuators) each get
+    their own observed effect. Colours advance around a learned cycle, so clicking is addition
+    modulo the cycle length, and a goal (the board matching a reference picture, or all tiles one
+    colour) is reached by solving a linear system. Objects whose effect has not been observed
+    get an exploration click first.
+    """
+
+    def __init__(self):
+        self.stencil = Counter()  # offset -> times changed
+        self.chances = Counter()  # offset -> clicks where that offset was on the board
+        self.clicks = 0  # tile clicks observed
+        self.cycle_next = {}  # colour -> next colour
+        self.verified = 0  # tile clicks in a row whose effect the model predicted
+        self.actuators = {}  # object key -> Counter(tile -> steps)
+        self.new_level()
+
+    def new_level(self):
+        self.geom = None  # (s, p, rows, cols, y0, x0, present tiles)
+        self.plan_q = []
+        self.goals_tried = []
+        self.goal = None
+        self.off = False
+        self.fails = 0
+        self.probe_keys = set()
+        self.pending = None
+        self.acts_seen = set()
+        self.probes = 0
+        self.obj_probes = 0
+        self.clicked_objs = set()
+        self.actuators = {}
+
+    # ---- board reading ----
+    def read(self, f, vol):
+        from patterns import lattice
+        if self.geom is None:
+            lat = lattice(f, vol)
+            if lat is None:
+                return None
+            s, p, tiles = lat
+            ys = sorted({y for y, x in tiles})
+            xs = sorted({x for y, x in tiles})
+            y0, x0 = ys[0], xs[0]
+            cells = {((y - y0) // p, (x - x0) // p) for y, x in tiles if (y - y0) % p == 0 and (x - x0) % p == 0}
+            if len(cells) < 4:
+                return None
+            rows = max(r for r, c in cells) + 1
+            cols = max(c for r, c in cells) + 1
+            self.geom = (s, p, rows, cols, y0, x0, sorted(cells))
+        s, p, rows, cols, y0, x0, cells = self.geom
+        return {(r, c): int(f[y0 + r * p + s // 2, x0 + c * p + s // 2]) for r, c in cells}
+
+    def tile_at(self, x, y):
+        if self.geom is None:
+            return None
+        s, p, rows, cols, y0, x0, cells = self.geom
+        r, c = (y - y0) // p, (x - x0) // p
+        if y < y0 or x < x0 or (y - y0) % p >= s or (x - x0) % p >= s or (r, c) not in set(cells):
+            return None
+        return (r, c)
+
+    def centre(self, t):
+        s, p, rows, cols, y0, x0, cells = self.geom
+        return (x0 + t[1] * p + s // 2, y0 + t[0] * p + s // 2)
+
+    # ---- fitting ----
+    def observe(self, f0, f1, x, y, vol):
+        b0 = self.read(f0, vol)
+        if b0 is None:
+            return
+        b1 = self.read(f1, vol)
+        changed = {t: (b0[t], b1[t]) for t in b0 if b1.get(t) is not None and b0[t] != b1[t]}
+        for c0, c1 in changed.values():
+            self.cycle_next.setdefault(c0, Counter())[c1] += 1
+        t = self.tile_at(x, y)
+        if t is not None:
+            st = self.stencil_set()
+            if st:
+                # Check the current model before updating it: confirmed predictions license
+                # multi-click plans.
+                pred = {(t[0] + d[0], t[1] + d[1]) for d in st if (t[0] + d[0], t[1] + d[1]) in b0}
+                self.verified = self.verified + 1 if pred == set(changed) else 0
+            self.clicks += 1
+            for u in b0:
+                self.chances[(u[0] - t[0], u[1] - t[1])] += 1
+            for u in changed:
+                self.stencil[(u[0] - t[0], u[1] - t[1])] += 1
+        else:
+            self.clicked_objs.add(self.obj_key(f0, x, y, vol))
+        if t is None and changed:
+            key = self.obj_key(f0, x, y, vol)
+            eff = Counter()
+            for u in changed:
+                eff[u] += 1
+            self.actuators[key] = (eff, (x, y))
+        if self.pending is not None:
+            exp, self.pending = self.pending, None
+            if set(changed) != exp:
+                self.fails += 1
+                self.plan_q = []  # the model was wrong: refit and plan again
+                if self.goals_tried:
+                    self.goals_tried.pop()  # the goal was not disproved, the model was
+
+    @staticmethod
+    def obj_key(f, x, y, vol):
+        """The clicked object, by the bounding box of its single-colour region."""
+        from scipy.ndimage import label
+        lab, _ = label(f == f[y, x])
+        ys, xs = np.nonzero(lab == lab[y, x])
+        return (int(ys.min()), int(xs.min()), int(ys.max()), int(xs.max()))
+
+    def untested_objects(self, f, vol):
+        """Small objects off the board that have never been clicked: their effect is unknown."""
+        from agent import components
+        s, p, rows, cols, y0, x0, tl = self.geom
+        by1, bx1 = y0 + (rows - 1) * p + s - 1, x0 + (cols - 1) * p + s - 1
+        out = []
+        for c in components(f, vol):
+            if c["area"] > 64 or c["area"] < 2:
+                continue
+            if not (c["y1"] < y0 - 1 or c["y0"] > by1 + 1 or c["x1"] < x0 - 1 or c["x0"] > bx1 + 1):
+                continue
+            k = (c["y0"], c["x0"], c["y1"], c["x1"])
+            if k not in self.clicked_objs:
+                out.append((c["x"], c["y"], k))
+        return out
+
+    def cycle(self):
+        """Colours in click order, if the observed transitions form one cycle."""
+        nxt = {c: n.most_common(1)[0][0] for c, n in self.cycle_next.items()}
+        if not nxt:
+            return None
+        start = next(iter(nxt))
+        order, c = [start], nxt[start]
+        while c != start and c in nxt and len(order) < 10:
+            order.append(c)
+            c = nxt[c]
+        if c != start:
+            # A chain that has not closed yet: assume it wraps (two-colour toggles close at once).
+            if c not in order:
+                order.append(c)
+        return order
+
+    def stencil_set(self):
+        if self.clicks == 0:
+            return None
+        return {d for d, n in self.stencil.items() if n >= 0.5 * self.chances[d]}
+
+    def unknown_near(self):
+        """Offsets next to the clicked tile whose effect has never been observable."""
+        return [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if self.chances[(dy, dx)] == 0]
+
+    def probe_tile(self, board):
+        """An interior tile (all eight neighbours on the board): its click shows the whole
+        local stencil. The click whose effect is most uncertain."""
+        inner = [t for t in sorted(board) if all((t[0] + dy, t[1] + dx) in board for dy in (-1, 0, 1) for dx in (-1, 0, 1))]
+        return inner[len(inner) // 2] if inner else None
+
+    # ---- planning ----
+    def goals(self, f, vol, board, order):
+        """Target boards: a reference picture of the board's shape drawn elsewhere, then
+        'all tiles one colour' for each colour of the cycle."""
+        from priors import objects, cells as cellgrid
+        s, p, rows, cols, y0, x0, tl = self.geom
+        out = []
+        by0, by1 = y0, y0 + (rows - 1) * p + s - 1
+        bx0, bx1 = x0, x0 + (cols - 1) * p + s - 1
+        for B in objects(f, vol):
+            if not (B[1] < by0 or B[0] > by1 or B[3] < bx0 or B[2] > bx1):
+                continue
+            g, k, _ = cellgrid(f[B[0]:B[1] + 1, B[2]:B[3] + 1])
+            if g.shape == (rows, cols) and set(g.ravel().tolist()) <= set(order):
+                out.append(("ref", {(r, c): int(g[r, c]) for r, c in tl}))
+        for col in sorted(order, key=lambda c: -sum(v == c for v in board.values())):
+            out.append(("uniform", {t: col for t in tl}))
+        return out
+
+    def plan(self, f, vol, legal):
+        if self.off or 6 not in legal:
+            return None
+        board = self.read(f, vol)
+        if board is None:
+            return None
+        if self.plan_q:
+            t, exp = self.plan_q.pop(0)
+            self.pending = exp
+            x, y = self.centre(t) if isinstance(t, tuple) and len(t) == 2 and t in board else t
+            return (6, int(x), int(y))
+        st = self.stencil_set()
+        order = self.cycle()
+        if st and self.unknown_near() and self.probes < 2:
+            t = self.probe_tile(board)
+            if t is not None:
+                self.probes += 1
+                return (6,) + tuple(int(v) for v in self.centre(t))
+        if (st is None or not st) and self.actuators and self.obj_probes < 16:
+            # The board itself does not respond (or nothing is known): buttons elsewhere may
+            # drive it. Click the untested ones to learn what they do.
+            cand = self.untested_objects(f, vol)
+            if cand:
+                x, y, k = cand[0]
+                self.obj_probes += 1
+                self.clicked_objs.add(k)
+                return (6, int(x), int(y))
+        if st is None and self.actuators:
+            st = set()
+        if st and self.verified < 1:
+            return None  # the stencil has not predicted a click correctly yet
+        if st is None or order is None or len(order) < 2 or self.fails > 6:
+            return None  # nothing observed yet: the explorer's clicks are the first data
+        k = len(order)
+        if k not in (2, 3, 5, 7):
+            return None
+        idx = {c: i for i, c in enumerate(order)}
+        if any(v not in idx for v in board.values()):
+            return None
+        tiles = sorted(board)
+        cols_ = [(t, {(t[0] + d[0], t[1] + d[1]) for d in st if (t[0] + d[0], t[1] + d[1]) in board}) for t in tiles]
+        for key, (eff, xy) in self.actuators.items():
+            cols_.append((xy, set(eff)))
+        if not st:
+            cols_ = [c for c in cols_ if not (c[0] in board)]  # tiles do nothing
+        for name, target in self.goals(f, vol, board, order):
+            gk = (name, tuple(sorted(target.items())))
+            if gk in self.goals_tried:
+                continue
+            if all(board[t] == target[t] for t in tiles):
+                continue
+            A = [[1 if u in eff else 0 for _, eff in cols_] for u in tiles]
+            b = [(idx[target[u]] - idx[board[u]]) % k for u in tiles]
+            x = solve_mod(A, b, k)
+            self.goals_tried.append(gk)
+            if x is None:
+                continue
+            q = []
+            for (t, eff), n in zip(cols_, x):
+                q += [(t, eff)] * n
+            if not q or len(q) > 60:
+                continue
+            self.plan_q = q
+            t, exp = self.plan_q.pop(0)
+            self.pending = exp
+            xx, yy = self.centre(t) if t in board else t
+            return (6, int(xx), int(yy))
+        self.off = True
+        return None
