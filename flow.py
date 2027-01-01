@@ -6,7 +6,7 @@ from datetime import date
 
 import asks
 
-from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, MON
+from pipeline import Ctx, words, as_num, clean, parse_date, neighbors, anto, MON, TAB
 
 
 NEG = ("hate", "dislike", "detest", "loathe", "can't stand", "cannot stand", "don't like")
@@ -25,9 +25,7 @@ REFTYPE = {
 	"place": str, "room": str, "location": str, "weekday": str, "day": str, "word": str, "name": str, "synonym": str, "one": None, "answer": None,
 	"result": None, "value": None, "number": "num", "count": "num", "total": "num", "sum": "num", "figure": "num", "amount": "num", "list": list, "letters": None,
 }
-TOOLFRAME = set("the a an of in on at for from that this its it their they them value field count number tool result returned reported gave give gives says said "
-				"shows there is are was were does did do have has i me my how many much what which whose with inside into is to by".split())
-FILLER = {"the", "my", "a", "an", "of", "in", "on", "at", "for", "from", "that", "this", "its", "their", "his", "her", "s", "trip", "order", "result", "tool", "now", "current", "currently", "right", "home", "city", "value", "field"}
+TOOLFRAME, FILLER = set(TAB["TOOLFRAME"][0][0].split()), set(TAB["FILLER"][0][0].split())
 REF = (r"(?:it|that|this|them|those|the (?:resulting|new|final) (?:list|number|word|value|figure|total|answer|count)|"
 	   r"(?:the|that|this|the same) (?:" + "|".join(REFTYPE) + r")|the result(?:ing list)?)")
 
@@ -60,6 +58,17 @@ def letters(v):
 
 
 class Flow:
+	def clause1(self, raw):  # workspace compatibility: one (value, is_output, verdict)
+		return (self.clause(raw) or [(None, False, None)])[-1]
+
+	def word_np(self, t):  # workspace compatibility: a noun phrase, or the bare word itself
+		try:
+			return self.np(t)
+		except Fail:
+			if re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)?", t.strip("?.!,;:'\" ")):
+				return t.strip("?.!,;:'\" ")
+			raise
+
 	def clause(self, raw):
 		import spot
 		return spot.parse(self, raw, self.text, self.ctx)
@@ -319,6 +328,9 @@ class Flow:
 		if score <= 0:
 			raise Fail("no synonym evidence")
 		return best
+
+
+CONTEXT = [x[0] for x in TAB["CONTEXT"]]  # setup sentences, for the workspace (ws/plan.py)
 
 
 def split_clauses(q):

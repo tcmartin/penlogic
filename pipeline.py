@@ -73,6 +73,17 @@ def parse_date(s, year=None):
 		return None
 
 
+def tables():
+	t = {}
+	for l in __import__("zlib").decompress((HERE / "tables.z").read_bytes()).decode().split("\n"):
+		if l[:1] == "=":
+			k = t[l[1:]] = []
+		elif l:
+			k.append(l.split("\t"))
+	return t
+
+
+TAB = tables()  # tables.z: regex and word tables (tables.txt, build_tables.py)
 RULES = json.loads((HERE / "learned_rules.json").read_text()) if (HERE / "learned_rules.json").exists() else {}
 CHOOSE, TRACE = None, []
 shape = lambda prog: re.sub(r"\d+", "N", " + ".join(prog))

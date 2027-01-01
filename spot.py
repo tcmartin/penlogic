@@ -4,7 +4,7 @@ import json, pathlib, re
 from itertools import product
 from datetime import date, timedelta
 import asks, flow as F
-from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS
+from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS, TAB
 
 U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
@@ -254,21 +254,14 @@ def marked(cl):
 
 
 # --- tokens
-REWRITE = [(r"^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
-		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
-		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
-		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?(?:sum|total) of (its|their|the) digits(?: (?:of|in))?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
-		   (r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2"),
-		   (r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age"),
-		   (r"\bwhere am i\b", "where is my name"), (r"\bthe name i (?:gave|told) you\b", "my name"),
-		   (r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out"),
-		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "), (r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/"}.get(m[2], "*") + " "), (r"\badd (?:up )?its digits\b", "its digit sum"), (r"\btake (\d+) off\b", r"minus \1"), (r"\breverse the digits of\b", "reverse"), (r"\breverse its digits\b", "reverse it"), (r"\bto the (?:third|3rd) power\b", "cubed"), (r"\bto the (?:second|2nd) power\b", "squared"), (r"^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$", ""), (r"\b(?:the )?(?:sum|total) of ([^,;.]+?) and ", r"\1 plus "),
-		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\b(?:fav|fave)\b", "favorite"), (r"\b(\d+) more\b", r"plus \1"),
-		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
+REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/"}.get(m[2], "*") + " ")]
 
 
 B = P.with_name("learned_block.json")
 BLOCK = set(json.loads(B.read_text()) if B.exists() else [])
+I = P.with_name("learned_ignore.json")  # words that may stay unexplained, learned by learn_ignore.py
+IGNORE = set(json.loads(I.read_text())) if I.exists() else None
+dropped = lambda toks, wop: [t for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
 Q = P.with_name("learned_cues.json")
 REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
 
@@ -514,8 +507,10 @@ def parse(f, cl, text, ctx=()):
 		toks = tokens(f, s, text)
 		toks = [t for t in toks if t[2] != "c" or t[3] == "from"]
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
-		dw = [t[0] for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
-		drop = len(dw)
+		dt = dropped(toks, wop)
+		dw, drop = [t[0] for t in dt], len(dt)
+		if IGNORE is not None and any(t[3].lower() not in IGNORE for t in dt):
+			raise F.Fail("a word not covered")  # coverage: unexplained words must be learned ignorable
 		if any(t[2] == "w" and t[3].lower() in BLOCK for t in toks):
 			raise F.Fail("an operation we do not know")
 		toks = [t for k, t in enumerate(toks) if t[2] != "w" or any(abs(k - q) == 1 for q in wop)]

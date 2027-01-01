@@ -1,10 +1,8 @@
 """Message-level readers: story events, truth-teller puzzles, memory statements, setup detection, spelling."""
 import re
 
-STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", "one", "it", "they", "he", "she",
-		 "nobody", "all", "both", "and", "of", "them", "people", "person", "that", "this", "is", "are", "exactly",
-		 "either", "neither", "here", "below", "rest", "or", "always", "knights", "knaves", "island", "only", "so", "then", "t", "f", "ts", "fs", "at", "in", "on", "when",
-		 "after", "before", "during", "now", "today", "read", "setup", "cheers", "context", "note", "i", "we", "you", "my"}
+from pipeline import TAB
+STOPN = set(TAB["STOPN"][0][0].split())
 
 
 def tf(s):
@@ -246,6 +244,20 @@ def context(s):
 	return None
 
 
+def old_run(*a):
+	"""The learn-freeze-6 grammar (freeze6.z), asked only when the value search refuses."""
+	import pathlib, types, zlib
+	p = pathlib.Path(__file__).with_name("freeze6.z")
+	if not p.exists():
+		return None
+	if not hasattr(old_run, "m"):
+		old_run.m = types.ModuleType("flow6")
+		exec(zlib.decompress(p.read_bytes()), old_run.m.__dict__)
+	out, new = old_run.m.run(*a), __import__("flow")
+	new.LAST_VALUES[:], new.LAST_PARTS[:] = old_run.m.LAST_VALUES, old_run.m.LAST_PARTS
+	return out
+
+
 def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	import json
 	users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
@@ -288,7 +300,8 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 		return None
 	try:
 		flow.LAST_VALUES[:] = []
-		out = flow.run(canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
+		args = (canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
+		out = flow.run(*args) or old_run(*args)
 	except Exception:
 		return None
 	req = " ".join(keep)
@@ -321,20 +334,7 @@ def kind(k):
 	return {"colour": "color", "favroite": "favorite"}.get(k, k)
 
 
-W = r"([A-Za-z][\w'-]*(?-i: [A-Z][\w'-]*)*)"
-D = r"((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)"
-A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
-MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in|i (?:just |recently )?moved to) " + W, "home"),
-	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in|my home ?town is) " + W, "origin"),
-	   (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
-	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|btw|lol|and\b))", "age"),
-	   (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$|^\W*name\s*:\s*([A-Za-z]+)", "name"),
-	   (r"^\W*(?:home|city)\s*:\s*([A-Za-z]+)", "home"), (r"^\W*(?:me|age)\s*:\s*(\d{1,3})\b", "age"), (r"^\W*(?:bday|birthday)\s*:?\s*" + D, "birthday"),
-	   (r"\b(?:i work as|i'?m|i am) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
-	   (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
-	   (r"\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)", "fav2"),
-	   (r"\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)", "fav"),
-	   (r"\bi (?:really |just |absolutely )?(like|love|enjoy|hate|dislike|adore|detest|loathe|can'?t stand|cannot stand|don'?t like)(?: the (?:word|colou?r))? ['\"]?([\w'-]+(?: [\w'-]+)?)['\"]?(?=\s*[.,!]|$)|\bi'?m (?:really )?(into) ([\w-]+)", "taste")]
+MEM = [(p, k) for k, p in TAB["MEM"]]
 
 
 def remember(state, text):
@@ -373,17 +373,7 @@ def words_known():
 	return neighbors()
 
 
-MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:said i )?(?:like|love|prefer|enjoy)(?: (?:the )?(?:best|most))\b|\b(?:the )?(\w+) i said i like best\b", r"my favorite \1\2"),
-		(r"\bwhich (\w+) do i like (?:the )?(?:best|most)\b", r"what is my favorite \1"),
-		(r"\b(?:my )?(?:favou?rite|fave|favroite) (colou?r|word|animal|food|number)\b", r"favorite \1"),
-		(r"\bfavorite colour\b", "favorite color"),
-		(r"\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b", r"what is the thing i \1"),
-		(r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
-		(r"\bwhat do i do for (?:a )?(?:living|work)\b", "what is my job"),
-		(r"\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b", "what is my name"),
-		(r"\bhow old am i\b", "what is my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
-		(r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
-		(r"\bmy age in years\b", "my age")]
+MEMQ = [tuple(x) for x in TAB["MEMQ"]]
 
 
 def canon_memory(s):

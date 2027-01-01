@@ -1,0 +1,69 @@
+=MEM
+home	\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in|i (?:just |recently )?moved to) ([A-Za-z][\w'-]*(?-i: [A-Z][\w'-]*)*)
+origin	\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in|my home ?town is) ([A-Za-z][\w'-]*(?-i: [A-Z][\w'-]*)*)
+birthday	\b(?:my birthday(?:'s| is)(?: on)?|i was born on) ((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)
+age	\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|btw|lol|and\b))
+name	\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$|^\W*name\s*:\s*([A-Za-z]+)
+home	^\W*(?:home|city)\s*:\s*([A-Za-z]+)
+age	^\W*(?:me|age)\s*:\s*(\d{1,3})\b
+birthday	^\W*(?:bday|birthday)\s*:?\s*((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)
+work	\b(?:i work as|i'?m|i am) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)
+fav	(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)
+fav2	\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)
+fav	\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)
+taste	\bi (?:really |just |absolutely )?(like|love|enjoy|hate|dislike|adore|detest|loathe|can'?t stand|cannot stand|don'?t like)(?: the (?:word|colou?r))? ['\"]?([\w'-]+(?: [\w'-]+)?)['\"]?(?=\s*[.,!]|$)|\bi'?m (?:really )?(into) ([\w-]+)
+=MEMQ
+\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:said i )?(?:like|love|prefer|enjoy)(?: (?:the )?(?:best|most))\b|\b(?:the )?(\w+) i said i like best\b	my favorite \1\2
+\bwhich (\w+) do i like (?:the )?(?:best|most)\b	what is my favorite \1
+\b(?:my )?(?:favou?rite|fave|favroite) (colou?r|word|animal|food|number)\b	favorite \1
+\bfavorite colour\b	favorite color
+\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b	what is the thing i \1
+\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b	the \1 i \2
+\bwhat do i do for (?:a )?(?:living|work)\b	what is my job
+\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b	what is my name
+\bhow old am i\b	what is my age
+\b(?:where do i live|which (?:city|town|place) do i live in)\b	where i live
+\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b	where i'm from
+\bmy age in years\b	my age
+=REWRITE
+^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$	
+,?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)	
+\b(what|where|who|that|it|there|here|how)'s\b	\1 is
+\bwhat (?:do|does|would) (.+?) add up to\b	what is the sum of \1
+\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)	subtract \1\2 from
+\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?	
+\b(?:the )?(?:sum|total) of (its|their|the) digits(?: (?:of|in))?	\1 digit sum of
+^\W*words?\W*$	in words
+\bhow old will i be in (\d+) years|\bmy age in (\d+) years	my age plus \1\2
+\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)	\1 minus my age
+\bwhere am i\b	where is my name
+\bthe name i (?:gave|told) you\b	my name
+\b(?:write|spell|say) (it|that|this|the result|the answer) out\b	\1 written out
+\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)	the sum of \1
+#\s*	number of 
+\badd (?:up )?its digits\b	its digit sum
+\btake (\d+) off\b	minus \1
+\breverse the digits of\b	reverse
+\breverse its digits\b	reverse it
+\bto the (?:third|3rd) power\b	cubed
+\bto the (?:second|2nd) power\b	squared
+^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$	
+\b(?:the )?(?:sum|total) of ([^,;.]+?) and 	\1 plus 
+(?<=[a-z])\s+x\s+(?=\w)	 times 
+\b(?:fav|fave)\b	favorite
+\b(\d+) more\b	plus \1
+(?<!my )\b(?:bday|birthday)\b	my birthday
+=CONTEXT
+^\s*\[.*\]\s*(?:->|→|=>)
+\b(?:always )?tells? the truth or (?:always )?lies?\b
+^\s*(?:two|three|four|five|\d) (?:people|persons|friends|players|suspects)\s*:
+^\s*[A-Z][a-z]+ (?:always )?(?:tells the truth|lies|is a liar|is honest)\s*[.!]?$
+^\s*[A-Z][a-z]+ says\b
+^\s*I (?:say|said|claim|tell you)\b(?:.*)(?:truth|lie|liar|honest)
+^\s*(?:learn|here is|here's|look at|consider) (?:this|the|a) (?:rule|pattern|example)s?\b.*?:?\s*$
+=STOPN
+after all always and are at before below both cheers context during each either everybody everyone exactly f fs he here how i in is island it knaves knights my neither nobody note now of on one only or people person read rest setup she so some t that the them then they this today ts we when which who you
+=TOOLFRAME
+a an are at by count did do does field for from gave give gives has have how i in inside into is it its many me much my number of on reported result returned said says shows that the their them there they this to tool value was were what which whose with
+=FILLER
+a an at city current currently field for from her his home in its my now of on order result right s that the their this tool trip value
