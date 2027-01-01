@@ -346,3 +346,30 @@ Designed from these failures, so this is not a generalisation number; it checks 
 regressions. freeze-2 on the same 230 tasks: 57.4% right; round-3 code: **83.5% right, 2.2% wrong**
 (grids 83%, lists 94%, numbers 100%, sequences 90%, words 48%). 69 outcomes improved, 2 got worse (one
 geometric-composition grid task and one tribonacci task now refused).
+
+## R3.4 Fresh blind families, round 3, scored once
+690 new tasks in 46 families written by a separate agent (new rules, none repeating round 2), scored once at
+icl-freeze-3 with the unchanged round-2 scorer; freeze-2 scored on the same tasks for comparison. No task
+timed out in either run.
+
+| Skill | icl-freeze-2 right / wrong | **icl-freeze-3 right / wrong** |
+|---|---|---|
+| grids (180) | 40.6% / 1.7% | **49.4% / 1.7%** |
+| lists (150) | 44.7% / 4.0% | **54.0% / 1.3%** |
+| numbers (120) | 50.8% / 6.7% | 50.0% / **0.0%** |
+| words (120) | 60.8% / 5.8% | 60.8% / 5.8% |
+| sequences (120) | 85.0% / 3.3% | **90.8% / 3.3%** |
+| **all (690)** | **54.5% / 4.1%** | **59.7% / 2.3%** |
+
+- Gains: add a frame 0 -> 100% (numpy-mined pad), interleave halves 0 -> 100%, factorial ratio 80 -> 100%,
+  count-up blocks 0 -> 27%, floor division by k 93 -> 100%, flip then frame 0 -> 7%.
+- Wrong answers fell where the description-length confidence now refuses coincidental programs: number of
+  divisors 53% wrong -> 0% (13% right -> 0%), second largest distinct 33% wrong -> 7%.
+- Still 0%: sort bars, denoise then crop, swap adjacent pairs, dense rank, trim then reverse, letter cipher,
+  power of two, rotate digits left, write in binary; holed-object recolouring 13%, size to colour 33%, shift
+  content 27%, nonce suffix by last letter 7%.
+- Round 3's grid families were harder for freeze-2 than round 2's (41% vs 77%), so each fresh round keeps
+  finding operations the library lacks. The gain this round (+5.2 points right, -1.8 wrong) is smaller than
+  round 2's (+13.5): most round-3 work fixed round-2 families, which this set does not repeat; what transferred
+  was the generic part (numpy- and stdlib-mined ops, the description-length confidence, the sequence library).
+- This set is now dev. Per-task results `results/blind_r3_freeze{2,3}.jsonl`; families `results/blind_r3_README.md`.
