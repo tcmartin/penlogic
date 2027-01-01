@@ -70,9 +70,64 @@ def features(fr, T, amb=None):
     return f
 
 
-def score(fr, T, amb=None):
+def is_question(fr, T):
+    """Questions and question-like requests (wh fillers, a question mark, an asked-for role)."""
+    return bool(fr.get("asks")) or any(r.get("wh") for r in fr.get("roles", {}).values()) or \
+        bool(T.w) and T.w[-1].form == "?"
+
+
+def question_features(fr, T):
+    f = {}
+    ws = T.w
+    low = [w.form.lower() for w in ws]
+    f["q_first=" + (low[0] if low and low[0] in ("what", "who", "whom", "where", "when", "why", "how", "which", "whose",
+                                                  "is", "are", "was", "were", "do", "does", "did", "can", "could", "will",
+                                                  "would", "should", "has", "have", "had") else "other")] = 1.0
+    f["q_mark=%d" % (bool(low) and low[-1] == "?")] = 1.0
+    v = T[fr["i"]] if 0 < fr.get("i", 0) <= len(ws) else None
+    f["q_pred_root=%d" % (v is not None and v.head == 0)] = 1.0
+    f["q_pred_rel=" + (v.deprel.split(":")[0] if v is not None else "none")] = 1.0
+    f["q_asks=" + str((fr.get("asks") or {}).get("role"))] = 1.0
+    f["q_kind=" + str(fr.get("kind"))] = 1.0
+    f["q_nwh_b" + _b(sum(1 for w in low if w in ("what", "who", "where", "when", "how", "which")), (0, 1))] = 1.0
+    f["q_quote=%d" % any(w in ("'", '"', "``", "''") for w in low)] = 1.0
+    f["q_imper=%d" % (v is not None and v.xpos == "VB" and not any(c.deprel.startswith("nsubj") for c in T.children(v.i)))] = 1.0
+    return f
+
+
+def _iso(p, pts):
+    """Monotone (isotonic) map from raw probability to calibrated probability, by linear interpolation."""
+    if not pts:
+        return p
+    if p <= pts[0][0]:
+        return pts[0][1]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if p <= x1:
+            return y0 + (y1 - y0) * (p - x0) / max(1e-9, x1 - x0)
+    return pts[-1][1]
+
+
+def raw(fr, T, amb=None, model=None):
     W = weights()
     if not W:
         return None
+    if "statement" in W:
+        q = is_question(fr, T) if model is None else model == "question"
+        M = W["question" if q else "statement"]
+        f = features(fr, T, amb)
+        if q:
+            f.update(question_features(fr, T))
+        z = sum(M["w"].get(k, 0.0) * v for k, v in f.items())
+        return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z)))), M
     z = sum(W.get(k, 0.0) * v for k, v in features(fr, T, amb).items())
-    return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z))))
+    return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z)))), None
+
+
+def score(fr, T, amb=None):
+    """Calibrated probability. Statements and questions have separate models, each a logistic score
+    followed by an isotonic map fitted on a held-out split (scripts/train_confidence2.py)."""
+    r = raw(fr, T, amb)
+    if r is None:
+        return None
+    p, M = r
+    return _iso(p, M.get("iso")) if M else p

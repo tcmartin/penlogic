@@ -911,6 +911,10 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             r = "recipient"
         if r is None:
             r = generic_role(k, T, i, base)
+        if k == "obj" and r == "attribute" and T[i].upos in ("NOUN", "PROPN", "NUM", "PRON") and (
+                T[i].upos != "NOUN" or any(c.deprel in ("nummod", "det", "nmod:poss") for c in T.children(i)) or
+                T[i].xpos == "NNS"):
+            r = "theme"      # "kept 12 shells": an object noun phrase isn't a predicate attribute
         if r is None or r in ("co-agent", "attribute"):
             dbg[k] = (mapping.get(k), "dropped:%s" % r)
             continue
@@ -1411,9 +1415,6 @@ def frames_from_trees(trees, _alt=False, _only=None):
     for fr in out:
         if alt is not None:
             fr["_stable"] = alt.get((fr["sent"], fr["i"]), 0)
-        T_ = tree_of.get(fr["sent"])
-        if T_ is not None and not _alt:
-            fr["confidence"] = _conf.score(fr, T_, _amb)
         a = _asks(fr, tree_of.get(fr["sent"]))
         if a:
             fr["asks"] = a
@@ -1422,6 +1423,9 @@ def frames_from_trees(trees, _alt=False, _only=None):
             if T_ is not None and T_.w[-1].form == "?" and T_.w[0].lemma.lower() in ("be", "do", "have", "can", "will", "would",
                                                                                    "should", "could", "may", "must", "shall"):
                 fr["asks"] = {"role": None, "type": "YESNO", "lat": None, "unit": None}
+        T_ = tree_of.get(fr["sent"])
+        if T_ is not None and not _alt:
+            fr["confidence"] = _conf.score(fr, T_, _amb)
     # "there" refers back to the last place mentioned
     last_place = None
     for fr in out:

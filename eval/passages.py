@@ -129,6 +129,25 @@ for p in rows:
         first = gs is next(x for x in p["states"] if x["owner"] == gs["owner"] and x["thing"] == gs["thing"])
         D["state %s %s %s" % ("first" if first else "later", "nonnum" if "nonnumeric" in p["tags"] else "num",
                               "missing" if v in ("missing", None) else "right" if abs(float(v) - float(gs["quantity"])) < 1e-6 else "wrong")] += 1
+        if v not in ("missing", None) and abs(float(v) - float(gs["quantity"])) > 1e-6 and not first and "nonnumeric" not in p["tags"]:
+            prev = [x for x in p["states"] if x["owner"] == gs["owner"] and x["thing"] == gs["thing"] and x["after_sent"] < gs["after_sent"]]
+            pv = ours_at(o, t, prev[-1]["after_sent"]) if prev else "missing"
+            prev_ok = prev and pv not in ("missing", None) and prev[-1]["quantity"] is not None and abs(float(pv) - float(prev[-1]["quantity"])) < 1e-6
+            gev = [e for e in p["events"] if e["sent"] == gs["after_sent"] and e["thing"] == gs["thing"] and gs["owner"] in (e["agent"], e["recipient"])]
+            oev = [e for e in st["events"] if e["sent"] == gs["after_sent"] and e["thing"] == t and o in (e["agent"], e["recipient"])]
+            if not prev_ok:
+                why = "earlier state already wrong/missing"
+            elif not oev:
+                why = "no event of ours for this pair in that sentence"
+            elif gev and not any(e["type"] == gev[0]["type"] or {e["type"], gev[0]["type"]} == {"gives", "receives"} for e in oev):
+                why = "event type differs (%s vs ours %s)" % (gev[0]["type"], oev[0]["type"])
+            elif gev and gev[0]["amount"] is not None and not any(e.get("amount_value") is not None and abs(float(e["amount_value"]) - gev[0]["amount"]) < 1e-6 for e in oev):
+                why = "amount differs (ours %s)" % oev[0]["amount_kind"]
+            elif len(oev) > len(gev):
+                why = "extra event of ours"
+            else:
+                why = "other"
+            D["wrong later num: " + why] += 1
         if v == "missing" or v is None:
             C["states_missing"] += 1
             if "nonnumeric" not in p["tags"]:

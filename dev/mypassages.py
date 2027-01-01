@@ -13,3 +13,23 @@ P = [
  ("Kofi had 60 dollars. He gave half of his money to his brother. His brother then spent 10 dollars. How much money does the brother have?", 20),
  ("The farm had 35 chickens. The farmer sold 12 chickens and bought 8 more. How many chickens does the farm have now?", 31),
 ]
+P2 = [
+ ("Ella had 20 beads. She used 8 beads to make a bracelet and gave the rest to her friend Zoe. How many beads did Zoe get?", 12),
+ ("Sam and Leo each had 10 cards. Sam gave 4 cards to Leo. How many cards does Leo have now?", 14),
+ ("Grace had 30 balloons. She gave away 12 of them. Then 5 balloons popped. How many balloons does Grace have?", 13),
+ ("Noah received 15 stamps from his uncle. He already had 9 stamps. How many stamps does Noah have now?", 24),
+ ("Amy had 24 cupcakes. She shared them equally among her 4 friends. How many cupcakes did each friend get?", 6),
+ ("Ivy baked 36 cookies. She gave 3 of her neighbours 5 cookies each. How many cookies does Ivy have left?", 21),
+ ("Carlos had 50 dollars. His mother gave him 20 more dollars. He then bought a game for 35 dollars. How much money does Carlos have now?", 35),
+ ("Hana and Rita went shopping. Hana bought 6 pens and Rita bought twice as many. How many pens did Rita buy?", 12),
+ ("There were 40 fish in a tank. Then 12 fish were moved to a pond. How many fish are in the tank now?", 28),
+ ("Paul had 18 toy cars. He lost a third of them at school. How many toy cars does Paul have now?", 12),
+ ("Maria had 25 apples. She ate 2 apples and then gave 10 apples to her brother. Her brother ate 3 of them. How many apples does her brother have?", 7),
+ ("Jack put his hat on the chair. His sister moved the hat to the closet. Then Jack took it to the car. Where is the hat now?", "car"),
+ ("Olivia had a kite. She gave it to Ben. Ben gave the kite to Chloe. Who has the kite now?", "Chloe"),
+ ("A school had 120 students. 45 of them went on a trip. How many students stayed at school?", 75),
+ ("Tina had 14 marbles and Lucy had 6 marbles. Tina gave Lucy some marbles, and now they both have the same number. How many marbles does Lucy have now?", 10),
+ ("Dan collected 32 shells. He kept 12 shells and put the rest in a box. How many shells are in the box?", 20),
+ ("Kim earned $40 on Monday and $25 on Tuesday. She spent $30 on a jacket. How much money does Kim have left?", 35),
+ ("Leah had 9 pencils. Her teacher gave her 6 more. She lost 2 pencils on the way home. How many pencils does Leah have?", 13),
+]
