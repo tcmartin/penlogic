@@ -98,27 +98,41 @@ keys, next_byte, counts = gpu.call("text.ngram_counts", data_u8, k=6)   # exact,
 top_ids, top_scores = gpu.call("text.bm25", indptr, term_ids, tf, qptr, qterms, idf, topk=10)
 ```
 
-## Status of the measurements (Jan 1, 10:40)
+## Status of the measurements (Jan 1, 14:00)
 
-**GPU throughput is not measured yet.** The service got the GPU for about five minutes (08:55-09:00). Since
-09:02 the distill teacher chain (nonneural-lm/distill round2_teacher.sh: t_gsm, then t_rs, about 10 h, then
-t_py, about 12 h) holds the one slot that gpu_run.sh's rule allows beside Glimmer (NEED + 1024 MB free: the
-teacher leaves about 1.3 GB free, gpud needs 1.62 GB to pass the gate). `tools/auto_qualify.sh` is running:
-it keeps a gpud launch queued through gpu_run.sh, and the moment the service starts it runs
-`tools/qualify_all.sh` (every comparison below on the GPU), writes `results/REPORT.md`, commits the results
-and stops the service. Status: `var/auto_qualify.status`.
+**First GPU run (10:53, teacher paused):** only typed.search was measured: 3.5x at depth 2 (2,000 tasks) and
+8.0x at depth 3 (300 tasks), identical results. Everything else hit CUDA out-of-memory inside the 286 MB cap
+(the cap held: the card never went below 1.08 GB free). Cause: kernels sized chunks from rough formulas and
+kept whole inputs, frontiers and outputs on the GPU, and a failed allocation failed the whole job.
 
-What is established:
+**Fixed since:** every kernel now goes through `Ctx.run_chunks` (measured bytes per item, half the live
+allowance, retry at half size with rollback on out-of-memory, outputs and frontiers on the host; see
+README), the allocator uses expandable segments, and `qualify_all.sh` runs each workload separately and
+records failures instead of stopping.
 
-| kernel | same results as the agent's code | where checked |
-|---|---|---|
-| linalg.* (gram, scatter, ridge, rls, adapter, kernel_ridge, pool, perceptron) | yes, rel. error ≤ 3e-14 (fp64); vs continual SuffRidge, Scatter, Scatter.adapter ≤ 3e-14 | GPU (08:56) and CPU device |
-| hashed.score / hashed.update | yes (score 1.5e-7 from float sum order; update exact) | GPU and CPU device |
-| the 46 grid ops | 0 mismatches vs arcsolve.transforms on 400 random grids | GPU (08:58) and CPU device |
-| grids.search | 30/30 ARC training tasks at depth 2 identical to arcsolve.search (same solutions, costs, predictions) | CPU device |
-| typed.search | 300/300 at depth 2 and 40/40 at depth 3 (exhaustive) identical to icl.compose states(); 0 overflow | CPU device |
-| games.rollout | identical final states to arc3 gpu_synth.Batch (256 games x 100 steps) | CPU device |
-| text.* | identical to the numpy references | CPU device (test written, GPU pending) |
+**Rehearsed without the GPU:** every kernel ran on the CPU-device build with a simulated 278 MB pool (every
+tensor counted, out-of-memory raised past 278 MB, as on the card). `results/rehearsal_cpu_sim278.jsonl`:
+
+| kernel | workload | result vs agent code | peak MB (of 278) | OOM retries |
+|---|---|---|---|---|
+| typed.search | 2,000 tasks d2 / 300 d3 / 1,000 d3 | identical (1 task overflow → CPU in each 2,000/1,000 set) | 66 / 65 / 112 | 0 |
+| grids.search | 100 ARC training d2, 100 generated d2, 15 training d3, 30 generated d3 | identical, all | 56 / 40 / 129 / 146 | 0 |
+| linalg.gram | 20k x 1792, fp64 / fp32 | 7e-16 / 3e-7 | 92 / 145 | 0 |
+| linalg.ridge | d=1792, 1 λ / 8 λ | 8e-16 / 1e-15 | 49 / 99 | 0 |
+| linalg.scatter | 2,000 support sets, d=1792 | 1.2e-14 | 188 | 0 |
+| linalg.adapter | d=1792 | 3.9e-13 | 98 | 0 |
+| linalg.kernel_ridge | 5,000 episodes | 3.9e-7 (the agent's code is float32) | 139 | 0 |
+| linalg.rls | 20k rows, d=512 | 9.5e-14 | 11 | 0 |
+| hashed.score | 50k rows x 80 x 80, 2^22 table | 3.7e-7 | 146 | 0 |
+| games.rollout | 4,096 games x 200 steps, render | identical | 48 | 0 |
+| text.ngram_counts | 8 MB, k = 3, 6, 11, 24 | identical | 157-160 | 0 |
+| text.bm25 | 500 queries x 20k docs | identical scores | 99 | 0 |
+
+The grid searches were rehearsed with fewer tasks than the GPU workloads (CPU torch is too slow for 400 tasks
+at depth 3); their memory per chunk is bounded the same way, and the seen sets are counted as a fixed cost.
+
+**Next:** one more GPU window for `tools/qualify_all.sh` (armed through `tools/auto_qualify.sh`; the
+coordinator's pause script waits for it).
 
 CPU baselines the GPU runs will be compared against (the agents' own code, one process, nice 10, under the
 machine's normal load of 35-50; process time is the fair number, wall time is what an agent waits):

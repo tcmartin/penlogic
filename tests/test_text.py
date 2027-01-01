@@ -15,11 +15,21 @@ for f in sorted(glob.glob("/home/trevor/Projects/Research/nonneural-icl/icl/*.py
     if len(buf) > mb * 1e6:
         break
 data = np.frombuffer(buf[:int(mb * 1e6)], np.uint8)
+import os, pickle
+phase = os.environ.get("PHASE", "both")
+cache = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "cpu_ref", f"text_{mb}.pkl")
+if os.path.exists(cache):
+    REF = pickle.load(open(cache, "rb"))
+else:
+    REF = {}
+    for k in (3, 6, 11, 24):
+        t = time.time(); c = time.process_time()
+        r = cpu.ngram_counts({"k": k}, data)
+        REF[k] = (r, time.time() - t, time.process_time() - c)
+    REF["bm25_pending"] = True
 bad = 0
-for k in (3, 6, 11, 24):
-    t = time.time(); c = time.process_time()
-    ref = cpu.ngram_counts({"k": k}, data)
-    cw, cc = time.time() - t, time.process_time() - c
+for k in ((3, 6, 11, 24) if phase != "cpu" else ()):
+    ref, cw, cc = REF[k]
     g.call("text.ngram_counts", data, k=k)
     out, info = g.call("text.ngram_counts", data, k=k, info=True)
     same = all(np.array_equal(a, b) for a, b in zip(out, ref))
@@ -49,9 +59,15 @@ idf = np.log((D - df + 0.5) / (df + 0.5) + 1).astype(np.float32)
 qlens = rng.integers(2, 8, Q)
 qptr = np.concatenate([[0], np.cumsum(qlens)])
 qterms = rng.zipf(1.3, qptr[-1]) % V
-t = time.time()
-ri, rs = cpu.bm25({}, ip, ind, tf, qptr, qterms, idf)
-cw = time.time() - t
+if "bm25" not in REF:
+    t = time.time()
+    REF["bm25"] = (cpu.bm25({}, ip, ind, tf, qptr, qterms, idf), time.time() - t)
+    REF.pop("bm25_pending", None)
+    os.makedirs(os.path.dirname(cache), exist_ok=True)
+    pickle.dump(REF, open(cache, "wb"))
+(ri, rs), cw = REF["bm25"]
+if phase == "cpu":
+    print("cpu reference cached"); sys.exit(0)
 g.call("text.bm25", ip, ind, tf, qptr, qterms, idf)
 (gi, gs), info = g.call("text.bm25", ip, ind, tf, qptr, qterms, idf, info=True)
 ok = np.allclose(gs, rs, rtol=1e-4, atol=1e-4)
