@@ -24,7 +24,7 @@ classifier per class. Everything is image filtering, table lookups and matrix ar
 ```
 cd /home/trevor/Projects/Research/nonneural-visual && git checkout imagenet-freeze-1
 systemd-run --user --unit=inet-sealed -p MemoryMax=4G -p MemorySwapMax=2G -p Nice=10 --collect --pipe \
-  /home/trevor/anaconda3/envs/cool/bin/python3 imagenet/score.py SEALED_PARQUET_DIR /srv/ai/projects/nonneural-visual/imagenet/sealed_predictions.jsonl 4 cpu
+  /home/trevor/anaconda3/envs/cool/bin/python3 /home/trevor/Projects/Research/nonneural-visual/imagenet/score.py SEALED_PARQUET_DIR /srv/ai/projects/nonneural-visual/imagenet/sealed_predictions.jsonl 4 cpu
 ```
 
 Test run of exactly this script on 2,494 dev images in 3 parquet files (`make_dev_shards.py`): top-1 40.7%,
