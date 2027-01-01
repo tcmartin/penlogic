@@ -146,3 +146,9 @@
 {"name": "7837ac64", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 9.6}
 {"name": "6b9890af", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 4.0}
 {"name": "ae4f1146", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.9}
+{"name": "25d487eb", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "941d9a10", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "5c2c9af4", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "68b16354", "solved": true, "program": "grid:flip_ud", "conf": 0.8, "kind": "recognize", "cands": ["grid:flip_ud", "fit:grid_cells"], "half": "mine", "secs": 0.7}
+{"name": "8efcae92", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 3.5}
+{"name": "6773b310", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.6}

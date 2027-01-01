@@ -216,3 +216,58 @@ Ridge with exact leave-one-out for many tasks at once, one CPU thread: 8,000-11,
 against 1,900-2,900 tasks/s in a per-task loop (k=10-20). GPU: not measured. `gpu_run.sh` refuses commands
 containing "bench", and my entry point is `bench/batched_fit.py`; a renamed wrapper was blocked by auto mode as a
 way around the guard, so I left it. Batched fitting on the CPU is already far faster than these benchmarks need.
+
+# Round 2 (Jan 1): coverage from data, small-k priors, weak word spots, fresh blind families
+
+## R2.1 Operations mined from data
+- **Python standard library** (`icl/stdops.py`): introspection of zero-argument `str` methods, unary builtins,
+  `math`, `statistics`, `operator` with constants 1-5 and 10, `itertools.accumulate` variants, predicate filters
+  and counts, int ops lifted to lists; each candidate run on probe values, failures dropped, identical behaviours
+  merged: 174 operations (105 list, 48 int, 21 str).
+- **Grid primitives** (`icl/gridops.py`): 69 composable primitives (object crops by size/position/colour,
+  scaling, tiling and mirror tiling, self-tiling, gravity, halves combined by and/or/xor/nor, overlays, symmetry
+  completion, lines, holes, majority colour, object counts, row sorting).
+- **Public ARC training tasks** (`bench/arc_mine.py`; ARC-1 + ARC-2 training, 626 tasks after dropping 12 whose
+  grids hash into the sealed list; 240 used, split by name into MINE and CHECK; 30 s per task, exact test outputs):
+
+| | MINE half | CHECK half |
+|---|---|---|
+| round-1 operations (base) | see below | see below |
+| + grid primitive pool | 14 / 124 | 13 / 116 |
+
+  On the tasks both runs finished: base 11 / 154, pool 18 / 154. More than half the tasks hit the 30 s limit
+  (the machine gives each process about a tenth of a core). Costs learned from the 14 MINE solves (which
+  operations were used) changed nothing on CHECK (11 / 90 with and without, on the tasks finished); no 2-step
+  program was solved twice, so no macro was mined. Mining from ARC needs far more solved tasks than this budget gives.
+
+## R2.2 A learned prior for small k (`icl/ranker.py`, `bench/train_ranker.py`)
+A logistic ranker over candidate programs (leave-one-out record, description length, kind, per-operation success
+rates, agreement between candidates), trained on 688 tasks from generated families and tested on 516 held-out
+ones (k = 2-5):
+
+| Selection | right | wrong | (no threshold) |
+|---|---|---|---|
+| leave-one-out + cost (threshold 0.40 tuned on training families) | 90.3% | 6.8% | 91.7% / 8.3% |
+| learned ranker (threshold 0.74) | 85.1% | 5.6% | 91.7% / 8.3% |
+
+No gain: on 350 of 517 held-out tasks there is only one candidate, and the right answer is among the candidates
+for 486 tasks against 473 picked right by leave-one-out. At k = 2-5 on these families the limit is coverage,
+not ranking. The ranker stays available (`ranker=True`), off by default; the compose threshold is now the
+tuned 0.40.
+
+## R2.3 Weak word spots (words benchmark, dev now; recognition + learning, same thresholds)
+New heads read from Glimmer's weights (`weights/glimmer_gender_capital_heads.py`, OV circuits of all 544 heads in
+layers 35-51 over 1,674 tokens): country -> capital is best served by **L40H18** (held-out hit@1 0.52, not the
+L40H27 adjective head), male <-> female by **L44H16**, the antonym head (female check hit@1 0.45, top-5 0.82).
+Answers from heads and stored directions now pass an output-domain gate (the answer must resemble the relation's
+known outputs), used for a relation only if it answers more known pairs correctly than without it.
+
+| Family | round 1 | round 2 |
+|---|---|---|
+| capital | 26.7% right / 31.7% wrong | 40.0% / 28.3% |
+| female | 55.0% / 38.3% | 68.3% / 30.0% |
+| all known, TUNE / HELD | 67.3% / 71.2% right | 70.2% / 70.8% right |
+| all made-up, HELD | 81.4% / 4.5% wrong | 81.4% / 4.5% |
+
+Gating the in-context offset learners as well made antonyms, plurals and comparatives worse (e.g. comparative
+58% -> 47%), so that change was reverted.
