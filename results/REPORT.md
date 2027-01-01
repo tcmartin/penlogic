@@ -4,9 +4,9 @@
 | typed.search | tasks 300, depth 3 | 300/300 | 9.37 CPU-s (51.66 s wall) | 1.711 s | 5.5x | 30.2x | 80 | 1229 |
 | typed.search | tasks 1000, depth 3 | 999/999 (1 overflow→CPU) | 33.10 CPU-s (173.62 s wall) | 6.244 s | 5.3x | 27.8x | 125 | 1165 |
 | grids.search | tasks 399, depth 2, source train | 399/399 | 15.83 CPU-s (94.64 s wall) | 13.565 s | 1.2x | 7.0x | 217 | 961 |
-| grids.search | tasks 400, depth 2, source train-s0.jsonl | 400/400 | 10.47 CPU-s (60.85 s wall) | 14.288 s | 0.7x | 4.3x | 52 | 1164 |
-| grids.search | tasks 60, depth 3, source train | 60/60 | 44.61 CPU-s (256.53 s wall) | 23.801 s | 1.9x | 10.8x | 155 | 955 |
-| grids.search | tasks 200, depth 3, source train-s0.jsonl | 200/200 | 78.40 CPU-s (395.81 s wall) | 50.291 s | 1.6x | 7.9x | 152 | 955 |
+| grids.search | tasks 400, depth 2, source train-s0.jsonl | 400/400 | 10.47 CPU-s (60.85 s wall) | 8.588 s | 1.2x | 7.1x | 113 | 1192 |
+| grids.search | tasks 60, depth 3, source train | 60/60 | 44.61 CPU-s (256.53 s wall) | 13.252 s | 3.4x | 19.4x | 154 | 1148 |
+| grids.search | tasks 200, depth 3, source train-s0.jsonl | 200/200 | 78.40 CPU-s (395.81 s wall) | 34.197 s | 2.3x | 11.6x | 155 | 1143 |
 | linalg.gram f64 | items 20000, note d=1792 fp64 vs agent SuffRidge.update | rel err 1.6e-15 | 3.46 CPU-s (7.41 s wall) | 0.490 s | 7.1x | 15.1x | 98 | 1135 |
 | linalg.gram f32 | items 20000, note d=1792, fp32 on GPU vs fp64 CPU | rel err 7.8e-07 | 3.46 CPU-s (7.41 s wall) | 0.188 s | 18.4x | 39.3x | 125 | 1135 |
 | linalg.ridge | items 1, note d=1792 vs SuffRidge.solve | rel err 3.6e-15 | 0.97 CPU-s (2.05 s wall) | 0.199 s | 4.9x | 10.3x | 81 | 1135 |
