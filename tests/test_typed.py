@@ -63,7 +63,7 @@ ovf = set(info["overflow"])
 solver = C.ComposeSolver(ops=OPS, fitters={}, max_depth=depth, prefit=False)
 solver.beam = 10 ** 9           # exhaustive: no beam and no state cap (matches depth <= 2 exactly; the CPU default beams depth 3)
 solver.max_states = 10 ** 9
-t0 = time.process_time()
+t0 = time.process_time(); tw = time.time()
 same = diff = skipped = reached = 0
 for t, (ex, q) in enumerate(tasks):
     xs = tuple(C.freeze(x) for x, _ in ex) + (C.freeze(q),)
@@ -83,7 +83,13 @@ for t, (ex, q) in enumerate(tasks):
         diff += 1
         if diff <= 5:
             print("DIFF", t, ex, q, "cpu", cpu, "gpu", gpu)
-cpu_s = time.process_time() - t0
+cpu_s = time.process_time() - t0; cpu_wall = time.time() - tw
+from tests.record import record
+m = info["metrics"]
+record(kernel="typed.search", tasks=N, depth=depth, identical=same, different=diff, overflow=skipped, reached=reached,
+       cpu_process_s=round(cpu_s, 3), cpu_wall_s=round(cpu_wall, 3), gpu_run_s=m["run_s"], gpu_wall_s=round(wall, 3),
+       speedup_run=round(cpu_wall / m["run_s"], 2), value_evals=m.get("value_evals"), frontier=m.get("frontier"),
+       peak_mb=m.get("peak_mb"), free_min_mb=m.get("free_min_mb"))
 print(f"tasks {N} depth {depth}: identical {same} (reached {reached}), different {diff}, skipped/overflow {skipped}; "
       f"cpu {cpu_s:.2f} CPU-s ({N / cpu_s:.0f} tasks/CPU-s); service wall {wall:.2f} s ({N / wall:.0f} tasks/s); "
       f"metrics {info['metrics']}")

@@ -69,7 +69,7 @@ if mode == "search":
     res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True)
     gpu_s = time.time() - t0
     gp = unpack_predictions(header, res)
-    t0 = time.process_time()
+    t0 = time.process_time(); tw = time.time()
     agree = dis = 0
     for t, task in enumerate(tasks):
         cs.reset_memo(); cs.KEEP = NoKeep()
@@ -85,6 +85,13 @@ if mode == "search":
             if dis <= 5:
                 print("DISAGREE task", t, "cpu", [(c, p) for c, p, _ in cpu_set][:6], "gpu", [(c, p) for c, p, _ in gpu_set][:6])
     cpu_s = time.process_time() - t0
-    print(f"tasks {len(tasks)} depth {depth}: identical {agree}, different {dis}; cpu {cpu_s:.1f} CPU-s, "
-          f"service wall {gpu_s:.2f} s, metrics {header.get('metrics')}")
+    m = header.get("metrics", {})
+    print(f"tasks {len(tasks)} depth {depth}: identical {agree}, different {dis}; cpu {cpu_s:.1f} CPU-s "
+          f"(wall {cpu_wall:.1f} s), service run {m.get('run_s')} s, wall {gpu_s:.2f} s, metrics {m}")
+    from tests.record import record
+    record(kernel="grids.search", source=src, tasks=len(tasks), depth=depth, identical=agree, different=dis,
+           cpu_process_s=round(cpu_s, 3), cpu_wall_s=round(cpu_wall, 3), gpu_run_s=m.get("run_s"), gpu_wall_s=round(gpu_s, 3),
+           speedup_run=round(cpu_wall / m["run_s"], 2) if m.get("run_s") else None, grid_evals=m.get("grid_evals"),
+           frontier=m.get("frontier"), peak_mb=m.get("peak_mb"), free_min_mb=m.get("free_min_mb"),
+           occupancy=m.get("occupancy"), solved=sum(1 for t in range(len(tasks)) if gp.get(t)))
     sys.exit(1 if dis else 0)
