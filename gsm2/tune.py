@@ -24,6 +24,9 @@ def collect(out, start, end, wfiles):
              "tgt": prob["target"]["dims"] is not None, "models": []}
         fr = solve_frame(prob)
         r["frame"] = None if fr is None else str(fr)
+        import formal
+        fv = formal.forced_value(prob)
+        r["formal"] = None if fv is None else str(fv)
         for w in W:
             c = candidates(prob, w)
             ans, margin, top = decide(c or [])

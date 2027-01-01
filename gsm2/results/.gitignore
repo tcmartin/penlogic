@@ -7,3 +7,6 @@ eval_*.jsonl
 tune_C2_main.jsonl
 *.done
 pred_model_freeze2_check_*.jsonl
+pred_model_freeze3_*.jsonl
+tune_X.jsonl.*
+!conf_X_p60.json

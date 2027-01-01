@@ -64,13 +64,23 @@ def answer_item(question, M, models):
         vf, va = verify_plan(r["models"][0]["expr"], prob)
         r["vfail"], r["vapplied"] = len(vf), va
     r["rules"] = rule_answers(prob)
+    if M.get("formal_gate"):
+        import formal
+        fv = formal.forced_value(prob)
+        r["formal"] = None if fv is None else str(fv)
     return decide_row(r, question, M)
 
 
 def decide_row(r, question, M):
     answer, how, conf = None, None, None
     C = M["confidence"]
-    if r["rules"]:
+    fv = r.get("formal")
+    if fv is not None and Fraction(fv).denominator == 1 and (
+            (r["models"][0]["pred"] is not None and Fraction(r["models"][0]["pred"]) == Fraction(fv)) or
+            any(Fraction(v) == Fraction(fv) for v in r["rules"].values())):
+        # the story's constraints force this answer and an independent solver found it too
+        answer, how = str(Fraction(fv)), "formal+" + ("search" if r["models"][0]["pred"] is not None and Fraction(r["models"][0]["pred"]) == Fraction(fv) else "rule")
+    elif r["rules"]:
         if len(set(r["rules"].values())) == 1:
             answer, how = list(r["rules"].values())[0], "+".join(sorted(r["rules"]))
         else:

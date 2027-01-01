@@ -781,6 +781,14 @@ def root_feats(nd, prob):
         f.append("rcnt:%d|t%d" % (max(-2, min(2, nd.cnt)), tc))
     if "roles" in OPTS:
         f += role_feats(nd)
+    if "state" in OPTS:
+        import state
+        f += state.plan_feats(nd, prob, leaf_roles)
+    if "formal" in OPTS:
+        import formal
+        ok = formal.verify(prob, nd.val)
+        if ok is not None:
+            f.append("fv:%s" % ("agree" if ok else "disagree"))
     if "shapes" in OPTS:
         sh = shape(nd)
         if len(sh) < 60:

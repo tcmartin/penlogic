@@ -29,7 +29,10 @@ def load_spec(spec, end):
             _, a, b = part.split(":")
             out += load("train")[int(a):int(b)]
         else:
-            out += [json.loads(l) for l in open(part)]
+            rows = [json.loads(l) for l in open(part)]
+            for k, r in enumerate(rows):
+                r.setdefault("id", "%s-%06d" % (part.rsplit("/", 1)[-1], k))
+            out += rows
     return out
 
 
@@ -37,7 +40,8 @@ items = load_spec(spec, end)
 items = [x for i, x in enumerate(items) if i % nsh == shard]
 w = defaultdict(float)
 if init:
-    w.update(json.load(open(init))["w"])
+    import gzip
+    w.update(json.load(gzip.open(init, "rt") if init.endswith(".gz") else open(init))["w"])
 u = defaultdict(float)
 c = [1]
 cur = [None]
