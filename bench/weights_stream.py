@@ -126,6 +126,10 @@ def part_a(out, level=1):
         rng.shuffle(gs)
         split[d] = (gs[::2], gs[1::2])
     N_TRAIN, N_TEST = 120, 150
+    # a quarter of each domain's training groups is held out as the gate's dev set (dev episodes drawn from the
+    # training groups themselves were useless: 92% dev vs 43% test, the adapter had learned those very groups)
+    devg = {d: split[d][0][:max(5, len(split[d][0]) // 4)] for d in doms}
+    split = {d: (split[d][0][len(devg[d]):], split[d][1]) for d in doms}
     train = {d: list(episodes(split[d][0], N_TRAIN, 100 + i)) for i, d in enumerate(doms)}
     test = {d: list(episodes(split[d][1], N_TEST, 900 + i)) for i, d in enumerate(doms)}
     frozen = CategoryLearner(use_adapter=False, use_mix=False)
@@ -138,7 +142,7 @@ def part_a(out, level=1):
     R = {k: [] for k in list(systems) + ["latest", "gated"]}
     # gated: statistics always accumulate (nothing is forgotten), but the deployed function (which parts are
     # switched on) changes only if no seen domain's dev accuracy drops; dev = 40 episodes from training groups
-    dev = {d: list(episodes(split[d][0], 40, 500 + i)) for i, d in enumerate(doms)}
+    dev = {d: list(episodes(devg[d], 40, 500 + i)) for i, d in enumerate(doms)}
     deployed = (frozen, "frozen")
     gate_log = []
     for i, d in enumerate(doms):
