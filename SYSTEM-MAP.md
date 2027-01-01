@@ -437,7 +437,12 @@ value), the cheapest reading of that token span; cells are built once per span f
 postfix and infix operations) and pruned to the 8 cheapest. pieces() memoises by (start token, values added so
 far), so a suffix is re-charted only when the running history differs (references and implicit arguments read
 the history). learn_td.py adds a learned value per operation (TD(lambda) over the derivation of each checked
-reading) as a cost bias in the chart.
+reading) as a cost bias in the chart. Measured on fixed samples (160 train, 160 dev-train, 220 blind set 1,
+400 held-out families), with and without the biases: 142/1/17, 65/12/83, 116/35/69 -> 116/36/68, 281/15/104
+unchanged. The reward is too weak to order the search: 94-96% of answered readings pass the checks, so the
+values barely separate operations, and the one strong signal (division, value 0.78) came from readings that
+also print the input number. The biases are not installed (no learned_spot.json); the hook stays. Biases are
+keyed by OPS position, so learn_td.py must be rerun after any change to the OPS table.
 
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
