@@ -24,11 +24,11 @@ agents (any Python with numpy)                         gpud (one process, one CU
                                                           var/jobs.jsonl  var/events.jsonl  var/status.json
 ```
 
-* **Launch.** Only through `nonneural-lm/jobs/gpu_run.sh 700 ...` (it waits until Glimmer is healthy and
+* **Launch.** Only through `nonneural-lm/jobs/gpu_run.sh 600 ...` (it waits until Glimmer is healthy and
   NEED_MB + 1024 MB is free, and reserves the memory for the first 120 s). `python -m gpud.client start` does
   this in the background; the client also does it by itself on the first call when the service is down.
-  NEED_MB = 700 is honest: the CUDA context with cuBLAS/cuSOLVER loaded measured 330-350 MB on this card, and
-  the pool is capped at the rest with `torch.cuda.set_per_process_memory_fraction`.
+  NEED_MB = 600 is honest: the CUDA context with cuBLAS/cuSOLVER loaded measured 322 MB on this card (read
+  from nvidia-smi for the service's own pid at start), and the pool (278 MB) is capped with `torch.cuda.set_per_process_memory_fraction`.
 * **Memory beside Glimmer.** The work allowance is `min(pool, held + free_on_card - 600 MB - 64 MB) × scale`,
   so the service only grows into memory that leaves 600 MB free. A watchdog reads free memory twice a second:
   below 600 MB it empties the cache and halves `scale`; if the allowance falls under 16 MB, kernels pause at
@@ -67,6 +67,12 @@ agents (any Python with numpy)                         gpud (one process, one CU
 | d | `games.rollout` | the ARC-3 agent's synthetic keyboard games, sync-free step captured as a CUDA graph |
 | e | `text.ngram_counts` | exact (context, next byte) counts with the byte LM's context hash |
 | e | `text.bm25` | BM25 top-k for many queries over a sparse document block |
+
+The service also answers `reload` (re-import the kernel modules without giving up the GPU slot) and
+`stats`. It forces cuSOLVER for linear algebra: with PyTorch's default, the first eigh went to MAGMA, took
+32 s and about 1.1 GB outside the caching allocator (the card's free memory fell to 274 MB for two minutes
+on Jan 1, 08:55-08:57; no other job was running then). With cuSOLVER the start and eigh at d = 64, 512 stay
+inside the cap.
 
 Agent-facing usage, CPU fallbacks and measured speedups: INTEGRATION.md.
 

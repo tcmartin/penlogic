@@ -42,7 +42,7 @@ W, e = gpu.call("linalg.adapter", Sw_total, Sb_total, nw=nw, nb=nb, r=32)      #
 P, W = gpu.call("linalg.rls", P, W, X_new, Y_new)      # RLS block update; P = I/λ, W = 0 to start
 S = gpu.call("linalg.kernel_ridge", Fs, Yonehot, Fq, ridge=0.15)   # [B, ns, D], [B, ns, C], [B, nq, D]
 V = gpu.call("linalg.pool", table_ref, ids, offsets, scale=1/500)  # astra's encode(): pooled, L2-normalised
-scores, argmax = gpu.call("hashed.score", w_ref, feats_u64, nf, bits=22, nclass=K, return_scores=True)
+scores, argmax = gpu.call("hashed.score", w_ref, feats_u64, nf, bits=22, nclass=K)
 w, u = gpu.call("hashed.update", w, u, feats_u64, cls, d, c, nf, bits=22)
 ```
 
@@ -98,4 +98,49 @@ keys, next_byte, counts = gpu.call("text.ngram_counts", data_u8, k=6)   # exact,
 top_ids, top_scores = gpu.call("text.bm25", indptr, term_ids, tf, qptr, qterms, idf, topk=10)
 ```
 
-MEASUREMENTS
+## Status of the measurements (Jan 1, 10:40)
+
+**GPU throughput is not measured yet.** The service got the GPU for about five minutes (08:55-09:00). Since
+09:02 the distill teacher chain (nonneural-lm/distill round2_teacher.sh: t_gsm, then t_rs, about 10 h, then
+t_py, about 12 h) holds the one slot that gpu_run.sh's rule allows beside Glimmer (NEED + 1024 MB free: the
+teacher leaves about 1.3 GB free, gpud needs 1.62 GB to pass the gate). `tools/auto_qualify.sh` is running:
+it keeps a gpud launch queued through gpu_run.sh, and the moment the service starts it runs
+`tools/qualify_all.sh` (every comparison below on the GPU), writes `results/REPORT.md`, commits the results
+and stops the service. Status: `var/auto_qualify.status`.
+
+What is established:
+
+| kernel | same results as the agent's code | where checked |
+|---|---|---|
+| linalg.* (gram, scatter, ridge, rls, adapter, kernel_ridge, pool, perceptron) | yes, rel. error ≤ 3e-14 (fp64); vs continual SuffRidge, Scatter, Scatter.adapter ≤ 3e-14 | GPU (08:56) and CPU device |
+| hashed.score / hashed.update | yes (score 1.5e-7 from float sum order; update exact) | GPU and CPU device |
+| the 46 grid ops | 0 mismatches vs arcsolve.transforms on 400 random grids | GPU (08:58) and CPU device |
+| grids.search | 30/30 ARC training tasks at depth 2 identical to arcsolve.search (same solutions, costs, predictions) | CPU device |
+| typed.search | 300/300 at depth 2 and 40/40 at depth 3 (exhaustive) identical to icl.compose states(); 0 overflow | CPU device |
+| games.rollout | identical final states to arc3 gpu_synth.Batch (256 games x 100 steps) | CPU device |
+| text.* | identical to the numpy references | CPU device (test written, GPU pending) |
+
+CPU baselines the GPU runs will be compared against (the agents' own code, one process, nice 10, under the
+machine's normal load of 35-50; process time is the fair number, wall time is what an agent waits):
+
+| workload | agent's CPU code | CPU-s | wall s |
+|---|---|---|---|
+| 20k rows, d=1792: XᵀX, XᵀY | continual SuffRidge.update | 3.5 | 7.4 |
+| ridge solve, d=1792 (one λ / 8 λ) | SuffRidge.solve / numpy | 1.0 / 7.7 | 2.1 / 15.5 |
+| scatter, 2,000 support sets x 10 words, d=1792 | continual Scatter.update | **410.9** | **1640.6** |
+| scatter adapter, d=1792 | Scatter.adapter | 48.7 | 98.2 |
+| few-shot kernel ridge, 5,000 episodes | kernel_ridge_predict | 0.43 | 3.1 |
+| RLS, 20k rows, d=512, blocks of 256 | numpy | 34.9 | 68.5 |
+| hashed perceptron scores, 50k rows x 80 feats x 80 classes | numpy (the parser's C core is faster) | 13.4 | 105.5 |
+| grid search depth 2, 399 ARC training tasks | arcsolve.search, exhaustive settings | 15.8 | 94.6 |
+| grid search depth 2, 400 generated tasks (gen train-s0) | arcsolve.search | 10.5 | 60.8 |
+| grid search depth 3, 60 ARC training tasks | arcsolve.search | 44.6 | 256.5 |
+| grid search depth 3, 200 generated tasks | arcsolve.search | 78.4 | 395.8 |
+| ICL DP depth 2, 2,000 int/list tasks | icl.compose ComposeSolver.states | 7.5 | 40.6 |
+| ICL DP depth 3 (exhaustive), 300 / 1,000 tasks | ComposeSolver.states, beam off | 9.4 / 33.1 | 51.7 / 173.6 |
+| 4,096 games x 200 steps with 64x64 render | arc3 gpu_synth.Batch on CPU | 29.2 | 214.8 |
+
+Expectations, to be confirmed or refuted by the run: the continual agent's scatter statistics (410 CPU-s) and
+adapter (49 CPU-s) are dense fp64 products and eigensolves that the GPU should do in seconds; the grid and ICL
+searches are launch-bound on a 4-core machine at load 40, so they pay only with hundreds of tasks per call;
+few-shot kernel ridge is too small per episode to gain after sending 360 MB of features over the socket.
