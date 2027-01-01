@@ -35,9 +35,12 @@ def main():
         cs = {c.id: c for c in cases.split(split)}
         for l in f.read_text().splitlines():
             r = json.loads(l)
-            if not any(r.get("stats", {}).get(k, 0) for k in TRIGGER[piece]):
-                continue
             c = cs[r["id"]]
+            if piece == "imagenet":
+                if c.image is None:                  # the photo classifier can only matter where there is a photo
+                    continue
+            elif not any(r.get("stats", {}).get(k, 0) for k in TRIGGER[piece]):
+                continue
             text, w, dt = run_case(c, router)
             g = grade(c, text)
             if split != "regress":
