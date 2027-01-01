@@ -119,8 +119,9 @@ for ps in range(int(np.ceil(passes))):
                 lsum += float(-torch.log(p[ar, tgt].clamp_min(1e-12)).sum())
             del x, s, p, g
         Vc.mul_(0.9).add_(G).add_(Wc, alpha=wd); vc.mul_(0.9).add_(gb)
-        Wc.sub_(lr * Vc); bc.sub_(lr * vc)
+        Wc.add_(Vc, alpha=-lr); bc.add_(vc, alpha=-lr)
         WT[ci] = Wc.cpu(); VT[ci] = Vc.cpu(); b[ci] = bc.cpu(); vb[ci] = vc.cpu()
+        del Wc, Vc, G, bc, vc, gb                      # free before the next step allocates its columns
         if step % 500 == 0:
             losses.append(lsum / len(tg))
             print(f"    step {step} seen {seen}/{int(total)} lr {lr:.2f} sampled-softmax loss {losses[-1]:.4f} {time.time() - t0:.0f}s", flush=True)

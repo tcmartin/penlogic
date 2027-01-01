@@ -4,7 +4,38 @@ An ImageNet-1k classifier that runs no neural network. It is the classic 2010-20
 dense SIFT-like and colour descriptors, Fisher vectors against fixed Gaussian mixtures, and one linear
 classifier per class. Everything is image filtering, table lookups and matrix arithmetic.
 
-__RESULTS__
+## Result (frozen as tag `imagenet-freeze-1`)
+
+| | dev top-1 | dev top-5 |
+|---|---|---|
+| frozen model: linear softmax + 300 pair specialists | **39.9%** | **62.9%** |
+| same without the pair specialists | 39.5% | 62.9% |
+
+- Dev split: 25,000 training images (25 per class, the smallest sha256 of the image path). Never trained on.
+  Dev was used to choose a few settings (learning rate, classes per step, focal gamma, number of passes);
+  the specialist threshold was chosen on one half of dev and its gain checked on the other half (+0.3 to +0.5).
+  So dev is slightly optimistic; the sealed validation number is the honest one.
+- Trained on all 1,256,167 other training images.
+- Model size: 121,391,508 bytes of tables in `model/` (plus a few KB of JSON) (classifier 93.2 MB as float16, pair specialists 28.0 MB,
+  PCA + GMM tables 0.24 MB). No neural network anywhere.
+
+### How to score the sealed validation set (run once)
+
+```
+cd /home/trevor/Projects/Research/nonneural-visual && git checkout imagenet-freeze-1
+systemd-run --user --unit=inet-sealed -p MemoryMax=4G -p MemorySwapMax=2G -p Nice=10 --collect --pipe \
+  /home/trevor/anaconda3/envs/cool/bin/python3 imagenet/score.py SEALED_PARQUET_DIR /srv/ai/projects/nonneural-visual/imagenet/sealed_predictions.jsonl 4 cpu
+```
+
+Test run of exactly this script on 2,494 dev images in 3 parquet files (`make_dev_shards.py`): top-1 40.7%,
+top-5 63.0%, 185 s (13.5 images/s with the machine shared), predictions sha256 998705c0…
+
+It reads only the image column, writes every prediction to the output file (it refuses to overwrite), prints the
+file's sha256, and only then reads the labels and prints top-1 and top-5.
+Expected cost on this machine: about 1 to 2 hours for 50,000 images on 4 CPU workers when the machine is
+shared as it was during this work (8-17 images/s; about 15 minutes if the CPU were free); memory under 3 GB.
+
+
 
 ## How it works
 
@@ -32,8 +63,10 @@ Files:
 | `make_split.py` | index of all 1,281,167 training images; dev split = per class, the 25 images with the smallest sha256(image path) |
 | `feats.py`, `tfeats.py`, `fv.py`, `pipeline.py` | descriptors, PCA/GMM/Fisher vector, the frozen pipeline |
 | `fit_model.py` | fits PCA + GMM tables on 8,000 training images from shards 0-19 (no dev images) |
-| `extract.py`, `run_extract.sh` | one pass over the shards that writes 4-bit codes for the dev split and a training subset |
-| `train_clf.py` | one-vs-rest logistic regression on the GPU (small memory: 50 classes at a time) |
+| `extract.py`, `run_extract.sh` | passes over the shards that write 4-bit codes (CPU and GPU extractors can share a pass) |
+| `train_gpu.py`, `run_train_gpu.sh`, `gpu_retry.sh` | the final trainer: class-sampled softmax, weights in RAM, a sliver on the GPU |
+| `train_clf.py`, `train_full.py` | earlier trainers (full softmax / one-vs-rest on CPU) |
+| `confusions.py`, `eval_dev.py` | confusion analysis, pair specialists, dev scoring as score.py does it |
 | `score.py` | the sealed-evaluation script |
 | `pilot.py`, `pilot_data.py`, `pilot_results.jsonl` | the 100-class pilot, including the weight-reading tests |
 | `make_dev_shards.py` | writes 2,494 dev images into 3 parquet files to test `score.py` |
@@ -72,7 +105,14 @@ but it costs CPU time this machine didn't have, so it was left out.
 | 200 images per class, softmax, 3 epochs (CPU) | 24.7% | 44.0% | `train_clf.py`, lr 60 with centred features; lr 2 and 8 learned far too slowly |
 | + pair specialists for the 300 most confused pairs | +0.6 | | 24.5% -> 25.1% on the half of dev not used to pick the threshold (`confusions.py`) |
 | + test-time mirror averaging | +0.1 | +0.3 | 24.7% -> 24.8%; not worth doubling the run time, left out (`flip_eval.py`) |
-| class-sampled softmax (32 classes per step), 3 passes | 22.5% | 42.2% | `train_gpu.py` on CPU: 2.2 points below the full softmax, about 8x less arithmetic |
+| class-sampled softmax, 32 classes per step, 3 passes | 22.5% | 42.2% | `train_gpu.py`: 2.2 points below the full softmax, about 8x less arithmetic |
+| 128 classes per step | 23.8% | 43.6% | |
+| 256 classes per step | 24.1% | 43.8% | |
+| + focal weighting (hard examples count more), gamma 1 / 2 | 24.6% / 24.6% | 44.6% / 44.9% | kept gamma 2 |
+| **all 1,256,167 training images**, 3 passes (GPU) | 38.6% | 61.9% | the big gain: 6.3x more data |
+| 6 passes | 39.5% | 62.9% | |
+| + pair specialists | 39.9% | 62.9% | |
+| averaging the 3-pass and 6-pass classifiers | 39.3% | 62.7% | no gain, left out |
 | 4-bit codes instead of floats | | | cosine 0.983 to the float vectors; 23 KB per image |
 
 ## Compute notes (measured on this machine, Dec 31)
@@ -92,7 +132,23 @@ A CPU and a GPU extractor can work on the same pass: each shard is claimed once 
 The CPU extractor was once killed by the 4 GB memory cap while it held the 24 GB output as a writable memmap;
 it now writes rows with `pwrite`.
 
-__MORE__
+Classifier training on the GPU (`train_gpu.py`, 220 MB of allocations): about 1,000 images/s, so 6 passes over
+1.26M images took 2.9 hours. The same code on the shared CPU was roughly 10x slower.
+
+## Things that did not make it
+
+- Pseudo-labelling: all 1.28M training images already have labels and the validation set is sealed, so there
+  was no unlabelled data to label. Hard-example weighting (focal loss) is in the final trainer.
+- Codebook refinement: refitting the GMMs would mean re-extracting every image (about 20 hours here).
+- The raw-patch block (+1.3 points in the pilot) and larger images: both cost CPU time the machine didn't have.
+- Reading weights: see the pilot table. Nothing read from Glimmer or Qwen beat the data's own PCA.
+
+## Most confused classes (3-pass model, `confusions_full_3pass.txt`)
+
+Fine-grained pairs dominate: hoopskirt/overskirt, schooner/yawl, mushroom/bolete, horned viper/sidewinder,
+space bar/typewriter keyboard, tusker/African elephant. Small hand-held objects (spatula, water jug, hair spray,
+hammer, hatchet) and some dog breeds are almost never right: the object is a small part of a 160x212 picture.
+
 
 ## Published non-neural ImageNet numbers
 

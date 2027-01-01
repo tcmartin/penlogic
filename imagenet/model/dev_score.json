@@ -1,0 +1,2 @@
+{"dev_images": 25000, "main_top1": 0.3948, "main_top5": 0.6292, "with_specialists_top1": 0.3988, "with_specialists_top5": 0.6292,
+ "report_half_main_top1": 0.3965, "report_half_with_specialists_top1": 0.3997}
