@@ -118,8 +118,9 @@ Frames rewrote at least one sentence in 49 of the 420 problems. The rewrite is s
 sentence is replaced only when every word in it belongs to the one frame being realised
 ("Jo gave 3 apples to Kim."). On these problems that bought one more right answer for
 math-freeze-4 and one more wrong one; formal2 forced one more answer, not a right one.
-The separate role formaliser reads frames instead of wording, is exact when it answers
-(6 of 6 right on all 5,983 GSM8K dev-train problems) but almost never answers, because real
+The separate role formaliser reads frames instead of wording, is precise when it answers
+(12 of 14 right on all 5,983 GSM8K dev-train problems at the freeze; 6 of 6 with the earlier
+greedy parser) but almost never answers, because real
 problems need units, rates and percentages that it doesn't model. So the honest result is:
 frames carry across rewording far better than surface patterns (see the blind set above), but
 the maths formalisers that consume them only cover a thin slice of problems, and that, not

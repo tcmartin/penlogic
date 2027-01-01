@@ -14,5 +14,6 @@ math-freeze-4, raw then canonical when raw refuses      26     14
 role formaliser (roleform.py) alone                      1      0
 math-freeze-4 then role formaliser                      25     13
 
+Role formaliser on all 5,983 GSM8K dev-train problems at the freeze: 14 answered, 12 right.
 Before the freeze the same table (greedy parser) gave identical counts except 48 problems
 rewritten. The reworded counts were looked at three times in all while building.

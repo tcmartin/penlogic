@@ -69,7 +69,8 @@ Any Python 3.9+ works: `python3 -m nnstruct serve` from the repo folder.
    Feed the canonical text to `formal2.forced_value(prepare(text))` when the raw text refuses.
 2. `downstream/roleform.py` is a separate formaliser that reads frames, not wording: stocks,
    transfers, gains, losses, comparisons ("4 more than", "twice as many as") and group totals,
-   solved exactly, refusing unless every number is used and the answer is forced.
+   solved exactly, refusing unless every number is used and the answer is forced
+   (12 of 14 right on GSM8K dev-train, 0 of 1 on the reworded set: precise but narrow).
    `forced_value(question) -> Fraction | None`.
    Neither edits gsm2; `downstream/run_math.py` shows how to call gsm2 from its venv.
 
