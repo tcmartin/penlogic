@@ -312,6 +312,13 @@ def relations_in(T, ants=None, context=None):
                 thing = T[w.i + 2].lemma.lower()
             subj, si = _subject(T, w.i, ants, poss=True)
             ref = _after(T, close, ants)
+            if thing is None:
+                # "as many as Ben": the thing last counted, in this sentence or before
+                for j in range(w.i - 1, 0, -1):
+                    x = T[j]
+                    if x.upos == "NOUN" and (num_tokens(T, j) or x.xpos == "NNS"):
+                        thing = x.lemma.lower(); break
+                thing = thing or context.get("last_counted")
             if subj and ref:
                 out.append({"type": "times", "subject": subj, "than": ref, "thing": thing, "value": fac, "i": w.i, "sent": sent})
         # "twice the number of cards that Ada has", "half the amount of money"
