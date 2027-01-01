@@ -8,6 +8,7 @@ WS_OFF is a comma-separated list of pieces to turn off:
     icl     the in-context-learning path (nonneural-icl) beside code search and the ARC solver
     vote    agreement between readings (program search vs ICL)
     td      the TD value table in the router
+    knowledge world-knowledge entries about the pictured thing (ws/wiki.py, local Wikipedia text)
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """

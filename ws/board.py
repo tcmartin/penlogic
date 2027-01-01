@@ -246,6 +246,27 @@ def _seed_image(ws, b):
         ws.trace.append(("vision", "classify", f"{lab} ({'confident' if conf else 'uncertain'})"))
         return lab
     b.post("the label class name of what the image shows", label, "word", "vision")
+    # world knowledge about the pictured thing, from the local Wikipedia text (ws/wiki.py), lazily
+    from ws.settings import on as _on
+    if _on("knowledge"):
+        def fact(rel):
+            def g():
+                from ws import wiki
+                f = wiki.facts(label())
+                if rel == "breed":
+                    if f.get("breed_of") != "dog":
+                        raise Fail("not a dog breed")
+                    return label()
+                if rel not in f:
+                    raise Fail("no fact")
+                ws.trace.append(("knowledge", rel, f[rel]))
+                return f[rel]
+            return g
+        b.post("the breed of dog shown in the image", fact("breed"), "word", "knowledge")
+        b.post("the kind type category of thing animal object shown in the image", fact("kind"), "word", "knowledge")
+        b.post("the sport the thing in the image is used for played with belongs to", fact("sport"), "word", "knowledge")
+        b.post("what the thing in the image is used for its use purpose job", fact("use"), "word", "knowledge")
+        b.post("where the thing in the image is found lives place", fact("place"), "word", "knowledge")
     try:
         objs = vision.objects(ws)
     except Exception:
