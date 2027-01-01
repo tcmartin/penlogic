@@ -8,7 +8,7 @@ This checks that the sentence answers the asked relation rather than just sharin
 import os, re, sys
 from functools import lru_cache
 
-STRUCT = os.environ.get("NNQA_STRUCT", "/media/trevor/ac1a2184-6372-4fc3-914c-df1aa95655bd/trevor/nonneural-qa/structure-freeze-2")
+STRUCT = os.environ.get("NNQA_STRUCT", "/media/trevor/ac1a2184-6372-4fc3-914c-df1aa95655bd/trevor/nonneural-qa/structure-freeze-3")
 _ok = None
 
 
