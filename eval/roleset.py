@@ -29,6 +29,7 @@ def mine(fr):
 
 
 C = collections.Counter()
+CONF = []
 tagC = collections.defaultdict(collections.Counter)
 roleC = collections.defaultdict(collections.Counter)
 errs = collections.Counter()
@@ -141,6 +142,8 @@ for g in rows:
         exact.append(ok_all and not extra and num_ok)
         C["roles_all_ok"] += ok_all
         C["exact"] += ok_all and not extra and num_ok
+        if fr is not None and fr.get("confidence") is not None:
+            CONF.append((fr["confidence"], int(ok_all and not extra and num_ok)))
     inv = len(set(sigs)) == 1 and sigs[0] is not None
     from nnstruct.roles import COARSE
     known = set(COARSE.values()) | {"be", "weather"}
@@ -181,6 +184,23 @@ print("distractors told apart from their group: %d/%d (%.1f%%); distractor gold 
     C["distractor_differs"], C["distractors"], 100 * C["distractor_differs"] / max(1, C["distractors"]), 100 * C["dist_roles_ok"] / max(1, C["distractors"])))
 for h in ("roles swapped", "different event", "different number", "negated"):
     print("   %-17s %d/%d" % (h, C["dist_" + h + "_differs"], C["dist_" + h]))
+if CONF:
+    import math
+    ps = [p for p, _ in CONF]; ys = [y for _, y in CONF]
+    order = sorted(range(len(ps)), key=lambda k: ps[k])
+    rank = [0] * len(ps)
+    for r_, k in enumerate(order):
+        rank[k] = r_ + 1
+    npos = sum(ys); nneg = len(ys) - npos
+    auc = (sum(rank[k] for k in range(len(ys)) if ys[k]) - npos * (npos + 1) / 2) / max(1, npos * nneg)
+    print("frame confidence: AUC %.3f; mean confidence %.3f vs share exactly right %.3f" % (auc, sum(ps) / len(ps), npos / len(ys)))
+    for lo, hi in ((0, .3), (.3, .5), (.5, .7), (.7, .85), (.85, 1.01)):
+        sel = [y for p, y in CONF if lo <= p < hi]
+        if sel:
+            print("   confidence %.2f-%.2f: %4d wordings, %.1f%% exactly right" % (lo, min(hi, 1), len(sel), 100 * sum(sel) / len(sel)))
+    for t in (0.5, 0.7):
+        sel = [y for p, y in CONF if p >= t]
+        print("   confidence >= %.1f: %d of %d kept, %.1f%% exactly right" % (t, len(sel), len(CONF), 100 * sum(sel) / max(1, len(sel))))
 print("missing core roles by voice of the main frame:", {k: v for k, v in C.items() if k.startswith("miss_")})
 print("missing filler token positions:")
 for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("pos:")), key=lambda x: -x[1])[:40]:

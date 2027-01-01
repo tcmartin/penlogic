@@ -42,6 +42,8 @@ lib.parser_joint_pass.argtypes = [P, P, P, ctypes.c_uint64, ctypes.c_int, ctypes
 lib.tagger_top3.restype = ctypes.c_long
 lib.tagger_top3.argtypes = [P, ctypes.c_uint64, ctypes.c_int, P, ctypes.c_int, P, ctypes.c_int, P, ctypes.c_int, P,
                             ctypes.c_float]
+lib.set_alt_out.restype = None
+lib.set_alt_out.argtypes = [P, P]
 lib.set_margin_out.restype = None
 lib.set_margin_out.argtypes = [P]
 lib.scatter_f16.restype = None

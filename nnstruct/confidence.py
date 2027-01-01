@@ -64,6 +64,7 @@ def features(fr, T, amb=None):
         f["calib_min_b" + _b(c["min_kept"], (1, 3, 6, 12))] = 1.0
     f["calib_dropped_b" + _b(c.get("n_dropped") or 0, (0, 1, 2))] = 1.0
     f["main_rank"] = float(fr.get("_main_rank", 0))
+    f["stable=%s" % fr.get("_stable", "na")] = 1.0
     f["nsent_b" + _b(fr.get("sent", 0), (0, 1))] = 1.0
     return f
 

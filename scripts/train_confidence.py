@@ -56,23 +56,12 @@ def mat(X):
     return A
 
 
-A, a = mat(Xtr), np.array(ytr, float)
-w = np.zeros(len(keys))
-lam = 1.0
-for it in range(3000):
-    p = 1 / (1 + np.exp(-(A @ w)))
-    g = A.T @ (p - a) / len(a) + lam * w / len(a)
-    w -= 0.5 * g
-D, d = mat(Xdv), np.array(ydv, float)
-zd = D @ w
-print("before Platt scaling: mean confidence %.3f vs accuracy %.3f" % ((1 / (1 + np.exp(-zd))).mean(), d.mean()))
-# Platt scaling on the dev half: p = sigmoid(a z + b)
-a_, b_ = 1.0, 0.0
-for it in range(5000):
-    p = 1 / (1 + np.exp(-(a_ * zd + b_)))
-    a_ -= 0.5 * ((p - d) * zd).mean(); b_ -= 0.5 * (p - d).mean()
-pd = 1 / (1 + np.exp(-(a_ * zd + b_)))
-print("Platt scaling on blind-3 dev: a %.3f b %.3f" % (a_, b_))
+def fit(A, a, lam=3.0, iters=3000):
+    w = np.zeros(A.shape[1])
+    for it in range(iters):
+        p = 1 / (1 + np.exp(-(A @ w)))
+        w -= 0.5 * (A.T @ (p - a) / len(a) + lam * w / len(a))
+    return w
 
 
 def auc(p, y):
@@ -82,15 +71,33 @@ def auc(p, y):
     return (r[y == 1].sum() - npos * (npos + 1) / 2) / max(1, npos * nneg)
 
 
-print("blind-3 dev: AUC %.3f; mean confidence %.3f vs accuracy %.3f" % (auc(pd, d), pd.mean(), d.mean()))
-print("reliability (confidence bin: frames, mean confidence, share exactly right):")
+A, a = mat(Xtr), np.array(ytr, float)
+D, d = mat(Xdv), np.array(ydv, float)
+w = fit(A, a)
+print("trained on sets 1+2, tested on blind-3 dev: AUC %.3f" % auc(D @ w, d))
+# 5-fold cross-validation on blind-3 dev, training on sets 1+2 plus the other dev folds
+fold = np.arange(len(d)) % 5
+zcv = np.zeros(len(d))
+for k in range(5):
+    tr = fold != k
+    wk = fit(np.vstack([A, D[tr]]), np.concatenate([a, d[tr]]))
+    zcv[~tr] = D[~tr] @ wk
+print("cross-validated on blind-3 dev (folds held out): AUC %.3f" % auc(zcv, d))
+# Platt scaling fitted on the cross-validated scores
+a_, b_ = 1.0, 0.0
+for it in range(5000):
+    p = 1 / (1 + np.exp(-(a_ * zcv + b_)))
+    a_ -= 0.5 * ((p - d) * zcv).mean(); b_ -= 0.5 * (p - d).mean()
+pd = 1 / (1 + np.exp(-(a_ * zcv + b_)))
+print("Platt a %.3f b %.3f; cross-validated reliability:" % (a_, b_))
 for lo, hi in ((0, .3), (.3, .5), (.5, .7), (.7, .85), (.85, 1.01)):
     m = (pd >= lo) & (pd < hi)
     if m.sum():
-        print("   %.2f-%.2f: %4d  %.2f  %.2f" % (lo, min(hi, 1), m.sum(), pd[m].mean(), d[m].mean()))
+        print("   %.2f-%.2f: %4d  mean conf %.2f  exactly right %.2f" % (lo, min(hi, 1), m.sum(), pd[m].mean(), d[m].mean()))
 for t in (0.5, 0.6, 0.7, 0.8):
     m = pd >= t
-    print("   keep frames with confidence >= %.1f: %d of %d kept, %.1f%% of kept exactly right" % (t, m.sum(), len(d), 100 * d[m].mean() if m.sum() else 0))
+    print("   keep confidence >= %.1f: %d of %d kept, %.1f%% of kept exactly right" % (t, m.sum(), len(d), 100 * d[m].mean() if m.sum() else 0))
+w = fit(np.vstack([A, D]), np.concatenate([a, d]))
 W = {k: float(w[i]) * a_ for k, i in idx.items() if abs(w[i]) > 1e-6}
 W["bias"] = W.get("bias", 0.0) + b_
 json.dump(W, open(os.path.join(confidence.SHARED, "confidence.json"), "w"))

@@ -179,12 +179,15 @@ class Parser:
             CA = self._cands(cands, offs)
             TG = zeros("i", len(W))
             MG = array.array("f", [0.0]) * (len(offs) - 1)
-            lib.set_margin_out(ptr(MG))
+            AH = zeros("i", len(W)); AL = zeros("i", len(W))
+            lib.set_margin_out(ptr(MG)); lib.set_alt_out(ptr(AH), ptr(AL))
             lib.parser_joint_pass(ptr(self.w), None, ptr(c), (1 << self.bits) - 1, len(self.labels), self.lidx["root"],
                                   ptr(W), ptr(C), ptr(T), ptr(CA), None, ptr(offs), None, len(offs) - 1, None, None,
                                   ptr(H), ptr(L), ptr(TG), int(beam or 8))
-            lib.set_margin_out(None)
+            lib.set_margin_out(None); lib.set_alt_out(None, None)
             self.last_margins = list(MG)
+            self.last_alt = [([int(x) for x in AH[offs[i] + 1:offs[i + 1] - 1]],
+                              [self.labels[x] for x in AL[offs[i] + 1:offs[i + 1] - 1]]) for i in range(len(offs) - 1)]
             heads, labs, tags = [], [], []
             nt = len(self.tagset)
             for i in range(len(offs) - 1):

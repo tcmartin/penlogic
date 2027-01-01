@@ -480,6 +480,8 @@ void scatter_f16(const uint32_t *idx, const uint16_t *val, long n, float *out) {
 #define NSH 3
 static float *MARG = NULL;
 void set_margin_out(float *p) { MARG = p; }
+static int *ALT_H = NULL, *ALT_L = NULL;
+void set_alt_out(int *h, int *l) { ALT_H = h; ALT_L = l; }
 static int cand_feats(const State *s, int j, u64 *f) {
     int b = s->b;
     int c = s->cand[b * 3 + j];
@@ -619,6 +621,15 @@ long parser_joint_pass(float *w, double *u, long long *c, u64 mask, int nlab, in
         }
         State *best = &beam[0];
         if (MARG) MARG[sid] = nbeam > 1 ? bsc[0] - bsc[1] : 1000.f;
+        if (ALT_H) {   // the runner-up analysis, for stability checks downstream
+            State *alt = nbeam > 1 ? &beam[1] : &beam[0];
+            for (int i = 1; i <= n; i++) {
+                int h = alt->head[i];
+                if (h == n + 1) h = 0;
+                if (h < 0) { h = 0; alt->lab[i] = root_label; }
+                ALT_H[o + i] = h; ALT_L[o + i] = alt->lab[i];
+            }
+        }
         for (int i = 1; i <= n; i++) {
             int h = best->head[i];
             if (h == n + 1) h = 0;

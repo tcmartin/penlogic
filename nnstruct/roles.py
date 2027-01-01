@@ -15,6 +15,7 @@ agent; money moves to amount; places of placement verbs become goals.
 frame = {"event", "pred", "vn", "roles": {role: filler}, "numbers": {noun: n},
          "neg", "voice", "sent", "i"}; filler = {"head", "text", "i", "sent", "num"}
 """
+import os
 import re
 
 from . import verbnet as vn
@@ -1275,7 +1276,23 @@ def predicates(T):
     return out
 
 
-def frames_from_trees(trees):
+def alt_signatures(trees):
+    """Signatures of the frames under the beam's runner-up tree, keyed by (sent, predicate index)."""
+    from .pipeline import Word
+    alts = []
+    for T in trees:
+        if not T.w or T.w[0].head2 is None:
+            return None
+        ws = []
+        for w in T.w:
+            d = w.as_dict(); d["head"], d["deprel"] = w.head2, w.deprel2
+            ws.append(Word(**d))
+        alts.append(Tree(ws))
+    fs = frames_from_trees(alts, _alt=True)
+    return {(f["sent"], f["i"]): signature(f) for f in fs}
+
+
+def frames_from_trees(trees, _alt=False):
     ants = coref(trees)
     out = []
     for T in trees:
@@ -1309,9 +1326,13 @@ def frames_from_trees(trees):
         _amb = _models()["tagger"].amb
     except Exception:
         _amb = None
+    alt = None if _alt or os.environ.get("NNSTRUCT_NOALT") else alt_signatures(trees)
     for fr in out:
+        if alt is not None:
+            a = alt.get((fr["sent"], fr["i"]))
+            fr["_stable"] = 2 if a == signature(fr) else (1 if a is not None else 0)
         T_ = tree_of.get(fr["sent"])
-        if T_ is not None:
+        if T_ is not None and not _alt:
             fr["confidence"] = _conf.score(fr, T_, _amb)
         a = _asks(fr, tree_of.get(fr["sent"]))
         if a:
