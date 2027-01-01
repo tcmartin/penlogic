@@ -96,8 +96,18 @@ def qa(ws, method, **kw):
         return None
     from ws import workers
     r = workers.get("qa").call(method, timeout=120, **kw)
-    ws.trace.append(("qa", method, {k: r.get(k) for k in ("answer", "refused", "confidence", "citations", "why")}))
+    ws.trace.append(("qa", method, {k: r.get(k) for k in ("answer", "refused", "confidence", "citations", "why", "route", "qclass", "atype")}))
     ws.stats["qa"] = ws.stats.get("qa", 0) + 1
+    for key in ("route", "qclass", "atype"):                 # counts by route and question type, for calibration
+        if r.get(key):
+            k2 = f"qa_{key}_{r[key]}".lower()
+            ws.stats[k2] = ws.stats.get(k2, 0) + 1
+    if r.get("refused"):
+        ws.stats["qa_refused"] = ws.stats.get("qa_refused", 0) + 1
+    why = str(r.get("why") or "")
+    if why:
+        k3 = "qa_why_" + re.sub(r"[^a-z]+", "_", why.lower())[:24]
+        ws.stats[k3] = ws.stats.get(k3, 0) + 1
     if r.get("error") or r.get("refused") or not r.get("answer"):
         return None
     ws.citations = getattr(ws, "citations", []) + list(r.get("citations") or [])[:2]
