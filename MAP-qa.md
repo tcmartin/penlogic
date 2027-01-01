@@ -275,3 +275,42 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   own verified-fact checks; yes/no must read negation and modality ("intended", "aborted", "planned")
   in the support sentence; how-to option ranking by the verb's frame; a larger explanation dev set before
   turning explanations back on.
+
+## Round 5 (coverage without losing precision)
+
+- **Spot-check failures from the workspace.**
+  - "What is the capital of France?" was refused because of the type filter: the title key for "Paris"
+    matched ".paris" (the internet domain; the Paris article itself is missing), whose lead doesn't say
+    "capital". Leads are now accepted only when the article title equals the candidate. France → Paris
+    (cited from the France article).
+  - "In which year did the Berlin Wall fall?" had the right answer at confidence 0.57. New route for
+    "In which year did X V?": a date in the same sentence as the verb V in X's own article, where the
+    verb's grammatical subject is X (structure layer); else the start or end of the period X's lead gives
+    ("fall", "end" → end). Berlin Wall → 1989, Titanic → 1912, American Civil War ended → 1865.
+  - "Who wrote Pride and Prejudice?": both Pride and Prejudice and Jane Austen are missing from the dump.
+  - "What's the sum of Delphine's rounds, minus her best round?": arithmetic words with no numbers in the
+    question → refuse ("values not given").
+- **Common-questions list** (dev/common.jsonl, 116 very common questions I wrote): 41 answered, 41 right
+  (one wrong). Of the 75 failures, **57 involve a missing subject or answer article** in the local dump;
+  18 have both articles present (ranking or type errors). 23 of the 41 right answers were found despite
+  a missing article. Overall, 60 of the 116 subject articles and 45 of the answer articles are absent.
+- **Compute** (nnqa/compute2.py): ages at death or at any event dated in the lead ("disappeared",
+  "executed", "flew solo ... in 1927"), durations ("how many years did X reign/last/rule"), differences
+  and orderings across two articles, "the Tang" + question noun → "Tang dynasty", surnames resolved only
+  when one person article dominates, lifespan comparisons, ties reported. The local text lost the dash in
+  many date ranges ("4 June 173829 January 1820"); ranges are repaired before parsing. All dev compute
+  questions (66): 33 right, 0 wrong, 33 refused (was about 10 answered).
+- **Yes/no** (72 dev questions from dev + sets 2–3): modal or negated support sentences ("was intended to
+  land on the Moon, but ... aborted") → "No" or refuse; nationality clash in the subject's lead
+  ("Greek philosopher" vs "Roman") → "No"; location: yes only if the asked country/continent is the only
+  one the lead names, "No" if exactly one other is named; "caused/spread by" with a pathogen clash;
+  adjectives in the lead ("landlocked"). 25 of 26 answered right (was 16 of 17).
+- **How-to**: command discovery from man-page NAME lines when no command is named; "qualifiers" (what the
+  question asks beyond the command's purpose, e.g. "numerically", "with a message") must match an option,
+  else the answer is the command's description and usage. Dev (52): 5 of 8 by the grader; still weak.
+- **Factoid thresholds per answer type** fitted on sets 2–3: PERSON 0.75, PLACE 0.75, THING 0.8, DATE 0.55,
+  NUMBER 0.9, ORG/WORK 0.8.
+- Structure layer pinned: an export of structure-freeze-2 on the Toshiba drive (94 MB), so the live
+  structure repo's work in progress doesn't change answers.
+- Set 3 (now dev; compute, yes/no and how-to were developed partly on it), official scorer: **99/108
+  (0.917), coverage 0.351** vs freeze-4's 77/89 (0.865, 0.289). Frozen as **qa-freeze-5** (d83207a).
