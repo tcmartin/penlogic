@@ -428,8 +428,11 @@ What the measurements showed (400 held-out-family cases):
 | golden (168) | 156 / 1 / 11 | 154 / 1 / 13, gate FAILS: sealed 47, 49, 59 pass -> refuse |
 | blind probe set 1 (220, written blind by another agent; used for fixes) | 87 / 17 / 116 | 116 / 35 / 69 |
 | blind probe set 3 (300, same style as the golden examples; used for fixes) | 246 / 12 / 42 | 269 / 2 / 29 |
+| blind probe set 2, held-out half (108, multi-turn, nested tools; never inspected before scoring) | 23 / 6 / 79 | 32 / 23 / 53 |
 
-Bytes: 89,711 of 90,000. Per dev style (dev-train): casual 44/66, formal 31/65, multiturn 29/64, narrative 9/63,
+On the held-out half of blind set 2 the new parser answers more but is wrong far more often (pass minus twice
+wrong: 11 before, -14 now): on multi-turn requests with loosely named tool fields it still answers parts it has
+not understood. Bytes: 89,711 of 90,000. Per dev style (dev-train): casual 44/66, formal 31/65, multiturn 29/64, narrative 9/63,
 rambling 4/68, spoken 19/60, terse 32/65.
 
 **Search as dynamic programming.** spot.parse_tokens is already a CKY chart: each cell holds, per (kind,
