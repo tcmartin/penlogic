@@ -63,3 +63,8 @@ sum already; the 39-weight scorer becomes exact-continual by keeping its Gram ma
   v1.x release with the CPU limit only needs `ICL_PATH` pointed at a new export.
 - `continual.engine.LibFirstSolver` subclasses icl's ComposeSolver and overrides `states()` (one extra pass that
   applies library ops to every state outside the 4,000-state cap). If icl's DP changes, this override must follow.
+- GPU: nonneural-gpu's `gpud.adapters.continual.install()` (gpu-freeze-2, 4aff9b3) replaces `weights.Scatter`
+  with a batched GPU version (identical results to ~1e-13; part A 5,120 s -> 1,159 s per its owner). Enable it in
+  the weight streams with `CONTINUAL_GPUD=1 python -m bench.weights_stream A2 OUT`. I did not re-run the streams
+  with it. `gpud.adapters.icl.GpuStates` targets icl's `states()`; `LibFirstSolver` overrides `states()`, so the
+  two don't combine yet: the GPU version would need the extra library pass (MAP section 5).

@@ -302,5 +302,11 @@ def part_b(out):
 
 
 if __name__ == "__main__":
+    if os.environ.get("CONTINUAL_GPUD") == "1":
+        # optional: nonneural-gpu's drop-in Scatter (gpu-freeze-2, 4aff9b3); same results to ~1e-13, 4.4x faster on
+        # part A per its owner; falls back to the CPU by itself when the GPU is busy
+        sys.path.insert(0, "/home/trevor/Projects/Research/nonneural-gpu")
+        from gpud.adapters import continual as gpu_continual
+        gpu_continual.install()
     os.makedirs(sys.argv[2], exist_ok=True)
     {"A": part_a, "A2": lambda o: part_a(o, 2), "B": part_b}[sys.argv[1]](sys.argv[2])
