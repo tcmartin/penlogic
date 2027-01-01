@@ -611,6 +611,33 @@ and dialogue state have not yet produced a measurable gain on fresh multi-turn c
   learned_ignore, learned_block) are packed into tables.z by build_tables.py; rerun it after any learner
   writes its JSON. Loaded values were checked equal to the in-code ones.
 
+### dialog.py: tool conversations as derivations (Jan 1, own budget line, not approved yet)
+
+dialog.py (7,969 bytes, outside the 90,000-byte core) rewrites a tool conversation into one the core can answer:
+a what-if changes one record input ("2 extra hours", "two days late", "without the last item", "add 4 to every
+time", "return the bread") and asks the earlier question again, and the new answer must differ from the old one
+(otherwise the earlier reading did not use that input, and the module stands aside); "them / those two / both"
+become the last two answers; two results of the same shape are compared (per-field values, "per"-fields times
+the given count, lists summed), the winner is named, "by how much" is the gap, and "that one / the cheaper one /
+the colder city" read the winner's or loser's record. Hooked in chat.cross; NO_DIALOG=1 switches it off.
+
+On the tool conversations of the used sets (228: multi-turn parts of sets 4-7 and the dev half of set 2):
+core alone 10/53/165 -> with dialog.py 35/47/146. Train 443/2/43 and golden 153/1/14 unchanged.
+
+Fresh blind set 8 (300, 76 of its 100 multi-turn conversations with tool results; scored once per system):
+
+| System | all | A | B | C multi-turn | outside |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 30/40/230 (-50) | 8/12/80 | 22/11/47 | 0/16/84 | 0/1/19 |
+| learn-freeze-7 | 48/50/202 (-52) | 12/14/74 | 35/14/31 | 0/20/80 | 1/2/17 |
+| core now | 48/46/206 (-44) | 12/14/74 | 35/14/31 | 0/16/84 | 1/2/17 |
+| core + dialog.py | 48/46/206 (-44) | 12/14/74 | 35/14/31 | 0/16/84 | 1/2/17 |
+
+dialog.py changed 4 replies on set 8 and no scores: its gains on the used sets came from wordings it was written
+against, and on new conversations the core still cannot answer the base question that a follow-up would re-run
+(0 multi-turn passes for every system). The core change of this round (several values and no operation is no
+answer) removed 4 multi-turn wrong answers.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.
