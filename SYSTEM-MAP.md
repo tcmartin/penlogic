@@ -550,6 +550,17 @@ cost went from 0.3 to 0.8: dev-train 62/9/89 -> 62/8/90, blind 1 114/36/70 -> 11
 Dropping the learned blockers in favour of the soft coverage cost added 6 wrong answers on blind set 1
 (palindrome, weekend, before, consonants), so they are back (packed in tables.z).
 
+**Fresh blind set 6 (300, scored once per system, after the single-turn fixes; score = pass - 2 wrong).**
+
+| System | all | A example style | B single-turn | C multi-turn | outside (20) |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 27/42/231 (-57) | 8/6/86 | 19/12/49 | 0/24/76 | 0/0/20 |
+| (a) no fallback | 57/45/198 (-33) | 23/12/65 | 33/13/34 | 0/20/80 | 1/0/19 |
+| (b) fallback | 60/62/178 (-64) | 26/14/60 | 33/16/31 | 0/32/68 | 1/0/19 |
+
+Full train for (a) at this commit: 443/2/43 (baseline 442). Part C of set 6 (multi-turn with tools) is answered
+by neither system; both give 20-32 wrong answers there.
+
 **Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
 with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
 and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
