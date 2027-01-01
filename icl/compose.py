@@ -409,6 +409,9 @@ class ComposeSolver:
         n = len(ex)
         cands = []
         S = self.states(xs)
+        # a path of known ops that reproduces every example beats any fitted step after a path of the same length
+        # (same leave-one-out, higher cost), so fitted steps after ops are skipped once such a path exists
+        reached = any(key == ys for key in S)
         for key, (cost, path, vals) in S.items():
             depth = len(path)
             prog = " . ".join(reversed(path)) if path else "identity"
@@ -417,7 +420,7 @@ class ComposeSolver:
                 kindname = "identity" if depth == 0 else ("recognize" if depth == 1 else "compose")
                 cands.append((cost, prog, kindname, (n, n), vals[-1]))
             # fit: known path, then a fitted step
-            if depth <= self.fit_depth:
+            if depth <= self.fit_depth and not (reached and depth >= 1):
                 for fname, (fit, fc, kinds) in self.fitters.items():
                     if kinds is not None and any(kind(v) not in kinds for v in key):
                         continue
@@ -437,7 +440,7 @@ class ComposeSolver:
                     kn = "learn" if depth == 0 else "compose+learn"
                     cands.append((cost + fc, f"fit:{fname}" + (" . " + prog if path else ""), kn, (h, t), freeze(ans)))
         # pre-fit: a fitted step, then a known op g (targets mapped back through a checked inverse of g)
-        if self.prefit:
+        if self.prefit and not reached:
             for gname, inv in INVERSES.items():
                 if gname not in self.ops:
                     continue

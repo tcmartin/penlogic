@@ -10,7 +10,8 @@ from icl import compose as C, grids as GR
 S = C.ComposeSolver(max_depth=2, fit_depth=1, prefit=True, threshold=0.0)
 rng = random.Random(11)
 res = {}
-for fam in B.BLIND2:
+FAMS = os.environ.get("FAMS", ",".join(B.BLIND2)).split(",")
+for fam in FAMS:
     a = b = 0
     for _ in range(20):
         train, (ti, to) = B.make(fam, rng)
@@ -21,4 +22,4 @@ for fam in B.BLIND2:
         b += r.answer is not None and np.array_equal(np.array(r.answer), to)
     res[fam] = {"cell_rules": a / 20, "compose": b / 20}
     print(fam, res[fam], flush=True)
-json.dump(res, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "grid_compose.json"), "w"), indent=1)
+json.dump(res, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", os.environ.get("OUT", "grid_compose.json")), "w"), indent=1)
