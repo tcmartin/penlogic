@@ -15,13 +15,14 @@ WS_OFF is a comma-separated list of pieces to turn off:
     facts   stated facts ("Remember: red is 3, green is 9", "my lucky number is 5") posted on the board
     qa      the QA pipeline (nonneural-qa, qa-freeze-2, ws/worker_qa.py) for knowledge questions, with citations
     structure  nonneural-structure (structure-freeze-1): canonical rewording of refused clauses and word problems
+    imagenet  (opt-in, WS_ON) the ImageNet-1k classifier fused with Imagenette; uncertain labels are refused
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
 import os
 
 
-OPT_IN = {"iclfirst"}      # off unless listed in WS_ON: iclfirst = ask nonneural-icl before program search
+OPT_IN = {"iclfirst", "imagenet"}      # off unless listed in WS_ON: iclfirst = ask nonneural-icl before program search
 
 
 def off(piece):

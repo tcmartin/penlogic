@@ -13,7 +13,7 @@ for cls in CLASSES:
     for k in range(300, 330):
         path, lab = photo(cls, k)
         raw = open(path, "rb").read()
-        l10, conf = vision._classify(raw)
+        l10, conf = vision._classify_nette(raw)
         r = workers.get("imagenet").call("classify", timeout=120, path=path)
         out.write(json.dumps({"path": path, "truth": lab, "nette": l10, "nette_conf": conf,
                               "inet": r.get("top"), "margin": r.get("margin")}) + "\n")

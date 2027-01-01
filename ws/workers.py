@@ -15,10 +15,14 @@ MEMO = {}
 MEM_LIMIT = int(os.environ.get("WS_WORKER_MEM_MB", "1500")) << 20
 
 
-def _limit():
+AS_MB = {"worker_imagenet.py": 8000}     # torch reserves a large address space; its resident memory is ~0.5 GB
+
+
+def _limit(script=None):
     """A solver that runs away (search blow-up) fails with MemoryError instead of taking the machine."""
     import resource
-    resource.setrlimit(resource.RLIMIT_AS, (MEM_LIMIT, MEM_LIMIT))
+    lim = (AS_MB[script] << 20) if script in AS_MB else MEM_LIMIT
+    resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
 
 
 class Worker:
@@ -30,7 +34,7 @@ class Worker:
     def start(self):
         env = dict(os.environ, PYTHONHASHSEED="0", PYTHONWARNINGS="ignore")
         self.p = subprocess.Popen([PY, str(HERE / self.script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, text=True, env=env, preexec_fn=_limit)
+                                  stderr=subprocess.DEVNULL, text=True, env=env, preexec_fn=lambda: _limit(self.script))
         self.info = self._read(120)
 
     def _read(self, timeout):

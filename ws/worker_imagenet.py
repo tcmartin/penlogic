@@ -25,8 +25,9 @@ if os.path.exists(f"{MODEL}/specialists.npz"):
           torch.from_numpy(sp["b"]), float(sp["threshold"]))
 
 
-def classify(path):
-    raw = open(path, "rb").read()
+def classify(path=None, b64=None):
+    import base64
+    raw = base64.b64decode(b64) if b64 else open(path, "rb").read()
     code = pipeline.worker_encode_cpu(raw)
     x = pipeline.unpack(torch.from_numpy(np.stack([code])), P.bits, P.qscale, P.dims)
     sc = (x @ W + B)[0]
@@ -52,7 +53,7 @@ def main():
         try:
             req = json.loads(line)
             req.pop("method")
-            out = classify(req["path"])
+            out = classify(req.get("path"), req.get("b64"))
         except (Exception, MemoryError) as e:
             out = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(json.dumps(out), flush=True)

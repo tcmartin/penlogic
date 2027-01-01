@@ -52,8 +52,37 @@ def km_features(raw):
     return np.sqrt(np.concatenate(pools))
 
 
+IMAGENETTE_IN_IMAGENET = {"tench": 0, "English springer": 217, "cassette player": 482, "chain saw": 491, "church": 497,
+                          "French horn": 566, "garbage truck": 569, "gas pump": 571, "golf ball": 574, "parachute": 701}
+
+
 @lru_cache(64)
 def _classify(raw):
+    """The photo's label. With the ImageNet classifier on (WS_ON=imagenet, nonneural-visual imagenet-freeze-1):
+    the Imagenette label is stated when it is confident and in ImageNet's top 5, or when ImageNet's top 1 is the
+    same class (226 of 300 calibration photos, all right); an ImageNet label outside the ten classes is stated
+    when its probability is at least 0.7; otherwise the label is refused (Fail), not stated with a caveat."""
+    from ws.settings import on
+    lab, conf = _classify_nette(raw)
+    if not on("imagenet"):
+        return lab, conf
+    import base64
+    from ws import workers
+    r = workers.get("imagenet").call("classify", timeout=120, b64=base64.b64encode(raw).decode())
+    top = r.get("top")
+    if not top:
+        return lab, conf
+    idx = [t[0] for t in top]
+    mine = IMAGENETTE_IN_IMAGENET[lab]
+    if (conf and mine in idx) or idx[0] == mine:
+        return lab, True
+    if idx[0] not in IMAGENETTE_IN_IMAGENET.values() and top[0][2] >= 0.7:
+        return top[0][1].split(",")[0].strip(), True
+    raise Fail("the photo's label is too uncertain to state")
+
+
+@lru_cache(64)
+def _classify_nette(raw):
     """Imagenette class: k-means classifier (79.9% val) if built, else the hand-feature one (70%)."""
     try:
         m = _km()
