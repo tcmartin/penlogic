@@ -121,4 +121,6 @@ mixed 0 -> 0.
   `lib:L12 . std:itertools.groupby:keys` in 17 s. Freeze-2 searches library ops first.
 - **Weights did little here.** The stream had no label-style word tasks, so the category learner never updated;
   the checker had too few rows to act until stage 5. Library size stayed small (5-10 active entries; 24 logged).
-- Time per test solve: 3.5 s (stage 1) to 4.7 s (stage 6); the baseline's mean over the same tasks was similar.
+- Cost: mean test solve 3.5 s after stage 1 rising to 4.7 s after stage 6 (baseline's uncached pass: 4.6 s; the
+  machine's load varied, so only large differences mean anything). The six sleeps took 40 minutes in all (92 s to
+  16 min each; most of it is the replay gate and the checker's leave-one-out solves).
