@@ -5,3 +5,4 @@ data/embed_prior-*.json
 .venv/
 results/pools/
 data/mined/
+data/mined4/
