@@ -173,3 +173,46 @@ mixed 0 -> 0.
 - Cost: mean test solve 3.5 s after stage 1 rising to 4.7 s after stage 6 (baseline's uncached pass: 4.6 s; the
   machine's load varied, so only large differences mean anything). The six sleeps took 40 minutes in all (92 s to
   16 min each; most of it is the replay gate and the checker's leave-one-out solves).
+
+## 5. Blind stream 2, scored once at continual-freeze-2 (new families, same writer, same format)
+
+Freeze-2 = freeze-1 + no pruning of harmless entries + library ops searched first (MAP section 5).
+`nonneural-continual-blind/stream2` (sha256 37a23e4c...), runs in `runs-stream2/{baseline,full}`.
+
+| | baseline | continual-freeze-2 (full) |
+|---|---:|---:|
+| ACC | 25.0% right, 1.7% wrong | 25.0% right, 1.7% wrong |
+| BWT | 0 | 0.0 |
+| FWT | 0 | 0.0 |
+| online right while observing | 23.9% | 23.9% |
+
+**No gain and no loss: every cell of R equals the baseline.** Why:
+- Stream 2 is much harder for the wake system (baseline 25% vs 37.5% on stream 1). Its recurring steps (move the
+  largest to the front, swap halves, insert a separator between elements) were never solved the first time they
+  appeared: 0 of 6 online in lists for each. Only 24 of 180 episodes were verified; the library got 3-6 entries
+  (adjacent products, sum of divisors, alternating digit sum and their lifts). **Consolidation can only keep and
+  spread what the wake search solved at least twice; it cannot create an ability from failures.**
+- The one reuse the library could have served ("sum of adjacent digit products" = digits, adjacent products,
+  sum) needed the lifted list op to *return a list* from a number; carriers map results back to the input's kind,
+  so products above 9 could not be written back as digits. A typed carrier with a different output kind is missing.
+- The gate did its job: it rejected the weights (checker) update at stages 2, 4, 5 and 6, each time because the
+  new checker turned a replay answer wrong or refused a right one, and kept the library update.
+
+## 6. Ablation on dev: library only (code of freeze-2), run dev3
+
+| | baseline | library only (freeze-2 code) | full (freeze-1 code, dev2) |
+|---|---:|---:|---:|
+| ACC | 55.8% | 65.2% | 65.8% |
+| BWT | 0 | **+6.2** | +3.1 |
+| FWT | 0 | +5.0 | +6.7 |
+| final wrong | 1.6% | 0.0% | 0.0% |
+
+- The library alone carries the gains; the checker adds little (dev2 vs dev3 differ in code too, so this is a
+  rough comparison).
+- Searching library ops first has a cost: at the stage-1 sleep the candidate lost 2 right list answers and gained
+  a wrong one (library ops crowding base ops out of icl's capped state table); the gate rejected all four
+  attempts and stage 1 committed nothing.
+- That rollback exposed a bug: lifted entries whose behaviour had been seen once were cached as "known" and
+  could never be proposed again, so the grid and digit lifts of stage 1's programs never came back (grids stayed
+  at baseline, unlike dev2). Fixed after the freeze (continual-freeze-2b); stream 2's full run used freeze-2
+  with the bug, though its library had nothing to lift after a rollback.
