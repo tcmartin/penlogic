@@ -458,6 +458,29 @@ set 2 held-out half 32/23/53 -> 33/25/50. freeze6.xz is 32,328 bytes, so the cou
 bytes, 30,142 over the 90,000 budget. chat.py is not in golden.py's budget list (it holds the fallback loader).
 A fallback to the old flow.py alone (with the new asks and pipeline) did not fix the three regressions.
 
+**Coverage check (learned_ignore.json, learn_ignore.py).** A word the reading leaves unexplained must be on a
+learned ignorable list: words left unexplained in at least two passing answers and in wrong answers at most
+0.35 times as often (train, dev-train, blind sets 1 and 3, training families; 187 words). Fixed samples
+(160 train, 160 dev-train, blind set 1, 400 held-out families; pass / wrong / refused, score = pass - 2 wrong):
+
+| Variant | train | dev-train | blind 1 | families |
+|---|---|---|---|---|
+| no coverage | 139/1/20 (137) | 65/12/83 (41) | 116/35/69 (46) | 281/15/104 (251) |
+| hard: refuse on any other word | 129/1/30 (127) | 55/5/100 (45) | 110/26/84 (58) | 273/13/114 (247) |
+| soft: 1.2 cost per other word (kept) | 139/1/20 (137) | 62/9/89 (44) | 112/31/77 (50) | 281/15/104 (251) |
+| soft, 1.8 | 138/1/21 (136) | 62/8/90 (46) | 112/31/77 (50) | 280/15/105 (250) |
+
+The hard version removes the most wrong answers but loses train passes (the gate forbids that): chatter words
+seen only once ("hustle", "prepping", "patron") are not on the list, and the model-weight neighbours do not
+separate chatter from unknown operation words. The soft version keeps every train pass and removes some wrong
+answers.
+
+**TD value with the finer check.** learn_td.py with FINE=1 scores each reading by coverage (every unexplained
+word ignorable), answer kind and used values. The values now spread (mean 0.91; prime 0.73, "what do you get"
+0.74, synonym 0.74, division 0.78), but as chart biases they changed nothing useful on the fixed samples:
+train 139/1/20 -> 138/1/21, dev-train 62/9/89 unchanged, blind 1 112/31/77 -> 111/32/77, families unchanged.
+Not installed.
+
 **Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
 with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
 and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
