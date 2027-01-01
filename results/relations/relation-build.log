@@ -1,0 +1,11 @@
+blk.12.ffn_gate.weight 4096 Q4_K (256, 6656) 0.006163
+blk.12.ffn_up.weight 4096 Q4_K (256, 6656) 0.006181
+blk.34.ffn_gate.weight 10240 Q4_K (256, 6656) 0.006185
+blk.34.ffn_up.weight 10240 Q4_K (256, 6656) 0.006197
+blk.49.ffn_gate.weight 15360 Q4_K (256, 6656) 0.006153
+blk.49.ffn_up.weight 15360 Q4_K (256, 6656) 0.006188
+completed input 15731
+blk.12.ffn_down.weight 4096 Q4_K (256, 6656) 0.006179
+blk.34.ffn_down.weight 10240 Q4_K (256, 6656) 0.006139
+blk.49.ffn_down.weight 15360 Q4_K (256, 6656) 0.006165
+completed output 15731
