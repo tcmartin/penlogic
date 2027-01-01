@@ -571,8 +571,188 @@ a clause holds several requests the earlier values go to the history. Flow.piece
 uses it). Flow.clause1, Flow.word_np and flow.CONTEXT are back. Checked in a throwaway clone of branch
 workspace with ws.plan.answer on six questions (memory, list rule, arithmetic, grid row, ARC cell change).
 
+### Toward learn-freeze-8: tool records and dialogue state (Jan 1)
+
+* Tool results are records: every tool message in the conversation is read (not only the last). Several
+  results with the same fields become one table ("records"), so columns can be compared. spot.flat turns a
+  list of records into one column per field ("fills[].litres" -> [53, 46, 32], so "in total" sums it) and a
+  record of numbers also into the list of its numbers ("litres_by_day").
+* "Which day used the most?", "which city is warmer": the key, or the name in a parallel column, of the largest
+  or smallest number (spot.best).
+* Derived quantities read nested fields: a count-like field (days, nights, hours, visits, kg, litres, items)
+  times a price-like field (price, rate, fee, "price per day"); a discount is taken off only when asked.
+* Dialogue state in asks.cross: the last question asked; a correction ("the end reading was actually 4248")
+  changes the record field named by one of its words; "new total", "same question", "and now" re-run the last
+  question; "What about Greer?" re-runs it with the name swapped. Memory corrections already go through
+  remember(). Rewrites: "N years after that" -> "that plus N", "taking the X off" -> "minus the X", "before the
+  discount" dropped.
+* Several values and no operation is not an answer: readings that only listed tool fields ("8; 10") are now
+  refused.
+* "new total / now" re-runs the last question only after a correction was applied; "same question" always.
+
+Measurements (pass / wrong / refused). Used sets: multi-turn parts of blind sets 4-6 plus the dev half of set 2
+(412 cases): freeze-7 59/72/281 -> now 63/68/281; blind set 1 114/28/78 -> 113/27/80; blind set 3 unchanged
+266/4/30; train 443/2/43 unchanged; golden 153/1/14, gate passes at 89,993 bytes.
+
+Fresh blind set 7 (300, scored once per system, before the last fix):
+
+| System | all | A | B | C multi-turn | outside |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 40/32/228 (-24) | 16/7/77 | 24/8/48 | 0/17/83 | 0/0/20 |
+| learn-freeze-7 | 67/37/196 (-7) | 30/8/62 | 32/12/36 | 4/17/79 | 1/0/19 |
+| this round | 67/41/192 (-15) | 30/8/62 | 32/12/36 | 4/21/75 | 1/0/19 |
+
+All four extra wrong answers came from one template ("Drop the course with the fewest credits. What's the new
+total?" re-ran the old question); the fix above came after scoring, so set 7 is dev data now. The record store
+and dialogue state have not yet produced a measurable gain on fresh multi-turn conversations.
+
+* Bytes: more regex strings and word sets (CNT, SYN, CAPS, REV, WDAY, TW, FW, AFTER, MARK, TOOLQ, ENDBAN, QW,
+  NOISE) and the small learned tables (learned_rules, learned_lexicon, learned_words, learned_cues,
+  learned_ignore, learned_block) are packed into tables.z by build_tables.py; rerun it after any learner
+  writes its JSON. Loaded values were checked equal to the in-code ones.
+
+### dialog.py: tool conversations as derivations (Jan 1, own budget line, not approved yet)
+
+dialog.py (7,969 bytes, outside the 90,000-byte core) rewrites a tool conversation into one the core can answer:
+a what-if changes one record input ("2 extra hours", "two days late", "without the last item", "add 4 to every
+time", "return the bread") and asks the earlier question again, and the new answer must differ from the old one
+(otherwise the earlier reading did not use that input, and the module stands aside); "them / those two / both"
+become the last two answers; two results of the same shape are compared (per-field values, "per"-fields times
+the given count, lists summed), the winner is named, "by how much" is the gap, and "that one / the cheaper one /
+the colder city" read the winner's or loser's record. Hooked in chat.cross; NO_DIALOG=1 switches it off.
+
+On the tool conversations of the used sets (228: multi-turn parts of sets 4-7 and the dev half of set 2):
+core alone 10/53/165 -> with dialog.py 35/47/146. Train 443/2/43 and golden 153/1/14 unchanged.
+
+Fresh blind set 8 (300, 76 of its 100 multi-turn conversations with tool results; scored once per system):
+
+| System | all | A | B | C multi-turn | outside |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 30/40/230 (-50) | 8/12/80 | 22/11/47 | 0/16/84 | 0/1/19 |
+| learn-freeze-7 | 48/50/202 (-52) | 12/14/74 | 35/14/31 | 0/20/80 | 1/2/17 |
+| core now | 48/46/206 (-44) | 12/14/74 | 35/14/31 | 0/16/84 | 1/2/17 |
+| core + dialog.py | 48/46/206 (-44) | 12/14/74 | 35/14/31 | 0/16/84 | 1/2/17 |
+
+dialog.py changed 4 replies on set 8 and no scores: its gains on the used sets came from wordings it was written
+against, and on new conversations the core still cannot answer the base question that a follow-up would re-run
+(0 multi-turn passes for every system). The core change of this round (several values and no operation is no
+answer) removed 4 multi-turn wrong answers.
+
+### Record calculator in dialog.py (value search over tool records)
+
+When the core refuses a conversation with tool results, dialog.calc enumerates typed compositions of record
+fields: single fields; sums, maxima, minima, ranges and counts of columns; sums, differences and products of two
+fields (a product needs a count-like field, so price x price is never a quantity); a field with a number from the
+question (times, plus, minus, divided, with "for 3 days" multiplying only a field measured in days); start plus
+transactions; a number minus a column total; date plus days (and plus a given delay); days between two dates;
+the name of the largest or smallest record; and, for two results of one shape, a derived value per record
+compared (which one, and the gap). A composition is accepted only if every content word of the question is
+explained by its field names (split keys, with model-weight neighbours) or by its operation cue words, every
+number in the question is used, and its kind matches what the question asks for (number, name, date). Among
+the rest the one that uses more of the record wins; two different answers at the same score give a refusal.
+
+Measurements: tool conversations of the used sets (228): core 10/53/165, with the follow-up rewriter 35/47/146,
+with the calculator too 40/48/140. Train 444/2/42, golden 153/1/14 (gate passes). Fresh blind set 9 (300, 76
+multi-turn tool conversations, 40 of them single questions over records; scored once per system):
+
+| System | all | A | B | C multi-turn | outside |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 31/33/236 (-35) | 5/8/87 | 22/9/49 | 4/16/80 | 0/0/20 |
+| learn-freeze-7 | 56/44/200 (-32) | 18/8/74 | 33/12/35 | 4/24/72 | 1/0/19 |
+| core now | 56/44/200 (-32) | 18/8/74 | 33/12/35 | 4/24/72 | 1/0/19 |
+| core + dialog.py | 57/44/199 (-31) | 18/8/74 | 33/12/35 | 5/24/71 | 1/0/19 |
+
+One more pass ("the total of all claims"), no new wrong answers. After scoring (set 9 now dev data), run alone on
+its 76 tool conversations the calculator answers 9: 5 right, 4 wrong; it finds nothing on 67. Most of its
+silence is the strict explanation rule meeting words it cannot tie to a field or an operation, and follow-up
+questions whose meaning sits in the earlier turns. The core answers 24 of these conversations wrongly before
+the calculator is asked; ordering the calculator first would fix 4 of those and break none of its 5, but also
+add its 4 wrong answers.
+
+### Blind set 8 versus sealed3: why freeze-7 looks worse on one and better on the other
+
+On sealed3 (scored once by the coordinator) learn-freeze-7 scored 51/17/82 against freeze-6's 37/15/98
+(pass - 2 wrong: 17 vs 7). On blind set 8 it scored 48/50/202 against 30/40/230 (-52 vs -50). By part of set 8:
+example style (A) -16 for both, single-turn (B) +7 against 0, multi-turn with tools (C) -40 against -32. So
+freeze-7 is better or equal everywhere except multi-turn tool conversations, where it answers more and is
+wrong more often (20 wrong vs 16, with no passes for either). My reading: the difference is the mix. Sets 4-9
+were written on purpose to stress the weak spot (a third of each set is multi-turn with tools, and 20 cases
+are outside the skills), while sealed3 follows the example files, where multi-skill single- and two-turn
+questions dominate and freeze-7's gains show. The blind sets are a stress test, not a sample of the target
+distribution; both numbers are honest, for different distributions.
+
+### One grammar for the workspace (Jan 1, afternoon)
+
+The workspace (branch `workspace`) builds answers by letting its operations (board, vision, speech, code,
+maths, dates) read noun phrases inside the grammar's parse, through `WFlow.np` and `ws.route`. The old
+grammar called `np` on every argument it found, so a module could fill any slot. Spot never did: it called
+`f.np` only for short spans with an allowed first word, and read everything else with its own cues. Used as
+the workspace grammar unchanged it cost 20 to 50 passes per split, so the workspace kept the freeze-4 grammar
+in ws/legacy. This round makes spot speak the workspace's contract, so legacy can go.
+
+What changed (all of it only runs when the Flow has a `ws`, i.e. inside the workspace, except the last three
+items):
+
+* **Host spans (`Flow.ext`, spot.tokens).** Before spot's own value search at each word, the host's
+  operations get the longest span first: `ws.route(span, "np", Flow.no)` (the grammar itself is excluded, so
+  only a module can claim it). A span is offered if it starts with a determiner or question word (or a
+  digit, quote, bracket, number word, or a one-letter variable such as `x` or `f(9)`), or if it is the whole
+  clause after leading "then/and/so"; it may not end on a function word, cross a comma before a word, start
+  or end inside an operation cue, or stop right before "of"/"in". A claimed span becomes one value token.
+  Spans ending the clause that start with "the" and contain no cue may also be read by the board or chart
+  (`ws.fallback_np`).
+* **Phrases as expressions (`Flow.sub`).** When the host routes a sub-phrase back to the grammar (a module
+  asking for its argument, e.g. `code.run` asking for "[3, 4]" or "the digits of the result") and no atomic
+  reading fits, Flow.np parses it with spot as an expression, saving and restoring the parse state. Tried
+  outside the workspace too: it cost golden 4 regressions and train 454 to 447, so it stays host-only.
+* **Clauses with nothing to ask (`Flow.clause`).** When spot finds no request, the host's clause-level
+  operations are tried (`ws.route(raw, "clause", Flow.no)`); if none reads it, a host value of its own type
+  named in the clause (a program) is returned, otherwise the clause fails as the old grammar's did (so the
+  workspace's settle step can read it as context). A which/what question that spot cannot parse is offered
+  to the board before failing.
+* **Everywhere:** "x" only means "times" between number words (it had turned "if x is" into "if times is");
+  "f(9)" no longer splits a clause at "(9)"; a one-letter variable next to an operator that nothing reads
+  makes spot refuse instead of dropping it ("7^n + 12" had become 7 + 12); "the remainder when A is divided
+  by B" reads as A mod B (new op at the end of OPS; LOW/HIGH precedence sets re-pointed, since they are
+  indexed from the end).
+* **Spelling vocabulary fix.** asks.vocab() read the grammar's words from the raw strings in the .py files,
+  and regex fragments like "colou" (from `colou?r`) counted as words, so "colour" was "corrected" to "colou"
+  and memory statements such as "I love the colour teal" stopped being recognised. It now also reads the
+  packed tables and skips fragments followed by "?". Train 444 to 454 (10 memory cases), golden unchanged.
+* **Bytes.** 51 long regex strings moved from the .py files into tables.txt section S (names Q1..Q51), read
+  as S["Qn"]; that freed about 4.4 KB. Total 89,236 of 90,000.
+
+Measured in a throwaway clone of workspace 04a610c with `ws/plan.py` importing this flow.py instead of
+ws/legacy, and `WS_OFF=td,spot` (TD off as in the workspace's r5c run; the `parser.spot` op is off because
+spot is now the grammar). Pass / wrong / refused:
+
+| Split | freeze-4 code (run full6) | merged, spot unchanged (r5pre) | freeze-5, legacy grammar (r5c) | this round, no legacy (u7) |
+|---|---|---|---|---|
+| Dev (55) | 52 / 3 / 0 | 44 | 52 / 3 / 0 | 53 / 2 / 0 |
+| Probes (62) | 59 / 3 / 0 | 47 | 59 / 3 / 0 | 59 / 3 / 0 |
+| Held-out 1 (57) | 50 / 7 / 0 | 38 | 50 / 7 / 0 | 50 / 7 / 0 |
+| Held-out 2 (60) | 59 / 0 / 1 | 44 | 59 / 0 / 1 | 58 / 1 / 1 |
+| Held-out 3 (60) | 55 / 4 / 1 | 36 | 55 / 4 / 1 | 55 / 4 / 1 |
+| Held-out 4 (95) | 8 / 6 / 81 (at its freeze) | | 10 / 3 / 82 | 15 / 5 / 75 |
+| Probes 4 (20) | | | 16 / 1 / 3 | 16 / 0 / 4 |
+| Total (409) | 299 / 24 / 86 | | 301 / 21 / 87 | 306 / 22 / 81 |
+| Regression checks (28) | 27 / 1 | | 27 / 1 | 27 / 1 |
+
+Changed cases against r5c: dev v4 wrong to pass (a photo-label case that flips between runs); h8 pass to
+wrong (below); held-out 4 gains u1, u21, u61, u69, u89, u93 and loses u88 to a refusal, with two new wrong
+answers (u17 breed vowels, u78 reverse of three results); probes 4 q14 pass to refusal, q15 wrong to pass.
+learn's own sets: golden PASS (153 / 1 / 14, no regressions), train 454 / 2 / 32 (was 444), dev-train 158
+(unchanged).
+
+h8 is the one loss: the workspace's `normalise` rewrites "the number of letters in the label as a word" to
+"... in the word for the label", which the old grammar could not read (so the workspace fell back to the
+wording as written) and spot can (12, not "twelve"). That is a workspace rule, not a parser gap.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
+* `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.
+* `spot.py` `best`: "Which day used the most?": the key, or the name in a parallel column, of the largest or smallest number.
+* `asks.py` `setleaf`: a correction ("the end reading was actually 4248"): the first numeric field named by one of the words.
 * `spot.py` `chunks`: 'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028].
 * `spot.py` `norm`: Spoken numbers, dates and lists to digits; self-repairs ('42 um no 43'); terse story lines.
 * `spot.py` `Y`: A verdict; .v is the value it is about.

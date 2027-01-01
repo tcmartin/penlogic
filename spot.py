@@ -6,8 +6,9 @@ from datetime import date, timedelta
 import asks, flow as F
 from pipeline import words, as_num, clean, parse_date, relword, MON, NUMW, TENS, TAB
 
+S, Wd = dict(TAB["S"]), dict(TAB["W"])
 U, T = NUMW, TENS[2:]
-O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
+O = S["Q26"].split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)
 COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.8, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5, "uncov": 1.2}
@@ -66,7 +67,7 @@ def norm(s):
 			return m.group(0)
 		return "[" + ", ".join(m.group(0).split()) + "]"
 	s = re.sub(r"\b\d+(?: \d+)+\b", digits, s)
-	s = re.sub(r"\b(?:\d+|the (?:(?:um|uh|er) )?\w+)( years old)?,? (?:(?:um|uh|er|oh)\s+)*(?:actually,? |wait,? )*(?:no|sorry|i mean)[,\s]+(?:(?:it'?s|i'?m|the) )?(\d+|the \w+)(?: sorry)?\b", lambda m: m.group(2) + (m.group(1) or ""), s, flags=re.I)
+	s = re.sub(S["Q25"], lambda m: m.group(2) + (m.group(1) or ""), s, flags=re.I)
 	s = re.sub(r"(?:(?<=goes to )|(?<=turns into )|(?<=becomes ))(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+\b|\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+(?= (?:goes to|turns into|becomes)\b)", L, s, flags=re.I)
 	return s
 
@@ -132,16 +133,16 @@ def same(f, a, b):
 		return Y("no")
 
 
-CNT = r"(?:how many|(?:the )?number of|count of|count)(?: the)?(?: of them| people| persons| ones| individuals)?(?: who| that)?(?: always)? "
-SYN = r"(?:(?:is|are) )?(?:a |the )?syn(?:onyms?)?(?: (?:of|for))?|means? the same(?: thing)?(?: as)?|(?:has |have |shares |carries |with )?(?:the )?same meaning(?: as)?|shares the meaning of|(?:is )?synonymous (?:with|to)|(?:is )?(?:closest|nearest|similar) (?:in meaning )?to|another word for|means?|meaning"
-CAPS = r"(?:in |all |big |block )*(?:caps|capitals|capital letters|upper ?case|capitali[sz]ed|block letters|big letters)"
-REV = r"backwards?|reversed?|in reverse(?: order)?|mirrored|flipped|flip"
-WDAY = r"(?:the )?(?:weekday|day of (?:the )?week|day name|dow)|what day|which day|(?:the )?(?:name of the )?day(?= (?:[a-z]+ )?\d)"
+CNT = S["CNT"]
+SYN = S["SYN"]
+CAPS = S["CAPS"]
+REV = S["REV"]
+WDAY = S["WDAY"]
 DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
-TW = r"(?:honest|truth ?-?tellers?|knights?|truthful|tell(?:s|ing)? the truth)"
-FW = r"(?:liars?|lying|knaves?|dishonest|lie|lies)"
+TW = S["TW"]
+FW = S["FW"]
 # (cue, "args:out", function)
-DIFF = r"(?:the )?(?:number of|how many) cells(?: that)? (?:change|changed|differ|are different)(?: between| from)?"
+DIFF = S["Q24"]
 CELL = lambda g: [x for r in g for x in r]
 dif = lambda a, b: sum(x != y for x, y in zip(CELL(a), CELL(b))) if len(a) == len(b) and a != b else None
 OF = r"(?: of| in)?"
@@ -151,17 +152,17 @@ OPS = [
 	(r"(?:the )?(?:(first|left(?:most)?)|last|right(?:most)?) column" + OF, "g:l", lambda f, a, g: [r[-(not a)] for r in g]),
 	(r"(?:the )?(top|bottom|upper|lower)[ -](left|right)(?: corner)?(?: cell| number| value)?" + OF, "g:n", lambda f, a, b, g: g[-(a in "bottomlower")][-(b[0] == "r")]),
 	(NC + r"(rows|columns)" + IN, "g:n", lambda f, a, g: len(g if a[0] == "r" else g[0])),
-	(NC + r"cells(?: that are| equal to| with| containing| are| equal| contain| have)?(?: colou?r| the value)? (\d+)" + OF + r"|how many (empty|blank) cells", "g:n", lambda f, a, b, g: CELL(g).count(int(a or 0))),
+	(NC + S["Q23"] + OF + r"|how many (empty|blank) cells", "g:n", lambda f, a, b, g: CELL(g).count(int(a or 0))),
 	(NC + r"cells" + IN, "g:n", lambda f, g: len(CELL(g))),
 	(r"(?:the )?(?:sum|total) of (?:all )?(?:the )?(?:cells|values)" + OF, "g:n", lambda f, g: sum(CELL(g))),
 	(DIFF, "gg:n", lambda f, a, b: dif(a, b)), (DIFF, "g:n", lambda f, a: next(filter(None.__ne__, (dif(a, b) for b in f.ctx if kind(b) == "g")), None)),
-	(r"(?:letter|character|char) ?count|(?:the )?(?:number of |how many |count (?:of )?(?:the )?)?(?:letters|characters|chars)|how long|length", "w:n", lambda f, w: F.letters(wd(w))),
-	(r"(?:how many times (?:does |do )?|(?:the )?number of (?:times )?|count (?:of )?(?:the )?)?(?:(?:the )?letter ['\"]?([a-z])['\"]?|['\"]([a-z])['\"]|([a-z])'s)(?:s)?(?: appears?| occurs?| shows? up)?", "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
+	(S["Q22"], "w:n", lambda f, w: F.letters(wd(w))),
+	(S["Q21"], "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
 	(r"(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
 	(CAPS, "w:w", lambda f, w: wd(w).upper()), (CAPS, "n:w", lambda f, n: F.show(num(n))),
 	(REV, "w:w", lambda f, w: wd(w)[::-1].lower()), (REV, "n:w", lambda f, n: F.show(num(n))[::-1]), (REV, "l:l", lambda f, l: lst(l)[::-1]),
-	(r"(?:in|into) words|as (?:a )?words?|(?:written|spelled|spelt) out|spell(?: it)? out|write(?: it)? out|in english|(?:the )?(?:english )?(?:word|name) for", "n:w", lambda f, n: words(num(n))),
-	(r"digit ?sum|sum of (?:the |its |all )?digits|digits(?: \w+)? add up|add (?:up )?(?:the |its )?digits|digits", "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
+	(S["Q20"], "n:w", lambda f, n: words(num(n))),
+	(S["Q19"], "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
 	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
 	(r"(?:a )?prime(?: numbers?)?", "n:y", lambda f, n: prime(n)),
@@ -173,34 +174,35 @@ OPS = [
 	(r"(?:the )?(square|cube) root(?: of)?", "n:n", lambda f, k, n: round(num(n) ** (1 / (2 + (k < "d"))), 9)),
 	(r"(?:the )?middle (?:number|one|value|entry)(?: of| in)?", "l:n", lambda f, l: lst(l)[len(l) // 2] if len(l) % 2 else None),
 	(r"(?:an? )?perfect (square|cube)", "n:y", lambda f, k, n: yes(num(n), round(num(n) ** (1 / (2 + (k < "d")))) ** (2 + (k < "d")) == num(n), f"{F.show(num(n))} is {'' if round(num(n) ** (1 / (2 + (k < 'd')))) ** (2 + (k < 'd')) == num(n) else 'not '}a perfect {k}")),
-	(r"(?:the )?(first|last) (two|three|four|five|\d+)(?: numbers| entries| items| elements)?(?: of| in)?", "l:l", lambda f, a, k, l: lst(l)[:as_num(k)] if a == "first" else lst(l)[-as_num(k):]),
+	(S["Q18"], "l:l", lambda f, a, k, l: lst(l)[:as_num(k)] if a == "first" else lst(l)[-as_num(k):]),
 	(r"multiply|product of", "l:n", lambda f, l: __import__("math").prod(lst(l)) if len(l) > 1 else None),
 	(SYN, "wo:w",
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
 	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b)) if f.qt == "y" else None),
-	(r"(?:an?|another|some|one) (?:synonym|other word|word)s? (?:for|of|meaning)|synonyms? for|another word for", "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
+	(S["Q17"], "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
 	(r"(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
 	(r"(?:the )?(plural|past tense)(?: form)?(?: of| for)?", "w:w", lambda f, k, w: relword(k[:2], wd(w))),
-	(r"what (?:do|would|will|did) (?:you|we|i) get (?:for|from|with)|what about|output(?:s)?(?: for| of| from)?|(?:the )?results? (?:for|from)|out for|comes? out(?: of| for| from)?|becomes?|give(?=\W*$)|(?:that|the same) way|maps? to|turns? into|goes to|do (?:that|it|the same(?: thing)?) (?:to|on|with)|feed(?: it)?|through it|machine makes|gives? back|(?:the )?rule|apply|applied to|(?:you|we)(?:'d| would) get|(?:you|we) get (?:from|for|out of)|get from|you end up with|produced|comes? out", "l:l",
+	(S["Q16"], "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
 	(r"(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added", "l:n", lambda f, l: sum(lst(l))),
-	(r"how many (?:numbers|values|items|elements|entries)|(?:the )?(?:number|count) of (?:numbers|values|items|elements|entries)|length", "l:n", lambda f, l: len(lst(l))),
-	(r"(?:largest|biggest|max(?:imum)?|highest|greatest|winning|top|best)(?: one| number| value| score)?", "l:n", lambda f, l: max(lst(l))),
+	(S["Q15"], "l:n", lambda f, l: len(lst(l))),
+	(S["Q14"], "l:n", lambda f, l: max(lst(l))),
 	(r"(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?", "l:n", lambda f, l: min(lst(l))),
 	(r"first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
 	(r"(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
 	(WDAY, "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None), (WDAY, "w:w", lambda f, w: w if w.lower() in DAYS else None),
 	(r"(?:in|after) (\d+) days?(?: time)?|(\d+) days? (?:later|after(?: that)?|from (?:now|then|today))", "w:w", lambda f, a, b, w: DAYS[(DAYS.index(wd(w).lower()) + int(a or b)) % 7].capitalize()),
 	(r"(\d+) days? (after|before|from)", "d:d", lambda f, n, a, d: d + timedelta(int(n) * (-1 if a[0] == "b" else 1))),
-	(r"(?:how many |number of |count (?:the )?)?days(?: (?:are )?(?:there )?(?:between|from|until|till|since|apart|in between|inbetween))?|day count", "dd:n", lambda f, a, b: abs((b - a).days) if a != b and isinstance(a, date) and isinstance(b, date) else None),
-	(r"where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?(?:room|place)(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located", "w:w", lambda f, w: f.where(wd(w))),
-	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
+	(S["Q13"], "dd:n", lambda f, a, b: abs((b - a).days) if a != b and isinstance(a, date) and isinstance(b, date) else None),
+	(S["Q12"], "w:w", lambda f, w: f.where(wd(w))),
+	(S["Q11"], "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
-	(r"(?:the )?(?:things|items|objects) (?:held|carried) by|what (?:is|was) (?=\w+ (?:holding|carrying))", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
+	(S["Q10"], ":w", lambda f, m: best(f, m) if f.tool else None),
+	(S["Q9"], "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (
 	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
-	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that |whoever )?(?:is |always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
+	(S["Q8"] + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
 	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
 	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
 	(r"plus|\+|added to|add|(?:more|greater) than", "nn:n", lambda f, a, b: num(a) + num(b)),
@@ -210,26 +212,27 @@ OPS = [
 	(r"(?:raised )?to the power of|\^", "nn:n", lambda f, a, b: num(a) ** num(b) if abs(num(b)) < 64 and abs(num(a)) < 1e6 else None),
 	(r"times|multiplied by|multiply|x|×|\*|product of", "nn:n", lambda f, a, b: num(a) * num(b)),
 	(r"divided by|divide|/(?= ?\d)|÷|quotient of", "nn:n", lambda f, a, b: num(a) / num(b)),
+	(r"mod(?:ulo)?\b", "nn:n", lambda f, a, b: num(a) % num(b)),
 ]
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
-POW = {OPS[k][2] for k, (p, _, _) in enumerate(OPS) if re.search(r"squared\|square|cubed", p.pattern)}  # powers bind before a prefix operation ("half of 3 cubed")
-LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2], OPS[-2][2], OPS[-1][2]}
-POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
-TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
-ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
+POW = {OPS[k][2] for k, (p, _, _) in enumerate(OPS) if re.search(r"squared\|square|cubed", p.pattern)}
+LOW, HIGH = {OPS[-8][2], OPS[-7][2], OPS[-6][2]}, {o[2] for o in OPS[-4:]}
+POST = re.compile(S["Q7"])
+TOOLQ = set(Wd["TOOLQ"].split())
+ENDBAN = set(Wd["ENDBAN"].split())
 CONN = {"by", "to", "from", "and", "with", "into", "than", "of", "in", "for", "on"}
-QW = set("what whats how which who whose where when is are was do does did can could would will please tell give find so okay ok um q".split())
-NOISE = (ENDBAN | QW | CONN | TOOLQ) - {"into", "my", "q", "than", "whats"} | set("about advise among answer appear appears been between calculate check cheers choose come comes compute confirm contain contains cool count day determine ended er establish fall falls figure finally get got great haha has have hello here hey hi hmm it's just kindly know land lands leave leaves let letters like list lol make makes many much name need next ngl nice number oh out pick place pls plus provide question quick result right rn room say select show sorry state sum take takes tbh thank thanks that this together total uh us value want well whichever word work write yeah yes".split())
-AFTER = r"(?=\s*(?:$|[,.?!;:)]|(?:take|takes|contain|appear|odd|even|prime|divisible|by|plus|minus|times|in|to|and|is|was|from|squared|cubed|reversed|backwards|into|divided|multiplied|has|have|contains?|does|do|spelled|written|out|as|then|now|again|together|up|over)\b))"
-RN = r"(?:result|answer|number|word|spelling|day|room|place|name|person|total|sum|square|cube|figure|value|count|list|grid|synonym|weekday|location|amount|product|difference|outcome|results)"
+QW = set(Wd["QW"].split())
+NOISE = (ENDBAN | QW | CONN | TOOLQ) - {"into", "my", "q", "than", "whats"} | set(Wd["NOISE"].split())
+AFTER = S["AFTER"]
+RN = S["Q6"]
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)(?=\W*$| and\b| so\b)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
 		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+|the final (?:figure|result|answer|total|value)"
-		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + r"|(?<!of )them|(?<!of )those|its|their|his|her|whatever (?:that|it) (?:gives|makes|is)|what (?:(?:do|did|would) )?(?:you|we) (?:get|have)(?! (?:for|from|with|if|when)\b))")
+		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + S["Q5"])
 QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y"), (r"what", "nwldmo")]
 OSTOP = ENDBAN | QW | {"these", "those", "them", "it", "from", "of", "among", "between", "means", "mean"}
-MARK = r"(?:what|whats|how|which|who|whose|where|when|is|are|does|do|did|can|could|would|will|whether|please|kindly|tell|give|find|pick|choose|name|state|provide|confirm|let me|i want|i need|so:|spell|write|count|take|start|begin|work out|use|convert|put|compute|calculate)\b"
+MARK = S["MARK"]
 
 
 def kind(v):
@@ -251,17 +254,16 @@ def asks_for(cl, f=None):
 def marked(cl):
 	s = re.sub(asks.FRAME, "", cl.strip(), flags=re.I)
 	s = re.sub(r"^(?:(?:so|and|then|okay|ok|um|uh|like|also|now|next|finally|lol|right|well|oh|cool)\b[\s,]*)+", "", s, flags=re.I)
-	return "?" in cl or bool(re.match(MARK, s, re.I) or re.search(r"\b(?:what|which|who|whose|where|how many|how much)\b", s, re.I) or any(p.match(s) for p, _, _ in OPS) or re.search(r"\b(?:want(?:s)? to know|need to know|tell me|let me know|i'?d like|could you|can you|would you|please|kindly)\b|^so:", cl, re.I))
+	return "?" in cl or bool(re.match(MARK, s, re.I) or re.search(r"\b(?:what|which|who|whose|where|how many|how much)\b", s, re.I) or any(p.match(s) for p, _, _ in OPS) or re.search(S["Q4"], cl, re.I))
 
 
 # --- tokens
 REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by|to the power of) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
 
 
-IGNORE, BLOCK = [set(TAB[k][0][0].split()) if k in TAB else None for k in ("IGNORE", "BLOCK")]  # learned by learn_ignore.py, packed by build_tables.py
+IGNORE, BLOCK = [set(TAB[k][0][0].split()) if k in TAB else None for k in ("IGNORE", "BLOCK")]
 dropped = lambda toks, wop: [t for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
-Q = P.with_name("learned_cues.json")
-REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
+REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in TAB.get("CUES", [])]
 
 
 def clean_clause(s):
@@ -273,7 +275,33 @@ def clean_clause(s):
 def flat(t, pre=()):
 	for k, v in t.items():
 		ks = pre + tuple(re.findall(r"[a-z]+", k.lower()))
+		if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+			v = {c: [x.get(c) for x in v] for c in v[0]}
+		if isinstance(v, dict) and v and all(F.is_num(x) for x in v.values()):
+			yield ks, list(v.values())
 		yield from flat(v, ks) if isinstance(v, dict) else [(ks, v)]
+
+
+def best(f, m):
+	lo = m in "least lowest fewest smallest cheapest colder less lower"
+	for ks, v in flat(f.tool):
+		if isinstance(v, list) and kind(v) == "l":
+			names = [x for k, x in flat(f.tool) if isinstance(x, list) and len(x) == len(v) and all(isinstance(y, str) for y in x)]
+			d = dict(zip(names[0], v)) if names else next((x for k, x in flat_d(f.tool) if list(x.values()) == v), None)
+			if d:
+				return (min if lo else max)(d, key=d.get)
+	return None
+
+
+def flat_d(t):
+	for k, v in t.items():
+		if isinstance(v, dict):
+			yield k, v
+			yield from flat_d(v)
+
+
+XS = set("a an the this that these those my your his her its their our how what which who whose".split())
+XE = {"my", "your", "his", "her", "their", "its", "many", "much", "how", "what", "which"}
 
 
 def tokens(f, s, text):
@@ -298,7 +326,7 @@ def tokens(f, s, text):
 		spans.append((m.start(), m.end(), "r", m.group(0).split()[-1], ""))
 	f.logicref("x", "x")
 	people = {w.lower() for w in f.people()} | {w.lower() for w in f._puzzle or {}}
-	things = {w for l in f.c.story for w in re.findall(r"\b[a-z]{3,}\b", l) if not re.search(r"ed$|^(?:went|took|got|put|left|gave|ran|came|to|the|and|then|after|that|down|back|over|into|later|next)$", w)}
+	things = {w for l in f.c.story for w in re.findall(r"\b[a-z]{3,}\b", l) if not re.search(S["Q3"], w)}
 	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
 	tw = {w for k, _ in flat(f.tool) for w in k} - CONN - ENDBAN
 	ops = []
@@ -310,7 +338,18 @@ def tokens(f, s, text):
 	i = 0
 	while i < len(wl):
 		a, got = wl[i][0], None
-		for j in range(min(len(wl), i + 14), i, -1):
+		for j in sorted({len(wl)} | set(range(i + 1, min(len(wl), i + 14) + 1)))[::-1] if hasattr(f, "ws") else ():
+			b = wl[j - 1][1]
+			b += s[a:b].count("(") > s[a:b].count(")") and s[b:b + 1] == ")"
+			q = low[a:b].split()
+			if (q[0] in XS or j == len(wl) and not re.search(r"\w", re.sub(r"\b(?:then|and|so|now|also|please|next|finally)\b", "", low[:a])) or re.match(r"[\d'\"\[(-]|[b-hj-z](?:$|\()", q[0]) or asks.wnum(q[0]) is not None) and (j > i + 1 or re.fullmatch("[b-hj-z]", q[0])) and q[-1] not in ENDBAN | CONN | XE and not re.search(r",\s+[a-z]", low[a:b]) and not re.match(r"\s+(?:of|in)\b", low[b:]) and not any(x < a < y or x < b < y for x, y in cues) and not any(a < y and x < b and not (a <= x and y <= b) for x, y, *_ in spans):
+				k = (0, s[a:b], len(f.hist))
+				v = f.npc[k] = f.npc[k] if k in f.npc else f.ext(s[a:b], j == len(wl) and q[0] == "the" and not any(a <= x < b for x, y in cues))
+				if kind(v):
+					got = (a, b, "v", v, "np")
+					break
+				f.xv = f.xv if v is None else v
+		for j in () if got else range(min(len(wl), i + 14), i, -1):
 			b = wl[j - 1][1]
 			w0 = low[a:b].split()[0]
 			if cut(a, b) or not (w0 in ("a", "the", "my", "his", "her", "their", "today's", "where", "how", "what") or re.match(r"-?[\d'\"\[]", w0) or w0.split("-")[0] in tw or re.search(r"\w", w0) and asks.wnum(w0) is not None or re.match(MON, w0)) or low[a:b].split()[-1] in ENDBAN or any(not low[:a + m.start()].endswith("of ") for m in re.finditer(r"(?<![\w'])" + REFS + r"(?![\w'])", low[a:b])) or re.fullmatch(r"'\w'", low[a:b]):
@@ -500,11 +539,13 @@ def parse(f, cl, text, ctx=()):
 		s = s.rsplit(":", 1)[1].strip()
 	ctx = list(ctx) + [date(*map(int, v.split("-"))) for _, v in flat(f.tool) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v)]
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
-	f.start = re.search(r"(?:^|[,:;]\s)\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
+	f.start = re.search(S["Q2"], s, re.I)
 	low = re.sub(asks.FRAME, "", s.lower())
 	f.qt = qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
 	for f.strict in (1, 0):
 		toks = tokens(f, s, text)
+		if any(not any(t[0] <= m.start(1) < t[1] for t in toks) for m in re.finditer(r"[\d)^*/+=-]\s*([b-hj-z])\b", s.lower())):
+			raise F.Fail("an unknown variable")
 		toks = [t for t in toks if t[2] != "c" or t[3] == "from"]
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
 		if any(t[2] == "w" and t[3].lower() in (BLOCK or ()) for t in toks):
@@ -525,6 +566,8 @@ def parse(f, cl, text, ctx=()):
 			if f.strict:
 				continue
 			return []
+		if not any(t[2] == "op" for t in toks) and sum(t[2] == "v" and t[4] != "ent" for t in toks) > 1:
+			toks = []
 		if drop and not (f.start and max(dw) < f.start.end()) and not any(t[2] == "op" for t in toks) and (drop > 1 or any(t[4] == "lit" for t in toks)):
 			toks = []
 		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
@@ -564,7 +607,7 @@ def context_values(text):
 		d = parse_date(m.group(0)) if "-" not in m.group(0) else date(*map(int, m.group(0).split("-")))
 		if d:
 			out.append(d)
-	for m in re.finditer(r"(?:are|is|were|:|list|options?|choices?|between|from|these|of|among)\s*:?\s+((?:'?[a-z-]+'?,\s*){1,5}'?[a-z-]+'?(?:,?\s+(?:and|or)\s+'?[a-z-]+'?|(?=\s*[.?!,:]|$)))", text, re.I):
+	for m in re.finditer(S["Q1"], text, re.I):
 		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
 	out += [m.group(1).capitalize() for m in re.finditer(r"\btoday is (\w+day)\b", text, re.I)]
 	return out[::-1]

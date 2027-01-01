@@ -411,9 +411,25 @@ def _workspace(messages, text):
 
 def cross(messages, state, text):
     """Questions that need several modules: parse them with the value grammar in flow.py (via asks.py)."""
-    import asks, flow
+    import asks, flow, dialog
     remember(state, text)
-    return asks.cross(messages, state, text, flow, EVENT, FACTS)
+
+    def ask(ms, t):  # the core on a rewritten conversation: the last user turn replaced by t
+        ms = ms[:-1] + [dict(ms[-1], content=t)]
+        return asks.cross(ms, state, t, flow, EVENT, FACTS)
+    if os.environ.get("NO_DIALOG"):
+        return asks.cross(messages, state, text, flow, EVENT, FACTS)
+    r = dialog.handle(messages, state, ask) or asks.cross(messages, state, text, flow, EVENT, FACTS)
+    if r is None and not os.environ.get("NO_CALC"):  # the core refused: search compositions of the tool records
+        recs, said = [], [m.get("content") or "" for m in messages if m.get("role") == "assistant" and m.get("content")]
+        for m in messages:
+            try:
+                recs += [json.loads(m["content"])] if m.get("role") == "tool" else []
+            except (ValueError, TypeError):
+                pass
+        prev = dialog.nums(said[-1])[-1:] if said else []
+        r = dialog.calc([d for d in recs if isinstance(d, dict)], text, prev[0] if prev else None) if recs else None
+    return r
 
 
 def replay(history):

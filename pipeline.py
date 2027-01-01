@@ -84,7 +84,8 @@ def tables():
 
 
 TAB = tables()  # tables.z: regex and word tables (tables.txt, build_tables.py)
-RULES = json.loads((HERE / "learned_rules.json").read_text()) if (HERE / "learned_rules.json").exists() else {}
+J = dict(TAB.get("J", []))
+RULES = json.loads(J.get("learned_rules.json", "{}"))
 CHOOSE, TRACE = None, []
 shape = lambda prog: re.sub(r"\d+", "N", " + ".join(prog))
 
