@@ -1,0 +1,27 @@
+{
+ "search": [
+  {
+   "kind": "hinge+prod+sq+tap3",
+   "K": 2,
+   "lam": 1e-05,
+   "dev": 1.2728699729389092
+  }
+ ],
+ "pool_clips": 246,
+ "final": {
+  "kind": "hinge+prod+sq+tap3",
+  "K": 2,
+  "lam": 1e-05,
+  "heldout_dB": 1.2039765337731805,
+  "numbers": 1442816,
+  "heldout_dB_float16_codec": 1.204038082760878,
+  "bytes_float16": 2885632
+ },
+ "round2_recipe_more_data": {
+  "kind": "sq",
+  "K": 2,
+  "lam": 1e-05,
+  "heldout_dB": 1.3510122253008527,
+  "numbers": 787456
+ }
+}

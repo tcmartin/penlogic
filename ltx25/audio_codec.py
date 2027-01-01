@@ -6,7 +6,7 @@ import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 D = "/srv/ai/projects/nonneural-visual/ltx25"; FLOOR = float(np.log(1e-5)); KIND = os.environ.get("CODEC_KIND", "sq")
 
-GROUPS = ["sq", "prod", "hinge", "abs", "cube", "tap3", "xfreq", "sq3"]
+GROUPS = ["sq", "prod", "hinge", "abs", "cube", "tap3", "xfreq", "sq3", "h5", "h5z1"]
 def features(lat, kind=KIND):
     """lat (8, T, 16) or (n, 8, T, 16) -> (..., T, nfeat). kind: '+'-joined groups added to the three newest frames.
     The newest frame z0 always sits at columns 256:384 (used by the gating rule)."""
@@ -22,6 +22,8 @@ def features(lat, kind=KIND):
     if "prod" in g: parts += [z0 * z1, z1 * z2]
     if "hinge" in g: parts += [np.maximum(z0 - 1, 0), np.maximum(-z0 - 1, 0)]
     if "abs" in g: parts += [np.abs(z0), np.abs(z1)]
+    if "h5" in g: parts += [np.maximum(z0 - h, 0) for h in (0.0, 0.75, 1.5)] + [np.maximum(-z0 - h, 0) for h in (0.75, 1.5)]
+    if "h5z1" in g: parts += [np.maximum(z1 - h, 0) for h in (0.0, 0.75, 1.5)] + [np.maximum(-z1 - h, 0) for h in (0.75, 1.5)]
     if "cube" in g: parts += [z0 ** 3]
     if "tap3" in g: parts += [back(3)]
     if "sq3" in g: parts += [back(3) ** 2]

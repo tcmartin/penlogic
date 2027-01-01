@@ -254,14 +254,15 @@ Scores below are held-out log-mel error against the real decoder (lower is bette
 | recipe found by the heuristic search on a dev split (squares, products of neighbouring frames, hinges, a 4th frame; K = 2) | 1.44 M | 1.26 dB |
 | same recipe, 10x the training clips (246) | 1.44 M | 1.20 dB |
 | wider search on the GPU (adds cubes and neighbouring-band products; `audio_learn_gpu.py`) | 1.84 M | 1.19 dB |
-| + a post-filter in the mel domain: per band, a ridge on a 3 x 5 window of stage-1 values and their squares (`audio_post.py`) | + 1,984 | **1.18 dB** |
+| + a piecewise-linear response per latent number (5 hinges), as in the video decoder (round 8) | 2.23 M | 1.19 dB |
+| + a post-filter in the mel domain: per band, a ridge on a 3 x 5 window of stage-1 values and their squares (`audio_post.py`) | + 1,984 | **1.17 dB** |
 | (a nearest-neighbour residual correction instead, `audio_knn.py`) | + 28 M stored | 1.18 dB |
 
 - The weight-read painting patterns match the data tables' patterns: cosine 0.83 (median over channels and frequency rows; channel 4 only 0.6). So the weights say correctly what each channel paints. As a decoder they are poor (9 dB) because most of the detail comes from the nonlinear branches.
 - The decoder is causal: each mel frame depends on the current latent frame and the two before it (about 100 ms), as the weights say.
-- Gains are now small: each search round improves the dev score by under 1%, and a 28 M-number nearest-neighbour memory buys no more than a 2,000-number post-filter. This model family has levelled off at about 1.18 dB, against 0.83 dB for the real decoder.
+- Gains are now small: each search round improves the dev score by under 1%, and a 28 M-number nearest-neighbour memory buys no more than a 2,000-number post-filter. This model family has levelled off at about 1.17 dB, against 0.83 dB for the real decoder.
 - Storage: float16 (2.9-3.7 MB). 8-bit and 6-bit storage cost 1.5 and 3.7 dB, because the ridge solution relies on cancelling weights.
-- In SNR terms (against the band-average baseline): code 27.3 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
+- In SNR terms (against the band-average baseline): code 27.4 dB, the real VAE 30.3 dB. That is the same gap as for images (22 against 30 dB) but closer.
 
 Waveforms (`audio_eval.py`, 11 non-silent held-out clips): a code-only vocoder (non-negative least squares from 64 mel bands to 513 STFT bins, then 60 Griffin-Lim iterations). Distance is the RMS log-mel difference of the resulting waveform, after the best time shift.
 
@@ -304,6 +305,7 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 | block table from 3 latent frames | 10.6 M | 20.22 / 1.02 | 20.85 / **1.47** |
 | still table + step-profile amplitude table | 2.0 M | 20.47 / 1.04 | 20.67 / 1.14 |
 | 3x3-neighbour still table + 3 step profiles | 16.5 M | - | 20.91 / 1.19 |
+| still table + the same piecewise-linear response | 2.7 M | - | 20.88 / 0.00 |
 | 3-frame block table + a piecewise-linear response per latent number (5 hinges; `video_motion7.py`) | 25.2 M | - | **21.30** / 1.34 |
 | block-matching warp, cross-fade, k-means-gated tables | | no gain | no gain |
 | in-sample ceiling of the 3-frame table | | | 22.00 / 2.64 |
@@ -331,14 +333,17 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 | patch-embedding gain curves (4 models) | 57-66 numbers each, under 100 bytes each |
 | k-means classifier: dictionary + whitening (float32, unpacked) | 739,018 (+ ridge weights 8,000 x 10) |
 | LTX-2 still-patch video decoder table at 6 bits | about 371,520 |
-| LTX-2.5 audio decoder, best (`audio_codec_r6.npz` + `audio_post_r6.npy`, float16) | about 3,680,000 |
+| LTX-2.5 audio decoder, best (`audio_codec_r8.npz` + `audio_post_r8.npy`, float16) | about 4,470,000 |
 | LTX-2.5 video decoder, 3-frame block table at rank 128 (float16) | about 6,400,000 |
+| LTX-2.5 video decoder, best (3-frame table + hinges, float16, not compressed) | about 56,000,000 |
 
 ## What is not done, and what fails
 
 - Shapes. The generator has none, so held-out images are colour layouts, not objects.
 - Sharp detail. Code decoders stop at about 22-24 dB, against 30 dB for the real one.
 - Real video motion. The video demos are a morph between layouts and drifting texture, not object motion.
+- LTX-2.5 video motion: the best code decoder reproduces about 30% of the change inside each 8-frame block. More training clips are the clear lever (every table improved from 24 to 62 clips), but each clip costs 2-6 minutes of CPU for the real encoder on the shared machine, and the encoder does not fit in the GPU memory left beside Glimmer.
+- LTX-2.5 audio: the code path ends in Griffin-Lim, whose phase is rougher than the real vocoder's; only a recogniser test (not a listening test) checked it. The vocoder itself was read only at its first layer.
 - Speech recognition is another agent's part (nonneural-speech). Here, only the LTX-2.5 audio decoder and a test of it with that recogniser.
 - No reinforcement learning or continual learning in this part.
 - The Z-Image transformer was not studied. The LTX-2.5 transformer was read from weights only (section 6); its content-dependent parts (feed-forward layers, attention on content) were not turned into code.
@@ -346,6 +351,8 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 - The same-Gram filter-bank control and the remaining Glimmer depth statistics were cut for time.
 
 ## Reproducing
+
+LTX-2.5 (section 6): scripts in `ltx25/`, run with `/home/trevor/Projects/distributed-video-pipeline/.venv/bin/python` (it has the ComfyUI code the reference probes import). `ltx25/queue.sh` runs jobs one at a time from `/srv/ai/projects/nonneural-visual/ltx25/queue.txt` under a systemd memory cap; every run's log is in `/srv/ai/projects/nonneural-visual/ltx25/logs/`. GPU fits went through `nonneural-lm/jobs/gpu_run.sh` (our own arithmetic only).
 
 Python: `/srv/ai/projects/nonneural-visual/.venv312` (torch 2.8 CPU/GPU, diffusers 0.44). Data and model outputs are in `/srv/ai/projects/nonneural-visual/`.
 Every heavy step ran under `systemd-run --user` with a memory cap and nice 10.

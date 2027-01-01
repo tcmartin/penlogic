@@ -46,7 +46,7 @@ def predict(kind, L, cen, Ws):
 def score(r):
     cen, Ws = train(r["kind"], np.where(ft)[0], r["K"], r["lam"], r["shrink"])
     return melerr(np.concatenate([predict(r["kind"], lat[c], cen, Ws) for c in chunks(np.where(dv)[0])]), mel[dv])
-r = dict(kind="hinge+prod+sq+tap3", K=2, lam=1e-5, shrink=0.05); best = score(r); log = [dict(r, dev=best)]; print("start", r, round(best, 4), flush=True)
+r = dict(kind=os.environ.get("START", "hinge+prod+sq+tap3"), K=2, lam=1e-5, shrink=0.05); best = score(r); log = [dict(r, dev=best)]; print("start", r, round(best, 4), flush=True)
 for rnd in range(10):
     have = set(r["kind"].split("+")); cands = [dict(r, kind="+".join(sorted(have | {g}))) for g in GROUPS if g not in have]
     cands += [dict(r, kind="+".join(sorted(have - {g}))) for g in have]
@@ -63,6 +63,6 @@ for rnd in range(10):
 cen, Ws = train(r["kind"], np.arange(len(lat)), r["K"], r["lam"], r["shrink"])
 e = melerr(predict(r["kind"], latv, cen, Ws), melv)
 out = dict(search=log, final=dict(r, heldout_dB=e, numbers=int(sum(W.numel() for W in Ws))))
-np.savez(f"{D}/audio_codec_r6.npz", cen=(cen.cpu().numpy().astype(np.float32) if cen is not None else np.zeros((1, 128), np.float32)), kind=r["kind"],
+np.savez(f"{D}/audio_codec_{os.environ.get('TAG', 'r6')}.npz", cen=(cen.cpu().numpy().astype(np.float32) if cen is not None else np.zeros((1, 128), np.float32)), kind=r["kind"],
          **{f"q{k}": W.cpu().numpy().astype(np.float16) for k, W in enumerate(Ws)}, **{f"s{k}": np.ones((1, W.shape[1]), np.float32) for k, W in enumerate(Ws)})
-json.dump(out, open(f"{D}/audio_learn_gpu.json", "w"), indent=1); print(json.dumps(out["final"]))
+json.dump(out, open(f"{D}/audio_learn_gpu_{os.environ.get('TAG', 'r6')}.json", "w"), indent=1); print(json.dumps(out["final"]))

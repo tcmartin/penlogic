@@ -1,0 +1,26 @@
+{
+ "still+hinge5_lam0.003": {
+  "psnr": 20.77,
+  "motion_snr": 0.0
+ },
+ "still+hinge5_lam0.03": {
+  "psnr": 20.88,
+  "motion_snr": 0.0
+ },
+ "still+hinge5_lam0.1": {
+  "psnr": 20.77,
+  "motion_snr": 0.0
+ },
+ "t-1..1+hinge5_lam0.003": {
+  "psnr": 21.21,
+  "motion_snr": 1.23
+ },
+ "t-1..1+hinge5_lam0.03": {
+  "psnr": 21.27,
+  "motion_snr": 1.39
+ },
+ "t-1..1+hinge5_lam0.1": {
+  "psnr": 21.07,
+  "motion_snr": 1.36
+ }
+}

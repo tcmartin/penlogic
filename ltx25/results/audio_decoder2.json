@@ -1,0 +1,120 @@
+{
+ "taps3_None_1e-05": {
+  "err": 2.5877485501288473,
+  "err_floorclip": 2.5744349365607504,
+  "params": 197120
+ },
+ "taps3_None_0.0001": {
+  "err": 2.591304233853299,
+  "err_floorclip": 2.5778475357940622,
+  "params": 197120
+ },
+ "taps3_sq0_1e-05": {
+  "err": 2.4079139774964196,
+  "err_floorclip": 2.3916790936771934,
+  "params": 262656
+ },
+ "taps3_sq0_0.0001": {
+  "err": 2.4107942732592624,
+  "err_floorclip": 2.3943109002490535,
+  "params": 262656
+ },
+ "taps3_sqall_1e-05": {
+  "err": 2.0094999624798673,
+  "err_floorclip": 1.9953113169374441,
+  "params": 393728
+ },
+ "taps3_sqall_0.0001": {
+  "err": 2.0261182581961306,
+  "err_floorclip": 2.01192701278357,
+  "params": 393728
+ },
+ "taps4_None_1e-05": {
+  "err": 2.4703527895495925,
+  "err_floorclip": 2.459804484067442,
+  "params": 262656
+ },
+ "taps4_None_0.0001": {
+  "err": 2.4728167721814076,
+  "err_floorclip": 2.462139556079071,
+  "params": 262656
+ },
+ "taps4_sq0_1e-05": {
+  "err": 2.404395880655935,
+  "err_floorclip": 2.393294859917835,
+  "params": 328192
+ },
+ "taps4_sq0_0.0001": {
+  "err": 2.4054057812533207,
+  "err_floorclip": 2.3941189216220433,
+  "params": 328192
+ },
+ "taps5_None_1e-05": {
+  "err": 2.4849145486982365,
+  "err_floorclip": 2.474957004664679,
+  "params": 328192
+ },
+ "taps5_None_0.0001": {
+  "err": 2.486265439572817,
+  "err_floorclip": 2.4761907744088747,
+  "params": 328192
+ },
+ "taps5_sq0_1e-05": {
+  "err": 2.46621760451478,
+  "err_floorclip": 2.4550666689289886,
+  "params": 393728
+ },
+ "taps5_sq0_0.0001": {
+  "err": 2.4659733200456686,
+  "err_floorclip": 2.45469108163345,
+  "params": 393728
+ },
+ "best": {
+  "err_floorclip": 1.9953113169374441,
+  "taps": [
+   2,
+   1,
+   0
+  ],
+  "quad": "sqall",
+  "lam": 1e-05,
+  "params": 393728
+ },
+ "gated_K2_s0.05": {
+  "err_floorclip": 1.6608943982035644,
+  "params": 787456
+ },
+ "gated_K2_s0.2": {
+  "err_floorclip": 1.6990183061919952,
+  "params": 787456
+ },
+ "gated_K3_s0.05": {
+  "err_floorclip": 1.7531444623136578,
+  "params": 1181184
+ },
+ "gated_K3_s0.2": {
+  "err_floorclip": 1.7270616566025565,
+  "params": 1181184
+ },
+ "final": {
+  "err_dB": 1.6608943982035644,
+  "gated": true,
+  "K": 2,
+  "shrink": 0.05,
+  "numbers": 787456,
+  "by_source": {
+   "cat": 1.4833901471253113,
+   "homerec": 1.6720717426035174,
+   "ltx": 0.5757420279585416,
+   "speech": 1.9382971631965213,
+   "tutorial": 1.7578524152558086
+  }
+ },
+ "waveform_logmel_dist_dB": {
+  "code_GL_vs_realvoc": 8.52618799490892,
+  "realmel_GL_vs_realvoc": 8.416670707952978,
+  "realvoc_vs_input": 7.322973067943867,
+  "inputmel_GL_vs_input": 2.736963540760233,
+  "code_GL_vs_input": 3.4901949377621664
+ }
+}

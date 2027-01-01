@@ -1,0 +1,42 @@
+{
+ "taps1_rank32": {
+  "psnr": 20.43,
+  "motion_snr": 0.56
+ },
+ "taps1_rank64": {
+  "psnr": 20.56,
+  "motion_snr": 0.73
+ },
+ "taps1_rank128": {
+  "psnr": 20.58,
+  "motion_snr": 0.77
+ },
+ "taps1_rank256": {
+  "psnr": 20.58,
+  "motion_snr": 0.77
+ },
+ "taps1_rank9999": {
+  "psnr": 20.58,
+  "motion_snr": 0.77
+ },
+ "taps3_rank32": {
+  "psnr": 20.6,
+  "motion_snr": 1.01
+ },
+ "taps3_rank64": {
+  "psnr": 20.79,
+  "motion_snr": 1.41
+ },
+ "taps3_rank128": {
+  "psnr": 20.81,
+  "motion_snr": 1.5
+ },
+ "taps3_rank256": {
+  "psnr": 20.8,
+  "motion_snr": 1.5
+ },
+ "taps3_rank9999": {
+  "psnr": 20.8,
+  "motion_snr": 1.49
+ }
+}

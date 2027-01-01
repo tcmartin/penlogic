@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from audio_codec import AudioCodec, FLOOR
 from audio_decoder import load, melerr
 D = "/srv/ai/projects/nonneural-visual/ltx25"
-c = AudioCodec.load(f"{D}/audio_codec_r6.npz")
+TAG = os.environ.get("TAG", "r6"); c = AudioCodec.load(f"{D}/audio_codec_{TAG}.npz")
 z, info, val = load(); mores = [np.load(p) for p in sorted(glob.glob(f"{D}/audio_more*.npz"))]
 lat = np.concatenate([z["lat"][~val]] + [m["lat"] for m in mores]); mel = np.concatenate([z["mel_dec"][~val]] + [m["mel_dec"] for m in mores])
 S1 = np.stack([c.decode(l) for l in lat])[:, 0]; S1v = np.stack([c.decode(l) for l in z["lat"][val]])[:, 0]
@@ -23,4 +23,4 @@ for f in range(64):
     W[f] = np.linalg.solve(A2, A.T @ y[:, :, f].reshape(-1)); P[:, :, f] = feats_band(S1v, f) @ W[f]
 P = np.maximum(P, FLOOR)
 res = dict(stage1_heldout_dB=melerr(S1v, z["mel_dec"][val][:, 0]), stage2_heldout_dB=melerr(P, z["mel_dec"][val][:, 0]), post_numbers=int(W.size))
-np.save(f"{D}/audio_post_r6.npy", W.astype(np.float32)); json.dump(res, open(f"{D}/audio_post.json", "w"), indent=1); print(json.dumps(res))
+np.save(f"{D}/audio_post_{TAG}.npy", W.astype(np.float32)); json.dump(res, open(f"{D}/audio_post_{TAG}.json", "w"), indent=1); print(json.dumps(res))
