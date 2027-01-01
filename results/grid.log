@@ -1,0 +1,26 @@
+tune color_map 17s
+tune border 32s
+tune checker_bg 49s
+tune ray_right 67s
+tune grow_same 95s
+held enclosed_fill 106s
+held mirror_lr 111s
+held remove_isolated 133s
+held ray_down 152s
+held size_recolor 166s
+held cross_lines 204s
+held outline 222s
+tune threshold 0.0  97.0% right,   3.0% wrong (prec  97.0%) | no threshold  97.0% right,   3.0% wrong (prec  97.0%)
+held threshold 0.0  92.9% right,   4.3% wrong (prec  95.6%) | no threshold  92.9% right,   4.3% wrong (prec  95.6%)
+  held cross_lines       97.5% right,   2.5% wrong (prec  97.5%)
+  held enclosed_fill    100.0% right,   0.0% wrong (prec 100.0%)
+  held mirror_lr        100.0% right,   0.0% wrong (prec 100.0%)
+  held outline          100.0% right,   0.0% wrong (prec 100.0%)
+  held ray_down          95.0% right,   5.0% wrong (prec  95.0%)
+  held remove_isolated   72.5% right,   7.5% wrong (prec  90.6%)
+  held size_recolor      85.0% right,  15.0% wrong (prec  85.0%)
+  tune border           100.0% right,   0.0% wrong (prec 100.0%)
+  tune checker_bg        97.5% right,   2.5% wrong (prec  97.5%)
+  tune color_map         97.5% right,   2.5% wrong (prec  97.5%)
+  tune grow_same         97.5% right,   2.5% wrong (prec  97.5%)
+  tune ray_right         92.5% right,   7.5% wrong (prec  92.5%)

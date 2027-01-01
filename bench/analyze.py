@@ -56,43 +56,111 @@ def seq(path=os.path.join(ROOT, "results", "seq_rows.jsonl")):
 
 
 def func(path=os.path.join(ROOT, "results", "func_rows.jsonl")):
+    """Selection rules evaluated offline from per-learner (query error, LOO score, train score, complexity).
+    The complexity prior c is tuned on the TUNE families and reported on the HELD-OUT ones."""
     import numpy as np
     rows = [json.loads(l) for l in open(path)]
     res = {}
+    CS = [0.0, 0.01, 0.02, 0.05, 0.1, 0.2]
+
+    def pick(r, rule, c=0.0):
+        L = r["L"]
+        if not L:
+            return None
+        norm = r["var_ex"] if r["kind"] == "reg" else 1.0
+        if rule == "loo":
+            key = lambda n: L[n][1] / norm + c * L[n][3]
+        elif rule == "train":
+            key = lambda n: (L[n][2] / norm, L[n][3])
+        return min(L, key=key)
+
+    def err(r, name):
+        if name is None or name not in r["L"]:
+            return 1.0 if r["kind"] == "reg" else 0.5
+        return min(r["L"][name][0], 99.0)
+
     for kind in ("reg", "bool"):
         R = [r for r in rows if r["kind"] == kind]
-        names = [k for k in R[0] if k not in ("kind", "split", "family", "shots") and not k.endswith(("_name", "_score"))]
-        print(f"\n== {kind}: mean {'normalised squared error' if kind == 'reg' else 'accuracy'} by shots (HELD-OUT families | tune)")
         shots = sorted({r["shots"] for r in R})
-        print(f"{'learner':14s} " + " ".join(f"k={k:<11d}" for k in shots))
-        for nm in names:
+        names = sorted({n for r in R for n in r["L"]})
+        # tune c on tune families (mean error over all shots)
+        tune = [r for r in R if r["split"] == "tune"]
+        cbest = min(CS, key=lambda c: np.mean([err(r, pick(r, "loo", c)) for r in tune]))
+        label = "normalised squared error" if kind == "reg" else "error rate"
+        print(f"\n== {kind}: mean {label}, HELD-OUT families | tune families; complexity prior c={cbest} (tuned on tune)")
+        print(f"{'rule/learner':16s} " + " ".join(f"k={k:<11d}" for k in shots))
+        table = {}
+        rules = [("select_loo(c)", lambda r: pick(r, "loo", cbest)), ("select_loo(c=0)", lambda r: pick(r, "loo", 0.0)),
+                 ("select_train", lambda r: pick(r, "train")), ("oracle", None)] + [(n, (lambda n: lambda r: n)(n)) for n in names]
+        for nm, rule in rules:
             line = []
             for k in shots:
-                vals = {sp: [r[nm] for r in R if r["shots"] == k and r["split"] == sp] for sp in ("held", "tune")}
-                f = lambda v: (np.mean([x if x is not None else (1.0 if kind == "reg" else 0.5) for x in v]) if v else float("nan"))
-                vh, vt = f(vals["held"]), f(vals["tune"])
-                if kind == "reg":
-                    vh, vt = min(vh, 99), min(vt, 99)
-                line.append(f"{vh:5.3f}|{vt:5.3f}")
-                res.setdefault(kind, {}).setdefault(nm, {})[k] = {"held": vh, "tune": vt}
-            print(f"{nm:14s} " + " ".join(f"{x:12s}" for x in line))
-        # oracle: best single learner per family/shots on held-out
-        print("per held-out family at the largest and smallest k: select_loo vs best single learner")
+                vals = {}
+                for sp in ("held", "tune"):
+                    rr = [r for r in R if r["shots"] == k and r["split"] == sp]
+                    if nm == "oracle":
+                        v = [min(err(r, n) for n in r["L"]) if r["L"] else 1.0 for r in rr]
+                    else:
+                        v = [err(r, rule(r)) for r in rr]
+                    vals[sp] = float(np.mean(v)) if v else float("nan")
+                line.append(f"{vals['held']:5.3f}|{vals['tune']:5.3f}")
+                table.setdefault(nm, {})[k] = vals
+            print(f"{nm:16s} " + " ".join(f"{x:12s}" for x in line))
+        print("per held-out family: select_loo(c) vs the best single learner for that family (chosen with hindsight)")
         for fam in sorted({r["family"] for r in R if r["split"] == "held"}):
             for k in (shots[0], shots[-1]):
                 rr = [r for r in R if r["family"] == fam and r["shots"] == k]
-                def m(nm):
-                    v = [r[nm] if r[nm] is not None else (1.0 if kind == "reg" else 0.5) for r in rr]
-                    return float(np.mean(np.minimum(v, 99))) if kind == "reg" else float(np.mean(v))
-                sel = m("select_loo")
-                best = (min if kind == "reg" else max)(((m(nm), nm) for nm in names if not nm.startswith("select")), key=lambda t: t[0])
+                sel = np.mean([err(r, pick(r, "loo", cbest)) for r in rr])
+                best = min(((np.mean([err(r, n) for r in rr]), n) for n in names))
                 from collections import Counter
-                picks = Counter(r.get("select_loo_name") for r in rr).most_common(2)
-                print(f"  {fam:14s} k={k:<3d} select_loo {sel:6.3f}  best single {best[1]:12s} {best[0]:6.3f}  picks {picks}")
+                picks = Counter(pick(r, "loo", cbest) for r in rr).most_common(2)
+                print(f"  {fam:14s} k={k:<3d} select {sel:6.3f}  best single {best[1]:12s} {best[0]:6.3f}  picks {picks}")
+        res[kind] = {"c": cbest, "table": table}
     return res
+
+
+def words(cfgs=None):
+    import glob
+    from collections import defaultdict
+    files = sorted(glob.glob(os.path.join(ROOT, "results", "words_*.jsonl")))
+    out = {}
+    print(f"{'config':22s} {'thr':>5s}  {'kind':5s} {'TUNE families':44s}  HELD-OUT families")
+    for f in files:
+        cfg = os.path.basename(f)[6:-6]
+        rows = [json.loads(l) for l in open(f)]
+        if not rows:
+            continue
+        tune = [(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rows if r["split"] == "tune"]
+        t = pick_threshold(tune) if "noloo" not in cfg else 0.0
+        for kind in ("known", "made"):
+            st = stats([(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rows if r["split"] == "tune" and r["kind"] == kind], t)
+            sh = stats([(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rows if r["split"] == "held" and r["kind"] == kind], t)
+            out.setdefault(cfg, {"threshold": t, "n": len(rows)})[kind] = {"tune": st, "held": sh}
+            print(f"{cfg:22s} {t:5.2f}  {kind:5s} {fmt(st):44s}  {fmt(sh)}")
+        # known relations: query in the hand list or not
+        for qin in (True, False):
+            sh = stats([(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rows if r["kind"] == "known" and r["qin"] is qin and not r["family"].startswith("str:")], t)
+            out[cfg][f"known_rel_query_in_list={qin}"] = sh
+            print(f"{'':22s} {'':5s}  rel query {'in' if qin else 'NOT in'} list (all splits): {fmt(sh)}")
+    # per family for the full config
+    f = os.path.join(ROOT, "results", "words_recog+learn.jsonl")
+    if os.path.exists(f):
+        rows = [json.loads(l) for l in open(f)]
+        t = out.get("recog+learn", {}).get("threshold", 0.0)
+        fams = defaultdict(list)
+        for r in rows:
+            fams[(r["split"], r["kind"], r["family"])].append(r)
+        print("\nper family (recog+learn): right/wrong at the tuned threshold; most common winning method")
+        from collections import Counter
+        for k in sorted(fams):
+            rr = fams[k]
+            st = stats([(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rr], t)
+            m = Counter(r["method"].split(":")[0] + (":" + r["method"].split(":")[1] if r["method"].startswith(("rel", "str")) else "") for r in rr if r["conf"] >= t and r["answer"] is not None).most_common(2)
+            print(f"  {k[0]:4s} {k[1]:5s} {k[2]:16s} {fmt(st)}  {m}")
+    return out
 
 
 if __name__ == "__main__":
     which = sys.argv[1]
-    r = {"seq": seq, "func": func}[which]()
+    r = {"seq": seq, "func": func, "words": words}[which]()
     json.dump(r, open(os.path.join(ROOT, "results", f"summary_{which}.json"), "w"), indent=1)

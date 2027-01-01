@@ -145,7 +145,7 @@ class WordOps:
     Recognition picks R when R's answers match every in-context example.
     """
 
-    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True):
+    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True, rules=True):
         self.ops = {}  # name -> (fn, source, cost)
         self.cheap = {}  # the same operations without embedding search, for compositions
         if strings:
@@ -161,17 +161,38 @@ class WordOps:
             lst = d if lists else {}
             hf = self._head_fn(HEADS[r], r) if (weights and r in HEADS) else None
             df = self._dir_fn(r, d) if (weights and dirs) else None
-            if not lst and hf is None and df is None:
+            # knowledge as rules: suffix rules induced from the relation's known pairs (regular morphology)
+            rf = None
+            if lists and rules and len(d) >= 8:
+                items = list(d.items())
+                half = fit_suffix_rules(items[::2])
+                held = items[1::2]
+                hits = sum(half(a) == b for a, b in held) if half else 0
+                if hits >= 0.6 * len(held):  # rules learned on half the known pairs predict the other half
+                    rf = fit_suffix_rules(items)
+            if not lst and hf is None and df is None and rf is None:
                 continue
-            self.ops["rel:" + r] = (self._fuse(lst, hf, df), "fused", 0.0 if lists else 0.02)
-            self.cheap["rel:" + r] = self._fuse(lst, hf, None)
+            self.ops["rel:" + r] = (self._fuse(lst, hf, df, rf), "fused", 0.01 if lists else 0.02)
+            self.cheap["rel:" + r] = self._fuse(lst, hf, None, rf)
+        if strings:
+            for cname, cyc in (("month", WS.MONTHS), ("day", WS.DAYS), ("numword", WS.NUMWORDS[:13])):
+                for step in (1, -1, 2):
+                    f = (lambda cyc, step: lambda w: cyc[(cyc.index(w) + step) % len(cyc)] if w in cyc else None)(cyc, step)
+                    self.ops[f"cycle:{cname}{step:+d}"] = (f, "strings", 0.0)
+                    self.cheap[f"cycle:{cname}{step:+d}"] = f
         self.compose = compose
 
     @staticmethod
-    def _fuse(lst, hf, df):
+    def _fuse(lst, hf, df, rf=None):
+        """Answer from the hand list, else the learned rules (when the relation is rule-like), else the Glimmer
+        head, else the stored direction."""
         def f(w):
             if w in lst:
                 return lst[w]
+            if rf is not None:
+                y = rf(w)
+                if y is not None:
+                    return y
             if hf is not None:
                 y = hf(w)
                 if y is not None:

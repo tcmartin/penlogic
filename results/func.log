@@ -1,13 +1,14 @@
-reg tune linear5 done 183s
-reg tune sparse10 done 442s
-reg tune quad2 done 587s
-reg tune tree4 done 768s
-reg held linear8_noisy done 1058s
-reg held cubic1 done 1193s
-reg held relu1 done 1326s
-reg held product3 done 1645s
-reg held sine1 done 1751s
-reg held linear20 done 2228s
+reg tune linear5 done 148s
+reg tune sparse10 done 340s
+reg tune quad2 done 420s
+reg tune tree4 done 513s
+reg held linear8_noisy done 653s
+reg held cubic1 done 713s
+reg held relu1 done 786s
+reg held product3 done 882s
+reg held sine1 done 960s
+reg held linear20 done 1214s
+228s
 bool tune conj8 done 2357s
 bool tune parity6_2 done 2490s
 bool tune tree6 done 2571s

@@ -20,7 +20,7 @@ from icl import wordsets as WS
 t0 = time.time()
 snap = glob.glob("/home/trevor/.cache/huggingface/hub/models--Qwen--Qwen3.5-0.8B/snapshots/*")[0]
 tok = AutoTokenizer.from_pretrained(snap)
-model = AutoModelForCausalLM.from_pretrained(snap, dtype=torch.float32, attn_implementation="eager")
+model = AutoModelForCausalLM.from_pretrained(snap, dtype=torch.bfloat16, attn_implementation="eager")
 model.eval()
 lm = model.model if hasattr(model.model, "layers") else model.model.language_model
 layers = lm.layers
@@ -72,7 +72,7 @@ for name, pairs in TASKS.items():
     rng.shuffle(P)
     if len(P) < 20:
         continue
-    queries = P[:12]
+    queries = P[:8]
     curve = [0] * NL
     icl = zero = 0
     head_mass = {}

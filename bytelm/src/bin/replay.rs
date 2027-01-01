@@ -21,7 +21,7 @@ use std::fs::File;
 use std::io::Read;
 
 const NC: usize = 10;
-const NIN: usize = NC + 1;
+const NIN: usize = NC + 3; // up to two side inputs plus the bias
 const REC: usize = 6 + 8 * NC * 4 + 4;
 
 fn stretch(p: f64) -> f64 {
@@ -72,12 +72,25 @@ fn main() {
     let mut data = Vec::new();
     File::open(&a[1]).unwrap().read_to_end(&mut data).unwrap();
     let n = data.len() / REC;
+    // optional side inputs (8 f32 per byte each), e.g. from fuzzside
+    let mut sides: Vec<Vec<u8>> = Vec::new();
+    for o in &a[2..] {
+        if let Some(p) = o.strip_prefix("side=") {
+            let mut v = Vec::new();
+            File::open(p).unwrap().read_to_end(&mut v).unwrap();
+            sides.push(v);
+        }
+    }
+    let ns = sides.len();
     let mut cfg = std::collections::HashMap::new();
     for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0), ("fres", 0.0), ("doclr", 0.0), ("docm2", 1.0), ("lr2", 0.0), ("flr", 0.002)] {
         cfg.insert(k.to_string(), v);
     }
     for o in &a[2..] {
         let (k, v) = o.split_once('=').unwrap();
+        if k == "side" {
+            continue;
+        }
         cfg.insert(k.to_string(), v.parse::<f64>().unwrap());
     }
     // document starts
@@ -141,7 +154,11 @@ fn main() {
             for k in 0..NC {
                 inp[k] = f32::from_le_bytes([r[o + 4 * k], r[o + 4 * k + 1], r[o + 4 * k + 2], r[o + 4 * k + 3]]) as f64;
             }
-            inp[NC] = 0.3;
+            for (si, sd) in sides.iter().enumerate() {
+                let o2 = i * 32 + (7 - bit_i) * 4;
+                inp[NC + si] = if o2 + 4 <= sd.len() { f32::from_le_bytes([sd[o2], sd[o2 + 1], sd[o2 + 2], sd[o2 + 3]]) as f64 } else { 0.0 };
+            }
+            inp[NC + ns] = 0.3;
             let ci = (mctx * 8 + (7 - bit_i)) * 2 + has_vocab;
             let c2 = kind * 256 + node;
             let fi = match fctx { 0 => 0, 1 => 7 - bit_i, 2 => (7 - bit_i) * 2 + has_vocab, 3 => ci, _ => (7 - bit_i) * 8 + kind };

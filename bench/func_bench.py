@@ -49,6 +49,24 @@ def fam_tree_reg(rng, d=4):
     return d, lambda X: np.where(X[:, j1] <= t1, v[0], np.where(X[:, j2] <= t2, v[1], v[2]))
 
 
+def fam_sparse20(rng):
+    return fam_sparse(rng, 20, 3)
+
+
+def fam_tree20(rng):
+    """Garg et al.'s decision trees: depth 4 over signs of coordinates of a 20-dim input, N(0,1) leaves."""
+    d, depth = 20, 4
+    feats = rng.integers(0, d, 2 ** depth - 1); leaves = rng.normal(size=2 ** depth)
+
+    def f(X):
+        node = np.zeros(len(X), int)
+        for _ in range(depth):
+            go = X[np.arange(len(X)), feats[node]] > 0
+            node = 2 * node + 1 + go
+        return leaves[node - (2 ** depth - 1)]
+    return d, f
+
+
 def fam_sine1(rng):
     a, f, p = rng.normal() * 2, rng.uniform(0.5, 1.5), rng.uniform(0, 6.3)
     return 1, lambda X: a * np.sin(f * X[:, 0] + p)
@@ -99,7 +117,8 @@ def b_tree(rng, d=6):
 
 REG = {"tune": {"linear5": fam_linear, "sparse10": fam_sparse, "quad2": fam_quad, "tree4": fam_tree_reg},
        "held": {"linear8_noisy": lambda r: fam_linear(r, 8, 0.3), "cubic1": fam_cubic1, "relu1": fam_relu1,
-                "product3": fam_product, "sine1": fam_sine1, "linear20": lambda r: fam_linear(r, 20)}}
+                "product3": fam_product, "sine1": fam_sine1, "linear20": lambda r: fam_linear(r, 20),
+                "sparse20_3": fam_sparse20, "tree20_d4": fam_tree20}}
 BOOL = {"tune": {"conj8": b_conj, "parity6_2": b_parity, "tree6": b_tree},
         "held": {"disj8": b_disj, "parity8_3": lambda r: b_parity(r, 8, 3), "majority7": b_majority, "declist8": b_declist,
                  "threshold8": b_threshold}}
@@ -132,25 +151,26 @@ def run(n=100, shots=(5, 10, 20, 40), seed=0):
                             X = rng.integers(0, 2, size=(k + 1, d)).astype(float)
                         y = f(X)
                         Xe, ye, xq, yq = X[:k], y[:k], X[k:], y[k]
-                        row = {"kind": kind, "split": split, "family": fname, "shots": k}
-                        # every single learner (for oracle / ablation tables)
-                        for name, (fit, _) in learners.items():
+                        row = {"kind": kind, "split": split, "family": fname, "shots": k, "var_ex": float(np.var(ye)) + 1e-9, "L": {}}
+                        # every learner: query error, leave-one-out score and training score, so selection rules
+                        # (with or without LOO, any complexity prior) can be evaluated offline
+                        for name, (fit, cplx) in learners.items():
                             try:
                                 g = fit(Xe, ye)
                                 p = float(g(xq)[0]) if g is not None else None
                             except Exception:
-                                p = None
-                            row[name] = None if p is None or not np.isfinite(p) else ((p - yq) ** 2 / var if kind == "reg" else float(p == yq))
-                        for tag, use_loo in (("select_loo", True), ("select_train", False)):
-                            s = N.select(Xe, ye, learners, classify=(kind == "bool"), use_loo=use_loo)
-                            if s is None:
-                                row[tag] = None
+                                g, p = None, None
+                            if g is None or p is None or not np.isfinite(p):
                                 continue
-                            name, g, score, _ = s
-                            p = float(g(xq)[0])
-                            row[tag] = (p - yq) ** 2 / var if kind == "reg" else float(p == yq)
-                            row[tag + "_name"] = name
-                            row[tag + "_score"] = score / var if kind == "reg" else score
+                            qerr = (p - yq) ** 2 / var if kind == "reg" else float(p != yq)
+                            e = N.loo_errors(fit, Xe, ye, classify=(kind == "bool"))
+                            e = np.where(np.isfinite(e), e, 1e9)
+                            try:
+                                tr = g(Xe)
+                                trs = float(np.mean(tr != ye) if kind == "bool" else np.mean((tr - ye) ** 2))
+                            except Exception:
+                                trs = 1e9
+                            row["L"][name] = [qerr, float(e.mean()), trs, cplx]
                         rows.append(row)
                 print(f"{kind} {split} {fname} done {time.time() - t0:.0f}s", flush=True)
     out = os.path.join(ROOT, "results", "func_rows.jsonl")
