@@ -27,7 +27,7 @@ def main():
     splits = DEV_SPLITS
     if "--splits" in sys.argv:
         splits = sys.argv[sys.argv.index("--splits") + 1]
-    assert "wsblind7" not in splits, "ws-blind-7 is scored once, at the freeze"
+    assert "wsblind8" not in splits, "ws-blind-8 is scored once per system, at the freeze"
     router = Router.load(learned="--plain" not in sys.argv)
     out = HERE / "results" / "ablate"
     out.mkdir(parents=True, exist_ok=True)
