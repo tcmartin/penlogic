@@ -303,11 +303,13 @@ Code-only decoders (latents in, frames out), PSNR / motion SNR against the real 
 | block table (voxel -> 8 frames) | 3.6 M | 20.37 / 0.64 | 20.62 / 0.77 |
 | block table from 3 latent frames | 10.6 M | 20.22 / 1.02 | 20.85 / **1.47** |
 | still table + step-profile amplitude table | 2.0 M | 20.47 / 1.04 | 20.67 / 1.14 |
-| 3x3-neighbour still table + 3 step profiles | 16.5 M | - | **20.91** / 1.19 |
+| 3x3-neighbour still table + 3 step profiles | 16.5 M | - | 20.91 / 1.19 |
+| 3-frame block table + a piecewise-linear response per latent number (5 hinges; `video_motion7.py`) | 25.2 M | - | **21.30** / 1.34 |
 | block-matching warp, cross-fade, k-means-gated tables | | no gain | no gain |
 | in-sample ceiling of the 3-frame table | | | 22.00 / 2.64 |
 
-- The best code decoder captures about 29% of the motion energy. More training data helped every table (0.2-0.6 dB from 24 to 62 clips) and the ceiling is 1.2 dB higher, so data, not the form of the model, is the current limit. Two more explicit rules were tried on the larger set:
+- Explicit nonlinearity helps here too: a piecewise-linear curve per latent number (a fixed gate on each number's value) adds 0.45 dB to the 3-frame table. Finer curves overfit on 66 clips.
+- The best motion score captures about 29% of the motion energy. More training data helped every table (0.2-0.6 dB from 24 to 62 clips) and the ceiling is 1.2 dB higher, so data, not the form of the model, is the current limit. Two more explicit rules were tried on the larger set:
   - A motion field read from the latents (`video_motion4.py`): per voxel, a small table (1,925 numbers) predicts a velocity and a brightness change, and the still image is moved along its own gradient. With the real decoder's images and the best velocities this would give +1.2 dB over still (27.0 against 25.8); from latents it adds 0.13 dB and 0.43 dB of motion SNR. The cheapest motion model by far, but weak.
   - Reduced-rank tables (`video_motion6.py`): the 3-frame block table keeps its full score at rank 128 (20.81 dB / 1.50), so it can be stored as 128 basis movies of 8 x 32 x 32 px plus a 385 x 128 table (3.2 M numbers instead of 10.6 M). Lower ranks lose.
 - The same tables on LTX-2's latents imitate LTX-2's decoder about 0.2 dB better (20.98 dB for the 3-frame table), but that decoder is 5.6 dB further from the real video.

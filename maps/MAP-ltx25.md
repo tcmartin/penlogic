@@ -237,10 +237,14 @@ The real 2.5 VAE reproduces the original clips at **30.4 dB; LTX-2's VAE manages
 | in-sample ceiling of the 3-frame block table (fitted on the held-out clips too) | | | 22.00 / 2.64 |
 | still table + motion field read from the latents (velocity + brightness change per voxel) | 0.79 M + 1,925 | - | 20.52 / 0.43 (66 clips) |
 | 3-frame block table at rank 128 | 3.2 M | - | 20.81 / 1.50 (66 clips) |
+| 3-frame block table + the centre voxel's squares and absolute values | 16.9 M | - | 21.10 / 1.22 (66 clips) |
+| **3-frame block table + a piecewise-linear response per latent number (hinges at 0, +-0.75, +-1.5 on the centre voxel)** | 25.2 M | - | **21.30** / 1.34 (66 clips) |
+| same with 9 hinges, or hinges on all three frames | 37-57 M | - | 21.26 / 21.01 (overfit) |
 
 Entries are PSNR / motion SNR against the real decoder on the 21 held-out clips. The 62-clip set adds 38 clips that were only encoded; their training target is the original video.
 (Motion SNR: how much of each block's change around its mean is reproduced; 0 dB means none, 3 dB would mean half.)
 - With 24 clips the step-profile model won (fewer outputs, less overfitting). With 62 clips the plain 3-frame block table catches up and captures the most motion (1.47 dB, about 29% of the motion energy); the neighbour tables give the best PSNR (20.91 dB).
+- Explicit nonlinearity helps, as it did for audio: letting each latent number act through a piecewise-linear curve (5 hinges) instead of a straight line adds 0.45 dB to the 3-frame table (21.30 dB, the best code-only video decoder here). This is a set of gated tables where the gate is a fixed code rule on each number's value. Finer hinges, or hinges on the neighbouring frames too, overfit with 66 clips.
 - Data is the limit. Going from 24 to 62 training clips added 0.2-0.6 dB to every table, and the in-sample ceiling sits 1.2 dB higher still. Gating by a k-means motion code never helped.
 - For comparison, the same tables for LTX-2's latents, fitted to LTX-2's own decoder on the same clips, score 20.63 (still), 20.88 (block), 20.98 dB (3-frame block): about 0.2 dB easier to imitate than 2.5, even though LTX-2's decoder is 5.6 dB further from the real video.
 

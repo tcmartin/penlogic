@@ -15,15 +15,31 @@ base_X = vm.X_of
 def make_X(extra):
     def X_of(Z, t, taps):
         X = base_X(Z, t, taps); c = Z[:, :, t].transpose(0, 2, 3, 1).astype(np.float64)
-        add = [c ** 2] if extra == "sq" else [np.abs(c)] if extra == "abs" else [c ** 2, np.abs(c)]
+        if extra in ("sq", "abs", "sq+abs"):
+            add = [c ** 2] if extra == "sq" else [np.abs(c)] if extra == "abs" else [c ** 2, np.abs(c)]
+        elif extra == "abs3":          # |z| of every temporal tap
+            T = Z.shape[2]; add = [np.abs(Z[:, :, min(max(t + d, 0), T - 1)].transpose(0, 2, 3, 1).astype(np.float64)) for d in taps]
+        elif extra == "hinge5":        # piecewise-linear per number: hinges at 0, +-0.75, +-1.5 on the centre voxel
+            add = [np.maximum(c - h, 0) for h in (0.0, 0.75, 1.5)] + [np.maximum(-c - h, 0) for h in (0.75, 1.5)]
+        elif extra == "hinge9":        # finer: hinges at 0, +-0.5, +-1, +-1.5, +-2 on the centre voxel
+            add = [np.maximum(c - h, 0) for h in (0.0, 0.5, 1.0, 1.5, 2.0)] + [np.maximum(-c - h, 0) for h in (0.5, 1.0, 1.5, 2.0)]
+        elif extra == "hinge5all":     # hinge5 on all three temporal taps
+            T = Z.shape[2]; add = []
+            for d in taps:
+                cc = Z[:, :, min(max(t + d, 0), T - 1)].transpose(0, 2, 3, 1).astype(np.float64)
+                add += [np.maximum(cc - h, 0) for h in (0.0, 0.75, 1.5)] + [np.maximum(-cc - h, 0) for h in (0.75, 1.5)]
+        elif extra == "hinge5+abs3":
+            T = Z.shape[2]; add = [np.maximum(c - h, 0) for h in (0.0, 0.75, 1.5)] + [np.maximum(-c - h, 0) for h in (0.75, 1.5)]
+            add += [np.abs(Z[:, :, min(max(t + d, 0), T - 1)].transpose(0, 2, 3, 1).astype(np.float64)) for d in taps if d != 0]
         return np.concatenate([X[..., :-1]] + add + [X[..., -1:]], -1)
     return X_of
 def sc(name, out):
     o = tou8(out); res[name] = dict(psnr=round(float(psnr(o, Rva)), 2), motion_snr=round(motion_snr(o, Rva), 2))
-    print(name, res[name], f"{time.time()-t00:.0f}s", flush=True); json.dump(res, open(f"{D}/video_motion7.json", "w"), indent=1)
-for extra in ("sq", "abs", "sq+abs"):
+    print(name, res[name], f"{time.time()-t00:.0f}s", flush=True); json.dump(res, open(f"{D}/{os.environ.get('OUT', 'video_motion7')}.json", "w"), indent=1)
+for extra in os.environ.get("EXTRAS", "sq,abs,sq+abs").split(","):
     vm.X_of = make_X(extra)
-    for name, taps, still in [("still", [0], True), ("t-1..1", [-1, 0, 1], False)]:
-        W0, _ = vm.fit(Ztr, Rtr, taps, [0], lam=1e-2); W1, _ = vm.fit(Ztr, Rtr, taps, [1, 2], still, lam=1e-2)
-        sc(f"{name}+{extra}", vm.decode(Zva, W0, W1, taps, still))
+    for name, taps, still in ([("still", [0], True), ("t-1..1", [-1, 0, 1], False)] if not os.environ.get("ONLY3") else [("t-1..1", [-1, 0, 1], False)]):
+        for lam in [float(x) for x in os.environ.get("LAMS", "1e-2").split(",")]:
+            W0, _ = vm.fit(Ztr, Rtr, taps, [0], lam=lam); W1, _ = vm.fit(Ztr, Rtr, taps, [1, 2], still, lam=lam)
+            sc(f"{name}+{extra}" + (f"_lam{lam}" if "LAMS" in os.environ else ""), vm.decode(Zva, W0, W1, taps, still))
 print("MOTION7_DONE")
