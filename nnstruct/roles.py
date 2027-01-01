@@ -392,6 +392,12 @@ def slots(T, v):
         elif r in ("advmod", "obl:npmod") and c.form.lower() in ("home", "here", "there", "downtown", "abroad",
                                                                   "away", "back", "upstairs", "downstairs"):
             out.setdefault("pp:to" if c.form.lower() in ("home", "downtown", "abroad") else "advloc", c.i)
+    # an unmarked nominal that is really the object ("gave 3 of them to Kim" parsed as obl:unmarked)
+    if "npadj" in out and "obj" not in out:
+        w = T[out["npadj"]]
+        if not is_money(T, w.i) and not is_measure(T, w.i) and w.lemma.lower() not in TIME_WORDS and (
+                w.upos == "NUM" or any(c.deprel in ("nummod",) for c in T.children(w.i))) and not passive:
+            out["obj"] = out.pop("npadj")
     if fronted is not None:
         dangling = [c for c in kids if c.deprel == "case" and c.i > v.i]
         if dangling:
@@ -439,8 +445,10 @@ def slots(T, v):
             for g in T.children(c.i):
                 if g.deprel in ("nmod:unmarked", "nmod:tmod", "nmod:npmod", "obl:tmod") and g.lemma.lower() in TIME_WORDS:
                     out.setdefault("tmod", g.i)
-                if g.deprel in ("acl", "appos", "dep", "nmod:unmarked", "nmod:npmod") and is_money(T, g.i):
+                if g.deprel in ("acl", "appos", "dep", "nmod:unmarked", "nmod:npmod") and (is_money(T, g.i) or is_measure(T, g.i)):
                     out.setdefault("money", g.i)
+    if "iobj" in out and "obj" not in out and "pass_subj" not in out and not passive:
+        out["obj"] = out.pop("iobj")        # a lone "iobj" in an active clause is the object
     if "pass_subj" in out and "iobj" in out and "obj" not in out:
         out["obj"] = out.pop("iobj")        # "were told a story": the retained object
     if "pass_subj" in out:

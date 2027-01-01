@@ -68,8 +68,8 @@ frames: [{event, roles: {agent, theme, recipient, ...}, numbers, polarity, tense
 | Tokeniser | rules + learned lists (MWT table only where the corpus usually splits; hyphen prefixes; abbreviations) | EWT tokens 97.7 F1, sentences 79.8; GUM 99.5 / 92.9 | EWT web text has many sentences with no final punctuation |
 | Tagger | two passes (second sees first-pass tags to the right), 32 feature slots incl. WordNet POS set and weight-derived neighbour clusters | UPOS EWT 95.7, GUM 97.3 | unknown capitalised words at sentence start; verbs tagged as nouns in verbless-looking sentences |
 | Lemmatiser | table, WordNet morphy, learned suffix edits | 96.9 / 98.6 with predicted tags | corpus conventions differ (people/person) |
-| Parser | arc-hybrid, dynamic oracle + exploration, trained on 5-fold jackknifed tags; beam-8 max-violation variant under test | UAS/LAS EWT 86.0/83.2, GUM 86.0/83.6 | ~3 points lost to tag errors (gold tags give 88.6/86.8); PP attachment |
-| Roles | deep slots, VerbNet frame matching ranked by WordNet sense counts, reattachment of PPs the verb licenses, canonical layer | blind dev: 74% of wordings exactly right, 37% of groups fully invariant | parser errors on the one argument that matters; relatives, nominal predicates |
+| Parser | arc-hybrid, beam 8 with max-violation training (greedy dynamic-oracle version kept in code), trained on 5-fold jackknifed tags | UAS/LAS EWT 86.9/84.0, GUM 87.5/85.0 (greedy 86.0/83.2, 86.0/83.6) | ~3 points lost to tag errors (gold tags give 89.7/87.9); PP attachment; questions |
+| Roles | deep slots, VerbNet frame matching ranked by WordNet sense counts, reattachment of PPs the verb licenses, canonical layer, wh-questions, copular event nouns | blind dev: 76% of wordings exactly right, 41% of groups fully invariant | parser errors on the one argument that matters; nominal and quantity wordings |
 | Maths consumer | (1) canonical rewriter feeding formal2, (2) separate role formaliser | role formaliser 6/6 right on all 5,983 dev-train problems but forces very few; reworded: see README | real problems need units, rates and percentages |
 
 ## What we learned
@@ -87,6 +87,9 @@ frames: [{event, roles: {agent, theme, recipient, ...}, numbers, polarity, tense
 
 ## Open questions / next moves
 
-- Beam search: does max-violation beam-8 beat greedy on dev? (running)
+- Beam search paid: +0.9 UAS on EWT dev, +1.4 on GUM, and +1.3 points of group invariance on the
+  blind dev half. It is 2.5 times slower than greedy.
+- Preposition-affinity templates (verb x preposition): +0.1 UAS greedy; not worth a beam retrain.
+- Inference runs without numpy (weights loaded by a C half-float scatter).
 - Nominal predicates ("his payment was $300"), comparatives and rates as frame relations.
 - Numpy-free inference path for standard-library consumers (the pipe interface covers it for now).
