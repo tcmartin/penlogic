@@ -40,7 +40,9 @@ def main():
     from nnqa import api, search
     from nnqa.analyze import classify
     try:
-        commit = os.popen(f"git -C {os.path.dirname(os.path.dirname(os.path.abspath(__file__)))} rev-parse --short HEAD").read().strip()
+        import subprocess
+        commit = subprocess.run(["git", "-C", os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "describe", "--tags", "--always"],
+                                capture_output=True, text=True).stdout.strip() or "export"
     except Exception:
         commit = ""
     try:
