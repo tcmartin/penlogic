@@ -28,7 +28,7 @@ def leaked(pairs):
     return any(h(p["input"]) in S or h(p["output"]) in S for p in pairs)
 
 
-def rearc(n_per, out):
+def rearc(n_per, out, j0=0):
     k = drop = 0
     with open(out, "w") as w:
         for f in sorted(REARC.glob("*.json")):
@@ -37,7 +37,7 @@ def rearc(n_per, out):
                 drop += 1
                 continue
             ex = [e for e in json.loads(f.read_text()) if ok_grid(e["input"]) and ok_grid(e["output"])]
-            for j in range(n_per):
+            for j in range(j0, j0 + n_per):
                 pairs = ex[j * 5:(j + 1) * 5]
                 if len(pairs) < 5 or leaked(pairs):
                     continue
@@ -76,6 +76,6 @@ def barc(n, out, skip=0):
 
 if __name__ == "__main__":
     if sys.argv[1] == "rearc":
-        rearc(int(sys.argv[2]), sys.argv[3])
+        rearc(int(sys.argv[2]), sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 0)
     else:
         barc(int(sys.argv[2]), sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 0)
