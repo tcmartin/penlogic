@@ -161,6 +161,28 @@ Queries and keys are RMS-normalised over the whole layer and then multiplied by 
 - In block 0 every attention is close to flat (bounds 0.15-0.53): the first block mostly mixes global averages.
 - Sharpness grows with depth everywhere; video self-attention ends the sharpest (21).
 
+## Transformer statistics by depth (`ltx25/tx_stats.py`, `tx_summary.py`, `tx_stats.jsonl`)
+
+Big int8 matrices were read at blocks 0, 4, 12, 20, 28, 36, 44 and 47 (all blocks for the small tensors). E16 = share of a matrix's energy in its top 16 singular directions (randomised SVD); for a random 4096 x 4096 matrix it would be about 1%.
+
+| matrix | E16, block 0 / 4 / 12 / 20 / 28 / 36 / 44 / 47 |
+|---|---|
+| video self-attention query | 0.53 / 0.13 / 0.12 / 0.09 / 0.08 / 0.06 / 0.07 / 0.15 |
+| video text cross-attention query | 0.52 / 0.53 / 0.39 / 0.35 / 0.08 / 0.17 / 0.11 / 0.22 |
+| video text cross-attention key | 0.83 / 0.63 / 0.32 / 0.34 / 0.16 / 0.47 / 0.47 / 0.50 |
+| video text cross-attention value | 0.12 / 0.13 / 0.12 / 0.12 / 0.09 / 0.45 / 0.48 / 0.72 |
+| video feed-forward input | 0.48 / 0.28 / 0.22 / 0.08 / 0.07 / 0.05 / 0.06 / 0.10 |
+| video feed-forward output | 0.33 / 0.08 / 0.06 / 0.06 / 0.03 / 0.02 / 0.04 / 0.16 |
+| audio text cross-attention key | 0.47 / 0.42 / 0.37 / 0.33 / 0.29 / 0.36 / 0.36 / 0.48 |
+| audio -> video query / video -> audio key (read the video stream) | 0.61-0.59 / 0.19-0.27 / 0.15-0.16 / 0.11-0.15 / 0.09-0.10 / 0.07-0.08 / 0.08-0.09 / 0.14-0.16 |
+
+- **Block 0 reads through a keyhole.** Every matrix that reads the stream in block 0 has half or more of its energy in 16 directions (stable rank 3-4). At that point the stream holds little more than the 128-number latent and the timestep, so there is little to read. By block 12 the reading matrices are near full rank.
+- **The first feed-forwards lean on a few stream dimensions**: in blocks 0 and 4 the strongest input column of the video feed-forward carries 106x and 80x the median column's energy, and the top 1% of columns 12% and 7% of it. After block 12 the inputs are even (max / median about 2).
+- **Text enters the video stream through a narrow key space early and a narrow value space late.** The text keys are low-rank in the first blocks (E16 0.63-0.83), which together with the flat attention there means early text attention averages a few text features. From block 36 on, the values are low-rank instead (E16 0.45-0.72): late blocks copy a few text directions into the video stream.
+- The audio stream's text keys stay low-rank at every depth (E16 0.29-0.48; stable rank 6-15).
+- Weight sizes (RMS) rise from block 0 to the middle (20-36) and fall again at block 47 for almost every matrix. The AV output projections are largest at block 28 and smallest at block 47 (0.002-0.004).
+- The connectors' matrices are near full rank and evenly read (top 1% of input columns: 1.1-1.9% of energy), consistent with their near-random input projection.
+
 ## The video VAE 2.5 (`ltx25/vae25_read.py`, `vae25_read.json`)
 
 ```
@@ -261,6 +283,19 @@ The real encoder-decoder round trip is very accurate: held-out log-mel error 0.8
 | decoder nonlinearity | modest and smooth | **supported**: adding the squares of the three latent frames as features takes the table from 2.59 to 2.01 dB; two tables chosen by a k-means rule on the newest latent frame reach 1.66 dB; with 10x the training clips, a searched feature set and a small mel-domain post-filter, 1.18 dB (real round trip 0.83 dB). A speech recogniser loses 3.9 WER points on code-decoded speech (real decoder: 1.6) |
 | encoder vs decoder | a matched pair, as in the image VAE | **weakly**: each channel's reading pattern matches its own painting pattern at cosine 0.41-0.59 (the image VAE: 0.78-0.95) |
 | vocoder | turns a smooth log-mel into a waveform with natural phase | **first layer read** (`vocoder_read.py`): 75% of its input kernel energy sits on the next two mel frames (taps +1, +2), which fits the measured ~20 ms offset of its output; the left channel gets 63% of the weight, the right 37%, with different kernels (cosine 0.34); weight per band falls steadily from low to high bands. The bandwidth-extension net's first layer reads mostly the top mel bands (52% in the highest 14) and is low-rank (31 of 512 directions for 90%) |
+
+Weight statistics by depth (`maps/weight_stats.py ltx25_audio_vae`, `stats_ltx25_audio_vae.json`; effective rank as a fraction of the smaller side):
+
+| stage | matrices | effective rank / size (median) | top direction share (max) |
+|---|---|---|---|
+| encoder conv_in / down 0 / down 1 / down 2 / mid | 1 / 5 / 6 / 5 / 4 | 0.92 / 0.59 / 0.50 / 0.32 / 0.36 | 0.10 / 0.13 / 0.11 / 0.21 / 0.14 |
+| encoder conv_out (8 means + 8 log-variances) | 1 | 0.10 | **0.92** |
+| decoder conv_in / mid / up 2 / up 1 / up 0 | 1 / 4 / 7 / 8 / 7 | 0.85 / 0.40 / 0.67 / 0.71 / 0.69 | 0.04 / 0.18 / 0.08 / 0.04 / 0.16 |
+| vocoder: input conv / upsamplers / ResNets | 1 / 6 / 108 | 0.22 / 0.42 / 0.52 | 0.03 / 0.18 / 0.47 |
+| bandwidth extension: input conv / upsamplers / ResNets | 1 / 5 / 90 | 0.06 / 0.33 / 0.50 | 0.19 / 0.24 / 0.47 |
+
+- As in the image VAE, the encoder's output conv is nearly one direction (92%): the 8 log-variances are one shared pattern, so the encoder's uncertainty is about one number per cell.
+- The middle blocks of both encoder and decoder are the low-rank stages (0.32-0.40), the same narrow-middle shape seen in the LTX-2 and Z-Image VAEs.
 
 ## Stage roles (hypotheses, with status)
 
