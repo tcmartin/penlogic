@@ -4,6 +4,30 @@ The solver in `arcsolve/` is plain Python (standard library only). No neural net
 point. It sees the demonstration pairs and the test inputs, never the test outputs. How the parts fit
 together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC-MAP.md).
 
+## Scores at freeze-3 (tag `arc-freeze-3`)
+
+Round 3 added general operation families found by reading development tasks where nothing right was
+generated (shoot to contact, pointer lines and sweeps, cut through bands, partial-template completion,
+staircase from a bar, largest objects as columns) and object relation colours for rules read from the grid
+(nearest object, same-shape twin, enclosing object, legend key). New held-out material: 28 generators in
+12 families written blind by a separate agent that never read the solver (`gen/blind/`, 336 tasks),
+scored once per candidate, totals and family rates only.
+
+| 6 CPU-s per task unless noted | freeze-2 | freeze-3 |
+|---|---:|---:|
+| ARC-AGI-1 development (309), pass@2 | about 220 | 226.0 |
+| ARC-AGI-2-only development (186) | 14.5 | 15.5 |
+| ARC-AGI-1 holdout (90), pass@2 / first | 45 / 41.5 | 47 / 43.5 |
+| ARC-AGI-2-only holdout (47) | 3 / 2 | 3 / 2 |
+| ARC-AGI-1 proxy | 34.2% | 34.9% |
+| ARC-AGI-2-only proxy | 2.1% | 2.1% |
+| Blind generators (336 tasks, 2 CPU-s) | 54.2% | 58.9% |
+
+Blind family rates, freeze-2 -> freeze-3: bridge lines 35 -> 49%, correspondence 34 -> 60%, census 67 -> 71%,
+conjunction 92 -> 96%, the rest unchanged (progression 8%, key rules 25%, overlay 41%, path 52%).
+The ICL library candidate (nonneural-icl, icl-freeze-1) gained one blind task and nothing on the holdout,
+so it stays off. ARC-AGI-2 has still not moved on the holdout proxy.
+
 ## Scores at freeze-2 (tag `arc-freeze-2`)
 
 Same scoring rules as below. The holdout was scored at milestones only, totals only. "Proxy" is the
