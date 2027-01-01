@@ -261,16 +261,17 @@ piece fired can change; those are rerun with the piece switched off. Pass / wron
 | Settle loop (3) | 6 | 4 / 0 / 2 | 0 / 0 / 6 | +4 |
 | Grounding text in board values (1) | 31 | 28 / 3 / 0 | 26 / 4 / 1 | +2 |
 | Soft matching through weight neighbours | 16 | 13 / 3 / 0 | 13 / 3 / 0 | 0 |
-| ICL path (5) | ICL_FIRED | ICL_WITH | ICL_WITHOUT | ICL_GAIN |
-| Vote: ICL overrules search (9) | VOTE_FIRED | VOTE_WITH | VOTE_WITHOUT | VOTE_GAIN |
+| ICL path (5) | 59 | 57 / 1 / 0 | 52 / 2 / 4 | +5 |
+| Vote: ICL overrules search (9) | 1 (overruled) | 1 / 0 / 0 | 0 / 1 / 0 | +1 |
 | TD values (10) | all | see below | | 0 |
 
 The gains overlap (a case can need the board and the chart), so they do not add up to the +25 total.
 
 **TD.** Trained by `ws/td.py` on dev, probes and held-out 1-2 (234 questions, 8 epochs, 15% exploration),
-tested on held-out 3. With the failure reward at -0.2: 53/60 with the values and 53/60 without; routing
+tested on held-out 3 (three runs, failure reward -0.2, -0.05 and 0). With the failure reward at -0.2: 53/60 with the values and 53/60 without; routing
 attempts 1,098 against 1,117 (2% fewer). At -0.05: 54 and 54; 1,019 against 1,040 attempts. In-sample the
-greedy policy scored 218 against 220 without values. So TD learned to waste slightly fewer calls and did
+greedy policy scored 218 against 220 without values. At 0 (final reward only): 55 and 55 on held-out 3, 1,025 against 1,045
+attempts (that run used later code, hence 55). So TD learned to waste slightly fewer calls and did
 not change which answers come out. The router already tries the grammar first and ops by cue words, and the
 verified outcome of ~230 questions is too little signal to reorder that usefully. TD is off in the freeze
 (no `ws/td_table.json`); the code and tables are kept (`ws/td_table-*.json`).
