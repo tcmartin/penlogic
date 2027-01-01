@@ -30,7 +30,10 @@ THRESH = [float(os.environ.get("NNSTRUCT_ATTACH_T", "3"))]
 
 def attach_weights():
     if _A[0] is None:
-        p = os.path.join(SHARED, "attach.json")
+        # trained on the model set's own treebank dev data (EWT-only sets carry no GUM-derived weights)
+        p = os.path.join(models_dir(), "attach.json")
+        if not os.path.exists(p):
+            p = os.path.join(SHARED, "attach.json")
         _A[0] = json.load(open(p)) if os.path.exists(p) and not os.environ.get("NNSTRUCT_NOCALIB") else {}
     return _A[0]
 _S = [None]

@@ -75,6 +75,23 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
   `asks["role"]` as the slot, and reject a candidate when the filler in that slot has a `type` that
   can't match `asks["type"]` (PERSON vs PLACE vs DATE vs NUMBER); that is where about half of the
   new wrong answers came from. Copular questions and statements now have `be` frames (theme, attribute).
+- Frames without verbs (round 3, `nnstruct/predication.py`): copulas and predicate adjectives give
+  `be(theme, attribute)` ("The box is heavy"; a prepositional predicate gives a location: "How many
+  letters are in the word banana?" -> theme letter [wh, how many], location banana); existentials
+  give `exist(theme, location)`; relational nouns give `relation` frames with pred = the noun
+  ("What is the capital of France?" -> capital(theme France, attribute what [wh]), asks type PLACE,
+  lat capital; "Who is the author of Hamlet?" -> asks PERSON); operation nouns and infix arithmetic
+  give `operation` frames with operand1, operand2, ... and value ("What is 7 times 8?" ->
+  product(7, 8, value what [wh]); "the sum of the numbers"; "the number of things Fred is carrying"
+  -> count(operand thing, restriction = the relative clause's frame)). In a question the main frame
+  is the most specific frame holding the wh-phrase (operation, then relation, then verb, then be).
+  Yes/no questions get `asks = {"type": "YESNO"}`.
+- Confidence (round 3): every frame has `confidence`, the estimated probability that its roles are
+  exactly right, from a logistic model over the parser's beam margin, tag ambiguity, unknown words,
+  sentence length, frame kind, VerbNet coverage, pronoun fillers and how close optional roles were
+  to the attach threshold. Trained on the used blind sets, Platt-scaled on blind set 3's dev half;
+  held-out calibration is in results/structure-freeze-3.txt. Use it to refuse: keep frames above a
+  threshold you pick from that table.
 - Optional roles (round 3): place, goal, source, instrument, beneficiary and recipient phrases pass
   through a calibrated attach-or-drop decision (`nnstruct/calibrate.py`): a treebank-trained model
   decides whether the phrase belongs to the verb at all, and a model trained on the used blind sets

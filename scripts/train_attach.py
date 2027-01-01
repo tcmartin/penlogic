@@ -9,7 +9,7 @@ os.environ["NNSTRUCT_NOCALIB"] = "1"
 from nnstruct import calibrate, conllu
 from nnstruct.pipeline import parse_words
 from nnstruct.roles import Tree, frames_from_trees
-from nnstruct.config import corpus
+from nnstruct.config import corpus, models_dir
 dev = conllu.load(corpus(), "dev")
 data = []
 C = collections.Counter()
@@ -55,5 +55,5 @@ ok = sum((sum(Wt.get(f, 0.0) for f in fs) > 0) == bool(lab) for fs, lab in data[
 base = sum(lab for _, lab in data[cut:])
 print("held-out fifth: %d candidates, model right %d, always-attach right %d" % (len(data) - cut, ok, base))
 Wt = train(data)
-json.dump(Wt, open(os.path.join(calibrate.SHARED, "attach.json"), "w"))
+json.dump(Wt, open(os.path.join(models_dir(), "attach.json"), "w"))
 print("saved, %d features" % len(Wt))

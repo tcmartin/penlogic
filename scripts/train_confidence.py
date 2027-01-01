@@ -64,7 +64,15 @@ for it in range(3000):
     g = A.T @ (p - a) / len(a) + lam * w / len(a)
     w -= 0.5 * g
 D, d = mat(Xdv), np.array(ydv, float)
-pd = 1 / (1 + np.exp(-(D @ w)))
+zd = D @ w
+print("before Platt scaling: mean confidence %.3f vs accuracy %.3f" % ((1 / (1 + np.exp(-zd))).mean(), d.mean()))
+# Platt scaling on the dev half: p = sigmoid(a z + b)
+a_, b_ = 1.0, 0.0
+for it in range(5000):
+    p = 1 / (1 + np.exp(-(a_ * zd + b_)))
+    a_ -= 0.5 * ((p - d) * zd).mean(); b_ -= 0.5 * (p - d).mean()
+pd = 1 / (1 + np.exp(-(a_ * zd + b_)))
+print("Platt scaling on blind-3 dev: a %.3f b %.3f" % (a_, b_))
 
 
 def auc(p, y):
@@ -83,5 +91,7 @@ for lo, hi in ((0, .3), (.3, .5), (.5, .7), (.7, .85), (.85, 1.01)):
 for t in (0.5, 0.6, 0.7, 0.8):
     m = pd >= t
     print("   keep frames with confidence >= %.1f: %d of %d kept, %.1f%% of kept exactly right" % (t, m.sum(), len(d), 100 * d[m].mean() if m.sum() else 0))
-json.dump({k: float(w[i]) for k, i in idx.items() if abs(w[i]) > 1e-6}, open(os.path.join(confidence.SHARED, "confidence.json"), "w"))
+W = {k: float(w[i]) * a_ for k, i in idx.items() if abs(w[i]) > 1e-6}
+W["bias"] = W.get("bias", 0.0) + b_
+json.dump(W, open(os.path.join(confidence.SHARED, "confidence.json"), "w"))
 print("saved")
