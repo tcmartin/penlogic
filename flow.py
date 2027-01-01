@@ -69,8 +69,8 @@ class Flow:
 		self.facts = state.get("facts", {})
 		self.tool = tool or {}
 		self.tool_name = (state.get("last_tool") or "")
-		self.hist = []  # values produced so far, newest last
-		self.used = set()  # indices of values a later clause consumed
+		self.hist = []
+		self.used = set()
 		self.text = text
 
 	# --- references
@@ -372,7 +372,7 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	# report: every verdict, the answers to questions along the way, and the final value
 	parts = []
 	LAST_VALUES[:] = fl.hist[len(prev):]
-	LAST_PARTS[0] = 0  # how many answers were given, for the caller's completeness check
+	LAST_PARTS[0] = 0
 	for k, (v, is_out, verdict, i) in enumerate(outs):
 		last = k == len(outs) - 1
 		LAST_PARTS[0] += bool(verdict or last or is_out or i not in fl.used)

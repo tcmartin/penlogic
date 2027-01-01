@@ -31,7 +31,7 @@ CANON = ["backwards", "in capitals", "the number of letters in", "the number of 
          "the bottom row of", "the first column of", "the top-left cell of", "the bottom-right cell of", "the number of rows in",
          "the number of columns in", "flipped horizontally", "flipped vertically", "rotated 90 degrees clockwise", "the transpose of",
          "how many cells change", "the number of cells equal to 0 in", "the sum of all the cells in", "and", "of", ""]
-LEARNED = HERE / "learned_cues.json"
+LEARNED = Path(os.environ.get("CUES_OUT", HERE / "learned_cues.json"))
 STOP = set("the a an of in to is it that this what me please and then i you be for on with by as at".split())
 
 

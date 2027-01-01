@@ -60,12 +60,12 @@ def claim(sent):
 	sp = sent.split(" ", 1)[0]
 	for m in re.finditer(r"(?<= )(?:(?:tells?|told) (?:us|me|you)|\w+s|\w+ed|said|say|claim|insist|swore|goes)(?: that)? ", sent):
 		if sp in ("at", "in", "on", "during", "after", "yesterday", "today", "later", "earlier", "once"):
-			sp = sent[:m.start()].split()[-1]  # "at the party kofi said ..."
+			sp = sent[:m.start()].split()[-1]
 		if sent[:m.start()].count(" ") > 5 or sp in STOPN or re.search(r"[,;]", sent[:m.start()]):
 			break
 		w = re.sub(r"\b(?:her|him|he|she|herself|himself)\b", sp, sent[m.end():]).split()
 		p = None
-		for k in range(len(w), 1, -1):  # the longest proposition; the rest must be chatter or the next claim
+		for k in range(len(w), 1, -1):
 			p = prop(" ".join(w[:k]))
 			if p and (k == len(w) or claim(" ".join(w[k:])) or not re.search(r"\b(?:t|f|ts|fs)\b", " ".join(w[k:]))):
 				break
@@ -103,7 +103,7 @@ def puzzle(text, me="Me", tool=None):
 			cons.append(lambda d, a=v.lower(), t=k.lower() not in ("liar", "dishonest"): d[a] == t)
 			names.add(v.lower())
 	if me.lower() in names - said:
-		cons.append(lambda v: v[me.lower()])  # the person typing is taken at their word
+		cons.append(lambda v: v[me.lower()])
 	if not cons or len(names) > 12:
 		return None
 	names = sorted(names)
@@ -152,12 +152,12 @@ def event(s):
 	i = 0
 	while i < len(w) and re.fullmatch(r"(?:after|that|later|then|next|afterwards|meanwhile|finally|so)[,:]?", w[i].lower()):
 		i += 1
-	i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1  # the subject: one name, or "X and Y"
+	i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1
 	if i >= len(w) or w[i].lower() in known or i + 1 < len(w) and w[i + 1].lower() in ("to", "into", "back", "up", "down"):
 		return s
 	from pipeline import neighbors
 	v = w[i].lower()
-	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])  # snatched -> snatch, snagged -> snag
+	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])
 	cls = dict.fromkeys("grab take get seize steal catch collect pick".split(), "took") | dict.fromkeys("drop discard abandon throw".split(), "dropped") | dict.fromkeys("walk move go run travel wander hike roam".split(), "went") | dict.fromkeys("give hand pass".split(), "gave")
 	w[i] = next((n for n in ns if n in known), None) or next((cls[n] for n in ns if n in cls), "UNKNOWN")
 	return " ".join(w)
@@ -240,7 +240,7 @@ def context(s):
 		return None
 	t = tf(s)
 	if any(claim(x) for x in [t] + re.split(r",\s*|\s+(?:and|but|while|whereas)\s+|:\s*", t)) or re.search(r"\bts?\b.*\b(?:or|and)\b.*\bfs?\b|\bfs?\b.*\b(?:or|and)\b.*\bts?\b", t):
-		return "puzzle"  # a claim, a fact, or a preamble naming both kinds; "the truth-teller" is a request
+		return "puzzle"
 	if re.match(r"\W*(?:(?:actually|oh|also|and|so|well|okay|ok|anyway|these days|for work|for context|btw),?\s+)*(?:i|my|i'm|i've|i'd|i was|fave|fav|favou?rite)\b", s, re.I) and ("?" not in s and any(re.search(p, s, re.I) for p, _ in MEM) or not __import__("spot").asks_for(s)):
 		return "memory"
 	return None
@@ -252,7 +252,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	users = [spell(u, "\n".join(users)) for u in users]
 	text = users[-1] if users else text
 	if re.search(r"(?i)\b(?:wait,? no|no,? wait|no,? sorry|sorry,? no|i mean)\b", "\n".join(users)):
-		return None  # a spoken self-repair we cannot apply: refuse rather than guess
+		return None
 	story_, demos = [], []
 	for u in users:
 		for s in sentences(u):
@@ -294,7 +294,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	req = " ".join(keep)
 	want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(r"\b(?:two questions|answer both|one more)\b", req, re.I)))
 	if out and flow.LAST_PARTS[0] < want:
-		return None  # fewer answers than questions asked: refuse rather than answer in part
+		return None
 	return out
 
 
@@ -409,7 +409,7 @@ def edits(w, ok):
 
 
 import json, pathlib
-WORDS = json.loads((pathlib.Path(__file__).parent / "learned_words.json").read_text())  # learned rewrites (learn_words.py)
+WORDS = json.loads((pathlib.Path(__file__).parent / "learned_words.json").read_text())
 
 
 def spell(text, full=""):
@@ -424,7 +424,7 @@ def spell(text, full=""):
 		if lw in v or lw in known or len(w) < 3 or lw in ("oct", "sept", "nov", "dec", "feb", "jan", "aug") or len(re.findall(r"\b" + lw + r"\b", (full or text).lower())) > 1:
 			return w
 		c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
-		if not c and w.islower():  # otherwise a swapped pair of letters in any known word or a word used elsewhere
+		if not c and w.islower():
 			c = [x for x in {lw[:i] + lw[i + 1] + lw[i] + lw[i + 2:] for i in range(len(lw) - 1)} if x in known or re.search(r"\b" + x + r"\b", full.lower())]
 			c = c[0] if len(c) == 1 else None
 		return w if not c else c.capitalize() if w[0].isupper() else c

@@ -422,3 +422,46 @@ learned_cues.json, which spot.py applies as clause rewrites.
 * `pipeline.py` `rel`: relations.z: antonyms, plurals, past tenses from Glimmer's relation heads (build_relations.py), zlib-packed.
 * `pipeline.py` `relword`: The opposite ("op"), plural ("pl") or past tense ("pa") of a word: the head tables first, then the spelling rule.
 * `flow.py` `may`: One clause: a list of (value, is_output, verdict). A subclass may route it (the workspace).
+
+### Inline notes (moved out of the code to fit the byte budget, Dec 31)
+
+* `spot.py`, at `s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")`: terse story lines
+* `spot.py`, at `class Y(str):`: a verdict; .v is the value it is about
+* `spot.py`, at `] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (`: the truth-teller puzzle, for each kind
+* `spot.py`, at `LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2`: plus, minus bind looser than powers, times, divided by
+* `spot.py`, at `B = P.with_name("learned_block.json")`: words naming operations we lack, learned by learn_block.py
+* `spot.py`, at `Q = P.with_name("learned_cues.json")`: phrase -> canonical phrase, learned by learn_cues.py
+* `spot.py`, at `while i < len(wl):`: values: the longest piece flow.np reads
+* `spot.py`, at `if same:`: another reading of the same words
+* `spot.py`, at `for x, y in zip(ops, ops[1:]):`: "apply the rule": one operation
+* `spot.py`, at `def imp(t):`: implicit: running value, then context
+* `spot.py`, at `use(i, i + 1, e, [imp(t) for t in sig], .5 * (len(sig) > 1) `: "X of" wants the value after it
+* `spot.py`, at `for k in range(i + 1, j):`: a date with a year
+* `spot.py`, at `for o, (x, y) in ((i, (i + 1, j)), (j - 1, (i, j - 1))):`: prefix and postfix
+* `spot.py`, at `for k in range(i + 1, j - 1):`: infix
+* `spot.py`, at `if all(t[2] in "wc" for t in seg):`: nothing asked here: chatter between requests
+* `spot.py`, at `if m:`: "if I am 40"
+* `spot.py`, at `return []`: grids given: context for later
+* `spot.py`, at `s = s.rsplit(":", 1)[1].strip()`: a preamble
+* `spot.py`, at `for f.strict in (1, 0):`: tool fields by name, then by neighbours
+* `spot.py`, at `raise F.Fail("an operation we do not know")`: learned_block.json
+* `spot.py`, at `return []`: options given alone: context for later
+* `spot.py`, at `return []`: nothing asked: "can you help?", "same rule"
+* `spot.py`, at `toks = []`: values alone, with words left unexplained: not understood
+* `spot.py`, at `plans = []`: "which warehouse is it?": not a reference to the last answer
+* `spot.py`, at `if not plans and f.tool and qt != "y" and (f.asked or head) `: a question about a tool field
+* `spot.py`, at `v0 = max(near, key=len)`: agreeing plans: the one that says most
+* `asks.py`, at `sp = sent[:m.start()].split()[-1]`: "at the party kofi said ..."
+* `asks.py`, at `for k in range(len(w), 1, -1):`: the longest proposition; the rest must be chatter or the next claim
+* `asks.py`, at `cons.append(lambda v: v[me.lower()])`: the person typing is taken at their word
+* `asks.py`, at `i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1`: the subject: one name, or "X and Y"
+* `asks.py`, at `ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e`: snatched -> snatch, snagged -> snag
+* `asks.py`, at `return "puzzle"`: a claim, a fact, or a preamble naming both kinds; "the truth-teller" is a request
+* `asks.py`, at `return None`: a spoken self-repair we cannot apply: refuse rather than guess
+* `asks.py`, at `return None`: fewer answers than questions asked: refuse rather than answer in part
+* `asks.py`, at `WORDS = json.loads((pathlib.Path(__file__).parent / "learned`: learned rewrites (learn_words.py)
+* `asks.py`, at `if not c and w.islower():`: otherwise a swapped pair of letters in any known word or a word used elsewhere
+* `pipeline.py`, at `CHOOSE, TRACE = None, []`: set by learn_rules.py while training
+* `flow.py`, at `self.hist = []`: values produced so far, newest last
+* `flow.py`, at `self.used = set()`: indices of values a later clause consumed
+* `flow.py`, at `LAST_PARTS[0] = 0`: how many answers were given, for the caller's completeness check

@@ -74,7 +74,7 @@ def parse_date(s, year=None):
 
 
 RULES = json.loads((HERE / "learned_rules.json").read_text()) if (HERE / "learned_rules.json").exists() else {}
-CHOOSE, TRACE = None, []  # set by learn_rules.py while training
+CHOOSE, TRACE = None, []
 shape = lambda prog: re.sub(r"\d+", "N", " + ".join(prog))
 
 

@@ -40,7 +40,7 @@ def chunks(ws):
 def norm(s):
 	s = re.sub(r"\s+comma\s+", ", ", s)
 	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
-		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)  # terse story lines
+		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)
 	s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:to|into) (?!the )(?=\w+[.;])", r"\1 went to the ", s)
 	s = re.sub(r"\b([A-Za-z][a-z]+):\s*['\"‘“]([^'\"’”]+)['\"’”]", lambda m: m.group(0) if m.group(1).lower() in asks.STOPN else f"{m.group(1)} says {m.group(2)}", s)
 	s = re.sub(r"\s+&\s+", " and ", re.sub(r"\$\s?(?=\d)", "", s))
@@ -72,7 +72,7 @@ def norm(s):
 
 
 # --- operations
-class Y(str):  # a verdict; .v is the value it is about
+class Y(str):
 	pass
 
 
@@ -194,7 +194,7 @@ OPS = [
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
 	(r"(?:the )?(?:things|items|objects) (?:held|carried) by|what (?:is|was) (?=\w+ (?:holding|carrying))", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
-] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (  # the truth-teller puzzle, for each kind
+] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (
 	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
 	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that |whoever )?(?:is |always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
 	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
@@ -210,7 +210,7 @@ OPS = [
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
-LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2], OPS[-2][2], OPS[-1][2]}  # plus, minus bind looser than powers, times, divided by
+LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2], OPS[-2][2], OPS[-1][2]}
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
 TOOLQ = set("it there its is are was does do did the a an of i me my you so and also ok okay please what which where who now one more".split())
 ENDBAN = set("a an the of in on at for with to by and or but so if then is are was were be do does did can could would will please you we me".split())
@@ -263,9 +263,9 @@ REWRITE = [(r"^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same
 		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
 
 
-B = P.with_name("learned_block.json")  # words naming operations we lack, learned by learn_block.py
+B = P.with_name("learned_block.json")
 BLOCK = set(json.loads(B.read_text()) if B.exists() else [])
-Q = P.with_name("learned_cues.json")  # phrase -> canonical phrase, learned by learn_cues.py
+Q = P.with_name("learned_cues.json")
 REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
 
 
@@ -313,7 +313,7 @@ def tokens(f, s, text):
 	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
 	cut = lambda a, b: any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
-	while i < len(wl):  # values: the longest piece flow.np reads
+	while i < len(wl):
 		a, got = wl[i][0], None
 		for j in range(min(len(wl), i + 14), i, -1):
 			b = wl[j - 1][1]
@@ -346,12 +346,12 @@ def tokens(f, s, text):
 	taken = lambda a, b: any(a < y and x < b for x, y, *_ in spans)
 	for a, b, e in sorted(ops, key=lambda x: (x[0] - x[1], x[0])):
 		same = [x for x in spans if x[0] <= a and re.fullmatch(r"(?:(?:is|are|a|an|the) )*", low[x[0]:a]) and b == x[1] and x[2] == "op" and e[0] not in [g[0] for g in x[3]]]
-		if same:  # another reading of the same words
+		if same:
 			same[0][3].append(e)
 		elif not taken(a, b):
 			spans.append((a, b, "op", [e], ""))
 	ops = sorted((x for x in spans if x[2] == "op"), key=lambda x: x[0])
-	for x, y in zip(ops, ops[1:]):  # "apply the rule": one operation
+	for x, y in zip(ops, ops[1:]):
 		if [e[1] for e in x[3]] == [e[1] for e in y[3]] and not re.search(r"\w", low[x[1]:y[0]].replace("the", "")):
 			spans.remove(y)
 	for a, b in wl:
@@ -394,7 +394,7 @@ def parse_tokens(f, toks, hist, ctx):
 		if key[0] and (key not in C[i][j] or C[i][j][key][0] > c):
 			C[i][j][key] = (c, v)
 
-	def imp(t):  # implicit: running value, then context
+	def imp(t):
 		h, x = [(r, v) for r, v in enumerate(reversed(hist[-3:])) if fits(v, t)], [v for v in ctx if kind(v) == t][:2]
 		return [(COST["imp"] + COST["ref"] * r, v) for r, v in h] + [(COST["ctx"] + COST["ref"] * r, v) for r, v in enumerate(x)]
 
@@ -418,7 +418,7 @@ def parse_tokens(f, toks, hist, ctx):
 		elif k == "op":
 			for e in p:
 				sig = e[0].split(":")[0]
-				use(i, i + 1, e, [imp(t) for t in sig], .5 * (len(sig) > 1) + .5 * bool(re.search(r" (?:of|in|for)$", f.cur[a:b]) or re.match(r"\s+(?:of|in|for)\b", f.cur[b:])))  # "X of" wants the value after it
+				use(i, i + 1, e, [imp(t) for t in sig], .5 * (len(sig) > 1) + .5 * bool(re.search(r" (?:of|in|for)$", f.cur[a:b]) or re.match(r"\s+(?:of|in|for)\b", f.cur[b:])))
 	skip = lambda q: toks[q][2] in "wcr"
 	comma = lambda q: "," in f.cur[toks[q - 1][1]:toks[q][0]]
 	for L in range(2, n + 1):
@@ -428,7 +428,7 @@ def parse_tokens(f, toks, hist, ctx):
 				add(i, j, v, c + COST["skipref"] * (toks[i][2] == "r"))
 			for c, v in cell(i, j - 1) if skip(j - 1) else ():
 				add(i, j, v, c + COST["skipref"] * (toks[j - 1][2] == "r"))
-			for k in range(i + 1, j):  # a date with a year
+			for k in range(i + 1, j):
 				for c1, v1 in cell(i, k):
 					for c2, v2 in cell(k, j):
 						if kind(v1) in "md" and kind(v2) == "n" and 1900 < v2 < 2200:
@@ -437,7 +437,7 @@ def parse_tokens(f, toks, hist, ctx):
 							except ValueError:
 								pass
 			fr = any(toks[q][2] == "c" and toks[q][3] == "from" for q in range(i, j))
-			for o, (x, y) in ((i, (i + 1, j)), (j - 1, (i, j - 1))):  # prefix and postfix
+			for o, (x, y) in ((i, (i + 1, j)), (j - 1, (i, j - 1))):
 				for e in toks[o][3] if toks[o][2] == "op" else ():
 					sig, side = e[0].split(":")[0], COST["side"] * (o == j - 1)
 					if len(sig) == 1:
@@ -451,7 +451,7 @@ def parse_tokens(f, toks, hist, ctx):
 							use(i, j, e, [imp(sig[0]), cell(x, y)], .2 * (o != i))
 						if o != i or sig[0] != sig[1]:
 							use(i, j, e, [cell(x, y), imp(sig[1])], .2 * (o != i))
-			for k in range(i + 1, j - 1):  # infix
+			for k in range(i + 1, j - 1):
 				for e in toks[k][3] if toks[k][2] == "op" else ():
 					if len(e[0].split(":")[0]) == 2:
 						loose = e[1] in HIGH and any(g[1] in LOW for q in range(i, j) if q != k and toks[q][2] == "op" for g in toks[q][3])
@@ -477,7 +477,7 @@ def pieces(f, toks, hist, ctx, qt):
 		out = []
 		for j in range(len(toks) - i, 0, -1):
 			seg = toks[i:i + j]
-			if all(t[2] in "wc" for t in seg):  # nothing asked here: chatter between requests
+			if all(t[2] in "wc" for t in seg):
 				out += go(i + j, h, n) if j == len(toks) - i or toks[i + j][2] not in "wc" else []
 				continue
 			bare = not any(t[2] == "op" or t[2] == "v" and t[4] == "np" for t in seg) and any(t[2] == "v" for t in seg)
@@ -492,48 +492,48 @@ def pieces(f, toks, hist, ctx, qt):
 
 def parse(f, cl, text, ctx=()):
 	m = re.search(r",?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?", cl, re.I)
-	if m:  # "if I am 40"
+	if m:
 		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
 	s = clean_clause(cl).strip().rstrip("?.!")
 	if re.fullmatch(r"(?:\W*(?:(?:the )?(?:input|output|example|test|grid)\s*\d*\s*(?:grid)?\s*(?:is|:|=|->)?)?\s*" + GRID + r"\W*)+", s, re.I):
-		return []  # grids given: context for later
+		return []
 	G = {m.group(1).lower(): m.group(2) for m in re.finditer(r"\b(input|output)(?: grid)?\s*(?:is|:|=)?\s*(" + GRID + ")", text, re.I)}
 	s = re.sub(r"\bthe (input|output)(?: grid)?\b", lambda m: G.get(m.group(1).lower(), m.group(0)), s, flags=re.I)
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
-		s = s.rsplit(":", 1)[1].strip()  # a preamble
+		s = s.rsplit(":", 1)[1].strip()
 	ctx = list(ctx) + [date(*map(int, v.split("-"))) for _, v in flat(f.tool) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v)]
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
 	f.start = re.search(r"(?:^|[,:;]\s)\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	low = re.sub(asks.FRAME, "", s.lower())
 	f.qt = qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
-	for f.strict in (1, 0):  # tool fields by name, then by neighbours
+	for f.strict in (1, 0):
 		toks = tokens(f, s, text)
 		toks = [t for t in toks if t[2] != "c" or t[3] == "from"]
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
 		dw = [t[0] for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
 		drop = len(dw)
 		if any(t[2] == "w" and t[3].lower() in BLOCK for t in toks):
-			raise F.Fail("an operation we do not know")  # learned_block.json
+			raise F.Fail("an operation we do not know")
 		toks = [t for k, t in enumerate(toks) if t[2] != "w" or any(abs(k - q) == 1 for q in wop)]
 		if len(toks) > 16:
 			raise F.Fail("too long")
 		if [kind(t[3]) if t[2] == "v" else t[2] for t in toks if t[2] in ("v", "r", "op")] == ["o"]:
-			return []  # options given alone: context for later
+			return []
 		f.chatter = not any(t[2] == "op" for t in toks)
 		if not any(t[2] in "opvr" for t in toks) and not re.search(r"\b(?:what|which|who|whose|where|how|when|why)\b", s, re.I):
 			if f.strict:
 				continue
-			return []  # nothing asked: "can you help?", "same rule"
+			return []
 		if drop and not (f.start and max(dw) < f.start.end()) and not any(t[2] == "op" for t in toks) and (drop > 1 or any(t[4] == "lit" for t in toks)):
-			toks = []  # values alone, with words left unexplained: not understood
+			toks = []
 		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
 		if plans:
 			break
 	f.strict = 0
 	head = re.search(r"\b(?:which|what) ([a-z]+)", s.lower())
 	if plans and head and head.group(1) not in NOISE | {"day", "room"} and all(t[2] == "r" for t in toks):
-		plans = []  # "which warehouse is it?": not a reference to the last answer
-	if not plans and f.tool and qt != "y" and (f.asked or head) and not any(t[2] == "op" and not re.fullmatch(r"where|what|which", s[t[0]:t[1]], re.I) for t in toks):  # a question about a tool field
+		plans = []
+	if not plans and f.tool and qt != "y" and (f.asked or head) and not any(t[2] == "op" and not re.fullmatch(r"where|what|which", s[t[0]:t[1]], re.I) for t in toks):
 		ws = [w for w in re.findall(r"[a-z]+", s.lower()) if w not in TOOLQ]
 		v = f.toolref(" ".join(ws), " ".join(ws)) if ws else None
 		v = v.get("name") if isinstance(v, dict) else v
@@ -545,7 +545,7 @@ def parse(f, cl, text, ctx=()):
 	near = [v for c, v in plans if c < c0 + COST["margin"]]
 	if any(repr(v[-1]) != repr(v0[-1]) for v in near):
 		raise F.Fail("plans disagree")
-	v0 = max(near, key=len)  # agreeing plans: the one that says most
+	v0 = max(near, key=len)
 	return [(getattr(v, "v", None), False, str(v)) if isinstance(v, Y) else (v, True, None) for v in v0]
 
 
