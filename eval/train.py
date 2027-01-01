@@ -131,7 +131,8 @@ def fit(pkls, tune_frac=0.35, seed=0):
             rank.softmax_scores(cl)
             out.append((rank.conf_feats(cl), cl[0].lab))
         return out
-    tt = tops(train)
+    # calibrate on real (hand-written) questions only: synthetic ones are easier and would inflate confidence
+    tt = tops([r for r in train if r["id"].startswith("d")] if os.environ.get("CAL_HAND", "1") == "1" else train)
     Xc = [[f[k] for k in CONF] for f, lab in tt if f]
     yc = [lab for f, lab in tt if f]
     km = lr_fit(np.array(Xc), np.array(yc), C=1.0)

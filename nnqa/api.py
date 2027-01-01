@@ -187,7 +187,7 @@ def definition(q):
                 cover = len(st & (set(content(first)) | set(content(h["t"])))) / max(1, len(st))
                 copula = bool(re.search(r"\b(is|are|was|were|refers to|means|describes|denotes)\b", first))
                 conf = 0.55 + 0.25 * cover + 0.15 * copula
-                text = " ".join(ss)
+                text = ss[0] if len(ss) < 2 or len(ss[1].split()) > 35 else " ".join(ss)
                 if conf >= rank.threshold("definition", 0.75):
                     return {"answer": text + f" [{cite(h)}]", "refused": False, "confidence": round(min(conf, 0.97), 4),
                             "citations": [cite(h)], "route": "definition-article"}
