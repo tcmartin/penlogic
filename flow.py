@@ -148,9 +148,9 @@ class Flow:
 	# --- noun phrases
 	def np(self, s):
 		s = s.strip().strip("?.!,;:").strip()
-		s = re.sub(r"^(?:the value of|the answer to|exactly)\s+", "", s, flags=re.I)
+		s = re.sub(S["Q193"], "", s, flags=re.I)
 		s = re.sub(S["Q51"], "", s, flags=re.I)
-		s = re.sub(r"^(?:the result of|the answer to|the value of|the outcome of)\s+(?=.*[\d\[])", "", s, flags=re.I)
+		s = re.sub(S["Q192"], "", s, flags=re.I)
 		if not s:
 			raise Fail("empty phrase")
 		low = s.lower()
@@ -167,7 +167,7 @@ class Flow:
 		m = re.fullmatch(r"['\"‘“]([^'\"’”]+)['\"’”]", s)
 		if m:
 			return m.group(1)
-		m = re.fullmatch(r"(?:the )?(?:word|name) ['\"‘“]?([A-Za-z]+)['\"’”]?", s)
+		m = re.fullmatch(S["Q191"], s)
 		if m and m.group(1).lower() not in ("i", "that", "it"):
 			return m.group(1)
 		if re.fullmatch(r"-?\d+(?:\.\d+)?", low.replace(",", "")):
@@ -175,15 +175,15 @@ class Flow:
 		m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", low)
 		if m:
 			return date(*map(int, m.groups()))
-		m = re.fullmatch(r"(.+?) (?:(?:comes? (?:round|around|up)|falls|lands) )?in (\d{4})", low)
+		m = re.fullmatch(S["Q190"], low)
 		if m and not re.match(r"\d", m.group(1)):
 			try:
-				v = self.last(date) if re.fullmatch(r"(?:it|that(?: day| date)?|then|the same day|that birthday)", m.group(1)) else self.np(s[:m.end(1)])
+				v = self.last(date) if re.fullmatch(S["Q189"], m.group(1)) else self.np(s[:m.end(1)])
 			except Fail:
 				v = None
 			if isinstance(v, (date, tuple)):
 				return date(int(m.group(2)), v.month, v.day) if isinstance(v, date) else date(int(m.group(2)), *v)
-		m = re.fullmatch(r"(\w+(?:-\w+)?) (days?|weeks?) (after|before|from) (.+)", low)
+		m = re.fullmatch(S["Q188"], low)
 		if m and asks.wnum(m.group(1)) is not None:
 			v = self.np(s[m.start(4):])
 			if isinstance(v, date):
@@ -192,7 +192,7 @@ class Flow:
 		if re.fullmatch(r"then|that (?:day|date)", low):
 			return self.last(date)
 		low = re.sub(r"^the (?=\d)", "", low)
-		if re.fullmatch(r"(?:" + MON + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r",?\s*\d{4})", low):
+		if re.fullmatch(r"(?:" + MON + S["Q187"] + MON + r",?\s*\d{4})", low):
 			d = parse_date(low)
 			if isinstance(d, date):
 				return d
@@ -237,14 +237,14 @@ class Flow:
 			if k not in f:
 				raise Fail(f"no memory of {k}")
 			return f[k]
-		for p, k in ((r"my name|what i'?m called", "name"), (r"my (?:current )?age|how old i am", "age"),
+		for p, k in ((r"my name|what i'?m called", "name"), (S["Q186"], "age"),
 					 (S["Q49"], "origin"),
 					 (S["Q48"], "home"),
-					 (r"my (?:job|work|occupation|profession|career)", "work")):
+					 (S["Q185"], "work")):
 			if re.fullmatch(p, low):
 				v = need(k)
 				return as_num(v) if k == "age" else re.sub(r"^(?:as|at) (?:an? )?", "", v)
-		m = re.fullmatch(r"my birthday(?: in (\d{4}))?", low)
+		m = re.fullmatch(S["Q184"], low)
 		if m:
 			d = parse_date(need("birthday"), int(m.group(1)) if m.group(1) else None)
 			return d if d is not None else need("birthday")
@@ -297,8 +297,8 @@ class Flow:
 		return a
 
 	def listrule(self, s, low):
-		m = (re.fullmatch(r"(?:what )?(\[.*\]) (?:becomes|would become|turns into)", low)
-			 or re.fullmatch(r"(?:the )?(?:result|output) for (\[.*\])", low))
+		m = (re.fullmatch(S["Q183"], low)
+			 or re.fullmatch(S["Q182"], low))
 		if m:
 			return self.apply_rule(self.np(s[m.start(1):m.end(1)]))
 		return None
@@ -348,7 +348,7 @@ class Flow:
 		hit = [w for w in ws if any(w[:4] == t[:4] or t[:4] in S2(w) or w[:4] in S2(t) for k in flat for t in k.split())]
 		if top and top[0][1] >= 1 and (len(top) == 1 or top[1][1] < top[0][1]) and len(ws) - len(hit) <= min(1, len(hit)):
 			v = flat[top[0][0]]
-		elif re.search(r"\b(?:date|day|when|then|event)\b", low) and len([k for k in flat if isinstance(todate(flat[k]), date)]) == 1 and len([w for w in ws if w not in hit and not re.match(r"date|day|when|then|event|calendar|leave|depart|join|start|happen", w)]) <= 1:
+		elif re.search(S["Q181"], low) and len([k for k in flat if isinstance(todate(flat[k]), date)]) == 1 and len([w for w in ws if w not in hit and not re.match(S["Q180"], w)]) <= 1:
 			v = next(flat[k] for k in flat if isinstance(todate(flat[k]), date))
 		elif re.search(r"\bhow much\b|\bcost\b", low) and any("price" in k for k in flat):
 			v = next(flat[k] for k in flat if "price" in k)
@@ -358,12 +358,12 @@ class Flow:
 
 	def derived(self, low, keys):
 		num = {" ".join(k): as_num(v) for k, v in __import__("spot").flat(self.tool) if is_num(v)}
-		q = [v for k, v in num.items() if re.search(r"\b(?:quantity|items|count|qty|units|hours|days|nights|visits|sessions|kg|litres)$", k)]
-		p = [v for k, v in num.items() if re.search(r"\b(?:price|rate|fee)(?: (?:per|each) \w+)?$", k) and not re.search(r"express|shipping|discount", k)]
-		if re.search(r"\b(?:total|cost|price|bill|charge|owe|pay)\b", low) and len(q) == len(p) == 1 and not re.search(r"\bunit\b", low):
+		q = [v for k, v in num.items() if re.search(S["Q179"], k)]
+		p = [v for k, v in num.items() if re.search(S["Q178"], k) and not re.search(r"express|shipping|discount", k)]
+		if re.search(S["Q177"], low) and len(q) == len(p) == 1 and not re.search(r"\bunit\b", low):
 			return clean(q[0] * p[0] + sum(num.get(k, 0) for k in ("shipping", "tax")) - num.get("discount", 0) * bool(re.search(r"discount|after", low)))
 		dates = {k: todate(v) for k, v in keys.items() if isinstance(todate(v), date)}
-		if re.search(r"\b(?:nights?|days?|long|length|stay|duration)\b", low) and len(dates) == 2:
+		if re.search(S["Q176"], low) and len(dates) == 2:
 			a, b = sorted(dates.values())
 			return (b - a).days
 		return None
@@ -401,12 +401,12 @@ CONTEXT = [x[0] for x in TAB["CONTEXT"]]  # setup sentences, for the workspace (
 def split_clauses(q):
 	prot = re.sub(r"\[[^\]]*\]", lambda m: m.group(0).replace(",", "\u0001"), q.strip())
 	prot = re.sub(r"(?<=\d),(?=\d{3}\b)", "", prot)
-	prot = re.sub(r":\s*([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)", lambda m: ": " + m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
+	prot = re.sub(S["Q175"], lambda m: ": " + m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
 	prot = re.sub(S["Q44"], lambda m: m.group(1).replace(",", "\u0002").replace(" or ", " \u0003 ").replace(" and ", " \u0004 "), prot)
 	verbs = S["Q43"]
-	prot = re.sub(r"(?:^|(?<=[.;?!] ))(\[[^\]]*\])\s*(?:->|→|=>)(?!\s*\[)", r"the output for \1 then", prot)
+	prot = re.sub(S["Q174"], r"the output for \1 then", prot)
 	prot = re.sub(r"\s*(?:->|→|=>)\s*", ". ", prot)
-	parts = re.split(S["Q42"] + verbs + r"\b)|\s+(?:and then|then|and)\s+(?=" + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)"
+	parts = re.split(S["Q42"] + verbs + S["Q173"] + verbs + r"\b)|,\s*and\s+(?=(?:the (?:sum|number|digit|count|total|product|digits)|its|their)\b)"
 					 r"|,?\s*(?:and\s+)?(?:also\s+)?(?<!\w)\((?:\d|i{1,3}|iv)\)\s*|(?:[,;]\s*(?:and\s+)?|\s+and\s+)\([a-e]\)\s*|,\s*(?:and\s+)?(?:also\s+)?(?=[a-z]+\s+(?:me|us|whether|if|how|what|which|who|where)\b)", prot, flags=re.I)
 	out = []
 	for p in parts:
@@ -432,11 +432,11 @@ def run(question, state, story, tool, demos, text, story_re=None, fact_res=(), p
 	import spot
 	marks, fl.ctx = any(spot.marked(c) for c in split_clauses(question)), spot.context_values(text)
 	for cl in split_clauses(question):
-		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.search(r"(?i)^(?:is|does|do|are)\b|\b(?:what|where|who|which|how|whether)\b", cl):
+		if story_re is not None and story_re.match(cl) and not cl.rstrip().endswith("?") and not re.search(S["Q172"], cl):
 			continue
-		if any(re.search(p, cl, 0 if k in ("name", "home", "origin") else re.I) for p, k in fact_res) and not re.search(r"(?i)\b(?:what|how|which|who|where|whether|count|multiply|add|subtract)\b", cl):
+		if any(re.search(p, cl, 0 if k in ("name", "home", "origin") else re.I) for p, k in fact_res) and not re.search(S["Q171"], cl):
 			continue
-		cl = re.sub(r"^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*", "", cl, flags=re.I)
+		cl = re.sub(S["Q170"], "", cl, flags=re.I)
 		try:
 			res = fl.pieces(cl)
 		except ERRS as e:

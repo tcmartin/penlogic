@@ -40,10 +40,10 @@ def chunks(ws):
 
 def norm(s):
 	s = re.sub(r"\s+comma\s+", ", ", s)
-	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
-		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)
-	s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:to|into) (?!the )(?=\w+[.;])", r"\1 went to the ", s)
-	s = re.sub(r"\b([A-Za-z][a-z]+):\s*['\"‘“]([^'\"’”]+)['\"’”]", lambda m: m.group(0) if m.group(1).lower() in asks.STOPN else f"{m.group(1)} says {m.group(2)}", s)
+	for v, p in (("went to", S["Q120"]), ("took", S["Q119"]), ("dropped", S["Q118"]), ("gave", r"gives|hands|passes")):
+		s = re.sub(S["Q117"] + p + S["Q116"], rf"\1 {v} the ", s)
+	s = re.sub(S["Q115"], r"\1 went to the ", s)
+	s = re.sub(S["Q114"], lambda m: m.group(0) if m.group(1).lower() in asks.STOPN else f"{m.group(1)} says {m.group(2)}", s)
 	s = re.sub(r"\s+&\s+", " and ", re.sub(r"\$\s?(?=\d)", "", s))
 	s = re.sub(r"(?<=\w)\s*=\s*(?=[a-z])", " is ", s)
 	s = re.sub(r"\b(" + "|".join(T[:2]) + r")[\s-](" + "|".join(O[:9]) + r")\b", lambda m: str(20 + 10 * T.index(m.group(1)) + O.index(m.group(2)) + 1), s, flags=re.I)
@@ -56,10 +56,10 @@ def norm(s):
 		ws = re.split(r"[\s-]+", m.group(0).lower())
 		c = chunks(ws)
 		return str(c[0]) if len(c) == 1 else "[" + ", ".join(map(str, c)) + "]"
-	s = re.sub(NW + r"(?:[\s-]+(?:(?<=hundred )and\s+|(?<=thousand )and\s+)?" + NW + r")+", run, s, flags=re.I)
+	s = re.sub(NW + S["Q113"] + NW + r")+", run, s, flags=re.I)
 	L = lambda m: m.group(0) if m.group(0)[0] == "[" else "[" + ", ".join(w if w.isdigit() else str(chunks([w.lower()])[0]) for w in re.split(r",\s*", m.group(0))) + "]"
-	s = re.sub(r"\[[^\]]*\]|(?<![\d,])\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r")){2,}\b(?![\d])", L, s, flags=re.I)
-	V = r"\s+(?:goes to|turns into|becomes|gives)\b"
+	s = re.sub(S["Q112"] + NW + r")(?:,\s*(?:\d+|" + NW + r")){2,}\b(?![\d])", L, s, flags=re.I)
+	V = S["Q111"]
 
 	def digits(m):
 		pre, post, k = m.string[:m.start()], m.string[m.end():], len(m.group(0).split())
@@ -68,7 +68,7 @@ def norm(s):
 		return "[" + ", ".join(m.group(0).split()) + "]"
 	s = re.sub(r"\b\d+(?: \d+)+\b", digits, s)
 	s = re.sub(S["Q25"], lambda m: m.group(2) + (m.group(1) or ""), s, flags=re.I)
-	s = re.sub(r"(?:(?<=goes to )|(?<=turns into )|(?<=becomes ))(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+\b|\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + r"))+(?= (?:goes to|turns into|becomes)\b)", L, s, flags=re.I)
+	s = re.sub(S["Q110"] + NW + r")(?:,\s*(?:\d+|" + NW + r"))+\b|\b(?:\d+|" + NW + r")(?:,\s*(?:\d+|" + NW + S["Q109"], L, s, flags=re.I)
 	return s
 
 
@@ -146,72 +146,72 @@ DIFF = S["Q24"]
 CELL = lambda g: [x for r in g for x in r]
 dif = lambda a, b: sum(x != y for x, y in zip(CELL(a), CELL(b))) if len(a) == len(b) and a != b else None
 OF = r"(?: of| in)?"
-NC, IN = r"(?:the )?(?:number of|how many) ", r"(?: (?:are |does )?(?:there )?(?:in|of|have))?"
+NC, IN = S["Q108"], S["Q107"]
 OPS = [
-	(r"(?:the )?(?:(top|first|upper)|bottom|last|lowest) row" + OF, "g:l", lambda f, a, g: g[-(not a)]),
-	(r"(?:the )?(?:(first|left(?:most)?)|last|right(?:most)?) column" + OF, "g:l", lambda f, a, g: [r[-(not a)] for r in g]),
-	(r"(?:the )?(top|bottom|upper|lower)[ -](left|right)(?: corner)?(?: cell| number| value)?" + OF, "g:n", lambda f, a, b, g: g[-(a in "bottomlower")][-(b[0] == "r")]),
+	(S["Q106"] + OF, "g:l", lambda f, a, g: g[-(not a)]),
+	(S["Q105"] + OF, "g:l", lambda f, a, g: [r[-(not a)] for r in g]),
+	(S["Q104"] + OF, "g:n", lambda f, a, b, g: g[-(a in "bottomlower")][-(b[0] == "r")]),
 	(NC + r"(rows|columns)" + IN, "g:n", lambda f, a, g: len(g if a[0] == "r" else g[0])),
-	(NC + S["Q23"] + OF + r"|how many (empty|blank) cells", "g:n", lambda f, a, b, g: CELL(g).count(int(a or 0))),
+	(NC + S["Q23"] + OF + S["Q103"], "g:n", lambda f, a, b, g: CELL(g).count(int(a or 0))),
 	(NC + r"cells" + IN, "g:n", lambda f, g: len(CELL(g))),
-	(r"(?:the )?(?:sum|total) of (?:all )?(?:the )?(?:cells|values)" + OF, "g:n", lambda f, g: sum(CELL(g))),
+	(S["Q102"] + OF, "g:n", lambda f, g: sum(CELL(g))),
 	(DIFF, "gg:n", lambda f, a, b: dif(a, b)), (DIFF, "g:n", lambda f, a: next(filter(None.__ne__, (dif(a, b) for b in f.ctx if kind(b) == "g")), None)),
 	(S["Q22"], "w:n", lambda f, w: F.letters(wd(w))),
 	(S["Q21"], "w:n", lambda f, a, b, c, w: wd(w).lower().count(a or b or c)),
-	(r"(?:number of |how many )?vowels|vowel ?count", "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
+	(S["Q101"], "w:n", lambda f, w: sum(c in "aeiou" for c in wd(w).lower())),
 	(CAPS, "w:w", lambda f, w: wd(w).upper()), (CAPS, "n:w", lambda f, n: F.show(num(n))),
 	(REV, "w:w", lambda f, w: wd(w)[::-1].lower()), (REV, "n:w", lambda f, n: F.show(num(n))[::-1]), (REV, "l:l", lambda f, l: lst(l)[::-1]),
 	(S["Q20"], "n:w", lambda f, n: words(num(n))),
 	(S["Q19"], "n:n", lambda f, n: sum(int(c) for c in F.show(num(n)) if c.isdigit())),
-	(r"squared|square(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 2), (r"cubed|cube(?! root)(?: of)?", "n:n", lambda f, n: num(n) ** 3),
+	(S["Q100"], "n:n", lambda f, n: num(n) ** 2), (S["Q99"], "n:n", lambda f, n: num(n) ** 3),
 	(r"doubled?|twice", "n:n", lambda f, n: num(n) * 2), (r"tripled?", "n:n", lambda f, n: num(n) * 3), (r"halved?|half(?: of)?", "n:n", lambda f, n: num(n) / 2),
 	(r"(?:a )?prime(?: numbers?)?", "n:y", lambda f, n: prime(n)),
-	(r"even or odd|odd or even|odd/even|even/odd|(even|odd)", "n:y", lambda f, q, n: parity(num(n), q)),
-	(r"divisible by|div by|(?:a )?multiple of|divides? evenly (?:by|into)|divide evenly by", "nn:y", lambda f, a, b: yes(num(a), num(a) % num(b) == 0, f"{F.show(num(a))} is {'a' if num(a) % num(b) == 0 else 'not a'} multiple of {F.show(num(b))}")),
-	(r"(?:greater|more|bigger|larger|higher) than|over|above", "nn:y", lambda f, a, b: yes(num(a), num(a) > num(b), F.show(num(a)))),
-	(r"(?:smaller|less|lower|fewer) than|under|below", "nn:y", lambda f, a, b: yes(num(a), num(a) < num(b), F.show(num(a)))),
-	(r"(" + "|".join(O[:5]) + r"|last|final) letter|(initial)|(?:begins|starts) with|(ends) with", "w:w", lambda f, k, i, e, w: wd(w)[-1 if e or k in ("last", "final") else O.index(k) if k else 0]),
-	(r"(?:the )?(square|cube) root(?: of)?", "n:n", lambda f, k, n: round(num(n) ** (1 / (2 + (k < "d"))), 9)),
-	(r"(?:the )?middle (?:number|one|value|entry)(?: of| in)?", "l:n", lambda f, l: lst(l)[len(l) // 2] if len(l) % 2 else None),
-	(r"(?:an? )?perfect (square|cube)", "n:y", lambda f, k, n: yes(num(n), round(num(n) ** (1 / (2 + (k < "d")))) ** (2 + (k < "d")) == num(n), f"{F.show(num(n))} is {'' if round(num(n) ** (1 / (2 + (k < 'd')))) ** (2 + (k < 'd')) == num(n) else 'not '}a perfect {k}")),
+	(S["Q98"], "n:y", lambda f, q, n: parity(num(n), q)),
+	(S["Q97"], "nn:y", lambda f, a, b: yes(num(a), num(a) % num(b) == 0, f"{F.show(num(a))} is {'a' if num(a) % num(b) == 0 else 'not a'} multiple of {F.show(num(b))}")),
+	(S["Q96"], "nn:y", lambda f, a, b: yes(num(a), num(a) > num(b), F.show(num(a)))),
+	(S["Q95"], "nn:y", lambda f, a, b: yes(num(a), num(a) < num(b), F.show(num(a)))),
+	(r"(" + "|".join(O[:5]) + S["Q94"], "w:w", lambda f, k, i, e, w: wd(w)[-1 if e or k in ("last", "final") else O.index(k) if k else 0]),
+	(S["Q93"], "n:n", lambda f, k, n: round(num(n) ** (1 / (2 + (k < "d"))), 9)),
+	(S["Q92"], "l:n", lambda f, l: lst(l)[len(l) // 2] if len(l) % 2 else None),
+	(S["Q91"], "n:y", lambda f, k, n: yes(num(n), round(num(n) ** (1 / (2 + (k < "d")))) ** (2 + (k < "d")) == num(n), f"{F.show(num(n))} is {'' if round(num(n) ** (1 / (2 + (k < 'd')))) ** (2 + (k < 'd')) == num(n) else 'not '}a perfect {k}")),
 	(S["Q18"], "l:l", lambda f, a, k, l: lst(l)[:as_num(k)] if a == "first" else lst(l)[-as_num(k):]),
 	(r"multiply|product of", "l:n", lambda f, l: __import__("math").prod(lst(l)) if len(l) > 1 else None),
 	(SYN, "wo:w",
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
 	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b)) if f.qt == "y" else None),
 	(S["Q17"], "w:w", lambda f, w: None if "o" in map(kind, f.ctx) else f.c.synonym(f"synonym for {wd(w)}")),
-	(r"(?:opposite|antonym)(?: of)?", "w:w", lambda f, w: relword("op", wd(w))),
-	(r"(?:the )?(plural|past tense)(?: form)?(?: of| for)?", "w:w", lambda f, k, w: relword(k[:2], wd(w))),
+	(S["Q90"], "w:w", lambda f, w: relword("op", wd(w))),
+	(S["Q89"], "w:w", lambda f, k, w: relword(k[:2], wd(w))),
 	(S["Q16"], "l:l",
 	 lambda f, l: f.apply_rule(lst(l))),
-	(r"(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added", "l:n", lambda f, l: sum(lst(l))),
+	(S["Q88"], "l:n", lambda f, l: sum(lst(l))),
 	(S["Q15"], "l:n", lambda f, l: len(lst(l))),
 	(S["Q14"], "l:n", lambda f, l: max(lst(l))),
-	(r"(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?", "l:n", lambda f, l: min(lst(l))),
-	(r"first(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[0]),
-	(r"(?:last|final)(?: number| entry| one| element| value| item)?", "l:n", lambda f, l: lst(l)[-1]),
+	(S["Q87"], "l:n", lambda f, l: min(lst(l))),
+	(S["Q86"], "l:n", lambda f, l: lst(l)[0]),
+	(S["Q85"], "l:n", lambda f, l: lst(l)[-1]),
 	(WDAY, "d:w", lambda f, d: d.strftime("%A") if isinstance(d, date) else None), (WDAY, "w:w", lambda f, w: w if w.lower() in DAYS else None),
-	(r"(?:in|after) (\d+) days?(?: time)?|(\d+) days? (?:later|after(?: that)?|from (?:now|then|today))", "w:w", lambda f, a, b, w: DAYS[(DAYS.index(wd(w).lower()) + int(a or b)) % 7].capitalize()),
-	(r"(\d+) days? (after|before|from)", "d:d", lambda f, n, a, d: d + timedelta(int(n) * (-1 if a[0] == "b" else 1))),
+	(S["Q84"], "w:w", lambda f, a, b, w: DAYS[(DAYS.index(wd(w).lower()) + int(a or b)) % 7].capitalize()),
+	(S["Q83"], "d:d", lambda f, n, a, d: d + timedelta(int(n) * (-1 if a[0] == "b" else 1))),
 	(S["Q13"], "dd:n", lambda f, a, b: abs((b - a).days) if a != b and isinstance(a, date) and isinstance(b, date) else None),
 	(S["Q12"], "w:w", lambda f, w: f.where(wd(w))),
 	(S["Q11"], "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
-	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
+	(S["Q82"], "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
 	(S["Q10"], ":w", lambda f, m: best(f, m) if f.tool else None),
 	(S["Q9"], "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
-	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
+	(S["Q81"], "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (
-	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
-	(S["Q8"] + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
+	(CNT + W + S["Q80"] + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
+	(S["Q8"] + W + S["Q79"], ":w", lambda f, t=t: puz(f, f"the {t} one")),
 	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
 	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
-	(r"plus|\+|added to|add|(?:more|greater) than", "nn:n", lambda f, a, b: num(a) + num(b)),
+	(S["Q78"], "nn:n", lambda f, a, b: num(a) + num(b)),
 	(r"(?:less|fewer) than", "nn:n", lambda f, a, b: num(b) - num(a)),
-	(r"minus|less|subtract(?:ed)?|take away|taken away|take off|−|-(?= ?\d)", "nn:n", lambda f, a, b: num(a) - num(b)),
-	(r"(?:the )?(?:difference|gap) (?:between|of)", "nn:n", lambda f, a, b: abs(num(a) - num(b))),
-	(r"(?:raised )?to the power of|\^", "nn:n", lambda f, a, b: num(a) ** num(b) if abs(num(b)) < 64 and abs(num(a)) < 1e6 else None),
-	(r"times|multiplied by|multiply|x|×|\*|product of", "nn:n", lambda f, a, b: num(a) * num(b)),
-	(r"divided by|divide|/(?= ?\d)|÷|quotient of", "nn:n", lambda f, a, b: num(a) / num(b)),
+	(S["Q77"], "nn:n", lambda f, a, b: num(a) - num(b)),
+	(S["Q76"], "nn:n", lambda f, a, b: abs(num(a) - num(b))),
+	(S["Q75"], "nn:n", lambda f, a, b: num(a) ** num(b) if abs(num(b)) < 64 and abs(num(a)) < 1e6 else None),
+	(S["Q74"], "nn:n", lambda f, a, b: num(a) * num(b)),
+	(S["Q73"], "nn:n", lambda f, a, b: num(a) / num(b)),
 	(r"mod(?:ulo)?\b", "nn:n", lambda f, a, b: num(a) % num(b)),
 ]
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
@@ -228,9 +228,9 @@ NOISE = (ENDBAN | QW | CONN | TOOLQ) - {"into", "my", "q", "than", "whats"} | se
 AFTER = S["AFTER"]
 RN = S["Q6"]
 REFS = (r"(?:what (?:is|was) (?:the )?(?:left|result|answer|total)(?=\W*$| and\b| so\b)|what (?:do|did|would) (?:you|we) (?:conclude|think|say)|what number (?:(?:do|did|would) )?(?:you|we) get"
-		r"|(?:that|this) " + RN + r"(?:'s(?: name)?)?|(?<!of )the(?= " + RN + AFTER + r") " + RN + r"|the resulting \w+|the final (?:figure|result|answer|total|value)"
+		r"|(?:that|this) " + RN + S["Q72"] + RN + AFTER + r") " + RN + r"|the resulting \w+|the final (?:figure|result|answer|total|value)"
 		r"|(?<!do )it|(?<!do )(?:that|this)" + AFTER + S["Q5"])
-QTYPE = [(r"how (?:many|much|long)|count|number of", "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y"), (r"what", "nwldmo")]
+QTYPE = [(S["Q71"], "n"), (r"who|whose|where|which", "w"), (r"is|are|does|do|whether|if", "y"), (r"what", "nwldmo")]
 OSTOP = ENDBAN | QW | {"these", "those", "them", "it", "from", "of", "among", "between", "means", "mean"}
 MARK = S["MARK"]
 
@@ -248,17 +248,17 @@ def kind(v):
 
 
 def asks_for(cl, f=None):
-	return re.search(r"\b(?:what|which|who|whose|where|how)\b", cl, re.I) or "?" in cl and len(cl.split()) > 2 or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
+	return re.search(S["Q70"], cl, re.I) or "?" in cl and len(cl.split()) > 2 or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
 
 
 def marked(cl):
 	s = re.sub(asks.FRAME, "", cl.strip(), flags=re.I)
-	s = re.sub(r"^(?:(?:so|and|then|okay|ok|um|uh|like|also|now|next|finally|lol|right|well|oh|cool)\b[\s,]*)+", "", s, flags=re.I)
-	return "?" in cl or bool(re.match(MARK, s, re.I) or re.search(r"\b(?:what|which|who|whose|where|how many|how much)\b", s, re.I) or any(p.match(s) for p, _, _ in OPS) or re.search(S["Q4"], cl, re.I))
+	s = re.sub(S["Q69"], "", s, flags=re.I)
+	return "?" in cl or bool(re.match(MARK, s, re.I) or re.search(S["Q68"], s, re.I) or any(p.match(s) for p, _, _ in OPS) or re.search(S["Q4"], cl, re.I))
 
 
 # --- tokens
-REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by|to the power of) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
+REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(S["Q67"], lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
 
 
 IGNORE, BLOCK = [set(TAB[k][0][0].split()) if k in TAB else None for k in ("IGNORE", "BLOCK")]
@@ -327,14 +327,14 @@ def tokens(f, s, text):
 	f.logicref("x", "x")
 	people = {w.lower() for w in f.people()} | {w.lower() for w in f._puzzle or {}}
 	things = {w for l in f.c.story for w in re.findall(r"\b[a-z]{3,}\b", l) if not re.search(S["Q3"], w)}
-	wl = [(m.start(), m.end()) for m in re.finditer(r"[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]", s)]
+	wl = [(m.start(), m.end()) for m in re.finditer(S["Q66"], s)]
 	tw = {w for k, _ in flat(f.tool) for w in k} - CONN - ENDBAN
 	ops = []
 	for k, (p, sig, fn) in enumerate(OPS):
 		for m in filter(None, (p.match(low, q.start()) for q in re.finditer(r"(?<![\w'])\S", low))):
 			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn, k)))
 	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
-	cut = lambda a, b: any(x <= a and b <= y and y - x > b - a and re.search(r"\d|\b(?:two|three|four|five)\b", low[x:y]) for x, y in cues) or any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
+	cut = lambda a, b: any(x <= a and b <= y and y - x > b - a and re.search(S["Q65"], low[x:y]) for x, y in cues) or any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
 	while i < len(wl):
 		a, got = wl[i][0], None
@@ -342,7 +342,7 @@ def tokens(f, s, text):
 			b = wl[j - 1][1]
 			b += s[a:b].count("(") > s[a:b].count(")") and s[b:b + 1] == ")"
 			q = low[a:b].split()
-			if (q[0] in XS or j == len(wl) and not re.search(r"\w", re.sub(r"\b(?:then|and|so|now|also|please|next|finally)\b", "", low[:a])) or re.match(r"[\d'\"\[(-]|[b-hj-z](?:$|\()", q[0]) or asks.wnum(q[0]) is not None) and (j > i + 1 or re.fullmatch("[b-hj-z]", q[0])) and q[-1] not in ENDBAN | CONN | XE and not re.search(r",\s+[a-z]", low[a:b]) and not re.match(r"\s+(?:of|in)\b", low[b:]) and not any(x < a < y or x < b < y for x, y in cues) and not any(a < y and x < b and not (a <= x and y <= b) for x, y, *_ in spans):
+			if (q[0] in XS or j == len(wl) and not re.search(r"\w", re.sub(S["Q64"], "", low[:a])) or re.match(S["Q63"], q[0]) or asks.wnum(q[0]) is not None) and (j > i + 1 or re.fullmatch("[b-hj-z]", q[0])) and q[-1] not in ENDBAN | CONN | XE and not re.search(r",\s+[a-z]", low[a:b]) and not re.match(r"\s+(?:of|in)\b", low[b:]) and not any(x < a < y or x < b < y for x, y in cues) and not any(a < y and x < b and not (a <= x and y <= b) for x, y, *_ in spans):
 				k = (0, s[a:b], len(f.hist))
 				v = f.npc[k] = f.npc[k] if k in f.npc else f.ext(s[a:b], j == len(wl) and q[0] == "the" and not any(a <= x < b for x, y in cues))
 				if kind(v):
@@ -398,7 +398,7 @@ def tokens(f, s, text):
 			spans.append((a, b, "c", w, ""))
 		elif w in people or w in things:
 			spans.append((a, b, "v", w.capitalize() if w in people else w, "ent"))
-		elif not re.search(r"\bmy $", low[:a]) and w not in ("my", "your", "his", "her", "its", "their") and (w not in NOISE or re.search(r"\b(?:of|for) $", low[:a]) and w not in OSTOP) and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):
+		elif not re.search(r"\bmy $", low[:a]) and w not in ("my", "your", "his", "her", "its", "their") and (w not in NOISE or re.search(r"\b(?:of|for) $", low[:a]) and w not in OSTOP) and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(S["Q62"], low[b:])):
 			spans.append((a, b, "w", s[a:b].strip("'\"").removesuffix("'s"), ""))
 	return sorted(spans, key=lambda x: x[0])
 
@@ -527,21 +527,21 @@ def pieces(f, toks, hist, ctx, qt):
 
 
 def parse(f, cl, text, ctx=()):
-	m = re.search(r",?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?", cl, re.I)
+	m = re.search(S["Q61"], cl, re.I)
 	if m:
 		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
 	s = clean_clause(cl).strip().rstrip("?.!")
-	if re.fullmatch(r"(?:\W*(?:(?:the )?(?:input|output|example|test|grid)\s*\d*\s*(?:grid)?\s*(?:is|:|=|->)?)?\s*" + GRID + r"\W*)+", s, re.I):
+	if re.fullmatch(S["Q60"] + GRID + r"\W*)+", s, re.I):
 		return []
-	G = {m.group(1).lower(): m.group(2) for m in re.finditer(r"\b(input|output)(?: grid)?\s*(?:is|:|=)?\s*(" + GRID + ")", text, re.I)}
-	s = re.sub(r"\bthe (input|output)(?: grid)?\b", lambda m: G.get(m.group(1).lower(), m.group(0)), s, flags=re.I)
+	G = {m.group(1).lower(): m.group(2) for m in re.finditer(S["Q59"] + GRID + ")", text, re.I)}
+	s = re.sub(S["Q58"], lambda m: G.get(m.group(1).lower(), m.group(0)), s, flags=re.I)
 	if ":" in s and not asks_for(s.rsplit(":", 1)[0]):
 		s = s.rsplit(":", 1)[1].strip()
 	ctx = list(ctx) + [date(*map(int, v.split("-"))) for _, v in flat(f.tool) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v)]
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
 	f.start = re.search(S["Q2"], s, re.I)
 	low = re.sub(asks.FRAME, "", s.lower())
-	f.qt = qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
+	f.qt = qt = next((t for p, t in QTYPE if re.match(S["Q57"] + p + r")\b", low)), None)
 	for f.strict in (1, 0):
 		toks = tokens(f, s, text)
 		if any(not any(t[0] <= m.start(1) < t[1] for t in toks) for m in re.finditer(r"[\d)^*/+=-]\s*([b-hj-z])\b", s.lower())):
@@ -562,7 +562,7 @@ def parse(f, cl, text, ctx=()):
 		if [kind(t[3]) if t[2] == "v" else t[2] for t in toks if t[2] in ("v", "r", "op")] == ["o"]:
 			return []
 		f.chatter = not any(t[2] == "op" for t in toks)
-		if not any(t[2] in "opvr" for t in toks) and not re.search(r"\b(?:what|which|who|whose|where|how|when|why)\b", s, re.I):
+		if not any(t[2] in "opvr" for t in toks) and not re.search(S["Q56"], s, re.I):
 			if f.strict:
 				continue
 			return []
@@ -593,7 +593,7 @@ def parse(f, cl, text, ctx=()):
 	return [(getattr(v, "v", None), False, str(v)) if isinstance(v, Y) else (v, True, None) for v in v0]
 
 
-GRID = r"\[\s*\[[-\d,\s\[\]]*\]\s*\]"
+GRID = S["Q55"]
 grid = lambda t: [[as_num(x) for x in re.findall(r"-?\d+", r)] for r in re.findall(r"\[([^\[\]]*)\]", t)]
 
 
@@ -603,11 +603,11 @@ def context_values(text):
 	for m in re.finditer(r"\[[-\d,\s]+\]", text):
 		if not any(a <= m.start() < b for a, b in pairs):
 			out.append([as_num(x) for x in re.findall(r"-?\d+", m.group(0))])
-	for m in re.finditer(r"\b\d{4}-\d\d-\d\d\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + MON + r"(?:,?\s*\d{4})?|" + MON + r"\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b", text, re.I):
+	for m in re.finditer(S["Q54"] + MON + r"(?:,?\s*\d{4})?|" + MON + S["Q53"], text, re.I):
 		d = parse_date(m.group(0)) if "-" not in m.group(0) else date(*map(int, m.group(0).split("-")))
 		if d:
 			out.append(d)
 	for m in re.finditer(S["Q1"], text, re.I):
-		out.append([x.strip("'") for x in re.split(r",\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", m.group(1))])
+		out.append([x.strip("'") for x in re.split(S["Q52"], m.group(1))])
 	out += [m.group(1).capitalize() for m in re.finditer(r"\btoday is (\w+day)\b", text, re.I)]
 	return out[::-1]

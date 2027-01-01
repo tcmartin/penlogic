@@ -7,33 +7,33 @@ STOPN = set(TAB["STOPN"][0][0].split())
 
 
 def tf(s):
-	s = re.sub(r"(?<=[a-z]) ?(?:&|\+|/) ?(?=[a-z])", " and ", s.lower())
-	s = re.sub(r"\b(?:habitual|consistent|compulsive) ", "", s).replace("never lie", "always tells the truth and never lie")
+	s = re.sub(S["Q169"], " and ", s.lower())
+	s = re.sub(S["Q168"], "", s).replace("never lie", "always tells the truth and never lie")
 	s = re.sub(S["Q41"], "", s)
-	s = re.sub(r"\b(?:i (?:happen to |also )?know(?: that)?|we know(?: that)?|note that|remember that|you know) ", "", s)
+	s = re.sub(S["Q167"], "", s)
 	s = " " + re.sub(S["Q40"], " is ", s.lower()).replace(" r ", " are ") + " "
 	R = [(S["Q39"], r" \1 t "),
 		 (S["Q38"], r" \1 f "),
 		 (S["Q37"], " ts "),
-		 (r"\b(?:liars|knaves|people who (?:always )?lie|dishonest (?:people|ones)|ones who lie)\b", " fs "),
-		 (r"\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) (?:the )?truth\b", " t "),
-		 (r"\b(?:always )?(?:lies|lie|lying)\b", " f "),
-		 (r"\b(?:the |only )+(?:honest (?:one|person)|truth[- ]?teller|knight|truthful one)\b", " the t one "),
-		 (r"\b(?:the |only )+(?:liar|knave|dishonest one)\b", " the f one "),
-		 (r"\b(?:honest|truthful|an? truth[- ]?teller|an? knight)\b", " t "), (r"\b(?:an? liar|an? knave|dishonest|untruthful)\b", " f ")]
+		 (S["Q166"], " fs "),
+		 (S["Q165"], " t "),
+		 (S["Q164"], " f "),
+		 (S["Q163"], " the t one "),
+		 (S["Q162"], " the f one "),
+		 (S["Q161"], " t "), (S["Q160"], " f ")]
 	for p, r in R:
 		s = re.sub(p, r, s)
-	return re.sub(r"\b(?:always|consistently) (?=[tf]\b)", "", re.sub(r"\s+", " ", s)).replace(" 's", "'s").strip()
+	return re.sub(S["Q159"], "", re.sub(r"\s+", " ", s)).replace(" 's", "'s").strip()
 
 
 N = r"([a-z]+)"
 PROPS = [
-	(r"exactly one of N and N (T|F)", lambda v, a, b, t: (v[a] == t) + (v[b] == t) == 1),
-	(r"(?:both )?N and N (?:are )?(?:both )?(T|F)", lambda v, a, b, t: v[a] == t and v[b] == t),
-	(r"neither N nor N (?:is )?(T|F)", lambda v, a, b, t: v[a] != t and v[b] != t),
-	(r"at least one of N and N (T|F)", lambda v, a, b, t: v[a] == t or v[b] == t),
-	(r"N(?:,| and) N (?:are )?(?:the same|of the same|same) (?:kind|type)", lambda v, a, b: v[a] == v[b]),
-	(r"N and N are (?:different|not the same|of different) (?:kinds?|types?)", lambda v, a, b: v[a] != v[b]),
+	(S["Q158"], lambda v, a, b, t: (v[a] == t) + (v[b] == t) == 1),
+	(S["Q157"], lambda v, a, b, t: v[a] == t and v[b] == t),
+	(S["Q156"], lambda v, a, b, t: v[a] != t and v[b] != t),
+	(S["Q155"], lambda v, a, b, t: v[a] == t or v[b] == t),
+	(S["Q154"], lambda v, a, b: v[a] == v[b]),
+	(S["Q153"], lambda v, a, b: v[a] != v[b]),
 	(r"N (T|F)", lambda v, a, t: v[a] == t),
 ]
 PROPS = [(re.compile(p.replace("N", N).replace("(T|F)", "(t|f)")), f) for p, f in PROPS]
@@ -52,17 +52,17 @@ def prop(s):
 
 
 def claim(sent):
-	sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while|whereas)\b,?\s*)+", "", sent.strip(" ,.!?;"))
+	sent = re.sub(S["Q152"], "", sent.strip(" ,.!?;"))
 	if ":" in sent:
 		return claim(sent.rsplit(":", 1)[1])
 	sent = re.sub(r"^according to ([a-z]+),? ", r"\1 says ", sent)
 	sp = sent.split(" ", 1)[0]
-	for m in re.finditer(r"(?<= )(?:(?:tells?|told) (?:us|me|you)|\w+s|\w+ed|said|say|claim|insist|swore|goes)(?: that)? ", sent):
+	for m in re.finditer(S["Q151"], sent):
 		if sp in ("at", "in", "on", "during", "after", "yesterday", "today", "later", "earlier", "once"):
 			sp = sent[:m.start()].split()[-1]
 		if sent[:m.start()].count(" ") > 5 or sp in STOPN or re.search(r"[,;]", sent[:m.start()]):
 			break
-		w = re.sub(r"\b(?:her|him|he|she|herself|himself)\b", sp, sent[m.end():]).split()
+		w = re.sub(S["Q150"], sp, sent[m.end():]).split()
 		p = None
 		for k in range(len(w), 1, -1):
 			p = prop(" ".join(w[:k]))
@@ -73,7 +73,7 @@ def claim(sent):
 			f, ns, args = p
 			neg = m.group(0).split()[0] in ("denies", "doubts")
 			return (lambda v, sp=sp: v[sp] == (f(v, *args) != neg)), [sp, *ns], False
-	m = re.fullmatch(r"([a-z]+) (t|f)((?: [a-z']+){0,4})", sent)
+	m = re.fullmatch(S["Q149"], sent)
 	if m and m.group(1) not in STOPN and not re.search(r"\b(?:t|f|ts|fs)\b", m.group(3)):
 		return (lambda v, a=m.group(1), t=m.group(2) == "t": v[a] == t), [m.group(1)], True
 
@@ -95,7 +95,7 @@ def puzzle(text, me="Me", tool=None):
 			continue
 		sent = tf(sent)
 		whole = take(sent)
-		for piece in ([] if whole else re.split(r",\s*|\s+(?:and|but|while|whereas)\s+", sent)) + [sent[m.start():] for m in re.finditer(S["Q35"], sent)]:
+		for piece in ([] if whole else re.split(S["Q148"], sent)) + [sent[m.start():] for m in re.finditer(S["Q35"], sent)]:
 			take(piece)
 	for k, v in (tool or {}).items():
 		if k.lower() in ("honest", "truthful", "truth_teller", "truthteller", "liar", "dishonest") and isinstance(v, str):
@@ -132,7 +132,7 @@ def pq(phrase, sol, me="Me"):
 		want = m.group(1) == "t"
 		who = [n for n, t in sol.items() if t == want]
 		return who[0] if len(who) == 1 else None
-	m = re.fullmatch(r"(?:is|does|do|am) ([a-z]+) (?:really )?(t|f)", s)
+	m = re.fullmatch(S["Q147"], s)
 	who = me if m and m.group(1) == "i" else m and m.group(1).capitalize()
 	if who in sol:
 		return "yes" if sol[who] == (m.group(2) == "t") else "no"
@@ -149,11 +149,14 @@ def event(s):
 	known = json.loads((pathlib.Path(__file__).parent / "verbs.json").read_text())
 	w = s.split()
 	i = 0
-	while i < len(w) and re.fullmatch(r"(?:after|that|later|then|next|afterwards|meanwhile|finally|so)[,:]?", w[i].lower()):
+	while i < len(w) and re.fullmatch(S["Q146"], w[i].lower()):
 		i += 1
 	i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1
 	if i >= len(w) or w[i].lower() in known or i + 1 < len(w) and w[i + 1].lower() in ("to", "into", "back", "up", "down"):
 		return s
+	v = not __import__("os").environ.get("NOE1") and fr(s)
+	if v and len(v) == 1 and "UNKNOWN" not in v[0]:
+		return v[0]
 	from pipeline import neighbors
 	v = w[i].lower()
 	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])
@@ -162,29 +165,66 @@ def event(s):
 	return " ".join(w)
 
 
+FR = dict(TAB.get("FR", []))
+DO = {"move": "{a} went to the {goal}", "take": "{a} took the {theme}", "drop": "{a} dropped the {theme}", "give": "{a} gave the {theme} to {recipient}"}
+
+
+def fr(s):  # story events read from frames (learn_frames.py): None if no person acts, UNKNOWN where no learned key fits
+	out = []
+	for f in [__import__("pipeline").st(s)] if s.count(" ") < 20 else []:
+		if not f:
+			continue
+		R = {r: re.sub(r"(?i)^(?:the|a|an|his|her|their|some) ", "", v["text"]) for r, v in f["roles"].items()}
+		a = R.get("agent", "")
+		if re.fullmatch(r"[A-Z][a-z]+", a) and a.lower() not in STOPN and not any(v.get("wh") for v in f["roles"].values()):
+			r = ":" + ",".join(sorted(r for r in R if r in ("theme", "goal", "recipient")))
+			k = FR.get("-".join((f["vn"] or "").split("-")[:2]) + r) or FR.get("e:" + f["event"] + r)
+			try:
+				out.append(DO[k].format(a=a, **R))
+			except (KeyError, IndexError):
+				out += [a + " UNKNOWN the " + R.get("theme", "thing")] if f["event"] in FR.get("events", "").split() else []
+	return out or None
+
+
+FQ = dict(TAB.get("FQ", []))
+
+
+def fq(s):  # a question through the template its frame key learned (learn_frames.py), else unchanged
+	f = s.endswith("?") and __import__("pipeline").st(s)
+	w = f and [r for r, v in f["roles"].items() if v.get("wh")]
+	T = w and FQ.get(("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"]) + "|" + w[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])))
+	try:
+		return T.format(**{r: v["text"] for r, v in f["roles"].items()}) if T else s
+	except KeyError:
+		return s
+
+
 def events(s):
 	if story(s):
 		return [s], ""
 	ev, keep, subj, verb = [], [], None, None
-	b = [0] + [x for m in re.finditer(r"[,;:]|\b(?:and then|and|then|so|okay|um|like|after that|afterwards|later|next|meanwhile)\b", s, re.I) for x in m.span()] + [len(s)]
+	b = [0] + [x for m in re.finditer(S["Q145"], s, re.I) for x in m.span()] + [len(s)]
 	for i, j in zip(b[::2], b[1::2]):
-		p = re.sub(r"^(?:(?:after that|later|next|finally|also)\s+)+|\s+(?:there|too|as well|now)?[.!]*$", "", s[i:j].strip(), flags=re.I)
+		p = re.sub(S["Q144"], "", s[i:j].strip(), flags=re.I)
 		if subj and re.fullmatch(r"(?:the )?\w+", p) and verb:
 			p = f"{verb} {p}"
-		k = re.search(r"\b\w+ (?:\w+ed|went|came|ran|got|took|put|left|gave)\b", p)
-		p = p[k.start():] if k and not story(p) and story(p[k.start():]) and filler(p[:k.start()]) and not re.search(r"(?i)\b(?:where|what|which|who|how|whether)\b", p[:k.start()]) else subj + " " + p if subj and not story(p) and story(subj + " " + p) else p
-		p = re.sub(r"\b(?:made it|got|arrived|ended up)(?: back)? (?:to|at|in|into)\b", "went to", p)
-		p = re.sub(r"\b(\w+ed|went|came|ran)(?: (?:out|down|up|over|off|back|in|on|across))+ (to|into|onto|on)\b", lambda m: m.group(1) + " " + m.group(2).replace("onto", "to").replace("on", "to"), p)
-		p = re.sub(r"\b(picked|put) (the \w+) (up|down)\b", r"\1 \3 \2", p)
-		p = re.sub(r"\b(gave|handed|passed) (?!the\b)(\w+) (the \w+)", r"\1 \3 to \2", p)
-		p = re.sub(r"\bleft (the \w+) (?:on|in|at) the \w+", r"dropped \1", re.sub(r"\bleft for\b", "went to", p))
+		k = re.search(S["Q143"], p)
+		p = p[k.start():] if k and not story(p) and story(p[k.start():]) and filler(p[:k.start()]) and not re.search(S["Q142"], p[:k.start()]) else subj + " " + p if subj and not story(p) and story(subj + " " + p) else p
+		p = re.sub(S["Q141"], "went to", p)
+		p = re.sub(S["Q140"], lambda m: m.group(1) + " " + m.group(2).replace("onto", "to").replace("on", "to"), p)
+		p = re.sub(S["Q139"], r"\1 \3 \2", p)
+		p = re.sub(S["Q138"], r"\1 \3 to \2", p)
+		p = re.sub(S["Q137"], r"dropped \1", re.sub(r"\bleft for\b", "went to", p))
 		if p and story(p):
 			ev.append(p)
 			subj, verb = p.split()[0], (re.match(r"\w+ (\w+(?: up)?)", p) or [0, 0])[1]
 		else:
 			keep.append((i, b[b.index(j) + 1] if j < len(s) else j))
+	v = not ev and not re.search(r"\?|\b(?:I|you|my|me|we)\b", s) and context(s) is None and fr(s)
+	if v:
+		return v, ""
 	rest = " ".join(s[i:j] for i, j in keep) if ev else s
-	return ev, rest if re.search(r"\w", re.sub(r"\b(?:and|then|so|okay|ok|um|like|after that)\b|\W", "", rest, flags=re.I)) else ""
+	return ev, rest if re.search(r"\w", re.sub(S["Q136"], "", rest, flags=re.I)) else ""
 
 
 def story(s):
@@ -218,7 +258,7 @@ def filler(cl):
 	if TOPIC.search(s):
 		return False
 	if s.rstrip().endswith("?"):
-		return bool(re.match(r"\W*(?:can|could|would|will|do|are|ready|got|right|make sense|ok)\b", s, re.I)) and not re.match(r"\W*(?:can|could|would) you (?:tell|give|say|count|work|find|spell|write)", s, re.I)
+		return bool(re.match(S["Q135"], s, re.I)) and not re.match(S["Q134"], s, re.I)
 	return not re.match(r"\W*" + OPV, s, re.I)
 
 
@@ -238,7 +278,7 @@ def context(s):
 	if s.rstrip().endswith("?") or re.match(ASK, s, re.I) or re.search(r":\s*" + ASK + S["Q28"], s, re.I):
 		return None
 	t = tf(s)
-	if any(claim(x) for x in [t] + re.split(r",\s*|\s+(?:and|but|while|whereas)\s+|:\s*", t)) or re.search(r"\bts?\b.*\b(?:or|and)\b.*\bfs?\b|\bfs?\b.*\b(?:or|and)\b.*\bts?\b", t):
+	if any(claim(x) for x in [t] + re.split(S["Q133"], t)) or re.search(S["Q132"], t):
 		return "puzzle"
 	if re.match(S["Q27"], s, re.I) and ("?" not in s and any(re.search(p, s, re.I) for p, _ in MEM) or not __import__("spot").asks_for(s)):
 		return "memory"
@@ -259,7 +299,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
 	users = [spell(u, "\n".join(users)) for u in users]
 	text = users[-1] if users else text
-	if re.search(r"(?i)\b(?:wait,? no|no,? wait|no,? sorry|sorry,? no|i mean)\b", "\n".join(users)):
+	if re.search(S["Q131"], "\n".join(users)):
 		return None
 	story_, demos = [], []
 	for u in users:
@@ -276,10 +316,10 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	tools = [d for d in tools if isinstance(d, dict)]
 	tool = tools[-1] if len(tools) == 1 or tools and set(tools[-1]) != set(tools[0]) else {"records": tools} if tools else None
 	last_q = next((u for u in reversed(users[:-1]) if "?" in u), "")
-	fix = any(any(setleaf(tool, w.lower(), float(m.group(2)) if "." in m.group(2) else int(m.group(2))) for w in m.group(1).split()[::-1]) for m in re.finditer(r"\b(?:the )?([a-z][a-z ]*?) (?:was|is|should be) actually (-?\d+(?:\.\d+)?)", text, re.I))
-	if last_q and (re.search(r"\bsame question\b", text, re.I) or fix and re.search(r"\b(?:new (?:total|answer|cost|result|price|number)|(?:and|what about) now)\b", text, re.I)):
+	fix = any(any(setleaf(tool, w.lower(), float(m.group(2)) if "." in m.group(2) else int(m.group(2))) for w in m.group(1).split()[::-1]) for m in re.finditer(S["Q130"], text, re.I))
+	if last_q and (re.search(r"\bsame question\b", text, re.I) or fix and re.search(S["Q129"], text, re.I)):
 		text = last_q
-	m = re.fullmatch(r"\W*(?:and |ok,? |so )?what about (?:for )?([A-Z][a-z]+)\W*", text)
+	m = re.fullmatch(S["Q128"], text)
 	names = [w for w in re.findall(r"\b[A-Z][a-z]+\b", last_q) if w.lower() not in STOPN and w != last_q.split()[0]]
 	if m and names:
 		text = last_q.replace(names[0], m.group(1))
@@ -295,22 +335,28 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 		cross(messages[:idx[-2] + 1], {"facts": dict(state.get("facts", {}))}, users[-2], flow, EVENT, FACTS, depth + 1)
 		prev = list(flow.LAST_VALUES)
 		said = [m.get("content") or "" for m in messages[idx[-2] + 1:] if m.get("role") == "assistant" and m.get("content")]
-		if not prev and said and not re.search(r"can't|cannot|haven't|^Got it", said[-1]):
+		if not prev and said and not re.search(S["Q127"], said[-1]):
 			n = re.findall(r"-?\d+(?:\.\d+)?", said[-1])
 			w = re.findall(r"[A-Za-z]+", said[-1])
 			prev = [float(n[-1]) if "." in n[-1] else int(n[-1])] if n else w[-1:]
 	keep = [r for r in (events(s)[1] for s in sentences(text)) if r and not context(r)]
 	if not keep:
 		return None
-	try:
-		flow.LAST_VALUES[:] = []
-		flow.MODE["multi"] = len(users) > 1 or tool is not None
-		args = (canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
-		out = flow.run(*args)
-	except Exception:
+	out, tried = None, []
+	for ks in (keep, [fq(r) for r in keep]):  # then questions reworded through their frames
+		if out or ks in tried:
+			continue
+		tried.append(ks)
+		try:
+			flow.LAST_VALUES[:] = []
+			flow.MODE["multi"] = len(users) > 1 or tool is not None
+			out = flow.run(canon_memory(spell(" ".join(ks), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
+		except Exception:
+			pass
+	if not out:
 		return None
 	req = " ".join(keep)
-	want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(r"\b(?:two questions|answer both|one more)\b", req, re.I)))
+	want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(S["Q126"], req, re.I)))
 	if out and flow.LAST_PARTS[0] < want:
 		return None
 	return out
@@ -366,8 +412,8 @@ def remember(state, text):
 				elif key == "name" and g[0].lower() in ("not", "sorry", "back"):
 					continue
 				else:
-					f[key] = re.sub(r"\s+(?:originally|now|these days|currently|btw)$", "", g[0].strip(), flags=re.I)
-		m = re.fullmatch(r"\W*(?:hi|hello|hey)?[,\s]*i'?m ([a-z]+)\W*", s, re.I)
+					f[key] = re.sub(S["Q125"], "", g[0].strip(), flags=re.I)
+		m = re.fullmatch(S["Q124"], s, re.I)
 		if m and m.group(1).lower() not in words_known():
 			f["name"] = m.group(1).capitalize()
 	return []
@@ -409,8 +455,8 @@ WORDS = json.loads(__import__("pipeline").J["learned_words.json"])
 
 def spell(text, full=""):
 	if WORDS:
-		text = re.sub(r"(?i)(?<![\w'])(?<!letter )(?:" + "|".join(sorted(map(re.escape, WORDS), key=len)[::-1]) + r")(?![\w'])", lambda m: WORDS[m.group(0).lower()], text)
-	text = re.sub(r"\bhow much (?=[a-z]{3,}s\b|[a-z]'s\b)", "how many ", re.sub(r"(?<!letter )\br\b(?![')])", "are", re.sub(r"(?<!letter )\bu\b(?=\s+[a-z])", "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I))), flags=re.I)
+		text = re.sub(S["Q123"] + "|".join(sorted(map(re.escape, WORDS), key=len)[::-1]) + r")(?![\w'])", lambda m: WORDS[m.group(0).lower()], text)
+	text = re.sub(S["Q122"], "how many ", re.sub(r"(?<!letter )\br\b(?![')])", "are", re.sub(S["Q121"], "you", re.sub(r"\bwhats\b", "what is", re.sub(r"\bim\b", "i'm", text, flags=re.I), flags=re.I))), flags=re.I)
 	v, known = vocab(), words_known()
 
 	def fix(m):

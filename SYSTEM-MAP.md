@@ -748,6 +748,60 @@ h8 is the one loss: the workspace's `normalise` rewrites "the number of letters 
 "... in the word for the label", which the old grammar could not read (so the workspace fell back to the
 wording as written) and spot can (12, not "twelve"). That is a workspace rule, not a parser gap.
 
+### Frames from the structure layer (Jan 1, evening; nonneural-structure at structure-freeze-2)
+
+**Where the structure layer runs.** `pipeline.st(text, op)` starts `python3 -B -m nnstruct serve` once per
+process (the evaluators fork, so one per worker) and caches replies. It reads a read-only snapshot,
+/home/trevor/Projects/Research/penlogic-data/nnstruct-freeze2 (the `nnstruct` folder of
+nonneural-structure; every code and model file checked byte-identical to tag structure-freeze-2;
+`NNSTRUCT=path` overrides). **The structure models (98 MB on disk, about 420 MB in memory) are data outside
+the 90,000-byte core budget, the same way the photo and speech tables are; golden.py does not count
+them.** The reader code and the tables learned from frames are inside the budget (tables.z sections FR and
+FQ). If the snapshot is missing, `st` returns None and every frame reader stays silent.
+
+**What the frames do (asks.py).**
+* Story sentences (`fr`, `events`, `event`): a sentence the grammar cannot read as a story event (passive
+  "The apple was picked up by Mary", converse "Fred received the milk from Bill") is read from its main
+  frame: its VerbNet class and filled roles (theme, goal, recipient) select one of the reasoner's four
+  actions, and the sentence is rewritten canonically ("Bill gave the milk to Fred"). For story-shaped
+  sentences with a verb the grammar does not know, the frame is tried before the word-neighbour guess.
+* Confidence and refusal: nnstruct gives no confidence score, so confidence is the learned key's support:
+  a key needs 2 or more training sentences, 90% of them one action (the coarse-event backoff needs 20 and
+  98% and two roles). A person acting in a story event class (transfer, move, throw, take, put) with no
+  key is written as an UNKNOWN event, which makes story questions refuse instead of guessing.
+* Questions (`fq`): when the grammar cannot answer a message, each question is rewritten through the
+  template learned for its frame key (VerbNet class, the role the wh-word fills, the other roles), e.g.
+  "Who possesses the ball?" becomes "Who has the ball?", and the message is read again.
+
+**How the tables are learned (learn_frames.py, self-supervised, no hand lists).** Story sentences in the
+train and dev sets whose verb the grammar already knows (verbs.json), plus those its neighbour guess maps,
+label their own frames: 1,914 sentences, 28 keys (section FR). Question templates come from questions in
+cases the grammar answers right (train and earlier dev rounds): each role filler becomes a slot; a
+template shared by 3 or more questions with one frame key (90%) is kept (section FQ, 10 templates).
+
+**Measured.**
+
+| Set | before frames (5906bce) | with frames (frozen) |
+|---|---|---|
+| golden (168) | 153 / 1 / 14, PASS | 153 / 1 / 14, PASS, no regressions |
+| train (488) | 454 / 2 / 32 | 454 / 2 / 32 |
+| dev-train (451) | 158 / 33 / 260 | 158 / 33 / 260 (no case changed) |
+| dev story cases (110) | 34 / 16 / 60 | 34 / 16 / 60 |
+
+Probes I wrote by hand (not a test set): a passive take, a converse "received", a new question verb
+("possesses") and a passive hand-over were all refused before and answered right after.
+Coverage on dev-train questions (397 sampled): 230 get a frame, 116 have the asked-for thing as a
+wh-role. Most PenLogic questions are copular ("How many letters are in X?", "What is 7 times 8?") or
+imperatives with an operator noun, and the structure layer makes frames only for verbs, so a frame
+reader cannot be the main representation for them yet; the grammar stays first and frames are the
+fallback, because on every set measured the grammar-first order loses nothing and frames-first has no
+frame for most requests. Tried and dropped: frames only, with no neighbour guess for new verbs (dev
+story 34 to 24 right); reading every predicate of a sentence instead of its main one (train 454 to 437:
+embedded clauses like "the number of things Fred is carrying" became story events).
+
+**Bytes.** 142 more regex strings moved into tables.z first (85,863); the reader and its tables bring the
+total to 89,054 of 90,000.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.
