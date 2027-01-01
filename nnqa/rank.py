@@ -36,23 +36,38 @@ def _lr(part, feats):
     return 1 / (1 + math.exp(-max(-30, min(30, z))))
 
 
-def score_cands(cl, qclass="factoid", atype="THING"):
-    part = "cand_" + atype if ("cand_" + atype) in model() else "cand"
-    for c in cl:
-        c.feats["score"] = _lr(part, {k: v for k, v in c.feats.items() if k != "score"})
-    cl.sort(key=lambda c: -c.feats["score"])
+def zscore(feats, part="cand"):
+    m = model().get(part) or HAND.get(part)
+    return m["bias"] + sum(m["w"].get(k, 0.0) * v for k, v in feats.items() if k not in ("score", "z"))
+
+
+def softmax_scores(cl):
+    """Candidate scores: linear z, then softmax within the question (the pairwise ranker has no scale of its own)."""
+    if not cl:
+        return cl
+    mx = max(c.feats["z"] for c in cl)
+    es = [math.exp(c.feats["z"] - mx) for c in cl]
+    tot = sum(es)
+    for c, e in zip(cl, es):
+        c.feats["score"] = e / tot
+    cl.sort(key=lambda c: -c.feats["z"])
     return cl
+
+
+def score_cands(cl, qclass="factoid", atype="THING"):
+    for c in cl:
+        c.feats["z"] = zscore(c.feats)
+    return softmax_scores(cl)
 
 
 def conf_feats(cl):
     if not cl:
         return None
-    p1 = cl[0].feats["score"]
-    p2 = cl[1].feats["score"] if len(cl) > 1 else 0.0
-    tot = sum(c.feats["score"] for c in cl[:10]) or 1.0
     f = cl[0].feats
-    return {"p1": p1, "margin": p1 - p2, "share": p1 / tot, "prox1": f.get("prox", 0), "type1": f.get("type", 0),
-            "support1": f.get("support", 0), "win1": f.get("win", 0), "ncand": math.log1p(len(cl))}
+    z2 = cl[1].feats["z"] if len(cl) > 1 else f["z"] - 5
+    return {"p1": f["score"], "margin": min(5.0, f["z"] - z2), "z1": f["z"], "prox1": f.get("prox", 0), "type1": f.get("type", 0),
+            "support1": f.get("support", 0), "win1": f.get("win", 0), "ncand": math.log1p(len(cl)),
+            "gz1": f.get("gz_match", 0), "subj1": f.get("subj_prox", 0)}
 
 
 def confidence(cl, part="conf"):

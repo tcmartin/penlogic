@@ -8,11 +8,36 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from nnqa import api, rank
 from nnqa.analyze import classify
-from eval.grade import has_answer
+from eval.grade import has_answer, norm
+from nnqa.factoid import cand_key
+
+
+def is_gold(text, answers):
+    """Strict label: the candidate is the answer, give or take one word (not a longer span containing it)."""
+    ck = cand_key(text).split()
+    if not ck:
+        return False
+    for g in answers:
+        gk = cand_key(g).split()
+        if not gk:
+            continue
+        if ck == gk:
+            return True
+        a, b = " ".join(ck), " ".join(gk)
+        if (f" {b} " in f" {a} " or f" {a} " in f" {b} ") and abs(len(ck) - len(gk)) <= 1:
+            return True
+        if len(gk) == 1 and len(ck) <= 2 and gk[0] in ck:
+            return True
+        try:
+            if abs(float(ck[0].replace(",", "")) - float(gk[0].replace(",", ""))) < 1e-9:
+                return True
+        except ValueError:
+            pass
+    return False
 
 FEATS = ["support", "arts", "rel_support", "prox", "win", "adj", "proxwin", "good_sents", "rank", "bm25", "inq", "lead",
-         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q"]
-CONF = ["p1", "margin", "share", "prox1", "type1", "support1", "win1", "ncand"]
+         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q", "gz_match", "gz_clash", "ctx_person", "first_name", "ctx_place"]
+CONF = ["p1", "margin", "z1", "prox1", "type1", "support1", "win1", "ncand", "gz1", "subj1"]
 
 
 def collect(out, files):
@@ -30,7 +55,7 @@ def collect(out, files):
                 continue
             cands = []
             for c in (cl or []):
-                cands.append(({k: c.feats[k] for k in FEATS}, int(has_answer(c.text, it["answers"])), c.text))
+                cands.append(({k: c.feats.get(k, 0.0) for k in FEATS}, int(is_gold(c.text, it["answers"])), c.text))
             rows.append({"id": it["id"], "src": fn, "atype": q.atype, "cands": cands})
             if len(rows) % 25 == 0:
                 print(len(rows), "questions", file=sys.stderr, flush=True)
@@ -57,10 +82,30 @@ def fit(pkls, tune_frac=0.35, seed=0):
     tune_ids = {r["id"] for r in hand[:int(len(hand) * tune_frac)]}
     train = [r for r in rows if r["id"] not in tune_ids]
     tune = [r for r in rows if r["id"] in tune_ids]
-    X = [[c[0][k] for k in FEATS] for r in train for c in r["cands"]]
-    y = [c[1] for r in train for c in r["cands"]]
-    cm = lr_fit(np.array(X), np.array(y), C=1.0)
-    wc = {"bias": float(cm.intercept_[0]), "w": {k: float(v) for k, v in zip(FEATS, cm.coef_[0])}}
+    # relabel strictly from stored candidate text (collect may have used a looser rule)
+    gold = {}
+    for fn in ("dev/dev.jsonl", "dev/synth.jsonl"):
+        for l in open(fn):
+            it = json.loads(l)
+            gold[it["id"]] = it["answers"]
+    for r in rows:
+        r["cands"] = [(f, int(is_gold(t, gold.get(r["id"], []))), t) for f, _, t in r["cands"]]
+    # pairwise (RankSVM-style) logistic: positive minus negatives within a question
+    X, y = [], []
+    for r in train:
+        pos = [c for c in r["cands"] if c[1]]
+        neg = [c for c in r["cands"] if not c[1]]
+        if not pos or not neg:
+            continue
+        rnd.shuffle(neg)
+        for p_ in pos[:2]:
+            for n_ in neg[:40]:
+                d = [p_[0].get(k, 0.0) - n_[0].get(k, 0.0) for k in FEATS]
+                X.append(d); y.append(1)
+                X.append([-v for v in d]); y.append(0)
+    from sklearn.linear_model import LogisticRegression
+    cm = LogisticRegression(C=0.5, max_iter=3000, fit_intercept=False).fit(np.array(X), np.array(y))
+    wc = {"bias": 0.0, "w": {k: float(v) for k, v in zip(FEATS, cm.coef_[0])}}
 
     def tops(rs):
         out = []
@@ -68,18 +113,17 @@ def fit(pkls, tune_frac=0.35, seed=0):
             if not r["cands"]:
                 out.append((None, 0))
                 continue
-            sc = [1 / (1 + math.exp(-(wc["bias"] + sum(wc["w"][k] * c[0][k] for k in FEATS)))) for c in r["cands"]]
-            order = sorted(range(len(sc)), key=lambda i: -sc[i])
-
             class C:
                 pass
             cl = []
-            for i in order:
+            for c in r["cands"]:
                 o = C()
-                o.feats = dict(r["cands"][i][0])
-                o.feats["score"] = sc[i]
+                o.feats = dict(c[0])
+                o.feats["z"] = wc["bias"] + sum(wc["w"][k] * c[0].get(k, 0.0) for k in FEATS)
+                o.lab = c[1]
                 cl.append(o)
-            out.append((rank.conf_feats(cl), r["cands"][order[0]][1]))
+            rank.softmax_scores(cl)
+            out.append((rank.conf_feats(cl), cl[0].lab))
         return out
     tt = tops(train)
     Xc = [[f[k] for k in CONF] for f, lab in tt if f]

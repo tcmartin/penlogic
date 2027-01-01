@@ -71,11 +71,32 @@ Special routes share the same retrieval and citation machinery:
 - compute: decompose into fact lookups (birth year, founding year, height …), compute, cite each fact;
 - multiple choice: score each option's evidence, answer only with a clear margin.
 
+## Relation to the workspace's offline reader (astra, penlogic branch `workspace`)
+
+Another agent already committed a grounded reader into the workspace (reader.py, reference.py,
+library_index.py, title_index.c; indexes library.sqlite, primary.idx, extra.idx, science.sqlite). Its
+search index is SQLite FTS5 over titles plus the **first 500 bytes** of each article, and a SciQ-trained
+sentence ranker picks the sentence to show. It already handles "Who was X?", birth dates, "who was born
+first" and some "why" questions, and it declines made-up subjects.
+
+We keep a separate index because the two structures answer different needs:
+- DeepQA-style candidate generation needs passages from the **whole article body** (and from other
+  articles that mention the subject): "capital of Australia" is answered by a sentence in the Australia
+  article's lead, "the longest bone" by a body sentence in another article. A 500-byte index can't find them.
+- Passage-level BM25 with a required-term option ("search again with the candidate added", as Watson
+  did for supporting evidence) needs postings per passage, not per article.
+- Cost: 4.8 GB on /srv (41 M passages, 6.4 M articles, 9.1 M terms), built in ~2.5 h on the shared CPU.
+What we add on top of it, which the reader lacks: question analysis (class, answer type, LAT), typed
+candidates from many passages, evidence scorers that check the sentence answers the asked relation
+(type match, window/adjacency alignment, subject-article support, agreement), a learned merge and a
+calibrated confidence with a refusal threshold, computation over cited facts, and the multiple-choice
+benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py runs theirs read-only).
+
 ## Pieces and status
 
 | Piece | File | Status |
 |---|---|---|
-| Passage index + server | `idx/` (Rust) | building |
+| Passage index + server | `idx/` (Rust) | built: /srv/ai/projects/nonneural-qa-index (wiki 4.8 GB) + docs/ (man pages, Python stdlib; 84 k passages) |
 | Question analysis | `nnqa/analyze.py` | planned |
 | Retrieval client | `nnqa/search.py` | planned |
 | Candidate generation | `nnqa/candidates.py` | planned |
@@ -83,7 +104,7 @@ Special routes share the same retrieval and citation machinery:
 | Ranker / confidence | `nnqa/rank.py` | planned |
 | Answer routes | `nnqa/routes.py` | planned |
 | API | `nnqa/api.py` → `answer(question)` | planned |
-| Workspace adapter | `nnqa/workspace_adapter.py` | planned |
+| Workspace adapter | `nnqa/workspace_adapter.py` | written (worker protocol) |
 | Benchmarks | `eval/` | planned |
 
 ## Data
@@ -103,3 +124,9 @@ Special routes share the same retrieval and citation machinery:
 ## Log
 
 - 2027-01-01 04:20 — map written; Rust indexer written; blind set ready (311 questions).
+- 2027-01-01 05:10 — full index built and checked; docs index built (ANSI codes stripped). Finding:
+  some major articles are absent from the local dump (e.g. "Photosynthesis"), so definitions must fall
+  back to other articles or refuse. First ranker fit on the partial index: candidate recall 90% but top-1
+  only ~50% — spans like "Montreal and Toronto" and titles glued to names ("Senator Barack Obama");
+  fixed by splitting coordinated spans and adding suffix candidates. Server startup under the CPU load
+  took 5 min (building the term table); now the term table is memory-mapped and startup is instant.

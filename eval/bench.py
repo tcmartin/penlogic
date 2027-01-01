@@ -52,7 +52,7 @@ def main(task, split, limit=None, seed=0):
         qq = classify(q)
         r = api.choice(qq, opts, always=True)
         pick = r["answer"].split(")")[0].strip()
-        rec = {"id": iid, "pick": pick, "gold": gold, "conf": r["confidence"], "scores": r.get("scores", {})}
+        rec = {"id": iid, "pick": pick, "gold": gold, "conf": r["confidence"], "scores": r.get("scores", {}), "feats": r.get("_feats")}
         done[iid] = rec
         f.write(json.dumps(rec) + "\n")
         f.flush()

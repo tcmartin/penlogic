@@ -68,6 +68,9 @@ def factoid_core(q):
             cl = [c for c in cl if c.key in leads or c.text[:1].isupper()]
     if not cl:
         return None, "no typed candidates"
+    if q.atype in ("PERSON", "PLACE", "ORG", "WORK", "THING"):
+        for c, t in zip(cl, F.lookup_types([c.text for c in cl])):
+            c.gz = t
     F.featurize(q, cl, hits, subj, leads)
     return cl, ""
 
@@ -627,40 +630,75 @@ def _fmt(d):
 
 
 # ------------------------------------------------------------------ multiple choice
+CHOICE_FEATS = ["ab", "b", "bm1", "bm3", "verb", "orare", "inq", "a"]
+
+
+def choice_feats(q, opts):
+    """Evidence features for each option (DeepQA-style: search with the option added, score the passages)."""
+    W = search.wiki()
+    qterms = q.terms
+    qw = idf()(qterms) if qterms else {}
+    rows = []
+    for lab, otext in opts:
+        ot = content(otext)
+        f = {k: 0.0 for k in CHOICE_FEATS}
+        best = (0.0, None, "")
+        if ot:
+            ow = idf()(ot)
+            hits = W.search(" ".join(qterms) + " " + " ".join(f"{w}^1.5" for w in ot), k=10)
+            f["bm1"] = hits[0]["s"] if hits else 0.0
+            f["bm3"] = sum(h["s"] for h in hits[:3]) / 3 if hits else 0.0
+            f["orare"] = sum(ow.values()) / len(ow)
+            qs = set(qterms)
+            f["inq"] = sum(1 for t in ot if t in qs) / len(ot)
+            ol = otext.lower().strip(" .")
+            for h in hits:
+                for snt in sentences(clean_passage(h["x"])):
+                    st = content(snt)
+                    a_ = F.match_frac(qw, st) if qw else 0.5
+                    b_ = F.match_frac(ow, st)
+                    if a_ * b_ > best[0]:
+                        best = (a_ * b_, h, snt)
+                    if b_ > f["b"] and a_ >= 0.3:
+                        f["b"] = b_
+                    if a_ > f["a"] and b_ >= 0.5:
+                        f["a"] = a_
+                    if len(ol) > 3 and ol in snt.lower() and a_ >= 0.3:
+                        f["verb"] = 1.0
+            f["ab"] = best[0]
+        rows.append((lab, otext, f, best))
+    # relative features: difference from the best other option
+    for i, (lab, otext, f, best) in enumerate(rows):
+        for k in CHOICE_FEATS:
+            others = [r[2][k] for j, r in enumerate(rows) if j != i]
+            f["d_" + k] = f[k] - (max(others) if others else 0.0)
+    return rows
+
+
 def choice(q, options=None, always=False):
     opts = options or q.options
     if not opts:
         return refuse("choice", "no options")
-    W = search.wiki()
-    qterms = q.terms
-    qw = idf()(qterms) if qterms else {}
-    scores = []
-    for lab, otext in opts:
-        ot = content(otext)
-        if not ot:
-            scores.append((0.0, lab, otext, None, ""))
-            continue
-        ow = idf()(ot)
-        hits = W.search(" ".join(qterms) + " " + " ".join(f"{w}^1.5" for w in ot), k=12)
-        best = (0.0, None, "")
-        for h in hits:
-            for s in sentences(clean_passage(h["x"])):
-                st = content(s)
-                a = F.match_frac(qw, st) if qw else 0.5
-                b = F.match_frac(ow, st)
-                sc = a * b
-                if sc > best[0]:
-                    best = (sc, h, s)
-        scores.append((best[0], lab, otext, best[1], best[2]))
-    ranked = sorted(scores, key=lambda x: -x[0])
-    top, second = ranked[0], ranked[1] if len(ranked) > 1 else (0, None, None, None, "")
-    margin = top[0] - second[0]
-    conf = min(0.95, 0.2 + 0.8 * margin + 0.3 * top[0])
-    res = {"answer": f"{top[1]}) {top[2]}", "refused": False, "confidence": conf, "route": "choice",
-           "citations": [cite(top[3])] if top[3] else [], "scores": {s[1]: round(s[0], 4) for s in scores}}
-    if top[3]:
-        res["answer"] += f' — Source: "{top[4]}" [{cite(top[3])}]'
-    if not always and (conf < rank.threshold("choice", 0.5) or top[3] is None):
+    rows = choice_feats(q, opts)
+    m = rank.model().get("choice")
+    def z(f):
+        if m:
+            return m["bias"] + sum(m["w"].get(k, 0.0) * v for k, v in f.items())
+        return 3 * f["ab"] + 2 * f["d_ab"]
+    zs = [z(r[2]) for r in rows]
+    mx = max(zs)
+    ps = [math.exp(v - mx) for v in zs]
+    tot = sum(ps)
+    ps = [p / tot for p in ps]
+    i = max(range(len(rows)), key=lambda j: zs[j])
+    lab, otext, f, best = rows[i]
+    conf = ps[i]
+    res = {"answer": f"{lab}) {otext}", "refused": False, "confidence": round(conf, 4), "route": "choice",
+           "citations": [cite(best[1])] if best[1] else [], "scores": {r[0]: round(p, 4) for r, p in zip(rows, ps)},
+           "_feats": [(r[0], r[2]) for r in rows]}
+    if best[1]:
+        res["answer"] += f' — Source: "{best[2]}" [{cite(best[1])}]'
+    if not always and (conf < rank.threshold("choice", 0.6) or best[1] is None):
         r = refuse("choice", "options not separated by evidence", conf)
         r["best_guess"] = res["answer"]
         r["scores"] = res["scores"]

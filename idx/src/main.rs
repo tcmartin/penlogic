@@ -543,6 +543,7 @@ struct Index {
     na: u32,
     avgdl: f32,
     stop: tok::Stop,
+    types: Vec<u8>,
 }
 
 fn rd_u32(b: &[u8], o: usize) -> u32 {
@@ -599,6 +600,7 @@ impl Index {
             na: v[1].parse().unwrap(),
             avgdl: v[2].parse().unwrap(),
             stop: tok::Stop::new(),
+            types: std::fs::read(format!("{}/types.bin", dir)).unwrap_or_default(),
         }
     }
     fn term(&self, h: u64) -> Option<(u64, u32)> {
@@ -851,6 +853,30 @@ fn cmd_serve(dir: &str) {
                 }
                 o.push_str("]}");
             }
+            "Y" if f.len() >= 2 => {
+                // batch type lookup by title key: returns a digit per title (0 = unknown)
+                o.push_str("{\"types\":\"");
+                for t in f[1].split('|') {
+                    let h = tok::hash(tok::title_key(t).as_bytes());
+                    let n = ix.types.len() / 9;
+                    let (mut lo, mut hi) = (0usize, n);
+                    let mut ty = 0u8;
+                    while lo < hi {
+                        let m = (lo + hi) / 2;
+                        let k = rd_u64(&ix.types, m * 9);
+                        if k < h {
+                            lo = m + 1;
+                        } else if k > h {
+                            hi = m;
+                        } else {
+                            ty = ix.types[m * 9 + 8];
+                            break;
+                        }
+                    }
+                    o.push((b'0' + ty) as char);
+                }
+                o.push_str("\"}");
+            }
             "A" if f.len() >= 3 => {
                 let a: u32 = f[1].parse().unwrap_or(0);
                 let maxn: u32 = f[2].parse().unwrap_or(5);
@@ -897,6 +923,128 @@ fn cmd_serve(dir: &str) {
     }
 }
 
+const PERSON_W: &[&str] = &["politician", "actor", "actress", "singer", "writer", "author", "novelist", "poet", "painter", "composer",
+    "musician", "footballer", "player", "scientist", "physicist", "chemist", "mathematician", "philosopher", "king", "queen",
+    "emperor", "president", "minister", "general", "officer", "artist", "director", "producer", "journalist", "historian",
+    "lawyer", "judge", "bishop", "priest", "saint", "engineer", "architect", "businessman", "businesswoman", "inventor",
+    "explorer", "economist", "biologist", "astronomer", "cricketer", "athlete", "boxer", "wrestler", "coach", "rapper",
+    "songwriter", "guitarist", "drummer", "pianist", "conductor", "dancer", "model", "comedian", "sculptor", "photographer",
+    "theologian", "monarch", "prince", "princess", "pharaoh", "statesman", "diplomat", "soldier", "admiral", "activist",
+    "entrepreneur", "cyclist", "swimmer", "runner", "skier", "jockey", "linguist", "psychologist", "sociologist", "physician",
+    "surgeon", "nurse", "teacher", "scholar", "professor", "academic", "researcher", "mayor", "governor", "senator", "duke",
+    "earl", "baron", "lord", "lady", "count", "countess", "sultan", "caliph", "tsar", "chieftain", "warrior", "pope", "rabbi", "imam"];
+const PLACE_W: &[&str] = &["city", "town", "village", "country", "capital", "river", "lake", "mountain", "island", "municipality",
+    "county", "province", "state", "region", "sea", "ocean", "continent", "desert", "commune", "district", "peninsula",
+    "archipelago", "volcano", "hamlet", "suburb", "neighbourhood", "neighborhood", "borough", "parish", "valley", "bay",
+    "strait", "glacier", "forest", "park", "canton", "prefecture", "oblast", "township", "settlement", "locality", "planet", "moon", "star"];
+const ORG_W: &[&str] = &["company", "band", "corporation", "organization", "organisation", "university", "team", "club", "party",
+    "agency", "airline", "newspaper", "school", "college", "association", "society", "institute", "foundation", "network",
+    "manufacturer", "brand", "label", "league", "federation", "union", "ministry", "department", "firm", "bank"];
+const WORK_W: &[&str] = &["novel", "film", "song", "album", "play", "opera", "poem", "painting", "book", "series", "symphony",
+    "sculpture", "single", "musical", "episode", "game", "ballet", "magazine", "comic", "manga", "anime", "short"];
+
+fn lead_type(x: &str) -> u8 {
+    let low = x.to_lowercase();
+    if low.contains("may refer to") || low.contains("may also refer to") {
+        return 6;
+    }
+    let head: String = low.chars().take(300).collect();
+    if head.contains("(born ") || head.contains("(née ") {
+        return 1;
+    }
+    // date range in the first parenthesis: "(12 March 1879 – 18 April 1955)"
+    if let Some(i) = head.find('(') {
+        if let Some(j) = head[i..].find(')') {
+            let inner = &head[i..i + j];
+            let digits = inner.split(|c: char| !c.is_ascii_digit()).filter(|w| w.len() >= 3 && w.len() <= 4).count();
+            if digits >= 2 && (inner.contains('–') || inner.contains(" - ") || inner.contains('-')) && inner.len() < 80 {
+                return 1;
+            }
+        }
+    }
+    let first: String = match head.find(". ") {
+        Some(k) => head[..k].to_string(),
+        None => head.clone(),
+    };
+    // only the predicate after the copula decides the type ("X is a city in ...")
+    let pred = ["is a ", "is an ", "was a ", "was an ", "is the ", "was the ", "are a ", "were a "]
+        .iter()
+        .filter_map(|c| first.find(c).map(|k| &first[k + c.len()..]))
+        .next()
+        .unwrap_or(&first);
+    let toks: Vec<&str> = pred.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).take(12).collect();
+    for t in &toks {
+        if WORK_W.contains(t) {
+            return 4;
+        }
+        if PLACE_W.contains(t) {
+            return 2;
+        }
+        if ORG_W.contains(t) {
+            return 3;
+        }
+        if PERSON_W.contains(t) {
+            return 1;
+        }
+    }
+    5
+}
+
+fn cmd_types(dir: &str) {
+    let ix = Index::open(dir);
+    let mut v: Vec<(u64, u8, u32)> = Vec::with_capacity(ix.na as usize);
+    let mut first_names: FxHashMap<String, u32> = FxHashMap::default();
+    for a in 0..ix.na {
+        let (_, _, fp, np) = ix.article(a);
+        if np <= fp {
+            continue;
+        }
+        let (off, len, _, _, _) = ix.passage(fp);
+        let x = ix.text(off, len.min(500));
+        let t = lead_type(&x);
+        let title = ix.title(a);
+        v.push((tok::hash(tok::title_key(&title).as_bytes()), t, np - fp));
+        if t == 1 {
+            let clean = title.split(" (").next().unwrap_or("");
+            let parts: Vec<&str> = clean.split_whitespace().collect();
+            if parts.len() >= 2 {
+                *first_names.entry(parts[0].to_string()).or_insert(0) += 1;
+            }
+        }
+        if a % 500000 == 0 {
+            eprintln!("types {}", a);
+        }
+    }
+    v.sort_unstable();
+    // keep the entry from the longest article per key
+    let mut w = BufWriter::new(File::create(format!("{}/types.bin", dir)).unwrap());
+    let mut i = 0;
+    let mut counts = [0u32; 7];
+    while i < v.len() {
+        let mut j = i;
+        let mut best = v[i];
+        while j < v.len() && v[j].0 == v[i].0 {
+            if v[j].2 > best.2 {
+                best = v[j];
+            }
+            j += 1;
+        }
+        w.write_all(&best.0.to_le_bytes()).unwrap();
+        w.write_all(&[best.1]).unwrap();
+        counts[best.1 as usize] += 1;
+        i = j;
+    }
+    w.flush().unwrap();
+    let mut fw = BufWriter::new(File::create(format!("{}/first_names.txt", dir)).unwrap());
+    let mut fl: Vec<(&String, &u32)> = first_names.iter().filter(|x| *x.1 >= 3).collect();
+    fl.sort_by(|a, b| b.1.cmp(a.1));
+    for (n, c) in fl {
+        writeln!(fw, "{}\t{}", n, c).unwrap();
+    }
+    fw.flush().unwrap();
+    eprintln!("types by class (0 none,1 person,2 place,3 org,4 work,5 other,6 disambig): {:?}", counts);
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     match a.get(1).map(|s| s.as_str()) {
@@ -906,6 +1054,7 @@ fn main() {
         }
         Some("merge") => cmd_merge(&a[2], &a[3]),
         Some("serve") => cmd_serve(&a[2]),
+        Some("types") => cmd_types(&a[2]),
         _ => eprintln!("usage: qaidx build OUT TMP SHARDS... | merge OUT TMP | serve OUT"),
     }
 }

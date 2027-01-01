@@ -45,13 +45,14 @@ def lead_type(lead_text):
 
 
 class Cand:
-    __slots__ = ("key", "text", "occ", "feats", "best", "src")
+    __slots__ = ("key", "text", "occ", "feats", "best", "src", "gz")
 
     def __init__(self, key, text):
         self.key, self.text = key, text
         self.occ = []          # (hit_index, sentence, prox, win, adj)
         self.feats = {}
         self.best = None       # (score, hit, sentence)
+        self.gz = ""
 
 
 def cand_key(s):
@@ -277,6 +278,16 @@ def featurize(q, cl, hits, subj, leads):
                 if i >= 0 and lat[:5] in sl[max(0, i - 30):i + len(c.key) + 30]:
                     tmatch = 0.7
                     break
+        gz = c.gz if hasattr(c, "gz") else ""
+        if gz and q.atype in ("PERSON", "PLACE", "ORG", "WORK"):
+            tmatch = max(tmatch, 1.0 if gz == q.atype else 0.0)
+        f["gz_match"] = 1.0 if gz and gz == q.atype else 0.0
+        f["gz_clash"] = 1.0 if gz and gz not in (q.atype, "THING", "AMBIG") and q.atype in ("PERSON", "PLACE", "ORG", "WORK") else 0.0
+        pc, plc = context_type(c)
+        toks = c.text.split()
+        f["ctx_person"] = min(1.0, pc / 2) if q.atype == "PERSON" else 0.0
+        f["first_name"] = 1.0 if q.atype == "PERSON" and len(toks) >= 2 and toks[0] in first_names() else 0.0
+        f["ctx_place"] = min(1.0, plc / 2) if q.atype == "PLACE" else 0.0
         f["type"] = tmatch
         f["has_lat"] = 1.0 if lat and any(t[:5] == lat[:5] for t in c.key.split()) else 0.0
         f["unit_q"] = 0.0
@@ -299,6 +310,57 @@ def featurize(q, cl, hits, subj, leads):
                     break
         c.feats = f
     return cl
+
+
+TYPE_CODE = {"1": "PERSON", "2": "PLACE", "3": "ORG", "4": "WORK", "5": "THING", "6": "AMBIG"}
+_FIRST = None
+
+
+def first_names():
+    global _FIRST
+    if _FIRST is None:
+        _FIRST = set()
+        try:
+            for l in open(search.WIKI_DIR + "/first_names.txt", encoding="utf8"):
+                n, c = l.rstrip("\n").split("\t")
+                if int(c) >= 8 and n[:1].isupper():
+                    _FIRST.add(n)
+        except FileNotFoundError:
+            pass
+    return _FIRST
+
+
+def lookup_types(surfaces):
+    """Gazetteer type of each surface (Wikipedia article lead class), '' if unknown."""
+    W = search.wiki()
+    out = []
+    for i in range(0, len(surfaces), 300):
+        chunk = surfaces[i:i + 300]
+        r = W._ask("Y\t" + "|".join(s.replace("|", " ").replace("\t", " ") for s in chunk))
+        t = r.get("types", "")
+        out += [TYPE_CODE.get(c, "") for c in t]
+    return out
+
+
+PERSON_CTX = re.compile(r"^\s*\((?:born|née|c\.|\d{1,2} \w+ )?\s*\d{3,4}|^\s*\((?:born|née)\b")
+TITLE_BEFORE = re.compile(r"\b(Mr|Mrs|Ms|Dr|Sir|Dame|King|Queen|Emperor|Empress|President|Prince|Princess|Saint|St|Pope|General|Admiral|Lord|Lady|Professor|Senator|Governor|Chancellor|Tsar|Sultan|Pharaoh)\.?\s*$")
+
+
+def context_type(c):
+    """Type evidence from the text around the candidate's occurrences."""
+    person = place = 0
+    for o in c.occ:
+        sent = o[1]
+        i = sent.find(c.text)
+        if i < 0:
+            continue
+        after = sent[i + len(c.text):i + len(c.text) + 40]
+        before = sent[max(0, i - 25):i]
+        if PERSON_CTX.search(after) or TITLE_BEFORE.search(before) or re.match(r"^\s*(?:was|is) (?:an? )?(?:[A-Z]\w+ )?(?:" + "|".join(PERSON_LATS) + r")\b", after):
+            person += 1
+        if re.search(r"\b(?:in|at|near|to|from|capital of|city of|town of)\s*$", before) or re.match(r"^,\s*(?:the capital|a (?:city|town|country|village))", after):
+            place += 1
+    return person, place
 
 
 def lookup_leads(keys_surface):
