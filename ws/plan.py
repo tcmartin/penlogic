@@ -306,7 +306,32 @@ class Workspace:
         if r is not None:
             self.stats["chart_clause"] = self.stats.get("chart_clause", 0) + 1
             self.trace.append(("chart-clause", raw, repr(r[0])[:40]))
-        return r
+            return r
+        return self.paraphrase_clause(raw)
+
+    def paraphrase_clause(self, raw):
+        """Hook for the shared paraphrase normaliser (penlogic-math/normalise, ws/worker_norm.py): a clause
+        nothing reads is rewritten to canonical wording and read once more. Inactive until it lands."""
+        if not on("paraphrase") or getattr(self, "in_paraphrase", False):
+            return None
+        from ws import workers
+        w = workers.get("norm")
+        if w.info is not None and not w.info.get("normaliser"):
+            return None                              # the normaliser is not there yet
+        r = w.call("normalise", timeout=30, text=raw, domain="chat")
+        t = r.get("text")
+        if not t or t.strip() == raw.strip() or r.get("confidence", 0) < 0.5:
+            return None
+        self.in_paraphrase = True
+        try:
+            out = self.flow.clause(t)
+            self.trace.append(("paraphrase", raw, t))
+            self.stats["paraphrase"] = self.stats.get("paraphrase", 0) + 1
+            return out
+        except Fail:
+            return None
+        finally:
+            self.in_paraphrase = False
 
     # ------------------------------------------------------------------ kinds and values
     def kinds(self):

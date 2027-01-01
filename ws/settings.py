@@ -9,6 +9,7 @@ WS_OFF is a comma-separated list of pieces to turn off:
     vote    agreement between readings (program search vs ICL)
     td      the TD value table in the router
     knowledge world-knowledge entries about the pictured thing (ws/wiki.py, local Wikipedia text)
+    paraphrase  the shared paraphrase normaliser hook (penlogic-math/normalise; inactive until it lands)
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
