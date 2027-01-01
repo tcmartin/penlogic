@@ -29,6 +29,63 @@ from icl.compose import Answer, freeze, thaw, kind  # noqa: E402
 BUDGET_S = float(os.environ.get("CONTINUAL_BUDGET", "40"))
 
 
+class LibFirstSolver(C.ComposeSolver):
+    """icl's ComposeSolver with one change in the DP (freeze-3): every state of every layer gets the library ops,
+    outside the 4,000-state cap and the half-budget cut; base ops then fill the table as before. On blind stream 1
+    the mixed stage needed "a base op, then a library op" (collapse runs, then the lifted swap-ends); the library op
+    was never applied to that state because the state table had filled before icl's loop reached it."""
+
+    def states(self, xs, ys=None):
+        layer = {xs[:-1]: (0.0, (), xs)}
+        best = dict(layer)
+        lib_ops = [(n, v) for n, v in self.ops.items() if n.startswith("lib:")]
+        base_ops = [(n, v) for n, v in self.ops.items() if not n.startswith("lib:")]
+        for depth in range(1, self.max_depth + 1):
+            nxt = {}
+            for key, (cost, path, vals) in layer.items():  # pass A: library ops on every state
+                if self._late(0.9):
+                    break
+                for name, (k, fn, c) in lib_ops:
+                    if any(kind(v) != k for v in vals[:-1]):
+                        continue
+                    nv = self._apply(fn, vals)
+                    if nv is None or nv[:-1] == vals[:-1]:
+                        continue
+                    nk = nv[:-1]
+                    nc = cost + self.cost_overrides.get(name, c) + self.depth_cost
+                    if nk in best and best[nk][0] <= nc:
+                        continue
+                    best[nk] = nxt[nk] = (nc, path + (name,), nv)
+            for key, (cost, path, vals) in layer.items():  # pass B: icl's loop over base ops, with its cap
+                if self._late(0.5):
+                    break
+                for name, (k, fn, c) in base_ops:
+                    if any(kind(v) != k for v in vals[:-1]):
+                        continue
+                    nv = self._apply(fn, vals)
+                    if nv is None or nv[:-1] == vals[:-1]:
+                        continue
+                    nk = nv[:-1]
+                    nc = cost + self.cost_overrides.get(name, c) + self.depth_cost
+                    if nk in best and best[nk][0] <= nc:
+                        continue
+                    best[nk] = nxt[nk] = (nc, path + (name,), nv)
+                    if len(best) > self.max_states:
+                        break
+            layer = nxt
+            if ys is not None and tuple(ys) in best:
+                break
+            if ys is not None and self.grid_beam and len(layer) > self.grid_beam and all(kind(y) == "grid" for y in ys):
+                top = sorted(layer.items(), key=lambda kv: -self._grid_score(kv[0], ys))[:self.grid_beam]
+                layer = dict(top)
+            elif ys is not None and depth + 1 >= 3 and len(layer) > self.beam:
+                top = sorted(layer.items(), key=lambda kv: (-C._closeness(kv[0], ys), kv[1][0]))[:self.beam]
+                layer = dict(top)
+            if not layer:
+                break
+        return best
+
+
 def base_solver(words):
     S = icl_api.compose_solver(3, words=words, pool=True)
     return S
@@ -58,6 +115,8 @@ class Engine:
         if key not in self._cache:
             B = base_solver(words)
             S = copy.copy(B)
+            if version is not None and version.active:
+                S.__class__ = LibFirstSolver
             S.ops = dict(B.ops)
             S.fitters = dict(B.fitters)
             S.cost_overrides = {}
