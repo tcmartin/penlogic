@@ -85,6 +85,22 @@ frames: [{event, roles: {agent, theme, recipient, ...}, numbers, polarity, tense
 - Canonical rewriting of original GSM8K wording doesn't help formal2 (it was built on that wording);
   its possible value is on new wording.
 
+## structure-freeze-1 (held-out, once)
+
+UD test, gold tokens: EWT UPOS 95.82, UAS 86.85, LAS 84.08; GUM 97.00 / 87.28 / 84.78. Raw text:
+EWT LAS 79.53, GUM 83.48. Blind role set test half: 45.3% of groups fully invariant, 72.3% of
+wordings exactly right, 97.3% numbers right, 98.7% distractors told apart. Reworded GSM8K:
+math-freeze-4 with canonical text as fallback 26 answered / 14 right (was 24 / 13).
+
+## What fails (from the counts)
+
+- Parser: about 13% of words get the wrong head; questions, fronted phrases and short sentences
+  with unknown names are where roles suffer most. Gold tags would add ~3 points.
+- Relative clauses and nominalisations are the weakest variation types (10% and 20% of test
+  groups invariant); location (75% recall) and beneficiary are the weakest roles.
+- Synonyms sometimes land in different coarse event classes (communicate vs transfer).
+- The maths formalisers, not sentence reading, limit the downstream gain.
+
 ## Open questions / next moves
 
 - Beam search paid: +0.9 UAS on EWT dev, +1.4 on GUM, and +1.3 points of group invariance on the
