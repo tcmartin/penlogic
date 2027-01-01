@@ -1,0 +1,58 @@
+# API of the code-only in-context learner (version 1.0)
+
+For the shared workspace and any other caller. Import from `icl.api` only; everything else is internal and may
+change. Compatible changes bump the minor version (`icl.api.API_VERSION`); a breaking change would bump the
+major version and be announced in this file first.
+
+Python 3.9+, numpy. Word tasks also need `data/wordvec.npz` (rebuild: `python weights/extract_vectors.py`,
+weights only) and the Glimmer head tables in `nonneural-lm/mechanisms-deep/tables` (read-only).
+
+## `solve(examples, query, skill=None, depth=2) -> Answer`
+The first-class path for any request that carries examples.
+
+- `examples`: list of `(input, output)`; `query`: an input of the same kind.
+- Values: `str`, `int`, `float`, list/tuple of scalars (list functions, "code"), grid = list of lists of ints.
+  Tuples of numbers with a number output are treated as feature vectors (regression / boolean concepts).
+- `skill`: optional hint, unused by version 1.0 (types decide).
+- `depth`: longest chain of operations the search composes (2 = two known operations, or one known operation
+  plus one fitted step).
+
+`Answer` fields:
+
+| field | meaning |
+|---|---|
+| `answer` | the predicted output (same kinds as inputs; grids as lists of lists), or `None` |
+| `confidence` | (LOO hits + 1) / (LOO trials + 2) for the chosen candidate |
+| `refused` | `True` when the caller should not use the answer (confidence below the route's tuned threshold, or no candidate) |
+| `program` | readable description, composition written right to left: `"str:upper . rel:past"` = past tense, then upper case; `fit:NAME` = a step fitted on the examples |
+| `kind` | `identity`, `recognize` (one known op), `compose` (known ops), `learn` (one fitted step), `compose+learn` (known ops then a fitted step), `learn+compose` (fitted step then a known op) |
+| `loo` | (held-out examples reproduced, examples tried) |
+| `candidates` | the best few alternatives: (program, confidence, loo, answer) |
+
+How it decides: dynamic programming over value tuples (each state is what a partial program outputs on every
+example; only the cheapest path to each state is kept), finishing from each state by reaching the targets, by a
+fitted step, or by a fitted step followed by a known op whose inverse is checked on every target. Candidates
+compete on leave-one-out accuracy minus a description-length cost. For word inputs it also runs the single-step
+word solver (relations from hand lists, rules, Glimmer relation heads and stored relation directions; label
+classifiers over weight-derived vectors) and keeps that answer unless the composition explains the examples
+better.
+
+Known operations (version 1.0): about 30 string ops, 20 word relations, 16 integer ops, 26 list ops, 13 grid
+ops (`icl.compose.base_ops`, `icl.compose.word_relation_ops`). Fitters: lookup, exact affine, exact quadratic,
+element-wise list maps, suffix/prefix rules, letter substitution, letter positions, labels by a surface feature,
+word -> number, cell-wise grid decision lists, numeric regression chosen by LOO.
+
+## Other entry points
+- `predict_next(seq, search=True, threshold=0.6) -> Result`: next element of an int / letter / month sequence
+  (induction over differences and ratios, known sequences, recurrence and polynomial fits, program search).
+- `fit_grid(train_pairs) -> (predictor, info)`: cell-wise rule for same-shape grid pairs; `info["loo"]` is
+  leave-one-pair-out (exact grids).
+- `fit_function(X, y, boolean=None) -> (name, predictor, loo_score, ranking)`: numeric in-context learning; at 5
+  or fewer examples it returns ridge (leave-one-out is unreliable there).
+- `induction_copier(space="q08", min_cos=0.35)`: returns `f(tokens) -> (next, score, mass) | None`, a fuzzy
+  induction head over tokens (case, stems, Qwen3.5-0.8B embedding cosine).
+- `word_solver()`, `compose_solver(depth, words)`: the underlying solvers, cached.
+
+## Cost
+First word call builds the relation tables (about a minute on this machine). After that: word tasks ~1-4 s,
+numbers/lists ~0.1-0.3 s, grids ~0.5-3 s per request on one busy CPU core.

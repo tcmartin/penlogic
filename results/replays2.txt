@@ -1,0 +1,10 @@
+warm 1.40849 (513041) tune 1.43227 (283725) test 1.40552 (347482) docs 60 | check=1 | max |bits-ref| 7.65e-6
+warm 1.39990 (513041) tune 1.41475 (283725) test 1.38868 (347482) docs 60 | lr=0.002 side=data/big/side_exact.bin
+warm 1.39731 (513041) tune 1.41240 (283725) test 1.38689 (347482) docs 60 | lr=0.002 side=data/big/side_exact.bin side=data/big/side_fuzzy.bin
+warm 1.39924 (513041) tune 1.41260 (283725) test 1.38707 (347482) docs 60 | lr=0.002 side=data/big/side_exact.bin side=data/big/side_fuzzy.bin sidectx=1
+warm 1.39767 (513041) tune 1.41539 (283725) test 1.39017 (347482) docs 60 | lr=0.003 side=data/big/side_exact.bin
+warm 1.39539 (513041) tune 1.41339 (283725) test 1.38871 (347482) docs 60 | lr=0.003 side=data/big/side_exact.bin side=data/big/side_fuzzy.bin
+warm 1.39671 (513041) tune 1.41306 (283725) test 1.38841 (347482) docs 60 | lr=0.003 side=data/big/side_exact.bin side=data/big/side_fuzzy.bin sidectx=1
+warm 1.39687 (513041) tune 1.41527 (283725) test 1.39112 (347482) docs 60 | lr=0.004 side=data/big/side_exact.bin side=data/big/side_fuzzy.bin sidectx=1
+warm 1.39552 (513041) tune 1.41337 (283725) test 1.38879 (347482) docs 60 | lr=0.003 side=data/big/side_exact.bin side=data/big/side_fuzzy50.bin
+DONE

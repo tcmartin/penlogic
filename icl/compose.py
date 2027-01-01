@@ -1,0 +1,452 @@
+"""Task recognition, fitting and composition for any request that carries examples.
+
+The search is dynamic programming over value tuples. A state is the tuple of intermediate values that a
+partial program produces on every example input (plus the query). Two partial programs that give the same
+values on the examples are the same hypothesis as far as the examples can tell, so the DP keeps only the
+cheapest path to each value tuple (observational equivalence; Bellman update on cost). From every state the
+solver tries to finish the task three ways:
+
+  reach     the state's values equal the targets                  (known op, or a composition of known ops)
+  fit       a fitted map from the state's values to the targets    (known ops, then a fitted step)
+  pre-fit   a fitted map to g^-1(targets), then a known op g       (a fitted step, then a known op); g^-1 is any
+            function with g(g^-1(y)) == y checked on every target, so it is verified, not assumed
+
+Candidates are scored by leave-one-out on the examples (fitted steps are refit without the held-out example;
+the path of known ops is fixed) minus a description-length cost (ops and fitters have costs; longer paths
+cost more). The best candidate answers; confidence is the Beta-smoothed LOO accuracy.
+
+Value kinds: str, int, float, list (tuple of scalars), grid (tuple of tuples). Everything is converted to
+hashable tuples internally; grids come back as lists of lists.
+"""
+from dataclasses import dataclass, field
+import math
+import numpy as np
+
+# ---------------------------------------------------------------- values
+
+
+def kind(v):
+    if isinstance(v, bool):
+        return "int"
+    if isinstance(v, (int, np.integer)):
+        return "int"
+    if isinstance(v, (float, np.floating)):
+        return "float"
+    if isinstance(v, str):
+        return "str"
+    if isinstance(v, tuple):
+        if v and all(isinstance(r, tuple) for r in v):
+            return "grid"
+        return "list"
+    return "other"
+
+
+def freeze(v):
+    if isinstance(v, np.ndarray):
+        v = v.tolist()
+    if isinstance(v, list):
+        return tuple(freeze(x) for x in v)
+    if isinstance(v, tuple):
+        return tuple(freeze(x) for x in v)
+    if isinstance(v, np.integer):
+        return int(v)
+    if isinstance(v, np.floating):
+        return float(v)
+    return v
+
+
+def thaw(v):
+    if kind(v) == "grid":
+        return [list(r) for r in v]
+    if isinstance(v, tuple):
+        return list(v)
+    return v
+
+
+def G(v):
+    return np.array(v, dtype=int)
+
+
+def g2t(a):
+    return tuple(tuple(int(x) for x in r) for r in np.asarray(a))
+
+
+# ---------------------------------------------------------------- known operations, by input kind
+def _isprime(n):
+    return n > 1 and all(n % p for p in range(2, int(n ** 0.5) + 1))
+
+
+def _crop(g):
+    a = G(g)
+    vals, cnt = np.unique(a, return_counts=True)
+    bg = vals[np.argmax(cnt)]
+    ys, xs = np.nonzero(a != bg)
+    if len(ys) == 0:
+        return None
+    return g2t(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+
+
+def base_ops():
+    """name -> (input kind, fn, cost). fn returns None when it does not apply."""
+    from .words import string_ops
+    ops = {}
+    for n, f in string_ops().items():
+        if n.startswith("caesar") and n not in ("caesar1", "caesar13", "caesar25"):
+            continue
+        ops["str:" + n] = ("str", f, 0.02)
+    ops["str:letters"] = ("str", lambda s: tuple(s), 0.03)
+    num = {
+        "neg": lambda x: -x, "abs": abs, "square": lambda x: x * x, "cube": lambda x: x ** 3, "double": lambda x: 2 * x,
+        "half": lambda x: x // 2 if x % 2 == 0 else None, "succ": lambda x: x + 1, "pred": lambda x: x - 1,
+        "digitsum": lambda x: sum(int(c) for c in str(abs(x))), "revdigits": lambda x: int(str(abs(x))[::-1]) * (1 if x >= 0 else -1),
+        "ndigits": lambda x: len(str(abs(x))), "factorial": lambda x: math.factorial(x) if 0 <= x <= 12 else None,
+        "isprime": lambda x: int(_isprime(x)), "parity": lambda x: x % 2, "triangular": lambda x: x * (x + 1) // 2,
+        "tostr": lambda x: str(x),
+    }
+    for n, f in num.items():
+        ops["num:" + n] = ("int", f, 0.02)
+    lst = {
+        "reverse": lambda l: l[::-1], "sort": lambda l: tuple(sorted(l)), "sortdesc": lambda l: tuple(sorted(l, reverse=True)),
+        "unique": lambda l: tuple(dict.fromkeys(l)), "sum": lambda l: sum(l) if all(kind(x) in ("int", "float") for x in l) else None,
+        "len": len, "max": lambda l: max(l) if l else None, "min": lambda l: min(l) if l else None,
+        "first": lambda l: l[0] if l else None, "last": lambda l: l[-1] if l else None, "tail": lambda l: l[1:], "init": lambda l: l[:-1],
+        "evens": lambda l: tuple(x for x in l if isinstance(x, int) and x % 2 == 0),
+        "odds": lambda l: tuple(x for x in l if isinstance(x, int) and x % 2),
+        "cumsum": lambda l: tuple(np.cumsum(l).tolist()) if all(isinstance(x, int) for x in l) else None,
+        "diff": lambda l: tuple(l[i + 1] - l[i] for i in range(len(l) - 1)) if all(isinstance(x, int) for x in l) else None,
+        "map_square": lambda l: tuple(x * x for x in l) if all(isinstance(x, int) for x in l) else None,
+        "map_double": lambda l: tuple(2 * x for x in l) if all(isinstance(x, int) for x in l) else None,
+        "map_succ": lambda l: tuple(x + 1 for x in l) if all(isinstance(x, int) for x in l) else None,
+        "map_neg": lambda l: tuple(-x for x in l) if all(isinstance(x, int) for x in l) else None,
+        "join": lambda l: "".join(l) if all(isinstance(x, str) for x in l) else None,
+        "count_distinct": lambda l: len(set(l)), "evens_pos": lambda l: l[::2], "odds_pos": lambda l: l[1::2],
+    }
+    for n, f in lst.items():
+        ops["list:" + n] = ("list", f, 0.02)
+    grid = {
+        "rot90": lambda g: g2t(np.rot90(G(g), -1)), "rot180": lambda g: g2t(np.rot90(G(g), 2)), "rot270": lambda g: g2t(np.rot90(G(g), 1)),
+        "flip_lr": lambda g: g2t(G(g)[:, ::-1]), "flip_ud": lambda g: g2t(G(g)[::-1]), "transpose": lambda g: g2t(G(g).T),
+        "crop": _crop, "upscale2": lambda g: g2t(np.kron(G(g), np.ones((2, 2), int))),
+        "tile2x1": lambda g: g2t(np.hstack([G(g), G(g)])), "mirror_h": lambda g: g2t(np.hstack([G(g), G(g)[:, ::-1]])),
+        "mirror_v": lambda g: g2t(np.vstack([G(g), G(g)[::-1]])), "left_half": lambda g: g2t(G(g)[:, :G(g).shape[1] // 2]),
+        "top_half": lambda g: g2t(G(g)[:G(g).shape[0] // 2]),
+    }
+    for n, f in grid.items():
+        ops["grid:" + n] = ("grid", f, 0.02)
+    return ops
+
+
+def word_relation_ops(list_subset=None):
+    """Known word relations (hand lists, rules induced from them, Glimmer heads; no embedding search so the
+    DP stays fast). Loaded lazily because it reads the relation tables."""
+    from .words import WordOps
+    W = WordOps(lists=True, weights=True, strings=False, compose=False, list_subset=list_subset, dirs=False)
+    return {k: ("str", f, 0.015) for k, f in W.cheap.items()}
+
+
+# pseudo-inverses for the pre-fit route: g -> function y -> x with g(x) == y checked before use
+INVERSES = {
+    "str:upper": str.lower, "str:lower": lambda y: y, "str:capitalize": lambda y: y[:1].lower() + y[1:], "str:reverse": lambda y: y[::-1],
+    "str:double": lambda y: y[:len(y) // 2], "list:reverse": lambda y: y[::-1], "num:neg": lambda y: -y, "num:succ": lambda y: y - 1,
+    "num:pred": lambda y: y + 1, "num:double": lambda y: y // 2, "num:tostr": lambda y: int(y) if isinstance(y, str) and y.lstrip("-").isdigit() else None,
+    "grid:flip_lr": lambda y: g2t(G(y)[:, ::-1]), "grid:flip_ud": lambda y: g2t(G(y)[::-1]), "grid:transpose": lambda y: g2t(G(y).T),
+    "grid:rot90": lambda y: g2t(np.rot90(G(y), 1)), "grid:rot180": lambda y: g2t(np.rot90(G(y), 2)), "grid:rot270": lambda y: g2t(np.rot90(G(y), -1)),
+    "list:map_double": lambda y: tuple(v // 2 for v in y), "list:map_succ": lambda y: tuple(v - 1 for v in y), "list:map_neg": lambda y: tuple(-v for v in y),
+}
+
+
+# ---------------------------------------------------------------- fitters: (xs, ys) -> predictor or None
+def fit_lookup(xs, ys):
+    d = {}
+    for x, y in zip(xs, ys):
+        if d.setdefault(x, y) != y:
+            return None
+    return lambda q: d.get(q)
+
+
+def fit_affine(xs, ys):
+    """y = a x + b exactly, with rational a, b (integers when the data are integers)."""
+    if not all(kind(x) in ("int", "float") and kind(y) in ("int", "float") for x, y in zip(xs, ys)):
+        return None
+    pts = sorted(set(zip(xs, ys)))
+    if len({p[0] for p in pts}) < 2:
+        return None
+    from fractions import Fraction
+    (x0, y0), (x1, y1) = pts[0], pts[-1]
+    if x0 == x1:
+        return None
+    a = Fraction(y1 - y0) / Fraction(x1 - x0) if all(isinstance(v, int) for v in (x0, x1, y0, y1)) else (y1 - y0) / (x1 - x0)
+    b = y0 - a * x0
+    if any(a * x + b != y for x, y in zip(xs, ys)):
+        return None
+    if a == 0:
+        return None
+
+    def f(q):
+        if kind(q) not in ("int", "float"):
+            return None
+        v = a * q + b
+        if hasattr(v, "denominator"):
+            return int(v) if v.denominator == 1 else float(v)
+        return v
+    return f
+
+
+def fit_poly2(xs, ys):
+    if not all(kind(x) in ("int", "float") and kind(y) in ("int", "float") for x, y in zip(xs, ys)) or len(set(xs)) < 4:
+        return None
+    X = np.array(xs, float); Y = np.array(ys, float)
+    c, *_ = np.linalg.lstsq(np.vander(X, 3), Y, rcond=None)
+    if np.abs(np.vander(X, 3) @ c - Y).max() > 1e-6 * (1 + np.abs(Y).max()):
+        return None
+
+    def f(q):
+        if kind(q) not in ("int", "float"):
+            return None
+        v = float(np.vander(np.array([q], float), 3) @ c)
+        return int(round(v)) if abs(v - round(v)) < 1e-6 else v
+    return f
+
+
+def fit_map_elements(xs, ys):
+    """list -> list of the same length, element by element, with one fitted element map (affine or lookup)."""
+    if not all(kind(x) == "list" and kind(y) == "list" and len(x) == len(y) for x, y in zip(xs, ys)):
+        return None
+    ex = [a for x in xs for a in x]; ey = [b for y in ys for b in y]
+    if not ex:
+        return None
+    g = fit_affine(ex, ey) or fit_lookup(ex, ey)
+    if g is None:
+        return None
+
+    def f(q):
+        if kind(q) != "list":
+            return None
+        out = tuple(g(v) for v in q)
+        return None if any(v is None for v in out) else out
+    return f
+
+
+def fit_word_learner(name):
+    from . import words as W
+    fn = {"suffix_rules": W.fit_suffix_rules, "prefix_rule": W.fit_prefix_rules, "charmap": W.fit_charmap,
+          "positions": W.fit_position_map, "label_feature": W.fit_label_by_feature, "word_number": W.fit_word_number}[name]
+
+    def fit(xs, ys):
+        if not all(isinstance(x, str) for x in xs):
+            return None
+        ex = [(x, y if name != "word_number" else str(y)) for x, y in zip(xs, ys)]
+        if name != "word_number" and name != "label_feature" and not all(isinstance(y, str) for y in ys):
+            return None
+        p = fn(ex)
+        if p is None:
+            return None
+        if name == "word_number":
+            return lambda q: (lambda v: None if v is None else int(v))(p(q)) if isinstance(q, str) else None
+        return lambda q: p(q) if isinstance(q, str) else None
+    return fit
+
+
+def fit_grid_cells(xs, ys):
+    from .grids import fit_declist
+    if not all(kind(x) == "grid" and kind(y) == "grid" and G(x).shape == G(y).shape for x, y in zip(xs, ys)):
+        return None
+    f = fit_declist([(G(x), G(y)) for x, y in zip(xs, ys)])
+    if f is None:
+        return None
+    return lambda q: (lambda o: None if o is None else g2t(o))(f(G(q))) if kind(q) == "grid" else None
+
+
+def fit_numeric(xs, ys):
+    """Tuples of numbers -> a number: the numeric learners chosen by leave-one-out (icl.numeric)."""
+    from . import numeric as N
+    if not all(kind(x) == "list" and all(kind(v) in ("int", "float") for v in x) for x in xs) or not all(kind(y) in ("int", "float") for y in ys):
+        return None
+    if len({len(x) for x in xs}) != 1 or len(xs) < 4:
+        return None
+    X = np.array(xs, float); y = np.array(ys, float)
+    s = N.select(X, y, N.REG_LEARNERS)
+    if s is None:
+        return None
+    _, g, _, _ = s
+    intish = all(float(v).is_integer() for v in ys)
+
+    def f(q):
+        if kind(q) != "list" or len(q) != X.shape[1]:
+            return None
+        v = float(g(np.array([q], float))[0])
+        return int(round(v)) if intish else v
+    return f
+
+
+FITTERS = {  # name -> (fit, cost, input kinds)
+    "lookup": (fit_lookup, 0.05, None),
+    "affine": (fit_affine, 0.03, ("int", "float")),
+    "poly2": (fit_poly2, 0.06, ("int", "float")),
+    "map_elements": (fit_map_elements, 0.05, ("list",)),
+    "suffix_rules": (fit_word_learner("suffix_rules"), 0.04, ("str",)),
+    "prefix_rule": (fit_word_learner("prefix_rule"), 0.04, ("str",)),
+    "charmap": (fit_word_learner("charmap"), 0.05, ("str",)),
+    "positions": (fit_word_learner("positions"), 0.04, ("str",)),
+    "label_feature": (fit_word_learner("label_feature"), 0.05, ("str",)),
+    "word_number": (fit_word_learner("word_number"), 0.04, ("str",)),
+    "grid_cells": (fit_grid_cells, 0.05, ("grid",)),
+    "numeric": (fit_numeric, 0.06, ("list",)),
+}
+
+
+# ---------------------------------------------------------------- the DP solver
+@dataclass
+class Answer:
+    answer: object = None
+    confidence: float = 0.0
+    program: str = ""
+    kind: str = ""          # identity | recognize | compose | learn | compose+learn
+    refused: bool = True
+    loo: tuple = (0, 0)
+    candidates: list = field(default_factory=list)
+
+    def __repr__(self):
+        a = "REFUSED" if self.refused else repr(self.answer)
+        return f"Answer({a}, conf={self.confidence:.2f}, program={self.program}, loo={self.loo[0]}/{self.loo[1]})"
+
+
+class ComposeSolver:
+    def __init__(self, ops=None, fitters=None, max_depth=2, fit_depth=1, prefit=True, threshold=0.6, max_states=4000,
+                 depth_cost=0.02, a=1.0, b=1.0):
+        self.ops = ops if ops is not None else base_ops()
+        self.fitters = fitters if fitters is not None else FITTERS
+        self.max_depth, self.fit_depth, self.prefit = max_depth, fit_depth, prefit
+        self.threshold, self.max_states, self.depth_cost = threshold, max_states, depth_cost
+        self.a, self.b = a, b
+
+    def add_ops(self, ops):
+        self.ops = dict(self.ops)
+        self.ops.update(ops)
+        return self
+
+    def _apply(self, fn, vals):
+        out = []
+        for v in vals:
+            try:
+                r = fn(v)
+            except Exception:
+                return None
+            if r is None:
+                return None
+            r = freeze(r)
+            if isinstance(r, float) and not math.isfinite(r):
+                return None
+            out.append(r)
+        return tuple(out)
+
+    def states(self, xs):
+        """DP over value tuples: returns {example-values key: (cost, path, values incl. query)}."""
+        layer = {xs[:-1]: (0.0, (), xs)}
+        best = dict(layer)
+        for depth in range(1, self.max_depth + 1):
+            nxt = {}
+            for key, (cost, path, vals) in layer.items():
+                for name, (k, fn, c) in self.ops.items():
+                    if any(kind(v) != k for v in vals[:-1]):
+                        continue
+                    nv = self._apply(fn, vals)
+                    if nv is None or nv[:-1] == vals[:-1]:
+                        continue
+                    nk = nv[:-1]
+                    nc = cost + c + self.depth_cost
+                    if nk in best and best[nk][0] <= nc:
+                        continue  # a cheaper path already reaches these values: keep only the best (Bellman)
+                    best[nk] = nxt[nk] = (nc, path + (name,), nv)
+                    if len(best) > self.max_states:
+                        break
+            layer = nxt
+            if not layer:
+                break
+        return best
+
+    def _loo_fit(self, fit, xs, ys):
+        n = len(ys)
+        h = 0
+        for i in range(n):
+            tx = xs[:i] + xs[i + 1:]; ty = ys[:i] + ys[i + 1:]
+            try:
+                g = fit(list(tx), list(ty))
+                p = g(xs[i]) if g is not None else None
+            except Exception:
+                p = None
+            h += p is not None and freeze(p) == ys[i]
+        return h, n
+
+    def solve(self, examples, query):
+        ex = [(freeze(x), freeze(y)) for x, y in examples]
+        q = freeze(query)
+        xs = tuple(x for x, _ in ex) + (q,)
+        ys = tuple(y for _, y in ex)
+        n = len(ex)
+        cands = []
+        S = self.states(xs)
+        for key, (cost, path, vals) in S.items():
+            depth = len(path)
+            prog = " . ".join(reversed(path)) if path else "identity"
+            # reach: the path itself produces the targets
+            if key == ys:
+                kindname = "identity" if depth == 0 else ("recognize" if depth == 1 else "compose")
+                cands.append((cost, prog, kindname, (n, n), vals[-1]))
+            # fit: known path, then a fitted step
+            if depth <= self.fit_depth:
+                for fname, (fit, fc, kinds) in self.fitters.items():
+                    if kinds is not None and any(kind(v) not in kinds for v in key):
+                        continue
+                    try:
+                        g = fit(list(key), list(ys))
+                    except Exception:
+                        g = None
+                    if g is None:
+                        continue
+                    try:
+                        ans = g(vals[-1])
+                    except Exception:
+                        ans = None
+                    if ans is None:
+                        continue
+                    h, t = self._loo_fit(fit, key, ys)
+                    kn = "learn" if depth == 0 else "compose+learn"
+                    cands.append((cost + fc, f"fit:{fname}" + (" . " + prog if path else ""), kn, (h, t), freeze(ans)))
+        # pre-fit: a fitted step, then a known op g (targets mapped back through a checked inverse of g)
+        if self.prefit:
+            for gname, inv in INVERSES.items():
+                if gname not in self.ops:
+                    continue
+                k, gfn, gc = self.ops[gname]
+                try:
+                    pre = tuple(freeze(inv(y)) for y in ys)
+                    if any(p is None for p in pre) or any(freeze(gfn(p)) != y for p, y in zip(pre, ys)):
+                        continue
+                except Exception:
+                    continue
+                if pre == ys:
+                    continue
+                for fname, (fit, fc, kinds) in self.fitters.items():
+                    if fname == "lookup" or (kinds is not None and any(kind(v) not in kinds for v in xs[:-1])):
+                        continue
+                    try:
+                        f1 = fit(list(xs[:-1]), list(pre))
+                        mid = f1(q) if f1 is not None else None
+                        ans = freeze(gfn(mid)) if mid is not None else None
+                    except Exception:
+                        ans = None
+                    if ans is None:
+                        continue
+                    h, t = self._loo_fit(lambda a, b: (lambda f: None if f is None else (lambda z: (lambda m: None if m is None else gfn(m))(f(z))))(fit(a, [freeze(inv(y)) for y in b])), xs[:-1], ys)
+                    cands.append((gc + fc + self.depth_cost, f"{gname} . fit:{fname}", "learn+compose", (h, t), ans))
+        if not cands:
+            return Answer(refused=True)
+        scored = []
+        for cost, prog, kn, (h, t), ans in cands:
+            conf = (h + self.a) / (t + self.a + self.b)
+            scored.append((conf - cost, conf, prog, kn, (h, t), ans))
+        scored.sort(key=lambda r: (r[0], -len(r[2])), reverse=True)
+        s = scored[0]
+        return Answer(answer=thaw(s[5]), confidence=s[1], program=s[2], kind=s[3], loo=s[4], refused=s[1] < self.threshold,
+                      candidates=[(r[2], round(r[1], 3), r[4], thaw(r[5])) for r in scored[:8]])

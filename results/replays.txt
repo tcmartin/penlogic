@@ -2,3 +2,21 @@ warm 1.40849 (513041) tune 1.43227 (283725) test 1.40552 (347482) docs 60 | chec
 warm 1.40849 (513041) tune 1.46047 (283725) test 1.43101 (347482) docs 60 | freeze=0.5
 warm 1.72495 (513041) tune 1.76579 (283725) test 1.72966 (347482) docs 60 | freeze=0.0
 warm 1.40677 (513041) tune 1.42371 (283725) test 1.39541 (347482) docs 60 | lr=0.002
+warm 1.40441 (513041) tune 1.42417 (283725) test 1.39667 (347482) docs 60 | lr=0.003
+warm 1.40460 (513041) tune 1.42623 (283725) test 1.39909 (347482) docs 60 | lr=0.004
+warm 1.40613 (513041) tune 1.42898 (283725) test 1.40208 (347482) docs 60 | lr=0.005
+warm 1.41459 (513041) tune 1.43958 (283725) test 1.41307 (347482) docs 60 | lr=0.008
+warm 1.40424 (513041) tune 1.42407 (283725) test 1.39565 (347482) docs 60 | lr2=0.0015
+warm 1.40614 (513041) tune 1.42753 (283725) test 1.39900 (347482) docs 60 | lr2=0.003
+warm 1.40658 (513041) tune 1.42974 (283725) test 1.40293 (347482) docs 60 | lr2=0.015
+warm 1.40791 (513041) tune 1.43188 (283725) test 1.40529 (347482) docs 60 | lr2=0.03
+warm 1.41792 (513041) tune 1.44250 (283725) test 1.41615 (347482) docs 60 | doclr=0.009
+warm 1.42915 (513041) tune 1.45440 (283725) test 1.42806 (347482) docs 60 | doclr=0.012
+warm 1.41773 (513041) tune 1.44271 (283725) test 1.41650 (347482) docs 60 | fast=0.001 fres=1 fctx=4
+warm 1.40844 (513041) tune 1.43269 (283725) test 1.40594 (347482) docs 60 | dapm=0.02
+warm 1.40212 (513041) tune 1.42416 (283725) test 1.39971 (347482) docs 60 | side=data/big/side_exact.bin
+warm 1.40290 (513041) tune 1.42626 (283725) test 1.40102 (347482) docs 60 | side=data/big/side_fuzzy.bin
+warm 1.40085 (513041) tune 1.42313 (283725) test 1.39917 (347482) docs 60 | side=data/big/side_exact.bin side=data/big/side_fuzzy.bin
+warm 1.39858 (513041) tune 1.41955 (283725) test 1.39399 (347482) docs 60 | side=data/big/side_fuzzy.bin lr=0.004
+warm 1.39606 (513041) tune 1.41603 (283725) test 1.39165 (347482) docs 60 | side=data/big/side_exact.bin side=data/big/side_fuzzy.bin lr=0.004
+DONE
