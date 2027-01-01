@@ -373,3 +373,33 @@ timed out in either run.
   round 2's (+13.5): most round-3 work fixed round-2 families, which this set does not repeat; what transferred
   was the generic part (numpy- and stdlib-mined ops, the description-length confidence, the sequence library).
 - This set is now dev. Per-task results `results/blind_r3_freeze{2,3}.jsonl`; families `results/blind_r3_README.md`.
+
+# Round 4 (Jan 1): generic sources only
+
+## R4.1 What changed (icl-freeze-4, API v1.3, backward-compatible)
+Every new operation comes from a library or a grammar and is kept only if it behaves differently from all
+others on probe inputs:
+- `re` / string transforms (30 kept): a small grammar of regex substitutions (collapse repeats, swap pairs,
+  double or drop vowels, swap first and last letter, ...), rotations, mirrors, interleaving, case patterns.
+- int / binary formatting (29 kept): binary as digits, from binary, bit reversal and length, digit rotations,
+  base 3/8, powers of two, divisor counts and sums, prime factors, digital root, palindromes, Fibonacci.
+- `more_itertools` (227 kept): every public function called with (list), (list, 2) or (list, 3), alone or
+  followed by a per-chunk reducer (flatten, sum, max, min, reverse, length, first, last); a per-call time limit
+  drops the combinatorial and infinite ones. ("swap adjacent pairs" appears as `batched(2)|rev`.)
+- `scipy.ndimage` (20 kept): dilation, erosion, closing, outlines and halos (4- and 8-connected), keep the
+  largest / smallest / all but the largest component, recolour objects by size, fill holes, max filter,
+  distance to foreground. skimage is not installed.
+- WordNet (approved download, on disk): 20 relations over 48,000+ single-word lemmas from each word's most
+  frequent sense: hypernym (1 and 2 steps), hyponym, synonym, antonym, part / member / substance holonyms and
+  meronyms, derivational noun / verb / adjective forms, adverb <-> adjective, topic, similar, attribute.
+- A letter-cipher fitter that generalises to unseen letters: shift, affine (a*i + b mod 26), atbash, keyword
+  alphabets.
+- Compositions up to 3 steps by default; the third layer expands only the 60 states closest to the targets
+  (beam), under the same description-length confidence and 40 s budget.
+
+Pool sizes now: 711 list/int/str operations (round 3: 425), 122 grid operations plus fitters.
+
+## R4.2 Dev check (rounds 2 and 3 blind sets, both dev now; 3 tasks per family not used for development, 276 tasks)
+79.0% right, 2.2% wrong. On the 138 round-3 tasks: freeze-3 had 60% right, freeze-4 71% (17 refused -> right,
+2 right -> refused, 1 refused -> wrong). Newly right: swap adjacent pairs, trim then reverse, rotate digits
+left, write in binary, number of divisors, size to colour, denoise then crop.
