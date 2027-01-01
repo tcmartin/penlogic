@@ -527,6 +527,29 @@ loses one sealed case with it (mixed_sealed 11, pass -> refuse, even with the fa
 (a) fits the budget (89.5 KB) but fails golden on three sealed cases; (b) passes golden's answers with no
 regressions but needs 121.8 KB; hard coverage adds one more sealed regression in both.
 
+**Single-turn wrong answers (blind set 5, parts A and B, 20 cases read as dev data).** Kinds of misreading and
+the general fix:
+* powers written "to the 4th", "to the 10th power": rewritten to "to the power of N"; literal powers, like
+  literal "times/plus/minus", become an arithmetic expression so precedence is the usual one (4 cases);
+* "spell X as a word, then reverse the spelling": "the spelling" is a reference (2);
+* "as words, not digits" / "in digits": format remarks, removed (2);
+* "my" taken as a bare word when a memory lookup failed ("My job, backwards" -> "YM"; letters in "my city" ->
+  2): possessives are never weak words, and "My occupation: X", "I'm a Pune local", "Bristol is where I live"
+  are read as memory (3);
+* "cube root" read as "cube" (cube root and square root are one operation now); "the middle number" unknown;
+  "sort ... that way" not a rule request; "half of 3 cubed" took the wide reading (now refuses) (4);
+* not fixed: irregular plurals missing from the relation table (ox, goose), a synonym with a constraint
+  ("starts with s"), a sense qualifier ("light ... weight"), two answers requested but one reported, letter
+  counts over "them", a fraction answer expected as 5/8.
+
+**Confidence signal.** On the single-turn answered readings of blind sets 1, 3, 5 (A/B) and the dev half of
+set 2 (257 readings, 29 wrong): the margin to a reading with a different answer does not separate (wrong
+readings usually have no rival at all); the reading's cost does (mean 0.41 wrong vs 0.14 right), and most of
+that is bare weak words used as arguments (31% of wrong readings vs 3% of right ones). The weak-word argument
+cost went from 0.3 to 0.8: dev-train 62/9/89 -> 62/8/90, blind 1 114/36/70 -> 114/34/72, no pass lost.
+Dropping the learned blockers in favour of the soft coverage cost added 6 wrong answers on blind set 1
+(palindrome, weekend, before, consonants), so they are back (packed in tables.z).
+
 **Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
 with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
 and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
