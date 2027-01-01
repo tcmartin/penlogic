@@ -182,7 +182,10 @@ class Board:
         if not q:
             return None
         if on("soft"):
+            q0 = q
             q = self.soften(q)
+            if not (q & q0):
+                return None            # every word was guessed through neighbours: too weak to retrieve on
             known = set().union(*(e.words for e in self.entries)) if self.entries else set()
             unknown = {w for w in q if w not in known}
             rest = q - unknown
