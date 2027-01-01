@@ -343,6 +343,32 @@ def _closeness(key, ys):
     return tot / len(ys)
 
 
+class OpTimeout(BaseException):
+    """An operation took too long on this input (e.g. a combinatorial library function on a long list)."""
+
+
+OP_CPU_LIMIT = 0.25  # seconds of CPU per operation call
+
+
+def _op_timeout(*a):
+    raise OpTimeout
+
+
+def _guarded_call(fn, v):
+    """Call an operation under a CPU-time limit. Uses ITIMER_PROF / SIGPROF, so it does not disturb a caller's own
+    SIGALRM-based time limit; outside the main thread it calls fn directly."""
+    import signal, threading
+    if threading.current_thread() is not threading.main_thread():
+        return fn(v)
+    old = signal.signal(signal.SIGPROF, _op_timeout)
+    signal.setitimer(signal.ITIMER_PROF, OP_CPU_LIMIT)
+    try:
+        return fn(v)
+    finally:
+        signal.setitimer(signal.ITIMER_PROF, 0)
+        signal.signal(signal.SIGPROF, old)
+
+
 # ---------------------------------------------------------------- description length (round 3)
 def _bits_value(y):
     """Rough information content of one example output, in bits."""
@@ -466,7 +492,9 @@ class ComposeSolver:
         out = []
         for v in vals:
             try:
-                r = fn(v)
+                r = _guarded_call(fn, v)
+            except OpTimeout:
+                return None
             except Exception:
                 return None
             if r is None:
