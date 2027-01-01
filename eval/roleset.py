@@ -7,7 +7,7 @@ if split == "test" and os.environ.get("NNSTRUCT_TEST") != "1":
     sys.exit("test half: set NNSTRUCT_TEST=1 only at a frozen tag")
 from nnstruct import frames as F, signature
 PATH = "/home/trevor/Projects/Research/nonneural-structure-blind%s/roleset.jsonl" % (
-    {"2": "2", "3": "3"}.get(os.environ.get("BLIND", ""), ""))
+    {"2": "2", "3": "3", "4": "4"}.get(os.environ.get("BLIND", ""), ""))
 rows = [json.loads(l) for l in open(PATH)]
 rows = [r for r in rows if r["split"] == split]
 TAG = os.environ.get("TAG")
@@ -194,10 +194,15 @@ if CONF:
     npos = sum(ys); nneg = len(ys) - npos
     auc = (sum(rank[k] for k in range(len(ys)) if ys[k]) - npos * (npos + 1) / 2) / max(1, npos * nneg)
     print("frame confidence (label: every gold role right): AUC %.3f; mean confidence %.3f vs share right %.3f" % (auc, sum(ps) / len(ps), npos / len(ys)))
-    for lo, hi in ((0, .3), (.3, .5), (.5, .7), (.7, .85), (.85, 1.01)):
-        sel = [y for p, y in CONF if lo <= p < hi]
+    ece = 0.0
+    for k in range(10):
+        lo, hi = k / 10, (k + 1) / 10 + (1e-9 if k == 9 else 0)
+        sel = [(p, y) for p, y in CONF if lo <= p < hi]
         if sel:
-            print("   confidence %.2f-%.2f: %4d wordings, %.1f%% right" % (lo, min(hi, 1), len(sel), 100 * sum(sel) / len(sel)))
+            mp = sum(p for p, _ in sel) / len(sel); my = sum(y for _, y in sel) / len(sel)
+            ece += abs(mp - my) * len(sel)
+            print("   confidence %.1f-%.1f: %4d wordings, mean confidence %.2f, %.1f%% right" % (lo, lo + .1, len(sel), mp, 100 * my))
+    print("   expected calibration error %.3f" % (ece / len(CONF)))
     for t in (0.5, 0.7):
         sel = [y for p, y in CONF if p >= t]
         print("   confidence >= %.1f: %d of %d kept, %.1f%% right" % (t, len(sel), len(CONF), 100 * sum(sel) / max(1, len(sel))))

@@ -605,6 +605,41 @@ def passage_state(text):
     for ev in events:
         ev["amount"] = _num(ev["amount"])
     q = _question(question, E, events, states, len(trees)) if question else None
+    # Check before answering: every number the story states must have been used by some event,
+    # and a count must come out as a whole, non-negative number. Otherwise the reading is incomplete
+    # and the answer is withheld (kept as "unchecked_answer" for callers who want it anyway).
+    used = []
+    for ev in events:
+        if ev.get("amount") is not None and ev.get("amount_kind") in ("number", "relative") and not ev.get("_derived"):
+            used.append(Fraction(str(ev["amount"])))
+        if ev.get("amount") is not None and ev.get("amount_kind") == "proportion":
+            p_ = Fraction(str(ev["amount"])).limit_denominator(1000)
+            used += [p_ * 100, p_.numerator, p_.denominator, Fraction(1) / p_ if p_ else 0]
+        for k in ("per_member", "share_among"):
+            if ev.get(k):
+                used.append(Fraction(ev[k]))
+        if ev.get("relative"):
+            used.append(Fraction(ev["relative"]["value"]))
+    stated = []
+    from .quantity import number as _number
+    for T in trees:
+        for w in T.w:
+            if w.upos == "NUM" or w.form[:1].isdigit():
+                v = _number(w)
+                if v is not None:
+                    stated.append(Fraction(str(v)))
+    missing = [v for v in stated if v not in used and v * 1 not in [u * 1 for u in used]]
+    check = {"numbers_stated": len(stated), "numbers_unused": len(missing)}
+    if q is not None:
+        q["check"] = check
+        a = q.get("answer")
+        bad = bool(missing) and q.get("asks") in ("quantity", "amount")
+        if isinstance(a, (int, float)) and (a < 0 or (q.get("asks") in ("quantity", "amount") and
+                                                      _low((E.get(q["thing"]) if q.get("thing") else {}).get("name")) != "dollar"
+                                                      and float(a) != int(a))):
+            bad = True
+        if bad and a is not None:
+            q["unchecked_answer"], q["answer"] = a, None
     return {"entities": E.list, "events": events, "states": states, "question": q, "sentences": len(trees)}
 
 
@@ -668,6 +703,10 @@ def _question(qtext, E, events, states, nsent):
         if x.get("pron"):
             h = _low(x.get("head"))
         cands = [e for e in E.list if _low(e["name"]) == h or (h.endswith("s") and _low(e["name"]) == h[:-1])]
+        if not cands:
+            cands = [e for e in E.list if _low(e["name"]).endswith(" " + h) or h.endswith("s") and _low(e["name"]).endswith(" " + h[:-1])]
+            if len(cands) > 1:
+                cands = []
         if kinds:
             cands = [e for e in cands if e["kind"] in kinds] or cands
         return cands[0]["id"] if cands else None

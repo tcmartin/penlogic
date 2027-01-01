@@ -139,6 +139,11 @@ for p in rows:
                 why = "earlier state already wrong/missing"
             elif not oev:
                 why = "no event of ours for this pair in that sentence"
+                from nnstruct import passage as PS
+                sent_evs = [e for e in st["events"] if e["sent"] == gs["after_sent"]]
+                D["  noevent: our events in sentence %d; with this owner %d; with this thing %d; gold type %s" % (
+                    min(len(sent_evs), 3), sum(o in (e["agent"], e["recipient"]) for e in sent_evs),
+                    sum(e["thing"] == t for e in sent_evs), gev[0]["type"] if gev else "?")] += 1
             elif gev and not any(e["type"] == gev[0]["type"] or {e["type"], gev[0]["type"]} == {"gives", "receives"} for e in oev):
                 why = "event type differs (%s vs ours %s)" % (gev[0]["type"], oev[0]["type"])
             elif gev and gev[0]["amount"] is not None and not any(e.get("amount_value") is not None and abs(float(e["amount_value"]) - gev[0]["amount"]) < 1e-6 for e in oev):
