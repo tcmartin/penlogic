@@ -65,6 +65,21 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
   duration), stranded prepositions work ("Who was the book written by?", "What did Sam cut the rope
   with?"), `whose` marks the filler with `asks: owner`, and embedded questions ("Tell me who...",
   "Do you know where...") return the embedded clause's frame.
+- Answer types (round 3): every filler has `type` (PERSON, ORG, PLACE, DATE, NUMBER, MONEY,
+  DURATION, MEASURE, THING, or NAME for a capitalised name WordNet doesn't know, which should count
+  as compatible with PERSON, PLACE and ORG). A question frame has `frame["asks"] = {"role", "type",
+  "lat", "unit"}`: the role the wh-phrase fills, the expected answer type, the lexical answer type
+  word ("which river" -> lat river; "what year" -> type DATE; "how many moons" -> type NUMBER, unit
+  moon; "What is the capital of France?" -> a `be` frame, asks attribute, lat capital). For QA's frame
+  matcher (nnqa/qframes.py): instead of mapping your atype to roles through WH_BY_TYPE, take
+  `asks["role"]` as the slot, and reject a candidate when the filler in that slot has a `type` that
+  can't match `asks["type"]` (PERSON vs PLACE vs DATE vs NUMBER); that is where about half of the
+  new wrong answers came from. Copular questions and statements now have `be` frames (theme, attribute).
+- Optional roles (round 3): place, goal, source, instrument, beneficiary and recipient phrases pass
+  through a calibrated attach-or-drop decision (`nnstruct/calibrate.py`): a treebank-trained model
+  decides whether the phrase belongs to the verb at all, and a model trained on the used blind sets
+  names its role. Numbers with units and time phrases stay with the rules. Set NNSTRUCT_NOCALIB=1 to
+  get the old rule-only roles.
 - `signature(frame)` is a hashable normal form: two wordings of the same event should give the
   same signature. Use it to match a question's frame against stored facts.
 
