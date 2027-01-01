@@ -353,6 +353,39 @@ def _gov_verb(T, i):
 
 
 def coref(trees):
+    """Pronoun -> antecedent filler. Uses the learned mention-ranking model (corefmodel.py, trained
+    on GUM) when the model set has one, following the chain back to its first named or nominal
+    mention; otherwise the rules below."""
+    from . import corefmodel
+    try:
+        ante = corefmodel.antecedents(trees)
+    except Exception:
+        ante = None
+    if ante is None:
+        return coref_rules(trees)
+    tree_of = {T.w[0].sent: T for T in trees}
+    out = {}
+    for T in trees:
+        for w in T.w:
+            if w.upos != "PRON" or w.form.lower() not in ("he", "him", "his", "she", "her", "hers", "it", "its", "they", "them",
+                                                          "their", "himself", "herself", "itself", "themselves"):
+                continue
+            key = (w.sent, w.i)
+            seen = 0
+            rep = None
+            while key in ante and seen < 50:
+                key = ante[key]; seen += 1
+                Tk = tree_of.get(key[0])
+                if Tk is not None and Tk[key[1]].upos != "PRON":
+                    rep = key
+                    if Tk[key[1]].upos == "PROPN":
+                        break
+            if rep is not None:
+                out[(w.sent, w.i)] = mention(tree_of[rep[0]], rep[1])
+    return out
+
+
+def coref_rules(trees):
     """Map (sent, i) of personal pronouns to the filler of their antecedent: the most recent
     compatible mention, preferring a subject for subject pronouns; a plain object pronoun never
     takes the subject of its own verb, a reflexive always does."""
@@ -960,7 +993,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
                     if "theme" in fill:
                         fill["goal"] = fill.pop("theme")
                     fill["theme"] = y
-    if ev == "move" and "agent" not in fill and slot_of.get("theme") == "subj" and not passive and fill_is_animate(T, fill["theme"]):
+    if ev == "move" and "agent" not in fill and slot_of.get("theme") == "subj" and not passive and "theme" in fill and fill_is_animate(T, fill["theme"]):
         fill["agent"] = fill.pop("theme")
     if ev == "move":
         for r, k in list(slot_of.items()):
@@ -1276,26 +1309,64 @@ def predicates(T):
     return out
 
 
-def alt_signatures(trees):
-    """Signatures of the frames under the beam's runner-up tree, keyed by (sent, predicate index)."""
+def alt_signatures(trees, frames):
+    """Stability of each frame under the beam's runner-up tree: 2 same frame, 1 different, 0 gone.
+    Only sentences whose runner-up tree differs are re-read, and only when the difference touches
+    a frame's own clause or fillers; everything else is reused from the best tree."""
     from .pipeline import Word
-    alts = []
+    out = {}
+    changed = {}
     for T in trees:
         if not T.w or T.w[0].head2 is None:
             return None
-        ws = []
-        for w in T.w:
-            d = w.as_dict(); d["head"], d["deprel"] = w.head2, w.deprel2
-            ws.append(Word(**d))
-        alts.append(Tree(ws))
-    fs = frames_from_trees(alts, _alt=True)
-    return {(f["sent"], f["i"]): signature(f) for f in fs}
+        diff = {w.i for w in T.w if (w.head2, w.deprel2) != (w.head, w.deprel)}
+        changed[T.w[0].sent] = diff
+    need = set()
+    full = bool(os.environ.get("NNSTRUCT_ALT_FULL"))     # the old way, for comparison
+    for fr in frames:
+        diff = changed.get(fr["sent"], set())
+        if full:
+            need.add(fr["sent"]); continue
+        if not diff:
+            out[(fr["sent"], fr["i"])] = 2
+            continue
+        T = [t for t in trees if t.w[0].sent == fr["sent"]][0]
+        foot = set(_clause_tokens(T, fr["i"])) if fr["i"] <= len(T.w) else set()
+        for f in fr["roles"].values():
+            if f and f.get("sent") == fr["sent"] and f.get("i"):
+                foot |= set(T.subtree(f["i"]))
+        # a changed token matters if it, or its old or new head, is in the frame's footprint
+        touched = any(k in foot or T[k].head in foot or T[k].head2 in foot for k in diff)
+        if not touched:
+            out[(fr["sent"], fr["i"])] = 2
+        else:
+            need.add(fr["sent"])
+    if need:
+        alts = []
+        for T in trees:
+            if T.w[0].sent in need:
+                ws = []
+                for w in T.w:
+                    d = w.as_dict(); d["head"], d["deprel"] = w.head2, w.deprel2
+                    ws.append(Word(**d))
+                alts.append(Tree(ws))
+            else:
+                alts.append(T)
+        alt_sig = {(f["sent"], f["i"]): signature(f) for f in frames_from_trees(alts, _alt=True, _only=need)}
+        for fr in frames:
+            key = (fr["sent"], fr["i"])
+            if fr["sent"] in need and key not in out:
+                a = alt_sig.get(key)
+                out[key] = 2 if a == signature(fr) else (1 if a is not None else 0)
+    return out
 
 
-def frames_from_trees(trees, _alt=False):
+def frames_from_trees(trees, _alt=False, _only=None):
     ants = coref(trees)
     out = []
     for T in trees:
+        if _only is not None and T.w[0].sent not in _only:
+            continue
         covered = set()
         res = []
         for v in predicates(T):
@@ -1326,11 +1397,10 @@ def frames_from_trees(trees, _alt=False):
         _amb = _models()["tagger"].amb
     except Exception:
         _amb = None
-    alt = None if _alt or os.environ.get("NNSTRUCT_NOALT") else alt_signatures(trees)
+    alt = None if _alt or os.environ.get("NNSTRUCT_NOALT") else alt_signatures(trees, out)
     for fr in out:
         if alt is not None:
-            a = alt.get((fr["sent"], fr["i"]))
-            fr["_stable"] = 2 if a == signature(fr) else (1 if a is not None else 0)
+            fr["_stable"] = alt.get((fr["sent"], fr["i"]), 0)
         T_ = tree_of.get(fr["sent"])
         if T_ is not None and not _alt:
             fr["confidence"] = _conf.score(fr, T_, _amb)
