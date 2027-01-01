@@ -638,6 +638,18 @@ against, and on new conversations the core still cannot answer the base question
 (0 multi-turn passes for every system). The core change of this round (several values and no operation is no
 answer) removed 4 multi-turn wrong answers.
 
+### Blind set 8 versus sealed3: why freeze-7 looks worse on one and better on the other
+
+On sealed3 (scored once by the coordinator) learn-freeze-7 scored 51/17/82 against freeze-6's 37/15/98
+(pass - 2 wrong: 17 vs 7). On blind set 8 it scored 48/50/202 against 30/40/230 (-52 vs -50). By part of set 8:
+example style (A) -16 for both, single-turn (B) +7 against 0, multi-turn with tools (C) -40 against -32. So
+freeze-7 is better or equal everywhere except multi-turn tool conversations, where it answers more and is
+wrong more often (20 wrong vs 16, with no passes for either). My reading: the difference is the mix. Sets 4-9
+were written on purpose to stress the weak spot (a third of each set is multi-turn with tools, and 20 cases
+are outside the skills), while sealed3 follows the example files, where multi-skill single- and two-turn
+questions dominate and freeze-7's gains show. The blind sets are a stress test, not a sample of the target
+distribution; both numbers are honest, for different distributions.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.
