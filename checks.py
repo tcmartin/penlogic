@@ -52,11 +52,28 @@ def kind_ok(question, answer):
     return True
 
 
-def check(case):
+DROPPED = []
+IGN = set(json.loads((HERE / "learned_ignore.json").read_text())) if (HERE / "learned_ignore.json").exists() else None
+
+
+def _record(toks, wop, _d=__import__("spot").dropped):
+    d = _d(toks, wop)
+    DROPPED.extend(t[3].lower() for t in d)
+    return d
+
+
+def check(case, coverage=False):
+    """coverage=True: also "uncovered" when a word was left unexplained that is not on the ignorable list
+    (needs the runtime coverage check off, spot.IGNORE = None, so the reading is still produced)."""
+    if coverage:
+        import spot
+        spot.dropped, DROPPED[:] = _record, []
     flow.LAST_VALUES[:] = []
     res, text = dev_eval.run_case(case)
     if res == "refuse":
         return "refused", text
+    if coverage and IGN is not None and any(w not in IGN for w in DROPPED):
+        return "uncovered", text
     if not kind_ok(case.get("asked", case["turns"][-1]), text):  # the question as the user wrote it, before any rewrite
         return "kind", text
     lits = set(literals(case["turns"][-1]))

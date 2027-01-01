@@ -5,7 +5,7 @@
 Coverage check (spot.parse): a reading may leave a content word unexplained only if the word is on the
 ignorable list; otherwise the clause is refused. The list is learned from outcomes on train, dev-train, blind
 probe sets 1 and 3 and the training part of the paraphrase families: a word is ignorable if it was left
-unexplained in at least K passing answers and in no wrong answer. Words never seen are not ignorable, so
+unexplained in at least K passing answers and in wrong answers at most R times as often. Words never seen are not ignorable, so
 unfamiliar wording is refused rather than answered from the words we happen to know.
 """
 import json, os, sys
@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE))
 os.environ.setdefault("PYTHONHASHSEED", "0")
 import spot, dev_eval, learn_eval, mixed_train
 
-K = int(os.environ.get("K", 2))
+K, R = int(os.environ.get("K", 2)), float(os.environ.get("R", 0.1))
 S = Path("/tmp/claude-1001/s/092890535642/scratchpad")
 SEEN = []
 _dropped = spot.dropped
@@ -46,7 +46,8 @@ def main():
         tot[r] += 1
         for w in set(SEEN):
             by[w][r] += 1
-    ign = sorted(w for w, c in by.items() if c["pass"] >= K and not c["wrong"] and w not in spot.BLOCK)
+    (S / "pl/ignore_counts.json").write_text(json.dumps({w: dict(c) for w, c in by.items()}))
+    ign = sorted(w for w, c in by.items() if c["pass"] >= K and c["wrong"] <= R * c["pass"] and w not in spot.BLOCK)
     (HERE / "learned_ignore.json").write_text(json.dumps(ign, separators=(",", ":")))
     print(len(cases), "cases", dict(tot), len(by), "words seen unexplained,", len(ign), "ignorable")
     print("not ignorable, most frequent:", sorted((w for w in by if w not in ign), key=lambda w: -sum(by[w].values()))[:60])

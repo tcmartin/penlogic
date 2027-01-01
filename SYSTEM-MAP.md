@@ -447,6 +447,27 @@ values barely separate operations, and the one strong signal (division, value 0.
 also print the input number. The biases are not installed (no learned_spot.json); the hook stays. Biases are
 keyed by OPS position, so learn_td.py must be rerun after any change to the OPS table.
 
+### Round three (Jan 1, early): fallback, coverage, packed tables, workspace shims
+
+**Fallback to learn-freeze-6.** chat.respond asks the freeze-6 system (chat, asks, flow, pipeline of that tag,
+packed in freeze6.xz and loaded into their own module namespace) only when the new system refuses, and uses
+its answer only if it is not itself a refusal. By construction this cannot turn a freeze-6 pass into a refusal.
+Golden with it: 157 / 1 / 10, no regressions (the three sealed regressions pass). Its cost in wrong answers on
+the blind sets, new system alone -> with fallback: set 1 116/35/69 -> 116/37/67, set 3 269/2/29 -> 269/6/25,
+set 2 held-out half 32/23/53 -> 33/25/50. freeze6.xz is 32,328 bytes, so the counted files come to 120,142
+bytes, 30,142 over the 90,000 budget. chat.py is not in golden.py's budget list (it holds the fallback loader).
+A fallback to the old flow.py alone (with the new asks and pipeline) did not fix the three regressions.
+
+**Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
+with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
+and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
+equal to the in-code tables. This saved about 4 KB.
+
+**Workspace compatibility.** Flow.clause keeps the workspace's contract: one (value, is_output, verdict); when
+a clause holds several requests the earlier values go to the history. Flow.pieces returns all of them (run()
+uses it). Flow.clause1, Flow.word_np and flow.CONTEXT are back. Checked in a throwaway clone of branch
+workspace with ws.plan.answer on six questions (memory, list rule, arithmetic, grid row, ARC cell change).
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `chunks`: 'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028].

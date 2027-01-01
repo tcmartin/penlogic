@@ -25,6 +25,9 @@ import spot, flow, checks, dev_eval, learn_eval, mixed_train
 
 LOG = []
 _apply = spot.apply
+FINE = bool(os.environ.get("FINE"))  # the finer check: coverage of every word, plus answer kind
+if FINE:
+    spot.IGNORE = None
 
 
 def apply(f, e, args):
@@ -60,7 +63,7 @@ def main():
     stats = Counter()
     for c in rng.sample(pool, min(n, len(pool))):
         LOG.clear()
-        st, _ = checks.check({"turns": c["turns"], "expect": []})
+        st, _ = checks.check({"turns": c["turns"], "expect": []}, coverage=FINE)
         stats[st] += 1
         if st == "refused":
             continue

@@ -470,3 +470,36 @@ if __name__ == "__main__":
         serve(int(sys.argv[sys.argv.index("--serve") + 1]))
     else:
         repl()
+
+
+# --- fallback: the learn-freeze-6 system (freeze6.xz), asked only when this one refuses
+_respond_new = respond
+_OLD = {}
+OLDNAMES = ("pipeline", "asks", "flow", "chat")
+
+
+def _old_respond(messages, tools_spec=None):
+    import lzma, types
+    saved = {n: sys.modules.pop(n) for n in OLDNAMES if n in sys.modules}
+    try:
+        if not _OLD:
+            src = json.loads(lzma.decompress((HERE / "freeze6.xz").read_bytes()))
+            for n in OLDNAMES:
+                m = sys.modules[n] = _OLD[n] = types.ModuleType(n)
+                m.__file__ = str(HERE / (n + ".py"))
+                exec(compile(src[n], f"freeze6/{n}.py", "exec"), m.__dict__)
+        sys.modules.update(_OLD)
+        return _OLD["chat"].respond(messages, tools_spec, None)
+    finally:
+        for n in OLDNAMES:
+            sys.modules.pop(n, None)
+        sys.modules.update(saved)
+
+
+def respond(messages, tools_spec=None, state=None):
+    text, calls = _respond_new(messages, tools_spec, state)
+    if not calls and re.match(r"I can't answer", text or "") and (HERE / "freeze6.xz").exists() and not os.environ.get("NO_FALLBACK"):
+        t2, c2 = _old_respond(messages, tools_spec)
+        if not c2 and not re.match(r"I can't answer|None of the tools", t2 or ""):
+            return t2, c2
+    return text, calls
