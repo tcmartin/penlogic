@@ -506,7 +506,19 @@ def run(ws):
         ws.board.tick()
         return [v, is_out, verdict]
 
+    skip_next = False
     for cl in todo:
+        if skip_next:                                  # the branch of a condition that is false
+            skip_next = False
+            ws.trace.append(("settle", cl, "skipped: its condition is false"))
+            continue
+        if on("knowledge"):
+            from ws.mods.knowledge import condition
+            c = condition(ws, cl) if re.match(r"\s*(?:if|when|in case)\b", cl, re.I) else None
+            if c is not None:
+                ws.trace.append(("settle", cl, f"condition {c}"))
+                skip_next = not c
+                continue
         try:
             r = attempt(cl)
         except Fail:

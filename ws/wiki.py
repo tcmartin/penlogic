@@ -213,3 +213,47 @@ def facts(label):
         if n >= 3 and (not rest or n >= 2 * rest[0][1]):
             out["sport"] = sp
     return out
+
+
+@lru_cache(4096)
+def window(phrase, limit=150, before=150, after=250):
+    """Text around occurrences of `phrase` (before and after), for co-occurrence scores."""
+    pat = phrase.encode()
+    out = []
+    for text, sa in _maps():
+        for p in _find(text, sa, pat, limit):
+            out.append(bytes(text[max(0, p - before):p + len(pat) + after]).decode("utf8", "ignore"))
+    return tuple(out)
+
+
+def forms_of(label):
+    fs = [label, label.lower(), label[:1].upper() + label[1:]] + ALIASES.get(label, []) + EXTRA_FORMS.get(label, [])
+    return list(dict.fromkeys(fs))
+
+
+@lru_cache(4096)
+def support(label, word):
+    """How many corpus windows around the label (and its aliases) mention `word` (or its plural)."""
+    rx = re.compile(r"\b" + re.escape(word) + r"(?:s|es)?\b", re.I)
+    n = 0
+    for f in forms_of(label):
+        n += sum(1 for c in window(f + " ") if rx.search(c))
+    return n
+
+
+def choose(label, options):
+    """The option whose words co-occur most with the label, if it clearly leads: (index, scores) or (None, scores)."""
+    from ws.board import words_of
+    scores = []
+    bags = [[w for w in re.findall(r"[a-z]+", o.lower()) if len(w) > 2 and w not in
+             ("something", "thing", "things", "mostly", "used", "some", "kind", "type", "the", "and", "you", "that")] for o in options]
+    shared = set.intersection(*(set(b) for b in bags)) if bags else set()
+    for b in bags:
+        ws = [w for w in b if w not in shared]             # only words that tell the options apart
+        scores.append(max((support(label, w) for w in ws), default=0))
+    order = sorted(range(len(options)), key=lambda i: -scores[i])
+    top = scores[order[0]]
+    second = scores[order[1]] if len(order) > 1 else 0
+    if top >= 2 and top >= 1.5 * max(second, 1):
+        return order[0], scores
+    return None, scores
