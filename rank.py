@@ -24,7 +24,7 @@ SMT_STATS = {"checked": 0, "refuted": 0}
 
 SOURCES = ["search", "search-drop1", "recurrence", "retrieval-corpus", "retrieval-template1",
            "retrieval-template2", "retrieval-library", "retrieval-stdlib", "retrieval-unchecked", "sketch",
-           "mined", "mined-const", "mined-swap", "mined-splice", "learned"]
+           "mined", "mined-const", "mined-swap", "mined-splice", "learned", "conala"]
 
 
 def src_kind(s):

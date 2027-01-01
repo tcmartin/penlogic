@@ -2,6 +2,7 @@
 stdin, exec each candidate in a fresh namespace followed by the tests, print
 a JSON list of booleans."""
 import json
+import os
 import signal
 import sys
 
@@ -17,7 +18,11 @@ def alarm(*a):
 def main():
     job = json.loads(sys.stdin.read())
     res = []
-    sys.stdout.write("@@START@@")
+    # candidates may print: keep their output away from the result channel (round 6 fix; before it,
+    # a candidate printing "1" could be read as a pass)
+    real = sys.stdout
+    sys.stdout = open(os.devnull, "w")
+    real.write("@@START@@")
     signal.signal(signal.SIGPROF, alarm)
     import time
     end = time.process_time() + job.get("total", 1e9)
@@ -35,9 +40,9 @@ def main():
         finally:
             signal.setitimer(signal.ITIMER_PROF, 0)
         res.append(ok)
-        sys.stdout.write("1" if ok else "0")
-        sys.stdout.flush()
-    sys.stdout.write("\n@@RESULT@@" + json.dumps(res) + "\n")
+        real.write("1" if ok else "0")
+        real.flush()
+    real.write("\n@@RESULT@@" + json.dumps(res) + "\n")
 
 
 main()

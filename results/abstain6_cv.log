@@ -1,0 +1,20 @@
+out-of-fold calibration (raw):
+   [0.00,0.30) n= 233 predicted 0.14 actual 0.16
+   [0.30,0.50) n= 117 predicted 0.40 actual 0.42
+   [0.50,0.67) n=  83 predicted 0.58 actual 0.55
+   [0.67,0.80) n=  62 predicted 0.73 actual 0.65
+   [0.80,0.90) n=  53 predicted 0.85 actual 0.85
+   [0.90,1.01) n=  48 predicted 0.96 actual 0.92
+recalibration a=0.775 b=-0.066; out-of-fold after recalibration (fitted on the same out-of-fold set, so slightly optimistic):
+   [0.00,0.30) n= 212 predicted 0.17 actual 0.17
+   [0.30,0.50) n= 149 predicted 0.40 actual 0.38
+   [0.50,0.67) n=  97 predicted 0.58 actual 0.59
+   [0.67,0.80) n=  74 predicted 0.73 actual 0.77
+   [0.80,0.90) n=  34 predicted 0.85 actual 0.91
+   [0.90,1.01) n=  30 predicted 0.94 actual 0.87
+  out-of-fold, raw, threshold 0.50: right/wrong/refused/score (175, 71, 350, 33)
+  out-of-fold, recalibrated, threshold 0.50: (171, 64, 361, 43)
+  out-of-fold, raw, threshold 0.67: right/wrong/refused/score (129, 34, 433, 61)
+  out-of-fold, recalibrated, threshold 0.67: (114, 24, 458, 66)
+  out-of-fold, raw, threshold 0.75: right/wrong/refused/score (103, 19, 474, 65)
+  out-of-fold, recalibrated, threshold 0.75: (79, 10, 507, 59)

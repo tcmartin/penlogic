@@ -5,6 +5,7 @@ labelled pools, labels them with the hidden tests (dev / training only), and
 reports the oracle (some candidate passes) before and after, by source.
 
 usage: python3.12 oracle3.py POOL.jsonl OUT_POOL.jsonl INDEX.pkl [LM.pkl]
+       python3.12 oracle3.py POOL.jsonl OUT_POOL.jsonl conala      (CoNaLa one-liners, $PLC_CONALA_INDEX)
 """
 import collections
 import json
@@ -18,7 +19,13 @@ import rank_fit
 def main():
     src, out, idx = sys.argv[1], sys.argv[2], sys.argv[3]
     lm = sys.argv[4] if len(sys.argv) > 4 else None
-    R = mined_retrieve.MinedRetriever(idx, lm)
+    if idx == "conala":
+        import conala_retrieve
+
+        class R:
+            candidates = staticmethod(conala_retrieve.candidates)
+    else:
+        R = mined_retrieve.MinedRetriever(idx, lm)
     T = rank_fit.task_index()
     done = set()
     try:

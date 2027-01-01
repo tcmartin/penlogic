@@ -119,6 +119,12 @@ def _work(job):
         import traceback
         err = traceback.format_exc()[-500:]
         cands = []
+    if os.environ.get("PLC_CONALA_INDEX") and not _OPTS.get("only_sketch"):
+        try:
+            import conala_retrieve
+            cands += conala_retrieve.candidates(task)
+        except Exception:
+            pass
     if os.environ.get("PLC_SKETCH_LIB") and not _OPTS.get("only_sketch"):
         try:
             import learned_sketch

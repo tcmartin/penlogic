@@ -79,13 +79,62 @@ def fit(X, y, l2=1.0, iters=3000):
 
 def prob(model, g):
     z = sum(model.get(k, 0.0) * v for k, v in g.items())
-    return 1 / (1 + math.exp(-max(-30, min(30, z))))
+    p = 1 / (1 + math.exp(-max(-30, min(30, z))))
+    if "__recal" in model:
+        p = recal(p, *model["__recal"])
+    return p
 
 
 def blind_score(ps, ys, thr):
     right = sum(1 for p, y in zip(ps, ys) if p >= thr and y)
     wrong = sum(1 for p, y in zip(ps, ys) if p >= thr and not y)
     return right, wrong, len(ps) - right - wrong, right - 2 * wrong
+
+
+def cross_validate(X, y, keys, l2=1.0, k=5, seed=0):
+    """Out-of-fold probabilities (folds by task)."""
+    import random
+    idx = list(range(len(y)))
+    random.Random(seed).shuffle(idx)
+    fold = {i: n % k for n, i in enumerate(idx)}
+    oof = [0.0] * len(y)
+    for f in range(k):
+        tr = [i for i in idx if fold[i] != f]
+        m = fit([X[i] for i in tr], [y[i] for i in tr], l2)
+        for i in idx:
+            if fold[i] == f:
+                oof[i] = prob(m, X[i])
+    return oof
+
+
+def calibrate(ps, ys):
+    """Platt-style recalibration on out-of-fold probabilities: p' = sigmoid(a * logit(p) + b)."""
+    import numpy as np
+    z = np.array([math.log(max(1e-6, p) / max(1e-6, 1 - p)) for p in ps])
+    t = np.array(ys)
+    a, b = 1.0, 0.0
+    for _ in range(4000):
+        q = 1 / (1 + np.exp(-(a * z + b)))
+        ga = float(((q - t) * z).mean())
+        gb = float((q - t).mean())
+        a -= 0.5 * ga
+        b -= 0.5 * gb
+    return a, b
+
+
+def recal(p, a, b):
+    z = math.log(max(1e-6, p) / max(1e-6, 1 - p))
+    return 1 / (1 + math.exp(-(a * z + b)))
+
+
+def table(ps, ys, bins=(0.0, 0.3, 0.5, 2 / 3, 0.8, 0.9, 1.01)):
+    rows = []
+    for lo, hi in zip(bins, bins[1:]):
+        sel = [y for p, y in zip(ps, ys) if lo <= p < hi]
+        psel = [p for p in ps if lo <= p < hi]
+        if sel:
+            rows.append(f"[{lo:.2f},{hi:.2f}) n={len(sel):4d} predicted {sum(psel) / len(psel):.2f} actual {sum(sel) / len(sel):.2f}")
+    return rows
 
 
 def main():
@@ -99,7 +148,26 @@ def main():
     a = ap.parse_args()
     sm = specs.SpecModel.load()
     w = json.load(open(a.weights))
-    X, y, _ = dataset(a.pools, w, sm)
+    X, y, keys = dataset(a.pools, w, sm)
+    if a.cmd == "cv":
+        oof = cross_validate(X, y, keys, a.l2)
+        print("out-of-fold calibration (raw):")
+        for r in table(oof, y):
+            print("  ", r)
+        ca, cb = calibrate(oof, y)
+        cal = [recal(p, ca, cb) for p in oof]
+        print(f"recalibration a={ca:.3f} b={cb:.3f}; out-of-fold after recalibration (fitted on the same"
+              f" out-of-fold set, so slightly optimistic):")
+        for r in table(cal, y):
+            print("  ", r)
+        for thr in (0.5, 2 / 3, 0.75):
+            print(f"  out-of-fold, raw, threshold {thr:.2f}: right/wrong/refused/score", blind_score(oof, y, thr))
+            print(f"  out-of-fold, recalibrated, threshold {thr:.2f}:", blind_score(cal, y, thr))
+        model = fit(X, y, a.l2)
+        model["__recal"] = [ca, cb]
+        model["__threshold"] = 2 / 3
+        json.dump(model, open(a.out, "w"), indent=1)
+        return
     model = fit(X, y, a.l2)
     ps = [prob(model, g) for g in X]
     print("train: tasks", len(y), "right", int(sum(y)))

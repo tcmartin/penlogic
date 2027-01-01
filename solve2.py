@@ -64,6 +64,15 @@ def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=
     trust = fit.shape_trust(rank._desc_numbers(task)) if task.examples else None
     cands = solve.candidates(task, budget=budget, prior=prior, retriever=retriever, nsearch=nsearch,
                              trust_maker=trust)
+    if os.environ.get("PLC_CONALA_INDEX"):
+        try:
+            import conala_retrieve
+            cands += conala_retrieve.candidates(task)
+        except MemoryError:
+            import memwatch
+            memwatch.hit("conala")
+        except Exception:
+            pass
     try:
         import learned_sketch
         cands += learned_sketch.candidates(task, exclude_key=f"{task.bench}/{task.task_id}")

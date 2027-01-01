@@ -44,7 +44,9 @@ def main():
     end = time.process_time() + job.get("total", 20)
     inputs = [eval(s, dict(SAFE)) for s in job["inputs"]]
     idem = job.get("idem", False)
-    sys.stdout.write("@@START@@\n")
+    real = sys.stdout
+    sys.stdout = open(__import__("os").devnull, "w")  # candidates' own prints must not corrupt the results
+    real.write("@@START@@\n")
     sys.setrecursionlimit(3000)
     for code in job["cands"]:
         ns = {"__name__": "cand"}
@@ -55,8 +57,8 @@ def main():
             fn = ns[job["name"]]
         except BaseException:
             signal.setitimer(signal.ITIMER_PROF, 0)
-            sys.stdout.write('["!LOAD"]\n')
-            sys.stdout.flush()
+            real.write('["!LOAD"]\n')
+            real.flush()
             continue
         outs, again = [], []
         for args in inputs:
@@ -91,8 +93,8 @@ def main():
                 except BaseException as e:
                     signal.setitimer(signal.ITIMER_PROF, 0)
                     again.append("!EXC")
-        sys.stdout.write(json.dumps([outs, again] if idem else [outs]) + "\n")
-        sys.stdout.flush()
+        real.write(json.dumps([outs, again] if idem else [outs]) + "\n")
+        real.flush()
 
 
 main()

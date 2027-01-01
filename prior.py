@@ -226,9 +226,10 @@ class Prior:
                 fs, cs = code_features(r["code"])
                 docs.append((r["key"], doc_words(r["text"], r.get("name", "")), fs, cs))
         p = cls(docs)
-        if mined and os.path.exists(mined.split(":")[0]):
-            path, _, w = mined.partition(":")
-            p.add_counts(path, float(w or 0.1))
+        for part in mined.split("+") if mined else []:  # several count files: path1:w1+path2:w2
+            path, _, w = part.partition(":")
+            if os.path.exists(path):
+                p.add_counts(path, float(w or 0.1))
         return p
 
     def add_counts(self, path, weight):

@@ -1,0 +1,15 @@
+data/corpus6/counts_csn.pkl documents 103083
+data/corpus6/counts_conala.pkl documents 7270
+data/corpus6/counts_pydocs.pkl documents 199
+data/corpus6/counts_contest.pkl documents 6453
+data/mined4/prior_counts.pkl:0.02 weight 0.0: dev mean AUC 0.9013 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_csn.pkl:0.01 weight 0.0: dev mean AUC 0.9011 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_csn.pkl:0.02 weight 0.0: dev mean AUC 0.9004 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_conala.pkl:0.05 weight 0.0: dev mean AUC 0.9061 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_conala.pkl:0.2 weight 0.0: dev mean AUC 0.9097 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_pydocs.pkl:0.2 weight 0.0: dev mean AUC 0.9011 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_pydocs.pkl:0.5 weight 0.0: dev mean AUC 0.9015 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_contest.pkl:0.02 weight 0.0: dev mean AUC 0.9020 over 231 tasks
+data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_contest.pkl:0.1 weight 0.0: dev mean AUC 0.8959 over 231 tasks
+{"read": 593891, "low_prob": 487025, "not_expression": 41344, "free_vars": 14761, "dup": 9291, "blocked": 11, "kept": 41459}
+finished

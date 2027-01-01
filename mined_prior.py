@@ -44,6 +44,30 @@ def build(paths, out):
     print("documents", c["n"], "words", len(c["w_n"]), "pairs", len(c["wo"]))
 
 
+def build_docs(path, out, sources=None):
+    """Counts from a documents file ({key, text, name, code, source}), optionally only some sources."""
+    c = {"n": 0, "op_n": collections.Counter(), "w_n": collections.Counter(), "wo": collections.Counter()}
+    for line in open(path):
+        r = json.loads(line)
+        if sources and r.get("source") not in sources:
+            continue
+        try:
+            fs, _ = prior.code_features(r["code"])
+        except Exception:
+            continue
+        if not fs:
+            continue
+        ws = prior.words(r["text"], r.get("name", ""))
+        c["n"] += 1
+        c["op_n"].update(fs)
+        c["w_n"].update(ws)
+        for w in ws:
+            for f in fs:
+                c["wo"][(w, f)] += 1
+    pickle.dump(c, open(out, "wb"), protocol=pickle.HIGHEST_PROTOCOL)
+    print(out, "documents", c["n"])
+
+
 def auc(scores, pos):
     p = [s for o, s in scores.items() if o in pos]
     n = [s for o, s in scores.items() if o not in pos]
@@ -54,8 +78,11 @@ def auc(scores, pos):
 
 def evaluate(path, weight):
     P = prior.Prior.load()
-    if weight > 0:
-        P.add_counts(path, weight)
+    for part in path.split("+"):  # several count files: path1:w1+path2:w2, or one path with the given weight
+        pth, _, w = part.partition(":")
+        w = float(w) if w else weight
+        if w > 0:
+            P.add_counts(pth, w)
     res = []
     for t in tasks.load("humaneval") + tasks.load("mbpp"):
         if t.split != "dev":
@@ -67,12 +94,14 @@ def evaluate(path, weight):
         a = auc({o: math.log(v / (1 - v + 1e-9)) for o, v in pr.items()}, pos)
         if a is not None:
             res.append(a)
-    print(f"weight {weight}: dev mean AUC {sum(res) / len(res):.4f} over {len(res)} tasks")
+    print(f"{path} weight {weight}: dev mean AUC {sum(res) / len(res):.4f} over {len(res)} tasks", flush=True)
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "build":
         build(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "build_docs":
+        build_docs(sys.argv[2], sys.argv[3], set(sys.argv[4].split(",")) if len(sys.argv) > 4 else None)
     else:
         for w in sys.argv[3].split(","):
             evaluate(sys.argv[2], float(w))
