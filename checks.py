@@ -55,7 +55,7 @@ def check(case):
     res, text = dev_eval.run_case(case)
     if res == "refuse":
         return "refused", text
-    if not kind_ok(case["turns"][-1], text):
+    if not kind_ok(case.get("asked", case["turns"][-1]), text):  # the question as the user wrote it, before any rewrite
         return "kind", text
     lits = set(literals(case["turns"][-1]))
     shown = {re.sub(r"\s+", "", str(v)).lower() for v in flow.LAST_VALUES}

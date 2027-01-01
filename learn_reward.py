@@ -41,7 +41,7 @@ def near(g):
 
 
 def status(c):
-    return checks.check({"turns": c["turns"], "expect": []})[0]
+    return checks.check({"turns": c["turns"], "expect": [], "asked": c.get("asked", c["turns"][-1])})[0]
 
 
 def measure(held):
@@ -104,7 +104,7 @@ def main():
             sample = [c for c in bad if g in ngrams(c)][:4]
             passing = {}
             for q in near(g)[:8]:
-                got = [checks.check({"turns": swap(c, g, q)["turns"], "expect": []}) for c in sample]
+                got = [checks.check(dict(swap(c, g, q), expect=[])) for c in sample]
                 if sum(st == "ok" for st, _ in got) >= 2:
                     passing[q] = tuple(t for _, t in got)
             if len({a for a in passing.values()}) != 1:

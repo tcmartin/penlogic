@@ -67,6 +67,7 @@ def swap(c, p, q):
     rx = re.compile(r"\b" + re.escape(p) + r"\b", re.I)
     d = dict(c, turns=[t if t.startswith("@") else re.sub(r"\s+", " ", rx.sub(q, t)) for t in c["turns"]])
     d.pop("_twin", None)
+    d["asked"] = c.get("asked", c["turns"][-1])
     return d
 
 

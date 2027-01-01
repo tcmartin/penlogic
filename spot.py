@@ -171,6 +171,9 @@ OPS = [
 	(r"(?:smaller|less|lower|fewer) than|under|below", "nn:y", lambda f, a, b: yes(num(a), num(a) < num(b), F.show(num(a)))),
 	(r"(" + "|".join(O[:5]) + r"|last|final) letter|(initial)|(?:begins|starts) with|(ends) with", "w:w", lambda f, k, i, e, w: wd(w)[-1 if e or k in ("last", "final") else O.index(k) if k else 0]),
 	(r"(?:the )?square root(?: of)?", "n:n", lambda f, n: num(n) ** .5),
+	(r"(?:an? )?perfect (square|cube)", "n:y", lambda f, k, n: yes(num(n), round(num(n) ** (1 / (2 + (k < "d")))) ** (2 + (k < "d")) == num(n), f"{F.show(num(n))} is {'' if round(num(n) ** (1 / (2 + (k < 'd')))) ** (2 + (k < 'd')) == num(n) else 'not '}a perfect {k}")),
+	(r"(?:the )?(first|last) (two|three|four|five|\d+)(?: numbers| entries| items| elements)?(?: of| in)?", "l:l", lambda f, a, k, l: lst(l)[:as_num(k)] if a == "first" else lst(l)[-as_num(k):]),
+	(r"multiply|product of", "l:n", lambda f, l: __import__("math").prod(lst(l)) if len(l) > 1 else None),
 	(SYN, "wo:w",
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
 	(SYN, "ww:y", lambda f, a, b: same(f, wd(a), wd(b)) if f.qt == "y" else None),
@@ -311,7 +314,7 @@ def tokens(f, s, text):
 		for m in filter(None, (p.match(low, q.start()) for q in re.finditer(r"(?<![\w'])\S", low))):
 			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn)))
 	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
-	cut = lambda a, b: any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
+	cut = lambda a, b: any(x <= a and b <= y and y - x > b - a for x, y in cues) or any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
 	while i < len(wl):
 		a, got = wl[i][0], None
