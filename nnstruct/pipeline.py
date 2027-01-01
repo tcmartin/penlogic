@@ -76,7 +76,8 @@ def parse_words(sents_forms, spans=None, repair=False):
     joint = [[u + "|" + x for u, x in zip(up, xp)] for up, xp in tags]
     if cands is not None:
         heads, labs, jt = P.parse_many(sents_forms, joint, cands=cands)
-        tags = [([t.split("|")[0] for t in tt], [t.split("|")[1] for t in tt]) for tt in jt]
+        if getattr(P, "use_joint_tags", os.environ.get("NNSTRUCT_JOINT_TAGS") == "1"):
+            tags = [([t.split("|")[0] for t in tt], [t.split("|")[1] for t in tt]) for tt in jt]
         if repair:
             fixed = [verbless_repair(f, t, True) for f, t in zip(sents_forms, tags)]
             redo = [k for k, (a, b) in enumerate(zip(tags, fixed)) if a != b]

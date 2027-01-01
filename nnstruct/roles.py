@@ -1190,7 +1190,7 @@ def frames_from_trees(trees):
         covered = set()
         res = []
         for v in predicates(T):
-            fr = light_verb_frame(T, v, ants) or use_frame(T, v, ants)
+            fr = light_verb_frame(T, v, ants) or use_frame(T, v, ants) or support_frame(T, v, ants)
             if fr is None:
                 fr = make_frame(T, v, ants)
             covered.update(fr.get("covers", []))
@@ -1291,6 +1291,46 @@ def nominal_frame(T, r, ants):
             fr["roles"]["agent"] = mention(T, extra["subj"], ants)
         fr["numbers"] = {}
     fr["nominal"] = sj.lemma.lower()
+    return fr
+
+
+SUPPORT_VERBS = {"go", "come", "cost", "take", "happen", "occur", "run", "amount", "total", "last", "be"}
+
+
+def support_frame(T, v, ants):
+    """An event noun as subject of a support verb: "Ana's payment of $50 went to the landlord",
+    "Mia's purchase of the car cost $300" -> the noun's own verb with the noun's dependents."""
+    if v.lemma.lower() not in SUPPORT_VERBS:
+        return None
+    sj = T.child(v.i, "nsubj")
+    if sj is None or sj.upos != "NOUN":
+        return None
+    verbs = nominal_verbs(sj.lemma.lower())
+    if not verbs:
+        return None
+    extra = {}
+    for c in T.children(sj.i):
+        if c.deprel.startswith("nmod:poss"):
+            extra["subj"] = c.i
+        elif c.deprel.startswith("nmod"):
+            p = prep_of(T, c)
+            if p == "of":
+                extra["money" if is_money(T, c.i) else "obj"] = c.i
+            elif p:
+                extra["pp:" + p] = c.i
+    for c in T.children(v.i):
+        if c.deprel == "obj" and (is_money(T, c.i) or T[c.i].upos == "NUM"):
+            extra["money"] = c.i
+        elif c.deprel.startswith("obl"):
+            p = prep_of(T, c)
+            if p:
+                extra.setdefault("pp:" + p, c.i)
+    if "subj" not in extra:
+        return None
+    fr = make_frame(T, v, ants, lemma_override=verbs[0], extra_slots=extra,
+                    exclude=tuple(c.i for c in T.children(v.i)))
+    fr["nominal"] = sj.lemma.lower()
+    fr["i"] = v.i
     return fr
 
 
@@ -1402,7 +1442,7 @@ def _main_frame(frames, trees):
         for _ in range(4):
             # cleft "It was Jo who gave...": follow the relative clause
             if cur.i not in by_i or cur.lemma.lower() in ("be",):
-                rc = [c for c in T.children(cur.i) if c.deprel in ("acl:relcl", "advcl", "ccomp", "csubj", "xcomp")]
+                rc = [c for c in T.children(cur.i) if c.deprel in ("acl:relcl", "advcl", "advcl:relcl", "ccomp", "csubj", "xcomp")]
                 nsub = T.children(cur.i)
                 if not rc:
                     for c in nsub:
@@ -1413,6 +1453,12 @@ def _main_frame(frames, trees):
                     cur = rc[0]
                     continue
             f = by_i.get(cur.i)
+            if f and cur is not r and r.upos in ("NOUN", "PROPN") and T.child(r.i, "cop") is not None and T.child(r.i, "case") is not None:
+                # "It was on Sunday that Raj flew a kite": the focused phrase is a role of the clause
+                cs = T.child(r.i, "case").form.lower()
+                g = generic_role("pp:" + cs, T, r.i, f["pred"])
+                if g and g not in f["roles"]:
+                    f = dict(f); f["roles"] = dict(f["roles"]); f["roles"][g] = mention(T, r.i)
             if f and f.get("light"):
                 return f
             if f and cur.lemma.lower() in SKIP_MAIN:

@@ -219,6 +219,8 @@ class Parser:
         p.ctype = m.get("ctype", "basin")
         p.fset = m.get("fset", 0)
         p.joint = m.get("joint", False)
+        if "use_joint_tags" in m:
+            p.use_joint_tags = m["use_joint_tags"]
         return p
 
 

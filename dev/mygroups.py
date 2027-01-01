@@ -70,3 +70,18 @@ G2 = [
  ({"agent": "Kay", "theme": "ball", "goal": "window"}, {},
   ["Kay threw the ball at the window.", "The ball was thrown at the window by Kay.", "Kay gave the ball a throw at the window."]),
 ]
+G3 = [
+ ({"agent": "Mia", "theme": "vase"}, {},
+  ["Mia broke the vase.", "The one who broke the vase was Mia.", "Mia was the person who broke the vase.", "It was Mia who broke the vase.",
+   "The vase was broken by Mia.", "It was the vase that Mia broke."]),
+ ({"agent": "Mia", "theme": "car", "amount": "300"}, {},
+  ["Mia's purchase of the car cost $300.", "Mia purchased the car for $300.", "Mia paid $300 for the car.", "The car was bought by Mia for $300."]),
+ ({"agent": "Leo", "theme": "door"}, {},
+  ["Leo gave the door a push.", "Leo pushed the door.", "The door was pushed by Leo."]),
+ ({"agent": "Ana", "recipient": "landlord", "amount": "50"}, {},
+  ["Ana made a payment of $50 to the landlord.", "Ana paid the landlord $50.", "The landlord was paid $50 by Ana.", "Ana's payment of $50 went to the landlord."]),
+ ({"agent": "Sue", "theme": "parcel", "recipient": "Tom"}, {},
+  ["Sue delivered the parcel to Tom.", "The parcel was delivered to Tom by Sue.", "Sue made a delivery of the parcel to Tom.", "Tom received the parcel from Sue."]),
+ ({"agent": "Raj", "theme": "kite", "location": "park", "time": "sunday"}, {},
+  ["Raj flew a kite in the park on Sunday.", "On Sunday, Raj flew a kite in the park.", "In the park on Sunday, a kite was flown by Raj.", "It was on Sunday that Raj flew a kite in the park."]),
+]

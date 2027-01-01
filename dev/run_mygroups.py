@@ -1,8 +1,9 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from nnstruct import frames, signature
-from mygroups import G, G2
+from mygroups import G, G2, G3
 if "-2" in sys.argv: G = G2
+if "-3" in sys.argv: G = G3
 inv = ex = n = 0
 verbose = "-v" in sys.argv
 for gold, nums, ws in G:
