@@ -409,3 +409,109 @@ def fit_knn(tin, tout, qs, deadline):
         if run(pj, tin[j], feats[j]) != tout[j]:
             return            # only offered when leave-one-demo-out holds
     yield 27, "fit:knn", preds
+
+
+# ---------------------------------------------------------------- shape-changing tasks: fit output cells
+
+def _out_shape_rule(tin, tout):
+    """Return a function input-shape -> output shape consistent with every demonstration, or None."""
+    shp = [(shape(a), shape(b)) for a, b in zip(tin, tout)]
+    if len({b for a, b in shp}) == 1:
+        c = shp[0][1]
+        return lambda s: c
+    def ratio(i):
+        r = {(b[i] / a[i]) for a, b in shp}
+        return r.pop() if len(r) == 1 else None
+    ry, rx = ratio(0), ratio(1)
+    if ry and rx:
+        return lambda s: (round(s[0] * ry), round(s[1] * rx))
+    return None
+
+
+_RES_NAMES = ["y", "x", "ry", "rx", "ypar", "xpar", "tile", "tile_lr", "tile_ud", "tile_180", "scale",
+              "scale_at_tile", "tile_at_scale", "same", "tileidx_y", "tileidx_x", "tile_par", "bg",
+              "tile_T", "tile_r90", "tile_r270", "at_is_major", "at_is_bg", "at_is_minor"]
+_RES_COLOR = [6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 19, 20]
+
+
+def _res_features(g, H, W):
+    h, w = shape(g)
+    bg = bg_of(g)
+    out = []
+    ky, kx = max(1, H // h), max(1, W // w)
+    cc = counts(g).most_common()
+    major, minor = cc[0][0], cc[-1][0]
+    sq = h == w
+    for y in range(H):
+        for x in range(W):
+            ty, tx = y % h, x % w
+            iy, ix = y // h, x // w
+            sy, sx = min(h - 1, y // ky), min(w - 1, x // kx)
+            t = g[ty][tx]
+            f = (y, x, H - 1 - y, W - 1 - x, y % 2, x % 2, t,
+                 g[ty][w - 1 - tx], g[h - 1 - ty][tx], g[h - 1 - ty][w - 1 - tx],
+                 g[sy][sx],
+                 # the input cell at the tile index (fractal "which tile"), and the tile's own cell
+                 g[iy][ix] if iy < h and ix < w else -1,
+                 g[ty][tx] if iy < h and ix < w else -1,
+                 g[y][x] if y < h and x < w else -1,
+                 iy, ix, (iy + ix) % 2, bg,
+                 g[tx][ty] if sq else -1, g[w - 1 - tx][ty] if sq else -1, g[tx][h - 1 - ty] if sq else -1)
+            at = f[11]
+            f = f + (at == major, at == bg, at == minor)
+            out.append(f)
+    return out
+
+
+def fit_resize(tin, tout, qs, deadline):
+    """Output cells described by where they fall in the input (tiling, mirrored tiling, scaling, the
+    fractal 'tile index' cell); a decision tree picks a constant colour or one of those source colours."""
+    if all(shape(a) == shape(b) for a, b in zip(tin, tout)) or len(tin) < 2:
+        return
+    rule = _out_shape_rule(tin, tout)
+    if rule is None:
+        return
+    if sum(len(b) * len(b[0]) for b in tout) > 4000:
+        return
+
+    def feats(a, b_shape):
+        return _res_features(a, *b_shape)
+
+    def train(idx):
+        F = [f for i in idx for f in feats(tin[i], shape(tout[i]))]
+        Y = [v for i in idx for r in tout[i] for v in r]
+        acts = {}
+        for c in set(Y):
+            acts[("const", c)] = sum(1 << k for k, y in enumerate(Y) if y == c)
+        for j in _RES_COLOR:
+            m = sum(1 << k for k, (f, y) in enumerate(zip(F, Y)) if f[j] == y)
+            if m:
+                acts[("copy", j)] = m
+        order = sorted(acts, key=lambda a: (a[0] == "const", a[1]))
+        return grow_tree(F, acts, order, deadline, 4, use_pref=False)
+
+    def run(tree, a, shp):
+        if tree is None:
+            return None
+        H, W = shp
+        if not (0 < H <= 30 and 0 < W <= 30):
+            return None
+        vals = [tree.predict(f) for f in feats(a, shp)]
+        if any(v is None or not (0 <= v <= 9) for v in vals):
+            return None
+        return tuple(tuple(vals[i * W:(i + 1) * W]) for i in range(H))
+
+    tree = train(range(len(tin)))
+    if tree is None or any(run(tree, a, shape(b)) != b for a, b in zip(tin, tout)):
+        return
+    preds = [run(tree, q, rule(shape(q))) for q in qs]
+    if any(p is None for p in preds):
+        return
+    loo = True
+    for j in range(len(tin)):
+        tj = train([i for i in range(len(tin)) if i != j])
+        if run(tj, tin[j], shape(tout[j])) != tout[j]:
+            loo = False
+            break
+    yield (20 + tree.size() if loo else 50 + tree.size()), ("fit:resize" if loo else "fit:resize-weak") + ":" + \
+        tree.describe(names=_RES_NAMES)[:50], preds
