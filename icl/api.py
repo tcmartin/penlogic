@@ -19,12 +19,15 @@ from . import sequences as _seq
 from . import grids as _grids
 from . import numeric as _num
 
-API_VERSION = "1.3"
+API_VERSION = "1.4"
 BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate after about this many seconds
 # thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
 T_RECOGNIZE = 0.0
 T_LEARN = 0.43
-T_COMPOSE = 0.4   # round 2: tuned on the ranker's training families (bench/train_ranker.py, LOO+cost rule)
+T_COMPOSE = 0.5   # round 5: tuned on the round 2-3 blind sets (dev), weighting wrong answers double (bench/dev_rounds.py)
+T_COMPOSE_LEARN = 0.3  # round 5: a single fitted step from the composition solver
+# round 5 confidence rule (data/conf_rule.json): sigmoid((data bits - program bits in the explored space - margin) / scale)
+MDL_MARGIN, MDL_SCALE, AGREE_PENALTY = -6.0, 2.0, 1.0
 T_RANKER = 0.74  # tuned on the ranker's training families (bench/train_ranker.py)
 
 _WORD = None
@@ -51,7 +54,8 @@ def compose_solver(depth=3, words=True, pool=True, ranker=False):
         from . import compose as C
         S = ComposeSolver(max_depth=depth, fit_depth=min(1, max(0, depth - 1)), prefit=depth >= 2, threshold=T_COMPOSE)
         S.budget_s = BUDGET_S
-        S.mdl = True
+        S.mdl = "v2"
+        S.mdl_margin, S.mdl_scale, S.agree_penalty = MDL_MARGIN, MDL_SCALE, AGREE_PENALTY
         if words:
             S.add_ops(C.word_relation_ops())
         if pool:
@@ -127,7 +131,7 @@ def solve(examples, query, skill=None, depth=3, pool=True, ranker=False):
         if S.ranker is not None:
             comp.refused = comp.confidence < T_RANKER
         else:
-            t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_LEARN if comp.kind == "learn" else T_RECOGNIZE)
+            t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_COMPOSE_LEARN if comp.kind == "learn" else T_RECOGNIZE)
             comp.refused = comp.confidence < t
     if words_in:
         w = _from_result(word_solver().solve(ex, query))

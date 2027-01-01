@@ -1,4 +1,4 @@
-# API of the code-only in-context learner (version 1.3)
+# API of the code-only in-context learner (version 1.4)
 
 For the shared workspace and any other caller. Import from `icl.api` only; everything else is internal and may
 change. Compatible changes bump the minor version (`icl.api.API_VERSION`); a breaking change would bump the
@@ -8,6 +8,15 @@ Python 3.9+, numpy. Word tasks also need `data/wordvec.npz` (rebuild: `python we
 weights only) and the Glimmer head tables in `nonneural-lm/mechanisms-deep/tables` (read-only).
 
 ## `solve(examples, query, skill=None, depth=2, pool=True, ranker=False) -> Answer`
+
+v1.4 (Jan 1, round 5), backward-compatible: confidence = leave-one-out accuracy times
+sigmoid((bits in the example outputs - bits to name the program in the search space actually explored - margin)
+/ scale), where a known step costs log2(number of operations of its input kind) and a fitted step log2(number of
+fitters) plus its parameter bits; constants tuned on the round 2-3 blind sets (`data/conf_rule.json`); compose
+answers need confidence 0.5. WordNet is used through a fitter that picks the relation and sense that explain
+every example (`fit:wordnet`), instead of fixed first-sense lookups. Mined operations are deterministic only;
+the search expands the cheapest states and operations first with a beam on every layer after the first.
+`register_ops` and `set_cost_overrides(bits=...)` still apply (bits overrides replace the log2 pool size).
 
 v1.3 (Jan 1, round 4), backward-compatible: `solve()` composes up to 3 steps by default (`depth=3`; deep
 layers expand only the states closest to the targets); new operation pools mined from `re`/string methods,
