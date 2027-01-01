@@ -16,6 +16,7 @@ from gpu import tdsl
 
 S, PAD = tdsl.S, tdsl.PAD
 OPS = tdsl.OPS
+CHUNK_STATES = 4000
 
 
 class Chunk:
@@ -67,7 +68,7 @@ def search(tasks, dev, depth=2, chunk_progs=None):
     ch = Chunk(tasks, dev)
     G = ch.G
     if chunk_progs is None:
-        chunk_progs = max(1, 8000 // G)
+        chunk_progs = max(1, CHUNK_STATES // G)
     found = [None] * ch.T
     evals = 0
     frontier = [((), ch.X, ch.H, ch.W, torch.ones(G, dtype=torch.bool, device=dev))]
@@ -113,7 +114,20 @@ def load(path, n=None):
     return out
 
 
-def solve_stream(split, n, start, depth, dev, out, per=16, hard=False):
+def safe_search(tasks, dev, depth):
+    """Search; on GPU out-of-memory (other jobs share the card) split the batch and retry; give up on a
+    single task that does not fit."""
+    try:
+        return search(tasks, dev, depth)[0]
+    except torch.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        if len(tasks) == 1:
+            return [None]
+        h = len(tasks) // 2
+        return safe_search(tasks[:h], dev, depth) + safe_search(tasks[h:], dev, depth)
+
+
+def solve_stream(split, n, start, depth, dev, out, per=12, hard=False):
     """Generate tasks on the fly (gen/make.py stream) and record every task's smallest fitting programs."""
     from gen.make import stream
     t0 = time.time()
@@ -125,7 +139,7 @@ def solve_stream(split, n, start, depth, dev, out, per=16, hard=False):
             buf.append(t)
             if len(buf) < per:
                 continue
-            found, _ = search(buf, dev, depth)
+            found = safe_search(buf, dev, depth)
             for task, f in zip(buf, found):
                 w.write(json.dumps({"id": task["id"], "gen": task["gen"], "level": task["level"],
                                     "programs": [list(p) for p in f] if f else None}) + "\n")

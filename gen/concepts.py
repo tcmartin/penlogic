@@ -573,7 +573,9 @@ def g_mirror_complete(rng, level):
         half = [[r.choice([c for c in range(10) if c != mask_c]) for _ in range((w + 1) // 2)] for _ in range(h)]
         g = [row + row[::-1][w % 2:] for row in half]
         bh, bw = r.randint(2, max(2, h // 3)), r.randint(2, max(2, w // 3))
-        oy, ox = r.randint(0, h - bh), r.randint(0, w - bw)
+        bw = min(bw, w // 2)
+        oy = r.randint(0, h - bh)
+        ox = r.choice([r.randint(0, w // 2 - bw), r.randint((w + 1) // 2, w - bw)])   # one side only: solvable
         full = copy(g)
         for y in range(oy, oy + bh):
             for x in range(ox, ox + bw):
