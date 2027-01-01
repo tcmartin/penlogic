@@ -36,6 +36,71 @@ shipped models carry its non-commercial condition; EWT alone is CC BY-SA.
 
 ## Results
 
+### Round 2: held-out test at `structure-freeze-2` (each scored once)
+
+Full output: [results/structure-freeze-2.txt](results/structure-freeze-2.txt).
+
+**Parser.** Joint tagging and parsing (the beam parser chooses among the tagger's top-3 tags when
+it shifts a word) plus preposition-affinity features. Output part-of-speech tags stay the tagger's,
+because on dev the joint tags came out slightly worse (EWT UPOS 95.7 vs 95.8).
+
+| UD test, gold tokens | UPOS | Lemmas | UAS | LAS | freeze-1 UAS / LAS |
+|---|---|---|---|---|---|
+| EWT, default models (EWT+GUM) | 95.84 | 96.91 | **87.21** | **84.49** | 86.85 / 84.08 |
+| GUM, default models | 97.03 | 98.41 | **87.27** | **84.58** | 87.28 / 84.78 |
+| EWT, EWT-only models (CC BY-SA) | 95.88 | 97.05 | 86.48 | 83.64 | – |
+| GUM, EWT-only models (out of domain) | 95.85 | 97.23 | 84.27 | 81.03 | – |
+
+| UD test, raw text | Tokens | Sentences | UPOS | UAS | LAS |
+|---|---|---|---|---|---|
+| EWT, default | 98.05 | 78.43 | 93.74 | 82.47 | 79.88 |
+| GUM, default | 99.33 | 93.65 | 96.42 | 85.97 | 83.35 |
+| EWT, EWT-only | 98.03 | 78.35 | 93.79 | 81.70 | 78.95 |
+
+The joint model recovered less than hoped: +0.4 UAS/LAS on EWT test, nothing on GUM test (dev had
+shown +0.5 and +0.4). What it did change is how much the parser leans on tags: the gap between
+predicted and gold tags on EWT dev fell from 2.8 to 2.0 UAS. The EWT-only set, which is the one
+that may be used commercially, is 0.7–0.9 points behind the default on EWT and 3 points behind on
+GUM text.
+
+**Roles, fresh blind set (set 2).** Written by a new agent for this round and never seen by me:
+300 groups (100 dev, 200 test), much harder than set 1: more relative clauses, clefts, nominal
+wordings, and a location or time in most groups. On its dev half the freeze-1 frames got 40.7% of
+wordings exactly right.
+
+| set 2, test half (200 groups, 809 wordings) | freeze-2 |
+|---|---|
+| groups where every wording gives the identical frame | 54/200 (27.0%) |
+| ... and every wording matches the gold frame | 46/200 (23.0%) |
+| ignoring the coarse event name | 60/200 (30.0%) |
+| single wordings with every gold role right and no extra role | 57.8% |
+| single wordings with every gold role right | 61.6% |
+| numbers attached to the right noun | 95.8% |
+| distractors told apart | 212/227 (93.4%) |
+
+Per role on test (recall / precision): agent 91.2/94.5, theme 82.4/90.2, recipient 81.3/89.7,
+time 84.6/98.1, location 78.8/83.9, amount 78.3/86.2, goal 74.5/69.7, instrument 62.5/71.4.
+Groups fully invariant by kind: passive 28.8%, synonyms 31.6%, clefts 25.8%, relative clauses 23.3%
+(was 10% on set 1), dative 27.0%, quantity 21.6%, converse 20.8%, time 14.5%, nominalisations 13.0%.
+Extra roles the gold doesn't have are the commonest error: 136 on test, mostly a location or goal
+we add from a phrase the gold leaves out, or a goal where the gold says location.
+
+**Quantity relations, set 2 (150 items, 100 test, 341 wordings).**
+
+| relation | test items | wordings right | items right in every wording | field accuracy (of those found) |
+|---|---|---|---|---|
+| more ("4 more than", "4 fewer than") | 21 | 56/80 | 5 | subject 96%, than 96%, thing 97%, value 93% |
+| times ("twice as many as") | 19 | 40/63 | 2 | subject 91%, than 100%, thing 96%, value 100% |
+| rate ("$2 each", "$15 an hour") | 22 | 49/78 | 7 | thing 81%, unit 97%, per 98%, value 97% |
+| percent | 13 | 20/42 | 1 | kind 86%, subject 71%, of 69%, value 95% |
+| fraction ("half of his money") | 13 | 32/41 | 5 | thing 94%, owner 100%, value 97% |
+| rest ("the rest of the cookies") | 12 | 31/37 | 7 | thing 97% |
+| all | 100 | **228/341 (66.9%)** | 27 | 55 wordings gave no relation of the right type |
+
+DOWNSTREAM2_PLACEHOLDER
+
+### Round 1 (structure-freeze-1)
+
 ### Held-out test (tag `structure-freeze-1`, each scored once)
 
 UD English EWT v2.18 and GUM (same release), test files, punctuation included, LAS on the
