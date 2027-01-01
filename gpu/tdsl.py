@@ -303,6 +303,36 @@ def kron(inv):
     return f
 
 
+def symmetrize(kind):
+    fs = {0: [fliplr], 1: [flipud], 2: [fliplr, flipud, rot180], 3: [transpose], 4: [rot90, rot180, rot270],
+          5: [fliplr, flipud, rot180, transpose, rot90, rot270, antiT]}[kind]
+
+    def f(X, H, W):
+        bg = bg_of(X, H, W).view(-1, 1, 1).to(X.dtype)
+        out = X.clone()
+        ok = torch.ones_like(H, dtype=torch.bool)
+        for t in fs:
+            Z, Hz, Wz, _ = t(X, H, W)
+            ok = ok & (Hz == H) & (Wz == W)
+            take = (out == bg) & (Z != bg) & (Z != PAD)
+            out = torch.where(take, Z, out)
+        return finish(out, H, W, ok)
+    return f
+
+
+def halo(diag):
+    def f(X, H, W):
+        bg = bg_of(X, H, W).view(-1, 1, 1)
+        v = valid_mask(H, W)
+        src = (X.long() != bg) & (X != PH) & v
+        p = torch.nn.functional.pad(src.float().unsqueeze(1), (1, 1, 1, 1))
+        nb = [(0, 1), (2, 1), (1, 0), (1, 2)] + ([(0, 0), (0, 2), (2, 0), (2, 2)] if diag else [])
+        acc = sum(p[:, :, a:a + S, b:b + S] for a, b in nb).squeeze(1) > 0
+        out = torch.where((X.long() == bg) & v & acc, torch.full_like(X, 11), X)
+        return finish(out, H, W, torch.ones_like(H, dtype=torch.bool))
+    return f
+
+
 OPS = [
     ("rot90", rot90), ("rot180", rot180), ("rot270", rot270), ("fliplr", fliplr), ("flipud", flipud),
     ("T", transpose), ("antiT", antiT), ("crop_nonbg", crop_nonbg()), ("crop_non0", crop_nonbg(True)),
@@ -314,6 +344,8 @@ OPS = [
     ("fill_enclosed", fill_enclosed),
     ("keep_c0", keep_color(0)), ("keep_c1", keep_color(1)), ("keep_clast", keep_color(-1)), ("rm_c0", remove_color(0)),
     ("rm_clast", remove_color(-1)), ("outline", outline), ("kron", kron(False)), ("kron_inv", kron(True)),
+    ("sym_lr", symmetrize(0)), ("sym_ud", symmetrize(1)), ("sym_4", symmetrize(2)), ("sym_rot", symmetrize(4)),
+    ("sym_8", symmetrize(5)), ("halo8", halo(True)), ("halo4", halo(False)),
 ]
 
 
