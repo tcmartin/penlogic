@@ -37,3 +37,10 @@ def relations(text):
     for T in trees:
         out.extend(relations_in(T, ants, ctx))
     return out
+
+
+def passage_state(text):
+    """Entities, events in time order, states (owner, thing, quantity after each sentence) and the
+    question's pointer and answer for a multi-sentence passage. See nnstruct/passage.py."""
+    from .passage import passage_state as _ps
+    return _ps(text)

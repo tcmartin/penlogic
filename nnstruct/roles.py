@@ -811,7 +811,7 @@ def vn_preps(lemma):
 
 
 def verb_lemma(T, v):
-    prt = [c.form.lower() for c in T.children(v.i, "compound:prt")]
+    prt = [c.form.lower() for c in T.children(v.i, "compound:prt") if c.form.isalpha()]
     lem = v.lemma.lower()
     return (lem + " " + prt[0]) if prt else lem, lem
 
