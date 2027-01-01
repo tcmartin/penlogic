@@ -8,9 +8,12 @@ cfg = json.loads(safe_open(VV, "pt").metadata()["config"])["vae"]
 vae = cva.VideoVAE(version=2, config=cfg)
 vae.load_state_dict({k: v.float() for k, v in load_file(VV).items() if k.startswith(("encoder", "per_channel"))}, strict=False)
 vae = vae.float().eval(); del vae.decoder
-done = set(json.load(open(f"{D}/v25_train_idx.json"))); V = np.load(f"{S}/train_vid.npy", mmap_mode="r")
-idx = [i for i in range(len(V)) if i not in done]; json.dump(idx, open(f"{D}/v25_more_idx.json", "w"))
-fl = f"{D}/v25_more_lat.npy"
+if len(sys.argv) > 1 and sys.argv[1] == "new":
+    V = np.load(f"{D}/v25_new_vid.npy", mmap_mode="r"); idx = list(range(len(V))); fl = f"{D}/v25_new_lat.npy"
+else:
+    done = set(json.load(open(f"{D}/v25_train_idx.json"))); V = np.load(f"{S}/train_vid.npy", mmap_mode="r")
+    idx = [i for i in range(len(V)) if i not in done]; json.dump(idx, open(f"{D}/v25_more_idx.json", "w"))
+    fl = f"{D}/v25_more_lat.npy"
 lat = np.lib.format.open_memmap(fl, "w+" if not os.path.exists(fl) else "r+", np.float16, (len(idx), 128, 3, 8, 8))
 with torch.no_grad():
     for j, i in enumerate(idx):

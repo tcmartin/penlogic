@@ -19,6 +19,9 @@ def load_train():
         ok = np.abs(Z2).reshape(len(Z2), -1).sum(1) > 0
         if ok.any():
             Z = np.concatenate([Z, Z2[ok]]); R = np.concatenate([R, np.asarray(np.load(f"{S}/train_vid.npy", mmap_mode="r")[list(np.array(mi)[ok])])])
+    if os.path.exists(f"{D}/v25_new_lat.npy"):
+        Z3 = np.load(f"{D}/v25_new_lat.npy").astype(np.float32); ok3 = np.abs(Z3).reshape(len(Z3), -1).sum(1) > 0
+        Z = np.concatenate([Z, Z3[ok3]]); R = np.concatenate([R, np.load(f"{D}/v25_new_vid.npy")[ok3]])
     return Z, R
 Ztr, Rtr = load_train()
 Zva = np.load(f"{D}/v25_val_lat.npy").astype(np.float32); Rva = np.load(f"{D}/v25_val_rec.npy"); k = Rva.reshape(len(Rva), -1).any(1); Zva, Rva = Zva[k], Rva[k]

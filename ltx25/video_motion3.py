@@ -11,6 +11,10 @@ k = R1.reshape(len(R1), -1).any(1); Z1, R1 = Z1[k], R1[k]; ti = [i for i, kk in 
 mi = json.load(open(f"{D}/v25_more_idx.json")); Z2 = np.load(f"{D}/v25_more_lat.npy").astype(np.float32)
 ok = np.abs(Z2).reshape(len(Z2), -1).sum(1) > 0; Z2 = Z2[ok]; mi = list(np.array(mi)[ok])
 Vtr = np.load(f"{S}/train_vid.npy", mmap_mode="r"); R2 = np.asarray(Vtr[mi])
+if os.path.exists(f"{D}/v25_new_lat.npy"):
+    Z3 = np.load(f"{D}/v25_new_lat.npy").astype(np.float32); ok3 = np.abs(Z3).reshape(len(Z3), -1).sum(1) > 0
+    Z2 = np.concatenate([Z2, Z3[ok3]]); R2 = np.concatenate([R2, np.load(f"{D}/v25_new_vid.npy")[ok3]])
+OUT = os.environ.get("OUT", "video_motion3")
 Ztr = np.concatenate([Z1, Z2]); Rtr = np.concatenate([R1, R2])
 Zva = np.load(f"{D}/v25_val_lat.npy").astype(np.float32); Rva = np.load(f"{D}/v25_val_rec.npy")
 vi = json.load(open(f"{D}/v25_val_idx.json")); kv = Rva.reshape(len(Rva), -1).any(1); Zva, Rva = Zva[kv], Rva[kv]; vi = list(np.array(vi)[kv])
@@ -20,7 +24,7 @@ def score(name, out, extra={}):
     o = tou8(out) if out.dtype != np.uint8 else out
     res[name] = dict(psnr=round(psnr(o, Rva), 2), motion_snr=round(motion_snr(o, Rva), 2),
                      by_video={s: round(psnr(o[names == s], Rva[names == s]), 2) for s in sorted(set(names))}, **extra)
-    print(name, json.dumps(res[name]), f"{time.time()-t00:.0f}s", flush=True); json.dump(res, open(f"{D}/video_motion3.json", "w"), indent=1)
+    print(name, json.dumps(res[name]), f"{time.time()-t00:.0f}s", flush=True); json.dump(res, open(f"{D}/{OUT}.json", "w"), indent=1)
 best = {}
 for name, taps, still in [("still", [0], True), ("t0", [0], False), ("t-1..1", [-1, 0, 1], False)]:
     for lam in (1e-3, 1e-2):
@@ -83,11 +87,11 @@ for r in (0, 1):
 Zall = np.concatenate([Ztr, Zva]); Rall = np.concatenate([Rtr, Rva])
 W0a, _ = fit(Zall, Rall, [-1, 0, 1], [0]); W1a, _ = fit(Zall, Rall, [-1, 0, 1], [1, 2]); score("t-1..1_in_sample_ceiling", decode(Zva, W0a, W1a, [-1, 0, 1])); del Zall, Rall
 # LTX-2 on the same clips (its latents, its real decoder; training on the same 96 clips with its own decoder outputs)
-tall = ti + mi
+tall = ti + mi  # LTX-2 latents exist only for the original training clips
 Z2tr = np.load(f"{S}/train_lat.npy", mmap_mode="r")[tall].astype(np.float32); R2tr = np.load(f"{S}/train_rec.npy", mmap_mode="r")[tall]
 Z2va = np.load(f"{S}/val_lat.npy", mmap_mode="r")[vi].astype(np.float32); R2va = np.load(f"{S}/val_rec.npy", mmap_mode="r")[vi]
 for name, taps, still in [("still", [0], True), ("t0", [0], False), ("t-1..1", [-1, 0, 1], False)]:
     W0, _ = fit(Z2tr, R2tr, taps, [0], lam=1e-2); W1, _ = fit(Z2tr, R2tr, taps, [1, 2], still, lam=1e-2)
     o = tou8(decode(Z2va, W0, W1, taps, still)); res[f"ltx2_{name}"] = dict(psnr=round(psnr(o, R2va), 2), motion_snr=round(motion_snr(o, R2va), 2))
-    print(f"ltx2_{name}", res[f"ltx2_{name}"], flush=True); json.dump(res, open(f"{D}/video_motion3.json", "w"), indent=1)
+    print(f"ltx2_{name}", res[f"ltx2_{name}"], flush=True); json.dump(res, open(f"{D}/{OUT}.json", "w"), indent=1)
 print("MOTION3_DONE")

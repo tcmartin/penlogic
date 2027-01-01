@@ -182,18 +182,25 @@ The real 2.5 VAE reproduces the original clips at **30.4 dB; LTX-2's VAE manages
 - It is not translation of the block images: warping each block's mean along block-matching flow between neighbouring blocks gives nothing (25.65 dB, below still). A cross-fade between neighbouring block means gives +0.5 dB.
 - Code-only results (latents in, frames out), against the real decoder:
 
-| decoder | numbers | PSNR | motion SNR |
+| decoder | numbers | 24 training clips | 62 training clips |
 |---|---|---|---|
-| still table (one patch per voxel, repeated) | 0.79 M | 20.20 dB | 0.00 dB |
-| full block table (voxel -> 8 frames) | 3.6 M | 20.37 dB | 0.64 dB |
-| full block table from 3 latent frames | 10.6 M | 20.22 dB | 1.02 dB (overfits: 24 clips) |
-| still table + cross-fade rule (16 fitted numbers) | 0.79 M | 20.30 dB | 0.39 dB |
-| block-matching warp of decoded key images | 0.79 M | 20.02 dB | -0.18 dB |
-| gated tables chosen by a k-means rule on the latent's time difference (K = 2) | 20 M | 19.91 dB | 0.62 dB (overfits) |
-| **still table + step-profile amplitude table from 3 latent frames** | 0.79 M + 1.2 M | **20.47 dB** | **1.04 dB** |
+| still table (one patch per voxel, repeated) | 0.79 M | 20.20 dB / 0.00 | 20.40 / 0.00 |
+| still table with the 3x3 neighbouring voxels | 3.5 M | - | 20.58 / 0.00 |
+| full block table (voxel -> 8 frames) | 3.6 M | 20.37 / 0.64 | 20.62 / 0.77 |
+| full block table from 3 latent frames | 10.6 M | 20.22 / 1.02 | 20.85 / **1.47** |
+| still table + cross-fade rule (16 fitted numbers) | 0.79 M | 20.30 / 0.39 | - |
+| block-matching warp of decoded key images | 0.79 M | 20.02 / -0.18 | - |
+| gated tables chosen by k-means on the latent's time difference | 20-40 M | 19.91 / 0.62 | 20.71-20.80 / 1.29-1.48 |
+| still table + step-profile amplitude table (3 latent frames) | 2.0 M | 20.47 / 1.04 | 20.67 / 1.14 |
+| still table + 3 step profiles (3 latent frames) | 3.9 M | - | 20.75 / 1.47 |
+| **3x3 still table + 3 step profiles, with neighbours** | 16.5 M | - | **20.91** / 1.19 |
+| in-sample ceiling of the 3-frame block table (fitted on the held-out clips too) | | | 22.00 / 2.64 |
 
+Entries are PSNR / motion SNR against the real decoder on the 21 held-out clips. The 62-clip set adds 38 clips that were only encoded; their training target is the original video.
 (Motion SNR: how much of each block's change around its mean is reproduced; 0 dB means none, 3 dB would mean half.)
-The step-profile model is the best code-only result so far: it predicts 8x fewer numbers per voxel than the full block table and beats it on both scores. It still captures only about a fifth of the motion energy.
+- With 24 clips the step-profile model won (fewer outputs, less overfitting). With 62 clips the plain 3-frame block table catches up and captures the most motion (1.47 dB, about 29% of the motion energy); the neighbour tables give the best PSNR (20.91 dB).
+- Data is the limit. Going from 24 to 62 training clips added 0.2-0.6 dB to every table, and the in-sample ceiling sits 1.2 dB higher still. Gating by a k-means motion code never helped.
+- For comparison, the same tables for LTX-2's latents, fitted to LTX-2's own decoder on the same clips, score 20.63 (still), 20.88 (block), 20.98 dB (3-frame block): about 0.2 dB easier to imitate than 2.5, even though LTX-2's decoder is 5.6 dB further from the real video.
 
 So time is made in the middle of the 2.5 decoder (from 1024 channels down to 256), and the last two stages work frame by frame.
 Without LTX-2's residual copies, there is no plain "repeat the coarse frame" path; every output frame is synthesised by convolutions whose two time halves are nearly independent.
@@ -233,7 +240,7 @@ The real encoder-decoder round trip is very accurate: held-out log-mel error 0.8
 | decoder causality | each mel frame depends on the current and two earlier latent frames | **supported**: a table reading latent frames t-2..t beats t-1..t+1 (2.59 vs 2.96 dB) and t-2..t+2 (2.64 dB) |
 | decoder nonlinearity | modest and smooth | **supported**: adding the squares of the three latent frames as features takes the table from 2.59 to 2.01 dB; two tables chosen by a k-means rule on the newest latent frame reach 1.66 dB |
 | encoder vs decoder | a matched pair, as in the image VAE | **weakly**: each channel's reading pattern matches its own painting pattern at cosine 0.41-0.59 (the image VAE: 0.78-0.95) |
-| vocoder | turns a smooth log-mel into a waveform with natural phase; about 20 ms of latency | measured only from outside (the 16 kHz output lags its input by about 20 ms) |
+| vocoder | turns a smooth log-mel into a waveform with natural phase | **first layer read** (`vocoder_read.py`): 75% of its input kernel energy sits on the next two mel frames (taps +1, +2), which fits the measured ~20 ms offset of its output; the left channel gets 63% of the weight, the right 37%, with different kernels (cosine 0.34); weight per band falls steadily from low to high bands. The bandwidth-extension net's first layer reads mostly the top mel bands (52% in the highest 14) and is low-rank (31 of 512 directions for 90%) |
 
 ## Stage roles (hypotheses, with status)
 
