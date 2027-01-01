@@ -91,6 +91,7 @@ CONTRAST = [set("circle square triangle shape-square rectangle hexagon star oval
             set("top bottom left right".split()), set("row column cell".split()), set("input output".split()),
             set("more fewer less".split())]
 _NB = None
+MODALITY = {"image", "audio", "grid", "output", "input"}
 
 
 def neighbours(w):
@@ -175,6 +176,14 @@ class Board:
             return None
         if on("soft"):
             q = self.soften(q)
+            known = set().union(*(e.words for e in self.entries)) if self.entries else set()
+            unknown = {w for w in q if w not in known}
+            rest = q - unknown
+            # a unit noun the board has never heard of ("the number of days said in this clip") is dropped,
+            # but only if what remains still names an input, and never a member of a contrast set
+            if unknown and rest & MODALITY and len(rest) >= 2 and not any(w in c for w in unknown for c in CONTRAST):
+                q = rest
+                self.softened += 1
         best = []
         for e in self.entries:
             if kind and e.kind != kind:
