@@ -510,10 +510,11 @@ class Server:
                     a["queue_max_s"] = max(a["queue_max_s"], v)
                 else:
                     a[k] = a.get(k, 0) + v
-            tmp = os.path.join(VAR, "accounting.json.tmp")
-            with open(tmp, "w") as f:
+            path = (os.path.join(VAR, "accounting.json") if self.args.socket == default_socket()
+                    else self.args.socket + ".accounting.json")
+            with open(path + ".tmp", "w") as f:
                 json.dump({"since": self.t_start, "pid": os.getpid(), "clients": self.acct}, f, indent=1)
-            os.replace(tmp, os.path.join(VAR, "accounting.json"))
+            os.replace(path + ".tmp", path)
 
     def execute(self, k, group):
         g = self.gov

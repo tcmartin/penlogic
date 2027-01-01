@@ -298,10 +298,45 @@ class GPU:
         raise GPUUnavailable(f"{kernel}: {last_err}")
 
 
+def client_table():
+    """Per client: jobs served, GPU seconds, queue wait, refusals (service side, var/accounting.json) and CPU
+    fallbacks (client side, var/fallbacks.jsonl)."""
+    rows = {}
+    try:
+        acct = json.load(open(os.path.join(VAR, "accounting.json")))["clients"]
+    except (OSError, ValueError, KeyError):
+        acct = {}
+    blank = {"jobs": 0, "ok": 0, "gpu_s": 0.0, "queue_s": 0.0, "queue_max_s": 0.0, "refused": 0, "errors": 0, "items": 0}
+    for c, a in acct.items():
+        rows[c] = dict(blank, **a, fallbacks=0, fallback_cpu_s=0.0)
+    try:
+        for line in open(os.path.join(VAR, "fallbacks.jsonl")):
+            r = json.loads(line)
+            row = rows.setdefault(r["client"], dict(blank, fallbacks=0, fallback_cpu_s=0.0))
+            row["fallbacks"] += 1
+            row["fallback_cpu_s"] += r.get("cpu_s", 0.0)
+    except (OSError, ValueError):
+        pass
+    for r in rows.values():
+        tot = r["ok"] + r["fallbacks"]
+        r["fallback_rate"] = round(r["fallbacks"] / tot, 3) if tot else None
+        r["mean_queue_s"] = round(r["queue_s"] / r["jobs"], 3) if r.get("jobs") else None
+    return rows
+
+
+def print_clients():
+    rows = client_table()
+    print(f"{'client':18s} {'served':>7s} {'GPU s':>9s} {'mean wait':>9s} {'max wait':>9s} {'refused':>7s} "
+          f"{'fallbacks':>9s} {'fb rate':>7s} {'fb CPU s':>9s}")
+    for c, r in sorted(rows.items()):
+        print(f"{c:18s} {r['ok']:7d} {r['gpu_s']:9.1f} {(r['mean_queue_s'] or 0):9.2f} {r['queue_max_s']:9.2f} "
+              f"{r['refused']:7d} {r['fallbacks']:9d} {(r['fallback_rate'] or 0):7.2f} {r['fallback_cpu_s']:9.1f}")
+
+
 def _main():
     import argparse
-    ap = argparse.ArgumentParser(description="gpud control: start | stop | status | kernels | reload")
-    ap.add_argument("cmd", choices=["start", "stop", "status", "kernels", "reload"])
+    ap = argparse.ArgumentParser(description="gpud control: start | stop | status | kernels | reload | clients")
+    ap.add_argument("cmd", choices=["start", "stop", "status", "kernels", "reload", "clients"])
     ap.add_argument("--wait", type=float, default=0)
     ap.add_argument("--budget-mb", type=int, default=NEED_MB)
     ap.add_argument("--idle-exit", type=float, default=600)
@@ -311,6 +346,8 @@ def _main():
         print("started" if start_service(a.budget_mb, a.wait, a.idle_exit) else "already running or queued")
         if a.wait:
             print("ready" if g.ping() else "not ready yet (gpu_run.sh may be waiting for room)")
+    elif a.cmd == "clients":
+        print_clients()
     elif a.cmd == "reload":
         print(g.reload())
     elif a.cmd == "stop":
