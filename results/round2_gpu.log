@@ -30,3 +30,14 @@ frozen {'noun.artifact': 0.504, 'noun.person': 0.6048888888888889, 'noun.act': 0
 gate {'stage': 'noun.artifact', 'old_dev': {'noun.artifact': 0.5383333333333333}, 'chosen': 'adapter', 'cand': {'noun.artifact': 0.5683333333333334}}
 0 noun.artifact {'mix': [0.506, 0.617, 0.439], 'adapter': [0.512, 0.613, 0.457], 'both': [0.523, 0.622, 0.442], 'latest': [0.523, 0.622, 0.442], 'gated': [0.512, 0.613, 0.457]} 1804
 gate {'stage': 'noun.person', 'old_dev': {'noun.artifact': 0.5683333333333334, 'noun.person': 0.47}, 'chosen': 'adapter', 'cand': None}
+Terminated
+== exit 143 : nice -n 10 /srv/ai/venvs/pytorch/bin/python tools/e2e.py continual gpu /tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/nonneural-gpu/tools/e2e.py", line 143, in <module>
+    sys.exit(0 if compare(mode, out) else 1)
+                  ^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/nonneural-gpu/tools/e2e.py", line 128, in compare
+    b = json.load(open(os.path.join(out, "continual_gpu", "weights_A.json")))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e/continual_gpu/weights_A.json'
+== exit 1 : nice -n 10 /srv/ai/venvs/pytorch/bin/python tools/e2e.py compare continual /tmp/claude-1001/s/092890535642/scratchpad/gpud/e2e
