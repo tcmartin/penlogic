@@ -1,0 +1,6 @@
+5-fold CV top1 [189, 473] old (175, 69, 473) oracle 261
+train loss 2.1988
+  base_score         +1.000
+  align_lift         +0.057
+  lm_bpt             -0.011
+train top1 (new / old): (189, 69, 473) (175, 69, 473)

@@ -2,9 +2,82 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Round 2 (tag `code-freeze-2`, below):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
+**Round 3 (tag `code-freeze-3`, below):** a description-to-code corpus mined from local Python (75,157 pairs) trained the search prior, a code n-gram model and phrase alignments; held-out MBPP rose to 40/109, HumanEval stayed at 11/74.
+
+**Round 2 (tag `code-freeze-2`):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 3 (tag `code-freeze-3`)
+
+Round 2 showed that the checks recognise wrong answers, but the right program is usually not among the candidates. Round 3 therefore worked on generating candidates, using a corpus mined from local code. The number to move was the best possible score: is a right program anywhere in the pool?
+
+**Short answer:** held-out MBPP rose from 33/109 to **40/109** (36.7%): 7 tasks gained, none lost. HumanEval stayed at **11/74**, and a memory bug in the frozen system cost it candidates (below). The gain comes from the word-to-operation prior learned from the mined corpus (dev op-ranking AUC 0.878 to 0.899), which changes what the search builds first. Retrieval and editing over library code added almost nothing for benchmark-style tasks (2 more dev MBPP tasks, both by coincidence; none on HumanEval). Two more rounds of self-training again changed nothing beyond noise.
+
+| | MBPP held-out | HumanEval held-out |
+|---|---:|---:|
+| freeze-1 | 32/109 | 10/74 |
+| freeze-2 | 33/109 | 11/74 |
+| freeze-3 | **40/109** | **11/74** |
+| freeze-3 abstained | 10 | 31 |
+
+What changed on held-out MBPP. Five gains come from the search with the mined prior: "sequence given in the patterns array" (`arg0 == sorted(arg0, reverse=True)`); "closest smaller number" (`len(list(range(1, arg0)))`, a correct if odd `n - 1`); counting tuples regardless of order (`dict(collections.Counter([tuple(sorted(x)) for x in arg0]))`, not found before); `(2 ** arg0) // 2`; trapezium median `(arg0 + arg1) / 2`. Two come from ranking, where the ranker now prefers a stdlib function (`str.islower`, `min`). Exact McNemar test on 7 gained against 0 lost: p = 0.016.
+
+**Memory bug in the frozen system.** The round-3 tables (mined prior counts, index, n-gram model, alignments) add about 200 MB to each worker, and the workers keep freeze-1's 850 MB address-space limit. Under that limit the search, the sketches or the retrieval check sometimes hit a MemoryError. It is caught, so the task simply gets fewer candidates. On held-out this left 10 HumanEval tasks and a few MBPP tasks with no candidates at all (3 MBPP tasks logged the error); 8 HumanEval tasks that had an answer at freeze-2 were abstained. Rerunning three dev HumanEval tasks with a 1.5 GB limit (what the task allows) restored the missing candidates. The held-out numbers above are from the frozen code with the bug; we did not rescore. The fix for round 4 is one line: raise `PLC_WORKER_MEM` to 1.5 GB, or load the tables before the limit is set.
+
+Held-out was run once at tag `code-freeze-3` with `run_eval2.py --round3` (`results/heldout3-*.jsonl`). Dev was then run end to end with the same frozen code (`results/dev3-*.jsonl`): MBPP **54/148** (11 abstained, 5 MemoryErrors), HumanEval ****18/90** (35 abstained)**. Against freeze-2's 56/148 and 18/90, dev went down slightly while held-out MBPP went up by 7. Over dev and held-out MBPP together, freeze-3 has 94/257 against 89/257. The held-out gain is probably real but partly luck, and the two splits disagree on how large it is.
+
+### The mined corpus (`mine.py`)
+
+We walked the Python stdlib, the site-packages of the local conda environments and venvs, and the repos in ~/Projects and /srv/ai/projects (never /srv/ai/sealed, never this project). Identical files were read once. Every top-level function with a docstring or a comment right above it became a pair (first docstring paragraph, code without the docstring), skipping functions of 1 or over 40 lines. After deduplication by the normalised body (local names renamed), **75,157 unique pairs** remained; 14,810 of them use only builtins and the stdlib. Contamination filter: a function was dropped if its name is a HumanEval or MBPP test-split function name (345 drops across the two mining processes), if its normalised body equals a reference solution (16), or if its description shares an 8-word phrase with a benchmark description (13). The two processes covered 113,093 and 73,600 files (127,205 unique); the second was stopped early for time, so parts of ~/Projects and /srv/ai/projects were not read. Far fewer than "hundreds of thousands" of pairs.
+
+### What was learned from it
+
+- **Word-to-operation prior** (`mined_prior.py`): the mined functions as extra documents for the naive-Bayes prior, at weight 0.02 each. Dev mean ROC AUC for ranking the operations a reference solution uses rises from 0.878 to **0.899**; weights 0.05, 0.1 and 0.3 give 0.896, 0.894 and 0.888. This is the largest gain any word-to-operation source has given (the LLM weight-reading tables gave +0.005 to +0.010).
+- **Phrase-to-fragment alignments, IBM Model 1** (`align.py`, 74,136 pairs, 4 EM iterations): t(fragment | word). Examples: sort → `sorted` 0.15, maximum → `max`, minimum → `min`, lowercase → `lower` 0.34, uppercase → `upper` 0.25, reverse → `reversed`, sum → `sum` 0.19, length → `len`, square → `2`, `*`, `**`. Used as a ranking feature: the mean over a candidate's code fragments of log p(f | description) - log p(f).
+- **Code n-gram model** (`codelm.py`): 4-gram counts with interpolated absolute discounting over normalised Python tokens from 73,153 mined functions. 2.87 bits per token on 2,000 held-out mined functions, 3.44 on MBPP training references. It ranks edited and spliced candidates before they are checked, and gives the ranking feature `lm_bpt`. It does not generate code token by token: on its own an n-gram produces plausible fragments, not working functions, so it scores and orders; the search and the sketches build.
+
+### Generation by retrieval, editing and splicing (`mined_retrieve.py`)
+
+BM25 over the descriptions of 12,454 self-contained mined functions with 1-4 parameters. For each task the 30 nearest functions that fit the signature are renamed and adapted (both argument orders for two parameters, with the stdlib imports they need). Then they are edited: one numeric constant changed, or an operation swapped for its counterpart when the description asks for it (max/min, </>, upper/lower, any/all, first/last, ascending/descending, even/odd, startswith/endswith, sum/product). Retrieved one-argument functions are also spliced into statement sketches as a helper H: count, filter, map, sum, first match, all/any, max/min/sorted by key over the input list; next/previous number with H, count or list or sum of 1..n with H, the n-th number with H. Everything runs on the prompt's examples in the sandbox and only passing programs are kept.
+
+### Best possible score (is a right program in the pool?)
+
+| dev, best possible | freeze-2 pools | + mined retrieval/edit/splice | freeze-3 end to end |
+|---|---:|---:|---:|
+| MBPP (148) | 82 | 84 | 85 |
+| HumanEval (90) | 21 | 21 | 22 |
+
+The freeze-3 column is the dev run of the frozen system with every candidate dumped and labelled. On MBPP it has right programs for 5 tasks that the freeze-2 pools lacked (all from the search) and lost 4, one of them to the memory bug.
+
+- Mined retrieval added two MBPP tasks: "divisible by 11" via `is_divisible_by_16` (a coincidence the weak tests accept) and "word containing z" via a spliced stop-word helper. Library code rarely does what an exercise asks.
+- The mined prior was tested on the 66 dev MBPP tasks whose freeze-2 pool had no right program (search only, same budget). It found one for 5: tetrahedral number `math.comb(arg0 + 2, 3)` and `'z' in arg0` are real; three are coincidences. Tasks that already had a right program were not re-run, so any losses there are not counted.
+
+### Ranking
+
+On the same dev pools (freeze-2 search plus mined candidates), the freeze-3 ranker picks a right answer for 58 MBPP tasks where the freeze-2 ranker picks 54, and 18 for both on HumanEval.
+
+The round-2 ranker plus two new features, fitted on the 473 MBPP training pools with the round-2 score as a fixed offset: `align_lift` +0.057, `lm_bpt` -0.011 per bit. 5-fold CV top-1 on those pools is 189, against 185 for the round-2 ranker, whose score is in-sample there. Mined candidates get a fixed weight of -3, so they are chosen only when nothing else fits the examples: on dev their only passes were coincidences, and there were no labelled training pools with mined candidates to fit the weight.
+
+### Self-training, several rounds (`selftrain3.sh`, `mined_tasks.py`)
+
+We made 122 tasks from mined functions: simple argument types (int, str, list of ints, pairs) are tried in the sandbox until the function runs and its output varies, then the task is built like a generated task, with hidden input/output pairs from the function itself. When one of these tasks is searched, retrieval leaves out the function and any copy with the same name. Each round: search (budget 2 s, sketches 1 s, mined prior) on 60 mined-function tasks and 40 tasks of the training families of the generated set. Verified programs become prior documents; TD recomputes operation costs and sketch-family values. Evaluation after every round on 30 held-out mined-function tasks and 30 tasks of the 9 held-out generated families.
+
+| after round | mined-function tasks (30): best possible / top-1 | held-out generated families (30): best possible / top-1 |
+|---|---:|---:|
+| 0 (no self-training) | 14 / 14 | 10 / 3 |
+| 1 | 14 / 14 | 10 / 4 |
+| 2 | 14 / 14 | 10 / 4 |
+
+Round 0 verified programs for 44 of the 100 training tasks; TD over 773 derivations then made `len`, `int`, `eq`, `sub`, `mul` and a few more operations dearer. Nothing carried over beyond one task. Rounds this small (100 training tasks, 2-second searches) are what the load allowed.
+
+### Compute
+
+The machine ran at a load average of 45-57 on 4 cores the whole time, and the round was kept to 1-2 processes. Mining 127,000 unique files took 30 minutes with two processes. Each self-training round of 160 tasks took about 40 minutes at a 2-second search budget. The held-out run took about three hours (two processes, one per benchmark). The dev run of freeze-3 took another three and a half hours. numpy ran very slowly until BLAS was limited to one thread (`OPENBLAS_NUM_THREADS=1`; now set by `run_eval2.py`).
+
+### Round 3 files
+
+`mine.py` corpus miner · `mined_prior.py` prior counts and AUC evaluation · `align.py` IBM Model 1 · `codelm.py` code n-gram model · `mined_retrieve.py` retrieval, editing, splicing · `oracle3.py` best-possible measurement on pools · `mined_tasks.py` tasks from mined functions · `selftrain3.sh` multi-round self-training · `data/rank_weights3.json` round-3 ranker. The mined corpus and its indexes (`data/mined/`, 170 MB) are not committed; `mine.py` rebuilds them.
 
 ## Round 2 (tag `code-freeze-2`)
 
