@@ -62,7 +62,14 @@
   "factoid": 0.8,
   "choice": 0.92,
   "explanation": 1.01,
-  "explanation_frame": 1.01
+  "explanation_frame": 1.01,
+  "factoid_PERSON": 0.75,
+  "factoid_PLACE": 0.75,
+  "factoid_THING": 0.8,
+  "factoid_DATE": 0.55,
+  "factoid_NUMBER": 0.9,
+  "factoid_ORG": 0.8,
+  "factoid_WORK": 0.8
  },
  "cand1": {
   "bias": 0.0,

@@ -3,7 +3,7 @@
 Every answer is grounded: it quotes a retrieved passage (cited by source, title and passage id) or shows a
 computation whose inputs are cited facts. Otherwise it refuses.
 """
-import ast, math, operator, re, sys, json
+import ast, math, operator, os, re, sys, json
 from . import search, rank
 from .analyze import classify, Question
 from .text import content, words, sentences, stem, soft, IDF, STOP
@@ -153,7 +153,74 @@ def factoid_core(q):
     return cl, ""
 
 
+START_V = {"begin", "start", "found", "establish", "open", "create", "form", "launch", "break out", "outbreak", "declare", "sign"}
+END_V = {"end", "fall", "collapse", "dissolve", "close", "finish", "conclude", "die", "demolish"}
+
+
+def date_event(q):
+    """'In which year did X V?' answered from X's own article: a date in the same sentence as the verb V,
+    else the start or end of the period the lead gives. Cited; None if nothing clear."""
+    if q.atype != "DATE" or not q.entities:
+        return None
+    m = re.search(r"\b(did|does|do|was|were|is|are|has|had|have)\s+(?:the\s+)?(.+?)\s+(?:first\s+)?([a-z]+)(?:\s+(?:in|on|at|to|for|from|with|out|down|up|off|apart)\b.*)?\s*\??$", q.stem.strip())
+    if not m:
+        return None
+    verb = m.group(3).lower()
+    if m.group(1).lower() not in ("did", "does", "do"):
+        lem = [w.lemma.lower() for sw in QF.parse_of(f"It was {verb}.") for w in sw if w.form.lower() == verb]
+        verb = lem[0] if lem else verb
+    subj = max(q.entities, key=len)
+    art = find_article(subj) or resolve_entity(subj)
+    if not art:
+        return None
+    W = search.wiki()
+    hits = W.article(art["aid"], 3)
+    for h in hits:
+        for snt in sentences(C2.fix_ranges(clean_passage(h["x"]))):
+            ws = [w for sw in QF.parse_of(snt) for w in sw]
+            syn = {"start": {"start", "begin", "commence", "break"}, "begin": {"start", "begin", "commence", "break"},
+                   "end": {"end", "conclude", "finish"}, "finish": {"end", "conclude", "finish"}}
+            same = syn.get(verb, {verb})
+            head_words = {t.lower() for t in content(subj)} | {"it", "war", "they"}
+            vpos = []
+            for w in ws:
+                if w.lemma.lower() in same and w.upos == "VERB":
+                    subjs = [k for k in ws if k.head == w.i and k.deprel.startswith("nsubj")]
+                    # the event's subject must be the thing asked about ("the war began", "Titanic sank")
+                    opener = any(stem(k.lemma.lower()) in head_words for k in ws[:6])
+                    if any(stem(k.lemma.lower()) in head_words or k.lemma.lower() in head_words for k in subjs) or \
+                       (opener and any(k.lemma.lower() in ("that", "which", "who") for k in subjs)) or \
+                       (not subjs and any(stem(k.lemma.lower()) in head_words for k in ws[:max(1, ws.index(w))])):
+                        vpos.append(w.start)
+            if not vpos:
+                continue
+            ds = C2.dates_in(snt)
+            if not ds:
+                continue
+            # nearest date after the verb, else nearest before
+            after = [d for d in ds if d[1] >= vpos[0]]
+            d = (after or sorted(ds, key=lambda x: abs(x[1] - vpos[0])))[0]
+            if d[1] - vpos[0] > 120:
+                continue
+            return {"answer": f"{d[0][0]} [{cite(h)}]", "refused": False, "confidence": 0.85, "citations": [cite(h)],
+                    "route": "date-event", "support": snt}
+    if verb in START_V or verb in END_V:
+        P = C2.period(sys.modules[__name__], subj)
+        if P and P[1] and P[0] < P[1]:
+            d = P[1] if verb in END_V else P[0]
+            return {"answer": f"{d[0]} [{cite(P[2])}]", "refused": False, "confidence": 0.8, "citations": [cite(P[2])],
+                    "route": "date-period", "support": P[3]}
+    return None
+
+
 def factoid(q, want_cands=False):
+    if not want_cands:
+        try:
+            de = date_event(q)
+        except Exception:
+            de = None
+        if de:
+            return de
     cl, why = factoid_core(q)
     if cl is None:
         return refuse("factoid", why)
@@ -178,7 +245,7 @@ def factoid(q, want_cands=False):
     if want_cands:
         res["_cands"] = cl
         res["_conf"] = conf
-    if conf < rank.threshold("factoid", 0.5):
+    if conf < rank.threshold("factoid_" + q.atype, rank.threshold("factoid", 0.5)):
         r = refuse("factoid", "low confidence", conf, {"best_guess": top.text})
         if want_cands:
             r["_cands"] = cl
@@ -516,15 +583,68 @@ def explanation(q, src="wiki"):
 
 
 # ------------------------------------------------------------------ how-to (local docs first)
+_MAN = None
+HOWTO_GENERIC = {"command", "line", "linux", "terminal", "shell", "way", "best", "use", "using", "unix", "system", "computer", "my", "i"}
+HOWTO_WEAK = {"show", "see", "print", "find", "get", "check", "display", "make", "file", "run", "out", "current", "new", "text"}
+
+
+def man_names():
+    global _MAN
+    if _MAN is None:
+        try:
+            _MAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "man_names.json")))
+        except Exception:
+            _MAN = {}
+    return _MAN
+
+
+def howto_verb(ql):
+    m = re.match(r"^how (?:do|can|could|would|should) (?:i|you|we|one) (?:\w+ly )?(\w+)", ql) or re.match(r"^how to (\w+)", ql) \
+        or re.match(r"^(?:what|which) (?:command|option|flag) (?:do i use to |is used to |to |can )?(\w+)", ql)
+    return m.group(1) if m else ""
+
+
+def discover_command(q, verb):
+    """Pick a command whose one-line NAME description matches the question (verb and objects)."""
+    D = search.docs()
+    terms = [t for t in q.terms if t not in HOWTO_GENERIC and t not in HOWTO_WEAK]
+    if len(terms) < 1:
+        return None
+    w = idf("docs")(terms)
+    scored = []
+    for title, e in man_names().items():
+        dt = set(content(e["desc"] + " " + e["names"].replace(",", " ")))
+        if not dt:
+            continue
+        if "-" in title.split("(")[0] and not any(p in q.stem.lower() for p in title.split("(")[0].split("-")[:1]):
+            continue  # docker-system-df, xdg-user-dir: subcommands of tools the question doesn't name
+        hit = [t for t in terms if t in dt or any(soft(t, x) >= 0.8 for x in dt)]
+        if len(hit) < min(2, len(terms)):
+            continue
+        sc = sum(w[t] for t in hit) / (sum(w.values()) or 1)
+        if verb and (stem(verb) in dt or any(soft(stem(verb), x) >= 0.8 for x in dt)):
+            sc += 0.25
+        sc -= 0.01 * len(dt)
+        scored.append((sc, title))
+    scored.sort(reverse=True)
+    if not scored or scored[0][0] < 0.6 or (len(scored) > 1 and scored[0][0] - scored[1][0] < 0.1):
+        return None
+    t = scored[0][1]
+    arts = D.title(t)
+    return (arts[0], scored[0][0]) if arts else None
+
+
 def howto(q):
     D = search.docs()
     ql = q.stem.lower()
+    verb = howto_verb(ql)
     cmd = None
+    named = False
     if D is not None:
         ws = re.findall(r"[a-z][a-z0-9_.+-]*", ql)
         found = []
         for i, w in enumerate(ws):
-            if w in STOP or w in ("how", "do", "can", "list", "make", "file", "files", "using", "use", "command", "with", "i", "to", "all", "ones", "lines", "line", "search", "show", "find", "copy", "print", "change"):
+            if w in STOP or w in ("how", "do", "can", "list", "make", "file", "files", "using", "use", "command", "with", "i", "to", "all", "ones", "lines", "line", "search", "show", "find", "copy", "print", "change", "see", "create", "remove", "send", "save", "check", "keep", "edit", "convert", "compare", "watch", "download", "replace", "rename", "clone"):
                 continue
             for sec in ("1", "8"):
                 arts = D.title(f"{w}({sec})")
@@ -532,46 +652,65 @@ def howto(q):
                     prev = ws[i - 1] if i else ""
                     found.append((2 if prev in ("with", "using", "use", "the", "in", "command") else 1, i, arts[0]))
                     break
+        # "git commit", "git log": a subcommand page
+        mg = re.search(r"\bgit\b", ql)
+        if mg:
+            for w in ws:
+                if w != "git" and D.title(f"git-{w}(1)"):
+                    found.append((3, 0, D.title(f"git-{w}(1)")[0]))
+                    break
         if found:
             cmd = max(found, key=lambda x: (x[0], x[1]))[2]
-    if D is not None:
-        terms = [t for t in q.terms if t not in ("command", "option", "flag", "way", "best", "linux", "shell", "terminal", "use", "using")]
-        if cmd:
-            terms = [t for t in terms if t != stem(cmd["t"].split("(")[0].lower())]
-        qw = idf("docs")(terms) if terms else {}
-        hits = D.search(" ".join(terms), k=12, lo=cmd["first"], hi=cmd["end"]) if cmd else D.search(" ".join(terms), k=12)
+            named = True
+        else:
+            dc = discover_command(q, verb)
+            if dc:
+                cmd = dc[0]
+    if D is None or cmd is None:
+        return refuse("howto", "no man page for the task")
+    cname = cmd["t"].split("(")[0]
+    e = man_names().get(cmd["t"], {})
+    cparts = {stem(p) for p in re.split(r"[-\s]", cname.lower()) if p}
+    dterms = set(content(e.get("desc", "") + " " + e.get("names", "").replace(",", " ")))
+    # qualifiers: what the question asks beyond the command's own purpose ("numerically", "with a message")
+    qual = [t for t in q.terms if t not in HOWTO_GENERIC and t not in HOWTO_WEAK and t not in cparts and t not in ("file", "files")
+            and not (t in dterms or any(soft(t, x) >= 0.8 for x in dterms))]
+    if not qual:
+        if not e.get("desc"):
+            return refuse("howto", "no description for the command")
+        text = f"{cname} — {e['desc']}" + (f". Usage: {e['synopsis']}" if e.get("synopsis") else "")
+        conf = 0.8 if named else 0.75
+        h = D.article(cmd["aid"], 1)[0]
+    else:
+        qw = idf("docs")(qual)
+        hits = D.search(" ".join(qual), k=12, lo=cmd["first"], hi=cmd["end"])
         best = None
         for h in hits:
-            lines = [l for l in h["x"].split("\n")]
+            lines = h["x"].split("\n")
             for i, l in enumerate(lines):
-                s = l.strip()
-                if not s:
+                st = l.strip()
+                if not st.startswith("-"):
                     continue
-                if s.startswith("-"):
-                    desc = s
-                    j = i + 1
-                    while j < len(lines) and lines[j].strip() and not lines[j].strip().startswith("-") and j < i + 4:
-                        desc += " " + lines[j].strip()
-                        j += 1
-                    m = F.match_frac(qw, content(desc))
-                    sc = m + 0.2
-                else:
-                    desc = s
-                    m = F.match_frac(qw, content(desc))
-                    sc = m
-                if best is None or sc > best[0]:
-                    best = (sc, m, desc, h)
-        if best and best[1] >= 0.5 and cmd:  # without a named command, man-page matches pick the wrong tool
-            name = best[3]["t"]
-            conf = min(0.95, 0.35 + 0.55 * best[1] + 0.1) if cmd else min(0.7, 0.2 + 0.5 * best[1])
-            if conf >= rank.threshold("howto", 0.6):
-                flat = re.sub(r"\s+", " ", best[2])
-                text = f"{name.split('(')[0]}: {flat}"
-                r = ok("howto", text, conf, [best[3]])
-                r["answer"] = text + f" [{r['citations'][0]}]"
-                return r
-    # no Wikipedia fallback: without a named command's man page, how-to answers were unrelated sentences
-    return refuse("howto", "no man page for a named command")
+                desc = st
+                j = i + 1
+                while j < len(lines) and lines[j].strip() and not lines[j].strip().startswith("-") and j < i + 4:
+                    desc += " " + lines[j].strip()
+                    j += 1
+                opt_names = " ".join(re.findall(r"--?([a-z][\w-]*)", st.split("  ")[0]))
+                mf = F.match_frac(qw, content(desc + " " + opt_names.replace("-", " ")))
+                if best is None or mf > best[0]:
+                    best = (mf, desc, h)
+        if not best or best[0] < 0.7:
+            return refuse("howto", "no option matches what the question adds")
+        flat = re.sub(r"\s+", " ", best[1])
+        text = f"{cname}: {flat}"
+        conf = min(0.95, 0.45 + 0.4 * best[0] + (0.1 if named else 0.0))
+        h = best[2]
+    if conf < rank.threshold("howto", 0.7):
+        return refuse("howto", "weak match", conf)
+    r = ok("howto", text, conf, [h])
+    r["answer"] = text + f" [{r['citations'][0]}]"
+    return r
 
 
 # ------------------------------------------------------------------ yes / no
@@ -582,7 +721,96 @@ def _same(a, b):
     return ka == kb or (" " + kb + " ") in (" " + ka + " ") or (" " + ka + " ") in (" " + kb + " ")
 
 
+MODAL = re.compile(r"\b(intended to|planned to|was to|were to|was supposed to|attempted to|tried to|proposed|hoped to|aimed to|would have|was meant to)\b", re.I)
+NEGATE = re.compile(r"\b(failed to|never|did not|didn't|was not|were not|wasn't|weren't|no longer|aborted|cancelled|canceled|was unable to|could not)\b", re.I)
+DEMONYM_ADJ = re.compile(r"\b(American|British|English|French|German|Italian|Spanish|Portuguese|Russian|Chinese|Japanese|Korean|Indian|Greek|Roman|Egyptian|Dutch|Swedish|Norwegian|Danish|Polish|Austrian|Swiss|Belgian|Irish|Scottish|Welsh|Canadian|Mexican|Brazilian|Australian|Persian|Turkish|Arab|Thracian|Macedonian|Byzantine|Ottoman|Mongol|Prussian|Hungarian|Czech|Finnish|Israeli|Iranian|Iraqi|Syrian|Vietnamese|Thai|Filipino|Indonesian)\b")
+PATHOGENS = {"virus": "virus", "viruse": "virus", "viral": "virus", "bacteria": "bacterium", "bacterium": "bacterium", "bacterial": "bacterium",
+             "fungus": "fungus", "fungi": "fungus", "fungal": "fungus", "parasite": "parasite", "parasitic": "parasite", "prion": "prion", "protozoan": "parasite"}
+
+
+def _lead_text(name, n=3):
+    art = find_article(name) or resolve_entity(name)
+    if not art:
+        return None, None, []
+    h, ss = lead_sentences(art["aid"], n)
+    if not ss or re.search(r"\bmay (also )?refer to\b", ss[0]):
+        return None, None, []
+    return art, h, ss
+
+
+def yesno_rules(q):
+    """Direct checks against the subject's own lead: class with a clashing nationality, location in one
+    country or another, adjectives, 'caused/spread by'. Returns an answer dict or None."""
+    from .places import COUNTRIES, CONTINENTS
+    s = q.stem.strip().rstrip("?")
+    # X caused / spread / transmitted by Y
+    m = re.match(r"^(?:is|are|was|were)\s+(?:the\s+)?(.+?)\s+(caused|spread|transmitted|carried)\s+by\s+(?:an?\s+|the\s+)?(.+)$", s, re.I)
+    if m:
+        x, verb, y = m.group(1), m.group(2).lower(), m.group(3)
+        art, h, ss = _lead_text(x)
+        if ss:
+            lead = " ".join(ss)
+            mm = re.search(r"\b(?:caused|spread|transmitted|carried)\s+(?:mainly |mostly |primarily |usually )?by\s+(?:an?\s+|the\s+)?([^.;,]+)", lead)
+            if mm:
+                got = mm.group(1).lower()
+                yt = content(y)
+                if yt and all(any(soft(t, g) >= 0.8 or g.startswith(t[:5]) for g in content(got)) for t in yt):
+                    return {"answer": f'Yes according to "{ss[0]}" [{cite(h)}]', "refused": False, "confidence": 0.85, "citations": [cite(h)], "route": "yesno-rule"}
+                py = {PATHOGENS[t] for t in content(y) if t in PATHOGENS}
+                pg = {PATHOGENS[t] for t in content(got) if t in PATHOGENS}
+                if py and pg and not (py & pg):
+                    return {"answer": f'No according to "{mm.group(0)}" [{cite(h)}]', "refused": False, "confidence": 0.8, "citations": [cite(h)], "route": "yesno-rule"}
+        return None
+    # X in / part of Y (countries and continents are exclusive at the same level)
+    m = re.match(r"^(?:is|are|was|were|does|do)\s+(?:the\s+)?(.+?)\s+(?:located\s+|situated\s+)?(?:in|part of|a part of|lie in|lies in)\s+(?:the\s+)?(.+)$", s, re.I)
+    if m:
+        x, y = m.group(1), m.group(2).strip()
+        yk = next((c for c in list(COUNTRIES) + list(CONTINENTS) if c.lower() == y.lower()), None)
+        if yk:
+            art, h, ss = _lead_text(x)
+            if ss:
+                lead = " ".join(ss)
+                same_level = COUNTRIES if yk in COUNTRIES else CONTINENTS
+                named = [c for c in same_level if re.search(r"\b" + re.escape(c) + r"\b", lead)]
+                if yk in named:
+                    if len(named) == 1 or re.search(r"\b(?:and|between|shared by)\b", s):
+                        return {"answer": f'Yes according to "{ss[0]}" [{cite(h)}]', "refused": False, "confidence": 0.8, "citations": [cite(h)], "route": "yesno-rule"}
+                    return None
+                others = [c for c in same_level if c != yk and re.search(r"\b(?:in|of)\s+(?:the\s+)?(?:\w+\s+){0,3}" + re.escape(c) + r"\b", lead)]
+                if len(others) == 1:
+                    return {"answer": f'No, it is in {others[0]} according to "{ss[0]}" [{cite(h)}]', "refused": False, "confidence": 0.75, "citations": [cite(h)], "route": "yesno-rule"}
+        return None
+    # X is/was (a) NATIONALITY Y  -> the lead names a different nationality
+    m = re.match(r"^(?:is|are|was|were)\s+(?:the\s+)?(.+?)\s+(?:an?\s+)?(\w+)(?:\s+(.+))?$", s, re.I)
+    if m:
+        x, adj, rest = m.group(1), m.group(2), m.group(3) or ""
+        if DEMONYM_ADJ.fullmatch(adj) and x[:1].isupper():
+            art, h, ss = _lead_text(x)
+            if ss:
+                first = ss[0][:300]
+                found = [d for d in DEMONYM_ADJ.findall(first)]
+                if adj in found:
+                    if not rest or all(any(soft(t, f) >= 0.8 for f in content(first)) for t in content(rest)):
+                        return {"answer": f'Yes according to "{ss[0]}" [{cite(h)}]', "refused": False, "confidence": 0.8, "citations": [cite(h)], "route": "yesno-rule"}
+                elif found:
+                    return {"answer": f'No, according to "{ss[0]}" [{cite(h)}]', "refused": False, "confidence": 0.75, "citations": [cite(h)], "route": "yesno-rule"}
+    # "Is Nepal landlocked?", "Is Mount Etna an active volcano?"
+    m = re.match(r"^(?:is|are|was|were)\s+(?:the\s+)?([A-Z][\w .'-]+?)\s+(?:an?\s+)?([a-z][\w -]+)$", s)
+    if m:
+        x, pred = m.group(1), m.group(2)
+        pt = content(pred)
+        art, h, ss = _lead_text(x)
+        if ss and pt:
+            first = content(ss[0])
+            if all(t in first for t in pt):
+                return {"answer": f'Yes according to "{ss[0]}" [{cite(h)}]', "refused": False, "confidence": 0.8, "citations": [cite(h)], "route": "yesno-rule"}
+    return None
+
+
 def yesno(q):
+    r0 = yesno_rules(q)
+    if r0:
+        return r0
     s = q.stem.strip().rstrip("?")
     sl = s.lower()
     # 1) "Is X the Y of Z" / "Was X the first ..." -> slot question
@@ -678,6 +906,12 @@ def yesno(q):
         if ok_order and pos:
             sw = re.findall(r"[A-Za-z][\w'-]*", snt)
             span_words = [w for w in sw[1:] if w[:1].isupper() and w.lower() not in qwords and w.lower() not in STOP]
+        if MODAL.search(snt) or NEGATE.search(snt):
+            # "Apollo 13 was intended to land on the Moon, but ... aborted": the sentence does not assert it
+            if MODAL.search(snt) and NEGATE.search(snt) or re.search(r"\b(failed to|never)\b", snt, re.I):
+                return {"answer": f'No according to "{snt}" [{cite(best[2])}]', "refused": False, "confidence": 0.7,
+                        "citations": [cite(best[2])], "route": "yesno-modality"}
+            return refuse("yesno", "support sentence is modal or negated")
         if ok_order and pos and pos[-1] - pos[0] <= len(st) + 3 and lead_ok and not span_words:
             return {"answer": f'Yes according to "{snt}" [{cite(best[2])}]', "refused": False, "confidence": 0.75,
                     "citations": [cite(best[2])], "route": "yesno-support"}
@@ -1074,6 +1308,12 @@ def answer(question, options=None):
         q.qclass = "choice"
     if q.qclass != "choice" and arithmetic(q.stem):
         q.qclass = "compute"
+    elif re.search(r"\b(sum|total|average|mean|product|difference|remainder)\s+of\b|\bminus\b|\bplus\b|\bdivided by\b|\bmultiplied by\b|\btimes\b", q.stem, re.I) \
+            and not re.search(r"\d", q.stem):
+        # arithmetic over values that are not in the question (e.g. from an earlier tool result) is not ours to answer
+        r = refuse("compute", "arithmetic over values not given in the question")
+        r["qclass"], r["atype"] = "compute", q.atype
+        return r
     try:
         if q.qclass == "compute":
             r = compute(q)  # no factoid fallback: it returned date fragments instead of computing

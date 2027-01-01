@@ -387,8 +387,10 @@ def lookup_leads(keys_surface):
     for i in range(0, len(items), 200):
         chunk = items[i:i + 200]
         r = W._ask("L\t" + "|".join(s.replace("|", " ").replace("\t", " ") for _, s in chunk))
-        for (k, _), ld in zip(chunk, r["leads"]):
-            if ld:
+        for (k, surf), ld in zip(chunk, r["leads"]):
+            # the title key ignores punctuation and case ("Paris" would match ".paris", the domain):
+            # only accept a lead whose title is the candidate itself
+            if ld and re.sub(r"\s*\(.*\)$", "", ld["t"]).lower().strip() == surf.lower().strip():
                 out[k] = ld
     return out
 
