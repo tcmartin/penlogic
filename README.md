@@ -95,9 +95,13 @@ single observed continuation cannot give.
 
 ## Not done, and why
 
-- Active selection: `screen` scores windows by table loss minus teacher loss, and round 2 screening lists
-  (wiki remainder, Python, Rust, GSM8K) are ready in `/srv/ai/projects/nonneural-lm-data/distill/r2/`.
-  The screening run (unit distill-r2screen) is waiting for GPU room and has not run.
+- Active selection, partly: `screen` scores a window by table loss minus teacher loss (order-2 counts plus
+  the 120 MB plain side table, against the teacher's own bits). The screening pass got GPU room from 20:39
+  to 21:08 and 21:38 to 21:47: 190 wiki windows, all 21 GSM8K windows and 9 Rust windows
+  (`r2/scores_*.tsv`). Wiki windows range from -0.18 to 1.13 bits/byte reducible (mean 0.62), so picking
+  windows matters; GSM8K (3.1) and Rust (5.8) are far less covered than wiki. The wiki pass ended with a
+  second CUDA out-of-memory error when another job filled the GPU; Glimmer stayed healthy both times.
+  The full round-2 teacher pass on the selected windows did not run.
 - Dialogue text: none on this machine; downloading a corpus needs Trevor's approval.
 - GPU table arithmetic: not useful here. Building a soft table from 6 MB takes 42 s and 120 MB of plain text
   about 12 minutes on one CPU thread; the time goes into scoring, whose mixer is sequential.
