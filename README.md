@@ -628,3 +628,14 @@ rewrite, then the structure roleform (`gsm2/run5.py`, `gsm2/decide5.py`).
 |---|---|---|
 | dev-check (1,490) | 63 / 85 | 68 / 93 |
 | reworded 420 (now dev) | 13 / 24 | 17 / 29 |
+
+Scored once at math-freeze-5 (b8c9904):
+
+| Set | freeze-4 | freeze-5 | freeze-5 score (right − 2 × wrong) |
+|---|---|---|---|
+| GSM8K test (1,319) | 39 / 70 | 40 / 74 | −28 (freeze-4: −23) |
+| fresh reworded held-out (400 test problems) | 7 / 14 | 8 / 17 | −10 (freeze-4: −7) |
+
+frameform2 alone was 20/20 on dev-train and 6/7 on dev-check but 3/7 on test and 1/1 on the
+held-out set: its precision did not transfer. The freeze-5 chain adds one right answer and three
+wrong ones on test, so it is worse than freeze-4 under the −2 weighting.
