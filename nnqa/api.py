@@ -95,7 +95,15 @@ def factoid_core(q):
                 if x not in seen:
                     seen.add(x)
                     uniq.append(x)
-            c.feats.update(QF.cand_feats(qf, wh, c.text, uniq[:3], soft))
+            ff = QF.cand_feats(qf, wh, c.text, uniq[:3], soft)
+            fs_ = ff.pop("_sent", None)
+            c.feats.update(ff)
+            if fs_:
+                # cite the sentence whose frame answers the question
+                for o in c.occ:
+                    if o[1] == fs_:
+                        c.best = (c.best[0] if c.best else 0.0, o[6], fs_)
+                        break
             c.feats["fr_done"] = 1.0
         else:
             c.feats.update({"fr_pred": 0.0, "fr_slot": 0.0, "fr_agree": 0.0, "fr_all": 0.0, "fr_wrong": 0.0, "fr_done": 0.0})

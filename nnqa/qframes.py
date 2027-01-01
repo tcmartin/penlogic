@@ -133,6 +133,8 @@ def cand_feats(qf, wh, cand_text, sentences, soft):
             allf = ps * slot * (0.5 + 0.5 * agree)
             if allf > out["fr_all"] or (allf == out["fr_all"] and ps > out["fr_pred"]):
                 out.update({"fr_pred": ps, "fr_slot": slot, "fr_agree": agree, "fr_all": allf})
+                if allf > 0:
+                    out["_sent"] = sent
             if wrong and ps >= 0.7 and not slot:
                 out["fr_wrong"] = 1.0
     return out
