@@ -17,7 +17,6 @@ COST.update(json.loads(P.read_text()) if P.exists() else {})
 
 # --- message normalisation
 def chunks(ws):
-	"""'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028]."""
 	out, cur, big = [], None, 0
 	for w in ws:
 		if w == "and":
@@ -39,7 +38,6 @@ def chunks(ws):
 
 
 def norm(s):
-	"""Spoken numbers, dates and lists to digits; self-repairs ('42 um no 43'); terse story lines."""
 	s = re.sub(r"\s+comma\s+", ", ", s)
 	for v, p in (("went to", r"goes|heads|walks|moves|runs|travels|over"), ("took", r"takes|grabs|snags|picks up|gets"), ("dropped", r"drops|puts down|sets down|discards"), ("gave", r"gives|hands|passes")):
 		s = re.sub(r"(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:" + p + r")(?: to| into)? (?!the |to )", rf"\1 {v} the ", s)  # terse story lines
@@ -74,8 +72,8 @@ def norm(s):
 
 
 # --- operations
-class Y(str):
-	"""A verdict; .v is the value it is about."""
+class Y(str):  # a verdict; .v is the value it is about
+	pass
 
 
 def yes(v, ok, text):
@@ -195,12 +193,10 @@ OPS = [
 	(r"where(?:abouts)?|which room|what room|(?<='s )room|(?:the )?(?:room|place)(?= (?:where|that|in which|with|of|\w+ (?:is|was|ended up) in))|location|located", "w:w", lambda f, w: f.where(wd(w))),
 	(r"who(?:'s| has| is)? (?:got|has|holding|carrying)|who has|holder|whose hands|who ended up with|whoever (?:has|holds|is holding|got)|(?:the )?(?:person|one) (?:who has|holding|with)", "w:w", lambda f, w: f.holder(wd(w).lower().removeprefix("the "))),
 	(r"(?:how many |number of )?(?:things|items|objects)(?: is| does)?", "w:n", lambda f, w: as_num(f.ask(f"How many objects is {wd(w).capitalize()} carrying?").replace("none", "0"))),
-	(r"(?:the )?(?:things|items|objects) (?:held|carried) by", "w:w", lambda f, w: f.ask(f"What is {wd(w).capitalize()} carrying?").replace(",", ", ")),
 	(r"(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)", "w:n", lambda f, w: sum(f.ask(f"Where is {p}?") == wd(w).lower().removeprefix("the ") for p in f.people())),
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (  # the truth-teller puzzle, for each kind
 	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
 	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that |whoever )?(?:is |always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
-	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
 	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
 	(r"plus|\+|added to|add|(?:more|greater) than", "nn:n", lambda f, a, b: num(a) + num(b)),
 	(r"(?:less|fewer) than", "nn:n", lambda f, a, b: num(b) - num(a)),
@@ -243,7 +239,6 @@ def kind(v):
 
 
 def asks_for(cl, f=None):
-	"""A request marker or any operation word: the clause may not be skipped."""
 	return re.search(r"\b(?:what|which|who|whose|where|how)\b", cl, re.I) or "?" in cl and len(cl.split()) > 2 or any(p.search(cl) for p, _, _ in OPS) or f is not None and not f.chatter
 
 
@@ -255,7 +250,7 @@ def marked(cl):
 
 # --- tokens
 REWRITE = [(r"^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
-		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
+		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
 		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?(?:sum|total) of (its|their|the) digits(?: (?:of|in))?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
 		   (r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2"),
@@ -286,7 +281,6 @@ def flat(t, pre=()):
 
 
 def tokens(f, s, text):
-	"""(start, end, kind, payload, source); kinds: op, v(alue), w(eak word), r(eference), c(onnector)."""
 	low = s.lower()
 	spans = []
 	for m in re.finditer(GRID + r"|\[[-\d,\s]*\]", s):
@@ -390,7 +384,6 @@ def unv(v):
 
 
 def parse_tokens(f, toks, hist, ctx):
-	"""Chart: C[i][j] maps (kind, value) to (cost, value) for tokens i..j-1."""
 	n = len(toks)
 	C = [[{} for _ in range(n + 1)] for _ in range(n + 1)]
 	cell = lambda i, j: list(C[i][j].values())
@@ -468,7 +461,6 @@ def parse_tokens(f, toks, hist, ctx):
 
 
 def pieces(f, toks, hist, ctx, qt):
-	"""Plans as consecutive pieces: [(cost, [values])], cheapest first."""
 	memo = {}
 
 	def go(i, h, n):
@@ -498,7 +490,6 @@ def pieces(f, toks, hist, ctx, qt):
 
 
 def parse(f, cl, text, ctx=()):
-	"""A clause as [(value, is_out, verdict)]; raises Fail."""
 	m = re.search(r",?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?", cl, re.I)
 	if m:  # "if I am 40"
 		f.facts["age"], cl = f"{m.group(1)} years old", cl[:m.start()] + " " + cl[m.end():]
@@ -562,7 +553,6 @@ grid = lambda t: [[as_num(x) for x in re.findall(r"-?\d+", r)] for r in re.finda
 
 
 def context_values(text):
-	"""Grids, lists, dates and option lists anywhere in the conversation, nearest first."""
 	out = [grid(m.group(0)) for m in re.finditer(GRID, text)]
 	pairs = [m.span() for m in asks.PAIR.finditer(text)] + [m.span() for m in re.finditer(GRID, text)]
 	for m in re.finditer(r"\[[-\d,\s]+\]", text):

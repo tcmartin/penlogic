@@ -8,7 +8,6 @@ STOPN = {"everyone", "everybody", "each", "some", "who", "which", "how", "the", 
 
 
 def tf(s):
-	"""Rewrite truth/lie wording into T and F tokens; sets of people become TS and FS."""
 	s = re.sub(r"(?<=[a-z]) ?(?:&|\+|/) ?(?=[a-z])", " and ", s.lower())
 	s = re.sub(r"\b(?:habitual|consistent|compulsive) ", "", s).replace("never lie", "always tells the truth and never lie")
 	s = re.sub(r",? \(?(?:for the record|by the way|btw|we know that much|incidentally|mind you|given)\)?,?(?=[ .,]|$)|,? both (?:honest|truthful|truth[- ]?tellers) or both (?:liars|lying|dishonest)", "", s)
@@ -42,7 +41,6 @@ PROPS = [(re.compile(p.replace("N", N).replace("(T|F)", "(t|f)")), f) for p, f i
 
 
 def prop(s):
-	"""A proposition as (function, names, truth) or None."""
 	for p, f in PROPS:
 		m = p.fullmatch(s)
 		if m:
@@ -55,7 +53,6 @@ def prop(s):
 
 
 def claim(sent):
-	"""A claim ("x says p", "according to x, p") or a fact ("x t") as (constraint, names, is_fact)."""
 	sent = re.sub(r"^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while|whereas)\b,?\s*)+", "", sent.strip(" ,.!?;"))
 	if ":" in sent:
 		return claim(sent.rsplit(":", 1)[1])
@@ -83,7 +80,6 @@ def claim(sent):
 
 
 def puzzle(text, me="Me", tool=None):
-	"""Return the unique assignment {name: honest} or None."""
 	text = re.sub(r"\bI\b", me, re.sub(r"\bI(?:'m| am)\b", me + " is", text))
 	cons, names, said = [], set(), set()
 
@@ -122,7 +118,6 @@ def puzzle(text, me="Me", tool=None):
 
 
 def pq(phrase, sol, me="Me"):
-	"""Answer a puzzle question or noun phrase, or None."""
 	if not sol:
 		return None
 	s = tf(phrase).replace(" in the puzzle", "").replace(" here", "").replace(" there", "")
@@ -151,7 +146,6 @@ STORY = re.compile(r"(?:(?:after that|afterwards|later|then|next|meanwhile|final
 
 
 def event(s):
-	"""Map an unfamiliar event verb onto a known one through word neighbours, or mark the line."""
 	import json, pathlib
 	known = json.loads((pathlib.Path(__file__).parent / "verbs.json").read_text())
 	w = s.split()
@@ -170,7 +164,6 @@ def event(s):
 
 
 def events(s):
-	"""Story events in a run-on sentence, and the rest of the sentence."""
 	if story(s):
 		return [s], ""
 	ev, keep, subj, verb = [], [], None, None
@@ -217,7 +210,6 @@ OPWORDS = r"\b(?:backwards?|reversed?|reverse|capitals?|caps|uppercase|words?|le
 
 
 def filler(cl):
-	"""An unparsed clause that asks for nothing: greetings, framing, format requests, statements."""
 	if any(re.search(p, cl, re.I) for p, k in MEM if k in ("age", "fav", "work", "home", "origin")):
 		return True
 	s = re.sub(r"\b(?:just|only) (?:the |a )?(?:number|answer|word|digits?|name)\b.*|\bshow (?:your|the) (?:work|reasoning|steps)\b.*|\(?\b\d\)|\bq\d\b|\bsame rule\b", "", cl.strip(), flags=re.I)
@@ -240,7 +232,6 @@ def sentences(text):
 
 
 def context(s):
-	"""What kind of setup sentence this is, or None if it may be a request."""
 	if story(s):
 		return "story"
 	if PAIR.search(s) and not re.search(r"\?|\b(?:what|how|which)\b", PAIR.sub("", s), re.I):
@@ -256,7 +247,6 @@ def context(s):
 
 
 def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
-	"""Answer a multi-skill request with the value grammar; None if any part is not understood."""
 	import json
 	users = [m.get("content") for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
 	users = [spell(u, "\n".join(users)) for u in users]
@@ -313,7 +303,6 @@ from pipeline import NUMW as NUM, TENS
 
 
 def wnum(s):
-	"""'42', 'forty-two', 'eighty two' -> int, else None."""
 	s = s.strip().lower().replace("-", " ")
 	if s.isdigit():
 		return int(s)
@@ -390,9 +379,8 @@ MEMQ = [(r"\b(?:what did i say )?(?:the |my |which )?(\w+) (?:do |that )?i (?:sa
 		(r"\bfavorite colour\b", "favorite color"),
 		(r"\bwhat (?:did|do) i (?:say|tell you) (?:that )?i (like|love|enjoy|hate|dislike|can'?t stand|cannot stand)\b", r"what is the thing i \1"),
 		(r"\b(?:the )?(\w+) i (?:said|told you) i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the \1 i \2"),
-		(r"\bwhat do i do for (?:a )?(?:living|work)\b", "what is my job"), (r"\bmy (?:line of work|profession|occupation)\b", "my job"),
+		(r"\bwhat do i do for (?:a )?(?:living|work)\b", "what is my job"),
 		(r"\bwhat did i say my name (?:was|is)\b|\bdo you (?:remember|know|recall) my name\b", "what is my name"),
-		(r"\bwhat i (like|love|enjoy|hate|dislike|can'?t stand)\b", r"the thing i \1"),
 		(r"\bhow old am i\b", "what is my age"), (r"\b(?:where do i live|which (?:city|town|place) do i live in)\b", "where i live"),
 		(r"\bwhere am i (?:originally )?from\b|\bwhere did i grow up\b", "where i'm from"),
 		(r"\bmy age in years\b", "my age")]
@@ -414,7 +402,6 @@ def vocab():
 
 
 def edits(w, ok):
-	"""The unique known word one transposition away, else one deletion or insertion away."""
 	for c in ({w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)} & ok,
 			  ({w[:i] + w[i + 1:] for i in range(len(w))} | {w[:i] + c + w[i:] for i in range(len(w) + 1) for c in "abcdefghijklmnopqrstuvwxyz"}) & ok if len(w) > 3 else ()):
 		if c:

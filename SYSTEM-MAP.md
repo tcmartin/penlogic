@@ -395,3 +395,30 @@ its plain twin (label-free self-consistency); on real cases it must pass. A mapp
 evidence case that contains the phrase, it adds at least two passes and no wrong answers. Rounds follow a
 curriculum (one-step cases, then two, then three, then dev-train and train). Kept mappings go to
 learned_cues.json, which spot.py applies as clause rewrites.
+
+### Function notes (moved out of the code to fit the byte budget, Dec 31)
+
+* `spot.py` `chunks`: 'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028].
+* `spot.py` `norm`: Spoken numbers, dates and lists to digits; self-repairs ('42 um no 43'); terse story lines.
+* `spot.py` `Y`: A verdict; .v is the value it is about.
+* `spot.py` `asks_for`: A request marker or any operation word: the clause may not be skipped.
+* `spot.py` `tokens`: (start, end, kind, payload, source); kinds: op, v(alue), w(eak word), r(eference), c(onnector).
+* `spot.py` `parse_tokens`: Chart: C[i][j] maps (kind, value) to (cost, value) for tokens i..j-1.
+* `spot.py` `pieces`: Plans as consecutive pieces: [(cost, [values])], cheapest first.
+* `spot.py` `parse`: A clause as [(value, is_out, verdict)]; raises Fail.
+* `spot.py` `context_values`: Grids, lists, dates and option lists anywhere in the conversation, nearest first.
+* `asks.py` `tf`: Rewrite truth/lie wording into T and F tokens; sets of people become TS and FS.
+* `asks.py` `prop`: A proposition as (function, names, truth) or None.
+* `asks.py` `claim`: A claim ("x says p", "according to x, p") or a fact ("x t") as (constraint, names, is_fact).
+* `asks.py` `puzzle`: Return the unique assignment {name: honest} or None.
+* `asks.py` `pq`: Answer a puzzle question or noun phrase, or None.
+* `asks.py` `event`: Map an unfamiliar event verb onto a known one through word neighbours, or mark the line.
+* `asks.py` `events`: Story events in a run-on sentence, and the rest of the sentence.
+* `asks.py` `filler`: An unparsed clause that asks for nothing: greetings, framing, format requests, statements.
+* `asks.py` `context`: What kind of setup sentence this is, or None if it may be a request.
+* `asks.py` `cross`: Answer a multi-skill request with the value grammar; None if any part is not understood.
+* `asks.py` `wnum`: '42', 'forty-two', 'eighty two' -> int, else None.
+* `asks.py` `edits`: The unique known word one transposition away, else one deletion or insertion away.
+* `pipeline.py` `rel`: relations.z: antonyms, plurals, past tenses from Glimmer's relation heads (build_relations.py), zlib-packed.
+* `pipeline.py` `relword`: The opposite ("op"), plural ("pl") or past tense ("pa") of a word: the head tables first, then the spelling rule.
+* `flow.py` `may`: One clause: a list of (value, is_output, verdict). A subclass may route it (the workspace).

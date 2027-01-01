@@ -61,7 +61,6 @@ def letters(v):
 
 class Flow:
 	def clause(self, raw):
-		"""One clause: a list of (value, is_output, verdict). A subclass may route it (the workspace)."""
 		import spot
 		return spot.parse(self, raw, self.text, self.ctx)
 

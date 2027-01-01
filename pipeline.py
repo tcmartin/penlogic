@@ -86,7 +86,6 @@ def neighbors():
 
 @lru_cache(None)
 def rel():
-	"""relations.z: antonyms, plurals, past tenses from Glimmer's relation heads (build_relations.py), zlib-packed."""
 	R = {}
 	for l in __import__("zlib").decompress((HERE / "relations.z").read_bytes()).decode().split("\n"):
 		if l[:1] == "=":
@@ -103,8 +102,6 @@ def anto(a, b):
 
 
 def relword(k, w):
-	"""The opposite ("op"), plural ("pl") or past tense ("pa") of a word: the head tables first,
-	then the spelling rule."""
 	R, w = rel(), w.lower()
 	if k == "pl":
 		return R["pl"].get(w, [w + "es" if re.search("(s|x|z|ch|sh)$", w) else w[:-1] + "ies" if re.search("[^aeiou]y$", w) else w + "s"])[0]
