@@ -529,6 +529,26 @@ def run(ws):
             if d and d[0] == "format":
                 formats.append(d[1])
                 continue
+            if d and d[0] == "bind":                     # "Let n be the number of squares", "Call that n"
+                binds = [(d[1], d[2])]
+                if d[2] and re.search(r"\s+and\s+([a-z])\s*(?:=|be\b|equals?\b)", d[2]):
+                    first, var2, rest2 = re.split(r"\s+and\s+([a-z])\s*(?:=|be\b|equals?\b)\s*", d[2], 1)
+                    binds = [(d[1], first), (var2, rest2)]
+                done = True
+                for var, txt in binds:
+                    try:
+                        v = fl.last("num") if txt is None else fl.np(txt)
+                    except Fail:
+                        v = None
+                    if v is None or isinstance(v, (Image, Audio)):
+                        done = False
+                        break
+                    ws.names[var] = v
+                    fl.hist.append(v)
+                    ws.board.post(f"{var} the variable {var}", v, kind_of(v), "clause")
+                    ws.trace.append(("settle", cl, f"bind {var} = {v!r}"[:60]))
+                if done:
+                    continue
             if d and d[0] == "fact":
                 ws.names[d[1]] = d[2]
                 ws.trace.append(("settle", cl, f"context: {d[1]} = {d[2]}"))

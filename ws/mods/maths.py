@@ -83,6 +83,11 @@ MATHY = re.compile(r"\d\s*[a-z]\b|=|\^|%|\bsquared\b|\bcubed\b|\bsolve\b|\bcompu
 def expression(ws, phrase):
     if not re.search(r"\d", phrase) or not MATHY.search(phrase):
         return None
+    for var, val in ws.names.items():                   # bound names ("call that n") become their values
+        if len(var) == 1 and isinstance(val, (int, float)) and re.search(r"(?<![a-z])" + var + r"(?![a-z])", phrase):
+            free = set(re.findall(r"(?<![a-z])([a-z])(?![a-z])", phrase.lower())) - {var, "a"}
+            if free or "=" not in phrase:
+                phrase = re.sub(r"(?<![a-zA-Z])" + var + r"(?![a-zA-Z])", f"({val})", phrase)
     key = ("ex", phrase)
     if key not in ws.cache:
         ws.cache[key] = workers.get("math").call("expression", text=phrase)

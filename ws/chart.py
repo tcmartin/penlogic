@@ -436,6 +436,14 @@ def directive(ws, raw):
     for rx, name in FORMAT:
         if re.fullmatch(rx, s):
             return ("format", name)
+    m = re.fullmatch(r"(?:let|set|put|define)\s+([a-z])\s+(?:be|=|equal|equal to|equals|stand for|be equal to)\s+(.+)"
+                     r"|(?:if|suppose|say|assume)\s+([a-z])\s+(?:is|=|equals)\s+(.+)|([a-z])\s*=\s*(.+)", s)
+    if m and (m.group(1) or m.group(3) or m.group(5)) not in ("a", "i") or (m and re.match(r"(?:let|set|define)\b", s)):
+        var = m.group(1) or m.group(3) or m.group(5)
+        return ("bind", var, m.group(2) or m.group(4) or m.group(6))
+    m = re.fullmatch(r"(?:and )?(?:call|name|label) (?:that|it|this|the result|the answer|that number|the total|that total) ([a-z])", s)
+    if m:
+        return ("bind", m.group(1), None)
     m = re.fullmatch(r"(?:if |suppose |say |given that |assume )?(?:today is|it is|it's) (monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: today)?", s)
     if m:
         return ("fact", "today", m.group(1))
