@@ -812,6 +812,48 @@ embedded clauses like "the number of things Fred is carrying" became story event
 **Bytes.** 142 more regex strings moved into tables.z first (85,863); the reader and its tables bring the
 total to 89,054 of 90,000.
 
+### Round two of the reader (Jan 1, afternoon): request sentences, structure-freeze-3
+
+**Picking the request sentences (learn_requests.py, asks.rqf and asks.pick).** Long chatty messages failed
+because the grammar read every sentence as a request. Labels come from dev-train itself: for each of the
+132 single-turn cases, sentences the grammar would read as request text are hidden in turn (backward
+elimination, then forward selection), and the smallest subset whose reply contains the gold answer is
+kept, then pruned to a minimal one; cases the whole message already answers label themselves the same way.
+That labelled 40 cases (198 sentences, 56 needed; the other 92 cases no subset solves, mostly because a
+value sits in a narrative sentence the grammar cannot read). An averaged perceptron over cheap features
+(question mark, wh-word, second and first person, operation words, numbers, quotes, a colon, the first
+word after fillers, position and length; features seen fewer than 3 times dropped) scores each sentence;
+leave-one-case-out it gets 80.3% of sentences right (all-"not needed" gets 71.7%) and 15 of 40 cases
+exactly. At run time, when the whole message fails, sentences scored below -2 are dropped and the rest are
+read, and that reply is kept only if it answers at least as many parts as the message has question marks.
+
+| dev-train (451), right / wrong / refused, score = right - 2 wrong | result |
+|---|---|
+| before (learn-frames-freeze-1) | 158 / 33 / 260, 92 |
+| keep only sentences scored above 0 | 167 / 40 / 244, 87 |
+| drop only sentences scored below -2 (kept) | 166 / 35 / 250, 96 |
+| drop only sentences scored below -4 | 163 / 34 / 254, 95 |
+
+The first try (keep only positives, no parts check) got 170 / 50 / 231 (70): it dropped real requests and
+answered only some of them. Rambling and narrative went from 9 to 16 right of 131. These numbers are
+in-sample (the classifier was labelled on dev-train); blind set 8 is the held-out check.
+
+**structure-freeze-3.** New read-only snapshot penlogic-data/nnstruct-freeze3 (git archive of tag
+ba15841, plus the untracked _core.so, gclusters.json and train_tags.json from the working tree at that
+commit, core.c mtime kept older than _core.so so nothing rebuilds). `pipeline.st` now uses it. Frames now
+exist for copular questions, operations and relations, with `asks` and `confidence`.
+* Story keys relearned on freeze-3: 1,915 sentences, 26 keys. Confidence calibrated on my own data: of
+  1,899 labelled story sentences with a frame, none below 0.5 was read, and every one read at 0.5 or above
+  matched the grammar's own reading, so frames below 0.5 are ignored (section FR and FQ key `conf`).
+* Question keys now include the answer word (`asks.lat`) and yes/no questions, and a template is kept
+  only if every non-wh role is a slot (so no operator word can come from another question) and it starts
+  with a question word. 16 templates.
+* Frames-first, as asked: trying each question through its frame template before the grammar changed no
+  reply on dev-train (0 of 451 differ), because only 370 answered questions were available to learn
+  templates from, spread over 107 frame keys, and 18 keys had enough support. Kept grammar-first.
+  A reader that maps frames straight to operations would need many more answered questions per frame
+  key than the training sets have; not built.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.

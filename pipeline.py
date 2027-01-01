@@ -183,7 +183,7 @@ def st(t, op="main"):
 	if (op, t) not in SC:
 		try:
 			if os.getpid() not in SP:
-				SP[os.getpid()] = (subprocess.Popen([sys.executable, "-B", "-m", "nnstruct", "serve"], cwd=os.environ.get("NNSTRUCT", str(HERE.parent.parent / "penlogic-data/nnstruct-freeze2")), stdin=-1, stdout=-1, stderr=-3, text=True))
+				SP[os.getpid()] = (subprocess.Popen([sys.executable, "-B", "-m", "nnstruct", "serve"], cwd=os.environ.get("NNSTRUCT", str(HERE.parent.parent / "penlogic-data/nnstruct-freeze3")), stdin=-1, stdout=-1, stderr=-3, text=True))
 			p = SP[os.getpid()]
 			p.stdin.write(json.dumps({"op": op, "text": t}) + "\n")
 			p.stdin.flush()

@@ -171,7 +171,7 @@ DO = {"move": "{a} went to the {goal}", "take": "{a} took the {theme}", "drop": 
 def fr(s):
 	out = []
 	for f in [__import__("pipeline").st(s)] if s.count(" ") < 20 else []:
-		if not f:
+		if not f or f.get("confidence", 1) < float(FR.get("conf", 0)):
 			continue
 		R = {r: re.sub(r"(?i)^(?:the|a|an|his|her|their|some) ", "", v["text"]) for r, v in f["roles"].items()}
 		a = R.get("agent", "")
@@ -199,10 +199,15 @@ def pick(keep):
 	return k or keep
 
 
-def fq(s):
+def qk(f):  # a question frame's key: predicate, the asked role with its answer word, the other roles
+	a = f.get("asks") or {}
+	w = [r for r, v in f["roles"].items() if v.get("wh")] or ["yn"] * (a.get("type") == "YESNO")
+	return ("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"] + ":" + f["pred"]) + "|" + w[0] + ":" + str(a.get("lat")) + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])) if w else ""
+
+
+def fq(s):  # a question through the template its frame key learned (learn_frames.py), else unchanged
 	f = s.endswith("?") and __import__("pipeline").st(s)
-	w = f and [r for r, v in f["roles"].items() if v.get("wh")]
-	T = w and f.get("confidence", 1) >= float(FQ.get("conf", 0)) and FQ.get(("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"] + ":" + f["pred"]) + "|" + w[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])))
+	T = f and f.get("confidence", 1) >= float(FQ.get("conf", 0)) and FQ.get(qk(f))
 	try:
 		return T.format(**{r: v["text"] for r, v in f["roles"].items()}) if T else s
 	except KeyError:
@@ -352,18 +357,18 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	keep = [r for r in (events(s)[1] for s in sentences(text)) if r and not context(r)]
 	if not keep:
 		return None
-	out, tried = None, []
-	for ks in (keep, [fq(r) for r in keep], pick(keep) if len(keep) > 3 else keep):
-		if out or ks in tried:
+	V = [keep, [fq(r) for r in keep], [*pick(keep)] if len(keep) > 3 else []]  # then questions reworded through their frames; then the requests alone
+	out = None
+	for j, ks in enumerate(V):
+		if out or not ks or ks in V[:j]:
 			continue
-		tried.append(ks)
-		q = sum("?" in r for r in keep) * (len(tried) > 2)  # the requests alone must still answer every question asked
 		try:
 			flow.LAST_VALUES[:] = []
 			flow.MODE["multi"] = len(users) > 1 or tool is not None
 			out = flow.run(canon_memory(spell(" ".join(ks), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
 		except Exception:
 			pass
+		q = sum("?" in r for r in keep) * (ks is V[-1])  # the requests alone must still answer every question asked
 	if not out:
 		return None
 	req = " ".join(keep)
