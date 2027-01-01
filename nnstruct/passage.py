@@ -271,10 +271,11 @@ def passage_state(text):
         if ell and E.last_thing is not None:
             fac = {"twice": Fraction(2), "half": Fraction(1, 2)}.get(ell.group(1))
             if fac is None:
-                from .quantity import number as _number
-                n_ = _number(ell.group(2))
-                fac = Fraction(str(n_)) if n_ is not None else None
-            prev = last_amount.get(fr["sent"])
+                from .quantity import NUMWORD
+                w_ = ell.group(2)
+                n_ = NUMWORD.get(w_) if not w_.isdigit() else int(w_)
+                fac = Fraction(n_) if n_ is not None else None
+            prev = last_amount.get(fr["sent"]) or (last_amount[max(last_amount)] if last_amount else None)
             if fac is not None and prev is not None:
                 thing, val, akind = prev[0], prev[1] * fac, "number"
         if th is not None and th.get("num") is None and th.get("proportion") is None and (_low(th.get("head")) in ("they", "it") or _low(th.get("text")) in ("them", "it", "all of them", "all of it")) and base in ("share", "divide", "split", "distribute",

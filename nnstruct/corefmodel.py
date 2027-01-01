@@ -228,6 +228,7 @@ def passage_links(trees, a):
     story tracks one entity per kind of counted thing."""
     a = dict(a)
     last_by_lemma = {}
+    last_name = {}
     recent_plural = []
     for T in trees:
         for i, kind in mentions(T):
@@ -256,6 +257,11 @@ def passage_links(trees, a):
                     a.pop(key)
                 else:
                     a[key] = last_by_lemma[(lem, mod)]
+            if w.upos == "PROPN":
+                nm = w.form.lower()
+                if nm in last_name and key not in a:
+                    a[key] = last_name[nm]          # the same name again (the rule-only path has no name links)
+                last_name[nm] = key
             if w.upos == "NOUN" and lem not in REST:
                 last_by_lemma[(lem, _kind_mod(T, i))] = key
                 if w.xpos == "NNS" or any(c.upos == "NUM" for c in T.children(i)):

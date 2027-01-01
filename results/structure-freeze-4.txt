@@ -1,0 +1,338 @@
+tag structure-freeze-4  commit cd3991f  Fri Jan  1 05:00:46 PM CST 2027
+== blind set 4, passages, test half (default model set: GUM-trained coreference)
+split test: 160 passages (151 with the same sentence count as gold)
+coreference, anaphoric mentions linked to an earlier mention of the same entity:
+   pronoun            659/ 779 (84.6%)
+   definite           193/ 226 (85.4%)
+   name               182/ 195 (93.3%)
+   rest/each/subset   103/ 194 (53.1%)
+   other              216/ 277 (78.0%)
+   all               1353/1671 (81.0%)
+states with a known quantity: 961; reproduced exactly 304 (31.6%), wrong 214, missing 325, entity not found 118
+events: 708; found in the right sentence for the right thing 500 (70.6%), with the right type 370
+questions 160: kind right 148, owner right 146, thing right 116, time right 105
+answers: 56 answered, 13 right (8.1% of questions, 23.2% of answered)
+   quantity   93 questions,  27 answered,   5 right
+   amount     14 questions,   3 answered,   0 right
+   location   41 questions,  22 answered,   7 right
+   owner      12 questions,   4 answered,   1 right
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type gains 1
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type gives 3
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type loses 3
+     noevent: our events in sentence 1; with this owner 0; with this thing 0; gold type gives 4
+     noevent: our events in sentence 1; with this owner 0; with this thing 0; gold type loses 2
+     noevent: our events in sentence 1; with this owner 0; with this thing 1; gold type gives 10
+     noevent: our events in sentence 1; with this owner 0; with this thing 1; gold type loses 4
+     noevent: our events in sentence 1; with this owner 1; with this thing 0; gold type gives 7
+     noevent: our events in sentence 1; with this owner 1; with this thing 0; gold type loses 4
+     noevent: our events in sentence 2; with this owner 0; with this thing 0; gold type gives 1
+     noevent: our events in sentence 2; with this owner 0; with this thing 1; gold type gives 4
+     noevent: our events in sentence 2; with this owner 0; with this thing 2; gold type gives 2
+     noevent: our events in sentence 2; with this owner 1; with this thing 0; gold type gives 2
+     noevent: our events in sentence 2; with this owner 1; with this thing 1; gold type gives 1
+     noevent: our events in sentence 2; with this owner 2; with this thing 0; gold type gives 1
+   agent right False                                  125
+   agent right True                                   375
+   amount gains gold=none ours=item                   1
+   amount gains gold=num ours=item                    4
+   amount gains gold=num ours=number                  4
+   amount gains gold=num ours=number+val              72
+   amount gains gold=num ours=unknown                 1
+   amount gives gold=none ours=item                   1
+   amount gives gold=num ours=item                    9
+   amount gives gold=num ours=number                  8
+   amount gives gold=num ours=number+val              136
+   amount gives gold=num ours=proportion              7
+   amount gives gold=num ours=proportion+val          12
+   amount gives gold=num ours=rest+val                6
+   amount gives gold=num ours=unknown                 4
+   amount has gold=num ours=number                    63
+   amount has gold=num ours=number+val                9
+   amount has gold=num ours=unknown                   2
+   amount loses gold=num ours=item                    1
+   amount loses gold=num ours=number+val              56
+   amount loses gold=num ours=proportion              2
+   amount loses gold=num ours=proportion+val          7
+   amount moves gold=none ours=item                   24
+   amount moves gold=none ours=number                 53
+   amount moves gold=none ours=number+val             17
+   amount moves gold=none ours=rest+val               1
+   answered right: min event confidence 0.0           9
+   answered right: min event confidence 0.2           2
+   answered right: min event confidence 0.4           1
+   answered right: min event confidence 0.6           1
+   answered wrong: min event confidence 0.0           33
+   answered wrong: min event confidence 0.2           5
+   answered wrong: min event confidence 0.4           3
+   answered wrong: min event confidence 0.8           1
+   answered wrong: min event confidence 1.0           1
+   ev gains    -> gains                               65
+   ev gains    -> gives                               3
+   ev gains    -> has                                 3
+   ev gains    -> loses                               7
+   ev gains    -> moves                               4
+   ev gains    -> nothing                             8
+   ev gains    -> other thing:gains                   10
+   ev gains    -> other thing:gives                   1
+   ev gains    -> other thing:loses                   15
+   ev gains    -> other thing:moves                   1
+   ev gives    -> gains                               45
+   ev gives    -> gives                               94
+   ev gives    -> has                                 3
+   ev gives    -> loses                               36
+   ev gives    -> moves                               5
+   ev gives    -> nothing                             14
+   ev gives    -> other thing:gains                   6
+   ev gives    -> other thing:gives                   26
+   ev gives    -> other thing:loses                   15
+   ev has      -> gains                               9
+   ev has      -> has                                 63
+   ev has      -> moves                               2
+   ev has      -> nothing                             8
+   ev has      -> other thing:gains                   2
+   ev has      -> other thing:has                     9
+   ev has      -> other thing:loses                   3
+   ev has      -> other thing:moves                   1
+   ev loses    -> gains                               7
+   ev loses    -> gives                               2
+   ev loses    -> loses                               57
+   ev loses    -> nothing                             11
+   ev loses    -> other thing:gains                   11
+   ev loses    -> other thing:gives                   1
+   ev loses    -> other thing:has                     1
+   ev loses    -> other thing:loses                   15
+   ev moves    -> gains                               18
+   ev moves    -> gives                               6
+   ev moves    -> has                                 7
+   ev moves    -> loses                               4
+   ev moves    -> moves                               60
+   ev moves    -> nothing                             24
+   ev moves    -> other thing:gains                   7
+   ev moves    -> other thing:gives                   5
+   ev moves    -> other thing:loses                   1
+   ev moves    -> other thing:moves                   13
+   missing num: neither                               3
+   missing num: neither (gold at -1)                  2
+   missing num: null value                            62
+   missing num: null value (gold at -1)               2
+   missing num: owner has other things                49
+   missing num: owner has other things (gold at -1)   6
+   missing num: pair has later states only            29
+   missing num: pair has later states only (gold at -1) 15
+   missing num: thing has other owners                13
+   state first nonnum missing                         76
+   state first nonnum right                           82
+   state first nonnum wrong                           4
+   state first num missing                            86
+   state first num right                              116
+   state first num wrong                              20
+   state later nonnum missing                         68
+   state later nonnum right                           47
+   state later nonnum wrong                           28
+   state later num missing                            95
+   state later num right                              59
+   state later num wrong                              162
+   unmapped  thing                                    21
+   unmapped owner                                     94
+   unmapped owner thing                               3
+   wrong later num: amount differs (ours number)      7
+   wrong later num: amount differs (ours rest)        1
+   wrong later num: earlier state already wrong/missing 91
+   wrong later num: event type differs (gains vs ours moves) 1
+   wrong later num: event type differs (gives vs ours gains) 3
+   wrong later num: event type differs (gives vs ours loses) 3
+   wrong later num: event type differs (loses vs ours gains) 1
+   wrong later num: event type differs (loses vs ours gives) 1
+   wrong later num: no event of ours for this pair in that sentence 49
+   wrong later num: other                             5
+   wrong quantity answer: owner False thing False time True; our state for gold pair/time unmapped; answer is another gold value of that pair True 1
+   wrong quantity answer: owner False thing True time False; our state for gold pair/time wrong; answer is another gold value of that pair False 1
+   wrong quantity answer: owner False thing True time True; our state for gold pair/time unmapped; answer is another gold value of that pair True 1
+   wrong quantity answer: owner True thing False time True; our state for gold pair/time wrong; answer is another gold value of that pair True 1
+   wrong quantity answer: owner True thing True time False; our state for gold pair/time wrong; answer is another gold value of that pair True 3
+   wrong quantity answer: owner True thing True time True; our state for gold pair/time wrong; answer is another gold value of that pair False 8
+   wrong quantity answer: owner True thing True time True; our state for gold pair/time wrong; answer is another gold value of that pair True 7
+== blind set 4, passages, test half (EWT-only model set: rule coreference)
+split test: 160 passages (151 with the same sentence count as gold)
+coreference, anaphoric mentions linked to an earlier mention of the same entity:
+   pronoun            623/ 779 (80.0%)
+   definite           191/ 226 (84.5%)
+   name                 7/ 195 (3.6%)
+   rest/each/subset   111/ 194 (57.2%)
+   other              218/ 277 (78.7%)
+   all               1150/1671 (68.8%)
+states with a known quantity: 961; reproduced exactly 264 (27.5%), wrong 226, missing 351, entity not found 120
+events: 708; found in the right sentence for the right thing 500 (70.6%), with the right type 359
+questions 160: kind right 147, owner right 140, thing right 123, time right 106
+answers: 61 answered, 15 right (9.4% of questions, 24.6% of answered)
+   quantity   93 questions,  23 answered,   3 right
+   amount     14 questions,   3 answered,   0 right
+   location   41 questions,  30 answered,  11 right
+   owner      12 questions,   5 answered,   1 right
+== blind set 4, roles, test half (statement confidence reliability)
+split test: 100 groups, 369 wordings, 200 distractors
+invariance: all wordings same frame 57/100 (57.0%); with fine event names 57 (57.0%); ignoring event name 57 (57.0%); pairs 71.9%
+invariant AND every wording exactly right: 32/100 (32.0%)
+per wording: exact frame 47.2%, all gold roles right 68.0%, numbers right 65.9%, no frame 0, extra roles 37
+distractors told apart from their group: 190/200 (95.0%); distractor gold roles right 59.0%
+   roles swapped     63/63
+   different event   52/61
+   different number  44/45
+   negated           31/31
+frame confidence (label: every gold role right): AUC 0.784; mean confidence 0.757 vs share right 0.680
+   confidence 0.0-0.1:   13 wordings, mean confidence 0.04, 0.0% right
+   confidence 0.1-0.2:    8 wordings, mean confidence 0.16, 0.0% right
+   confidence 0.2-0.3:    7 wordings, mean confidence 0.25, 0.0% right
+   confidence 0.3-0.4:    2 wordings, mean confidence 0.35, 0.0% right
+   confidence 0.4-0.5:    6 wordings, mean confidence 0.47, 16.7% right
+   confidence 0.5-0.6:   20 wordings, mean confidence 0.55, 25.0% right
+   confidence 0.6-0.7:   37 wordings, mean confidence 0.65, 59.5% right
+   confidence 0.7-0.8:   79 wordings, mean confidence 0.76, 70.9% right
+   confidence 0.8-0.9:  111 wordings, mean confidence 0.85, 82.9% right
+   confidence 0.9-1.0:   86 wordings, mean confidence 0.96, 87.2% right
+   expected calibration error 0.077
+   confidence >= 0.5: 333 of 369 kept, 75.1% right
+   confidence >= 0.7: 276 of 369 kept, 80.8% right
+missing core roles by voice of the main frame: {'miss_theme_active': 16, 'miss_theme_passive': 4, 'miss_agent_passive': 4}
+missing filler token positions:
+     14 theme:obj<PRED
+     13 goal:obl<PRED
+      5 recipient:compound<obj<PRED
+      5 time:obl:unmarked<PRED
+      4 recipient:obj<PRED
+      4 goal:nmod<obl<PRED
+      4 location:nmod<obl<PRED
+      4 beneficiary:obj<PRED
+      4 time:obl<PRED
+      3 agent:nmod<nmod<...
+      3 recipient:nsubj<PRED
+      3 beneficiary:nmod<obj<PRED
+      2 source:nmod<obl<PRED
+      2 recipient:amod<obj<PRED
+      2 recipient:nmod:poss<obj<PRED
+      2 time:obl<advcl<PRED
+      2 theme:nsubj:pass<PRED
+      2 goal:nmod<obj<PRED
+      2 recipient:obl<PRED
+      1 theme:conj<obj<PRED
+      1 source:obl<PRED
+      1 source:nmod<obj<PRED
+      1 instrument:nmod<obj<PRED
+      1 theme:obl<PRED
+      1 recipient:case<obl<PRED
+      1 theme:nmod:unmarked<obj<PRED
+      1 instrument:obj<advcl<PRED
+      1 location:nmod<nmod<...
+      1 agent:advcl<PRED
+      1 beneficiary:compound<obj<PRED
+      1 location:root<root<...
+      1 recipient:det:predet<obj<PRED
+      1 time:dislocated<PRED
+      1 time:nmod<obj<PRED
+      1 time:nmod<obl:agent<PRED
+      1 theme:obl:unmarked<PRED
+      1 location:nmod<obj<PRED
+      1 recipient:iobj<PRED
+      1 location:nmod<appos<...
+      1 time:appos<obl:agent<PRED
+wrong fillers (ours vs gold position):
+     22 theme ours=NOUN gold=parent-of-ours:nmod
+      4 theme ours=NOUN gold=elsewhere:obj
+      3 amount ours=NOUN gold=absent
+      2 theme ours=NOUN gold=elsewhere:obl
+      2 theme ours=PROPN gold=elsewhere:obj
+      2 theme ours=NOUN gold=child:conj/noun.person
+      1 recipient ours=PROPN/pron gold=elsewhere:compound
+      1 agent ours=NOUN gold=elsewhere:obl
+      1 theme ours=NOUN gold=elsewhere:obl:unmarked
+      1 agent ours=VERB gold=elsewhere:nsubj
+      1 agent ours=NOUN gold=elsewhere:advcl
+      1 theme ours=NOUN gold=child:obj/noun.person
+      1 agent ours=NOUN gold=elsewhere:nsubj
+      1 theme ours=PROPN gold=parent-of-ours:nmod
+      1 theme ours=NOUN gold=elsewhere:nsubj:pass
+      1 theme ours=NOUN gold=child:conj/noun.animal
+      1 agent ours=NOUN gold=elsewhere:nmod
+what happened to missed fillers attached to the predicate:
+      9 goal slot=pp vn=Destination -> goal
+      9 theme slot=obj vn=Theme -> theme
+      5 theme slot=obj vn=Asset -> amount
+      5 time slot=rateper vn=None -> dropped:None
+      4 source slot=pp vn=Initial_Location -> source
+      4 recipient slot=obj vn=Theme -> theme
+      3 goal slot=pp vn=Destination -> location
+      3 recipient slot=subj vn=Agent -> agent
+      3 beneficiary slot=pp vn=Beneficiary -> beneficiary
+      3 time slot=pp vn=None -> time
+      3 time slot=pp vn=None -> dropped:None
+      2 beneficiary slot=obj vn=Product -> theme
+      2 beneficiary slot=obj vn=Patient -> theme
+      2 goal slot=pp vn=Co-Patient -> theme
+      2 recipient slot=pp vn=None -> goal
+      1 recipient slot=obj vn=Asset -> amount
+      1 instrument slot=pp vn=Instrument -> instrument
+      1 theme slot=pp vn=None -> dropped:None
+      1 theme slot=npadj vn=None -> amount
+      1 location slot=pp vn=Asset -> location
+      1 location slot=pp vn=None -> location
+      1 goal slot=pp vn=None -> dropped:None
+VerbNet classes (numbers only) where an object mapped to Recipient was gold theme: []
+where missing fillers sit: [('other:advcl main:root', 4), ('other:root main:acl', 1)]
+event-name conflicts within groups: [('communicate|transfer', 3), ('act_on|create', 1)]
+extra roles by name: [('amount', 31), ('location', 4), ('goal', 2)]
+extra roles, and the gold role of the same filler: [('amount=gold - slot=?', 16), ('amount=gold - slot=obj', 9), ('location=gold goal slot=pp', 3), ('amount=gold theme slot=obj', 3), ('amount=gold - slot=npadj', 2), ('goal=gold recipient slot=pp', 2), ('amount=gold theme slot=?', 1), ('location=gold goal slot=?', 1)]
+frames per wording 1.06
+role            gold  recall  precision  missing (in another frame) wrong_role wrong_filler
+  agent          369   97.6%    98.6%        4 (   0)     0     5
+  theme          369   84.0%    88.8%       20 (   0)     2    37
+  recipient      207   89.4%    99.5%       21 (   1)     0     1
+  beneficiary     27   70.4%   100.0%        8 (   0)     0     0
+  source          23   82.6%   100.0%        4 (   0)     0     0
+  goal            71   73.2%    96.3%       19 (   0)     0     0
+  instrument      20   90.0%   100.0%        2 (   1)     0     0
+  location        71   88.7%    94.0%        8 (   1)     0     0
+  time           103   85.4%   100.0%       15 (   2)     0     0
+  amount          55   94.5%    60.5%        0 (   0)     0     3
+by tag            groups invariant all-exact
+  passive           92   56.5%   30.4%
+  fronted           72   54.2%   33.3%
+  dative_shift      56   55.4%   33.9%
+  converse          49   57.1%   30.6%
+  number_words      41   48.8%    7.3%
+  time              29   48.3%   27.6%
+  transfer          25   60.0%   32.0%
+  goal              22   50.0%   31.8%
+  location          20   55.0%   30.0%
+  commerce          14   57.1%   28.6%
+  amount            14   57.1%   28.6%
+  creation          13   38.5%   38.5%
+  placement         11   36.4%   18.2%
+  motion            11   63.6%   54.5%
+  consumption        8   87.5%    0.0%
+  beneficiary        7   28.6%   28.6%
+  source             7   57.1%   42.9%
+  sending            6   83.3%   33.3%
+  cleft              6   50.0%   50.0%
+  lending            6   83.3%   66.7%
+  instrument         5   40.0%   40.0%
+  payment            4    0.0%    0.0%
+  other_event        2   50.0%   50.0%
+== GUM test coreference (predicted trees)
+GUM test, predicted trees, 12-sentence windows
+  pron  anaphoric  1308 linked right  1022 (78.1%) | first mentions   508 kept new   383 (75.4%)
+  name  anaphoric   355 linked right   229 (64.5%) | first mentions   839 kept new   770 (91.8%)
+  def   anaphoric   334 linked right   176 (52.7%) | first mentions  1057 kept new   970 (91.8%)
+  poss  anaphoric    63 linked right    23 (36.5%) | first mentions   376 kept new   368 (97.9%)
+  indef anaphoric   129 linked right    52 (40.3%) | first mentions   525 kept new   499 (95.0%)
+  bare  anaphoric   239 linked right    24 (10.0%) | first mentions  1754 kept new  1703 (97.1%)
+  num   anaphoric    14 linked right     6 (42.9%) | first mentions    56 kept new    52 (92.9%)
+  pronouns, rule-based resolver (EWT-only path): 285 of 1308 (21.8%)
+== default model set (EWT+GUM, CC BY-NC-SA)
+ewt test gold tokens (25094 words, 3209 words/s CPU): UPOS 95.84 XPOS 95.10 Lemma 96.91 UAS 87.21 LAS 84.49 LAS-full-labels 84.33
+gum test gold tokens (28397 words, 3123 words/s CPU): UPOS 97.03 XPOS 96.71 Lemma 98.41 UAS 87.27 LAS 84.58 LAS-full-labels 84.42
+ewt test raw text: Tokens 98.05 Sentences 78.43 Words 97.86 UPOS 93.74 XPOS 92.95 Lemmas 94.83 UAS 82.47 LAS 79.88
+gum test raw text: Tokens 99.33 Sentences 93.65 Words 99.33 UPOS 96.42 XPOS 96.12 Lemmas 97.81 UAS 85.97 LAS 83.35
+== EWT-only model set (CC BY-SA)
+ewt test gold tokens (25094 words, 3318 words/s CPU): UPOS 95.88 XPOS 95.21 Lemma 97.05 UAS 86.48 LAS 83.64 LAS-full-labels 83.53
+ewt test raw text: Tokens 98.03 Sentences 78.35 Words 97.84 UPOS 93.79 XPOS 93.08 Lemmas 95.02 UAS 81.70 LAS 78.95
+done
