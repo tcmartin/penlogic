@@ -73,7 +73,7 @@ class Flow:
 
 	clause1 = clause
 
-	def word_np(self, t):  # workspace compatibility: a noun phrase, or the bare word itself
+	def word_np(self, t):  # workspace compatibility
 		try:
 			return self.np(t)
 		except Fail:

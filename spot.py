@@ -216,7 +216,7 @@ OPS = [
 ANY = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS) + r")(?![\w'])", re.I)
 INFIX = re.compile(r"(?<![\w'])(?:" + "|".join(c for c, sig, _ in OPS if len(sig.split(":")[0]) == 2) + r")(?![\w'])", re.I)
 OPS = [(re.compile(r"(?<![\w'])(?:" + c + r")(?!(?<=\w)[\w'])", re.I), s, fn) for c, s, fn in OPS]
-POW = {OPS[k][2] for k, (p, _, _) in enumerate(OPS) if re.search(r"squared\|square|cubed", p.pattern)}  # powers bind before a prefix operation ("half of 3 cubed")
+POW = {OPS[k][2] for k, (p, _, _) in enumerate(OPS) if re.search(r"squared\|square|cubed", p.pattern)}
 LOW, HIGH = {OPS[-7][2], OPS[-6][2], OPS[-5][2]}, {OPS[-3][2], OPS[-2][2], OPS[-1][2]}
 POST = re.compile(r"(?:in words|as a word|written out|spelled out|spelt out|out in words|squared|cubed|doubled|halved|tripled|reversed|backwards?|in reverse|in (?:all )?(?:caps|capitals|capital letters|upper ?case)|prime|even|odd)\W*$")
 TOOLQ = set(Wd["TOOLQ"].split())
@@ -548,6 +548,8 @@ def parse(f, cl, text, ctx=()):
 			if f.strict:
 				continue
 			return []
+		if not any(t[2] == "op" for t in toks) and sum(t[2] == "v" and t[4] != "ent" for t in toks) > 1:
+			toks = []
 		if drop and not (f.start and max(dw) < f.start.end()) and not any(t[2] == "op" for t in toks) and (drop > 1 or any(t[4] == "lit" for t in toks)):
 			toks = []
 		plans = [] if not any(t[2] in ("op", "v", "r") for t in toks) else [(c + COST["drop"] * drop, v) for c, v in pieces(f, toks, f.hist, list(ctx), qt) if v and c + COST["drop"] * drop < COST["max"]]
