@@ -29,9 +29,9 @@ def build():
     """tables.txt, plus the learned ignorable words (learned_ignore.json, learn_ignore.py) as section IGNORE."""
     import json
     txt = (HERE / "tables.txt").read_text().rstrip("\n")
-    ign = HERE / "learned_ignore.json"
-    if ign.exists():
-        txt += "\n=IGNORE\n" + " ".join(json.loads(ign.read_text()))
+    for name, f in (("IGNORE", "learned_ignore.json"), ("BLOCK", "learned_block.json")):  # learned word lists
+        if (HERE / f).exists():
+            txt += f"\n={name}\n" + " ".join(json.loads((HERE / f).read_text()))
     (HERE / "tables.z").write_bytes(zlib.compress((txt + "\n").encode(), 9))
 
 

@@ -10,7 +10,7 @@ U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)
-COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5, "uncov": 1.2}
+COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.8, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5, "uncov": 1.2}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
 
@@ -258,7 +258,7 @@ def marked(cl):
 REWRITE = [tuple(x) for x in TAB["REWRITE"]] + [(r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by|to the power of) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/", "to the power of": "**"}.get(m[2], "*") + " ")]
 
 
-IGNORE = set(TAB["IGNORE"][0][0].split()) if "IGNORE" in TAB else None  # learned by learn_ignore.py, packed by build_tables.py
+IGNORE, BLOCK = [set(TAB[k][0][0].split()) if k in TAB else None for k in ("IGNORE", "BLOCK")]  # learned by learn_ignore.py, packed by build_tables.py
 dropped = lambda toks, wop: [t for k, t in enumerate(toks) if t[2] == "w" and len(t[3]) > 3 and not any(abs(k - q) == 1 for q in wop)]
 Q = P.with_name("learned_cues.json")
 REWRITE[:0] = [(r"\b" + re.escape(p) + r"\b", c) for p, c in (json.loads(Q.read_text()) if Q.exists() else [])]
@@ -507,6 +507,8 @@ def parse(f, cl, text, ctx=()):
 		toks = tokens(f, s, text)
 		toks = [t for t in toks if t[2] != "c" or t[3] == "from"]
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
+		if any(t[2] == "w" and t[3].lower() in (BLOCK or ()) for t in toks):
+			raise F.Fail("an operation we do not know")
 		dt = dropped(toks, wop)
 		dw, drop = [t[0] for t in dt], len(dt)
 		unc = sum(IGNORE is not None and t[3].lower() not in IGNORE and not re.fullmatch(RN, t[3].lower()) for t in dt)
