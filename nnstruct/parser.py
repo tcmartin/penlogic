@@ -42,6 +42,16 @@ def projectivize(heads):
         lifts += 1
 
 
+_GC = [None]
+
+
+def _gclusters():
+    if _GC[0] is None:
+        import os
+        _GC[0] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "gclusters.json")))
+    return _GC[0]
+
+
 def _wh(s):
     return zlib.crc32(s.encode("utf-8", "surrogatepass")) | (1 << 40)
 
@@ -59,6 +69,13 @@ class Parser:
     def nmoves(self):
         return 1 + 2 * len(self.labels)
 
+    def _cluster(self, lw):
+        if getattr(self, "ctype", "basin") == "glimmer":
+            g = _gclusters().get(lw)
+            return _wh("g:%d" % g[1]) if g else _wh("s:" + lw[-3:])
+        cl = wordfeat.cluster(lw)
+        return _wh("c:" + cl[1]) if cl else _wh("s:" + lw[-3:])
+
     def _arrays(self, sents_forms, sents_tags):
         """Flat arrays with index 0 unused and ROOT at n+1 per sentence."""
         offs = [0]
@@ -69,8 +86,7 @@ class Parser:
             for f, t in zip(forms, tags):
                 lw = norm(f)
                 W.append(_wh(lw))
-                cl = wordfeat.cluster(lw)
-                C.append(_wh("c:" + cl[1]) if cl else _wh("s:" + lw[-3:]))
+                C.append(self._cluster(lw))
                 T.append(self.tidx.get(t, root_t + 1))
             W.append(_wh("<root>")); C.append(_wh("<root>")); T.append(root_t)
             offs.append(len(W))
@@ -143,7 +159,8 @@ class Parser:
 
     def save(self, path):
         Table.save_weights(path + ".npz", self.w, self.bits, self.nmoves)
-        json.dump({"labels": self.labels, "tagset": self.tagset, "bits": self.bits, "beam": getattr(self, "beam", 0)},
+        json.dump({"labels": self.labels, "tagset": self.tagset, "bits": self.bits, "beam": getattr(self, "beam", 0),
+                   "ctype": getattr(self, "ctype", "basin")},
                   open(path + ".json", "w"))
 
     @classmethod
@@ -152,6 +169,7 @@ class Parser:
         p = cls(m["labels"], m["tagset"], m["bits"])
         p.w = Table.load(path + ".npz")[0].w
         p.beam = m.get("beam", 0)
+        p.ctype = m.get("ctype", "basin")
         return p
 
 

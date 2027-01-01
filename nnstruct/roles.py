@@ -36,15 +36,19 @@ TIME_WORDS = {"yesterday", "today", "tomorrow", "tonight", "now", "later", "earl
               "minute", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
               "january", "february", "march", "april", "may", "june", "july", "august", "september",
               "october", "november", "december", "christmas", "easter", "summer", "winter", "spring",
-              "autumn", "fall", "noon", "midnight", "dawn", "dusk", "birthday", "holiday", "lunch",
-              "breakfast", "dinner", "lunchtime", "party", "meeting", "game", "class", "school", "semester",
-              "season", "decade", "century", "date", "time"}
-MONEY_WORDS = {"dollar", "cent", "penny", "pound", "euro", "yen", "buck", "money", "cash", "quarter", "dime",
+              "autumn", "fall", "noon", "midnight", "dawn", "dusk", "birthday", "holiday", "lunchtime",
+              "semester", "season", "decade", "century", "date", "time", "o'clock", "pm", "am", "p.m.", "a.m.",
+              "sunrise", "sunset", "bedtime", "weekday", "quarter", "term", "vacation", "break", "recess"}
+EVENT_NOUNS = {"lunch", "breakfast", "dinner", "party", "meeting", "game", "class", "school", "match", "show",
+               "concert", "race", "storm", "war", "wedding", "funeral", "trip", "flight", "practice", "lesson",
+               "exam", "test", "festival", "ceremony", "service", "movie", "film", "talk", "lecture", "shift",
+               "work", "church", "event", "visit", "dance", "meal", "recital", "season", "tournament"}
+MONEY_WORDS = {"dollar", "cent", "penny", "euro", "yen", "buck", "money", "cash", "quarter", "dime",
                "nickel", "rupee", "peso", "franc", "$", "£", "€", "¥"}
 MEASURE_WORDS = {"mile", "kilometer", "kilometre", "km", "meter", "metre", "foot", "feet", "inch", "yard",
                  "pound", "ounce", "gram", "kilogram", "kg", "lb", "ton", "tonne", "liter", "litre", "gallon",
-                 "quart", "pint", "cup", "hour", "minute", "second", "day", "week", "month", "year", "degree",
-                 "percent", "%", "lap", "step", "block", "acre", "calorie", "mph"}
+                 "quart", "pint", "hour", "minute", "second", "day", "week", "month", "year", "degree",
+                 "percent", "%", "acre", "calorie", "mph", "km/h"}
 LIGHT_VERBS = {"make", "give", "take", "have", "do", "get", "pay", "offer"}
 NEG_WORDS = {"not", "n't", "never", "no"}
 PASSIVE_AUX = {"be", "get"}
@@ -96,10 +100,10 @@ PLACEMENT = {"put", "place", "set", "plant", "hang", "pour", "load", "stack", "s
              "drop", "lay", "insert", "pack", "stuff", "fill", "spread", "sprinkle", "spray", "stick", "keep",
              "leave", "lean", "position", "park", "seat", "shelve", "file"}
 # verbs whose surface subject receives (the giver, if named, is the agent)
-CONVERSE_RECEIVE = {"receive", "get", "obtain", "borrow", "accept", "collect", "inherit", "win", "take",
+CONVERSE_RECEIVE = {"catch", "receive", "get", "obtain", "borrow", "accept", "collect", "inherit", "win", "take",
                     "buy", "purchase", "acquire", "gain", "rent", "hire", "learn", "hear", "steal"}
 # among those, the ones where the giver acts (so swap); take/steal keep the taker as agent
-SWAP_ONLY_IF_GIVER = {"receive", "get", "obtain", "borrow", "accept", "collect", "inherit", "buy", "purchase",
+SWAP_ONLY_IF_GIVER = {"catch", "receive", "get", "obtain", "borrow", "accept", "collect", "inherit", "buy", "purchase",
                       "acquire", "gain", "rent", "hire", "learn", "hear"}
 MONEY_TRANSFER = {"pay", "lend", "loan", "refund", "tip", "send", "give", "owe", "charge", "donate", "earn",
                   "spend", "cost", "borrow", "save", "raise", "collect", "receive", "get", "make", "win", "bet"}
@@ -137,7 +141,18 @@ class Tree:
         return sorted(out)
 
 
-def num_value(w):
+def num_value(w, T=None):
+    v = _num_value(w)
+    if v is not None and T is not None:
+        for c in T.children(w.i):
+            if c.deprel in ("nummod", "compound") and c.i < w.i:
+                m = _num_value(c)
+                if m is not None:
+                    v = v * m if v >= 10 and (v in (12, 100, 1000, 1000000) or c.form.lower() not in NUMWORDS) else v
+    return v
+
+
+def _num_value(w):
     t = w.form.lower().replace(",", "")
     t = t.lstrip("$£€")
     try:
@@ -189,12 +204,12 @@ def mention(T, i, antecedents=None):
     hw = T[head]
     if num is None:
         for c in T.children(head):
-            if c.deprel in ("nummod", "nummod:gov") or (c.deprel == "det" and c.form.lower() in ("a", "an") and False):
-                v = num_value(c)
+            if c.deprel in ("nummod", "nummod:gov"):
+                v = num_value(c, T)
                 if v is not None:
                     num = v if num is None else num * v   # "two dozen"
-            elif c.form.lower() in QUANT_NOUNS and c.deprel in ("nmod", "nmod:npmod", "compound", "amod", "det"):
-                num = QUANT_NOUNS[c.form.lower()]
+            elif c.form.lower() in QUANT_NOUNS and c.deprel in ("nmod", "nmod:npmod", "compound", "amod", "det", "nmod:unmarked"):
+                num = num_value(c, T) or QUANT_NOUNS[c.form.lower()]
         # "a dozen eggs" parsed with dozen as head
         if hw.form.lower() in QUANT_NOUNS and hw.upos != "NUM":
             of = [c for c in T.children(head) if c.deprel.startswith("nmod")]
@@ -204,7 +219,25 @@ def mention(T, i, antecedents=None):
                 hw = T[head]
     if hw.upos == "NUM" and num is None:
         num = num_value(hw)
-    text = " ".join(T[k].form for k in T.subtree(head) if T[k].deprel not in ("punct", "acl:relcl", "acl"))
+    drop = set()
+    for c in T.children(head):
+        if c.deprel in ("case", "punct", "acl:relcl", "acl") or (c.deprel.startswith("nmod") and not c.deprel.startswith("nmod:poss")
+                                                                and not any(g.form.lower() == "of" for g in T.children(c.i, "case"))):
+            drop |= set(T.subtree(c.i))
+    text = " ".join(T[k].form for k in T.subtree(head) if k not in drop)
+    # copular identity: "the person who gave ... was Jo", "Kim was the one who ..."
+    if hw.upos in ("NOUN", "PRON") and hw.deprel in ("nsubj",) and hw.head and T.child(hw.head, "cop") is not None \
+            and T[hw.head].upos == "PROPN":
+        head, hw = hw.head, T[hw.head]
+    elif hw.upos in ("NOUN", "PRON") and T.child(head, "cop") is not None:
+        sj = T.child(head, "nsubj")
+        if sj is not None and sj.upos == "PROPN":
+            head, hw = sj.i, sj
+    # "her friend, Nelly," -> the name
+    if hw.upos == "NOUN":
+        ap = [c for c in T.children(head) if c.deprel == "appos" and c.upos == "PROPN"]
+        if ap:
+            head, hw = ap[0].i, ap[0]
     ref = None
     low = hw.form.lower()
     if hw.upos == "PRON" and antecedents is not None:
@@ -226,36 +259,69 @@ def mention(T, i, antecedents=None):
     return {"head": hd, "text": text, "i": head, "sent": hw.sent, "num": num, "upos": hw.upos}
 
 
+def _gov_verb(T, i):
+    k = T[i].head
+    for _ in range(6):
+        if k == 0:
+            return None
+        if T[k].upos in ("VERB", "AUX"):
+            return k
+        k = T[k].head
+    return None
+
+
 def coref(trees):
-    """Map (sent, i) of personal pronouns to the filler of their most recent compatible antecedent."""
+    """Map (sent, i) of personal pronouns to the filler of their antecedent: the most recent
+    compatible mention, preferring a subject for subject pronouns; a plain object pronoun never
+    takes the subject of its own verb, a reflexive always does."""
     out = {}
-    seen = []   # (sent, i, filler, animate, plural)
+    seen = []   # (sent, i, filler, animate, plural, is_subject)
+    PRONS = ("he", "him", "his", "she", "her", "hers", "it", "its", "they", "them", "their", "himself", "herself",
+             "itself", "themselves")
     for T in trees:
         for w in T.w:
             low = w.form.lower()
-            if w.upos == "PRON" and low in ("he", "him", "his", "she", "her", "hers", "it", "its", "they", "them",
-                                             "their", "himself", "herself", "itself", "themselves"):
+            if w.upos == "PRON" and low in PRONS:
                 want_anim = low not in ("it", "its", "itself")
                 want_plural = low in ("they", "them", "their", "themselves")
-                for s, i, f, anim, pl in reversed(seen):
+                refl = low.endswith("self") or low.endswith("selves")
+                gv = _gov_verb(T, w.i)
+                own_subj = None
+                if gv:
+                    sj = [c for c in T.children(gv) if c.deprel in ("nsubj", "nsubj:pass")]
+                    own_subj = sj[0].i if sj else None
+                cands = []
+                for s, i, f, anim, pl, subj in reversed(seen):
                     if s == w.sent and i == w.i:
                         continue
-                    if want_anim and low not in ("they", "them", "their", "themselves") and not anim:
+                    if want_anim and not want_plural and not anim:
                         continue
                     if not want_anim and anim:
                         continue
-                    if want_plural and not (pl or anim):
-                        continue
-                    if want_plural and anim and not pl:
+                    if want_plural and not pl:
                         continue
                     if not want_plural and pl and not anim:
                         continue
-                    out[(w.sent, w.i)] = f
-                    break
+                    if s == w.sent and own_subj == i and not refl and w.deprel not in ("nsubj", "nsubj:pass") \
+                            and not w.deprel.startswith("nmod:poss"):
+                        continue
+                    cands.append((s, i, f, subj))
+                if refl and own_subj:
+                    cands = [c for c in cands if c[0] == w.sent and c[1] == own_subj] or cands
+                if not cands:
+                    continue
+                pick = cands[0]
+                if w.deprel in ("nsubj", "nsubj:pass"):
+                    prev = [c for c in cands if c[3] and c[0] < w.sent]
+                    same = [c for c in cands if c[0] == w.sent]
+                    if prev and not same:
+                        pick = prev[0]
+                out[(w.sent, w.i)] = pick[2]
                 continue
-            if w.upos in ("PROPN", "NOUN") and w.deprel not in ("compound", "flat") and not w.deprel.startswith("nmod:poss"):
+            if w.upos in ("PROPN", "NOUN") and w.deprel not in ("compound", "flat"):
                 f = mention(T, w.i)
-                seen.append((w.sent, w.i, f, is_animate(T, w.i), w.xpos in ("NNS", "NNPS")))
+                seen.append((w.sent, w.i, f, is_animate(T, w.i), w.xpos in ("NNS", "NNPS"),
+                             w.deprel in ("nsubj", "nsubj:pass")))
     return out
 
 
@@ -314,12 +380,22 @@ def slots(T, v):
                                                                   "away", "back", "upstairs", "downstairs"):
             out.setdefault("pp:to" if c.form.lower() in ("home", "downtown", "abroad") else "advloc", c.i)
     objs = [c for c in kids if c.deprel == "obj"]
+    if len(objs) == 1 and "iobj" not in out and vn_takes_iobj(v.lemma.lower()):
+        o = objs[0]
+        ap = [g for g in T.children(o.i) if g.deprel == "appos" and g.i > o.i and g.upos == "NOUN"]
+        cp = [g for g in T.children(o.i) if g.deprel == "compound" and g.upos == "PROPN" and g.i < o.i
+              and not any(d.deprel == "det" and d.i < g.i for d in T.children(o.i))]
+        if ap and (o.upos == "PROPN" or o.upos == "PRON" or is_animate(T, o.i)):
+            out["iobj"], out["obj"] = o.i, ap[0].i         # "sold Eli his bike" parsed as apposition
+        elif cp and len(cp) == 1 and cp[0].i == min(x.i for x in T.children(o.i) + [o]):
+            out["iobj"] = cp[0].i                          # "taught Mia math" parsed as a compound
     if len(objs) >= 2 and "iobj" not in out:
         out["iobj"], out["obj"] = objs[0].i, objs[1].i     # "sold Kim a pen"
     # PPs the parser hung on an argument noun that the verb licenses ("bought a pen from Jo")
     licensed = vn_preps(v.lemma.lower())
-    for c in kids:
-        if c.deprel in ("obj", "iobj", "nsubj:pass", "obl") or c.deprel.startswith("obl"):
+    hosts = list(kids) + [g for c in kids if c.deprel in ("obj", "iobj") for g in T.children(c.i) if g.deprel == "appos"]
+    for c in hosts:
+        if c.deprel in ("obj", "iobj", "nsubj:pass", "obl", "appos") or c.deprel.startswith("obl"):
             for g in T.children(c.i):
                 if not g.deprel.startswith("nmod") or g.deprel.startswith("nmod:poss"):
                     continue
@@ -327,6 +403,7 @@ def slots(T, v):
                 if not p or p == "of" or ("pp:" + p) in out:
                     continue
                 ok = (p == "by" and passive) or p in licensed or (p == "for" and is_money(T, g.i)) or \
+                     p in ("into", "onto", "toward", "towards") or (c.upos == "PROPN" and p not in ("of",)) or \
                      (p in ("to",) and is_animate(T, g.i) and c.deprel in ("obj", "nsubj:pass")) or \
                      (p in ("on", "in", "at", "during") and (g.lemma.lower() in TIME_WORDS))
                 if ok:
@@ -334,6 +411,14 @@ def slots(T, v):
                         out["subj"] = g.i
                     else:
                         out["pp:" + p] = g.i
+        if c.deprel in ("obj", "iobj", "nsubj:pass", "nsubj") or c.deprel.startswith("obl"):
+            for g in T.children(c.i):
+                if g.deprel in ("nmod:unmarked", "nmod:tmod", "nmod:npmod", "obl:tmod") and g.lemma.lower() in TIME_WORDS:
+                    out.setdefault("tmod", g.i)
+                if g.deprel in ("acl", "appos", "dep", "nmod:unmarked", "nmod:npmod") and is_money(T, g.i):
+                    out.setdefault("money", g.i)
+    if "pass_subj" in out and "iobj" in out and "obj" not in out:
+        out["obj"] = out.pop("iobj")        # "were told a story": the retained object
     if "pass_subj" in out:
         ps = out.pop("pass_subj")
         if "obj" in out and "iobj" not in out:
@@ -412,9 +497,27 @@ def vn_roles(lemma, sl, T):
                     sc -= 1.0
                 if role in ("Asset", "Extent", "Value") and k in sl and not (is_money(T, sl[k]) or is_measure(T, sl[k]) or T[sl[k]].upos == "NUM"):
                     sc -= 3.0
+                if k == "obj" and k in sl:
+                    an = is_animate(T, sl[k])
+                    if role in ("Recipient", "Beneficiary", "Experiencer") and not an:
+                        sc -= 1.5
+                    if role in ("Recipient",) and an:
+                        sc += 0.5
             if sc > best[0]:
                 best = (sc, cid, m)
     return best[2], best[1]
+
+
+PP_THEME = {("look", "at"), ("stare", "at"), ("glance", "at"), ("gaze", "at"), ("laugh", "at"), ("point", "at"),
+            ("listen", "to"), ("search", "for"), ("look", "for"), ("wait", "for"), ("ask", "for"), ("hunt", "for"),
+            ("care", "for"), ("reach", "for"), ("shop", "for"), ("vote", "for"), ("apply", "for"), ("work", "on"),
+            ("think", "about"), ("talk", "about"), ("write", "about"), ("read", "about"), ("hear", "about"),
+            ("dream", "about"), ("know", "about"), ("worry", "about"), ("complain", "about"), ("learn", "about"),
+            ("speak", "about"), ("argue", "about"), ("play", "with"), ("deal", "with"), ("rely", "on"),
+            ("depend", "on"), ("knock", "on"), ("kick", "at"), ("shoot", "at"), ("aim", "at"), ("fire", "at"),
+            ("smile", "at"), ("yell", "at"), ("shout", "at"), ("bark", "at")}
+COMM_ADDRESS = {"call", "phone", "ring", "email", "text", "warn", "remind", "thank", "ask", "tell", "inform",
+                "notify", "advise", "teach", "show", "pay", "tip", "phone", "message", "contact", "greet", "answer"}
 
 
 def generic_role(slot, T, i, lemma):
@@ -429,6 +532,8 @@ def generic_role(slot, T, i, lemma):
         return "recipient"
     if slot == "tmod":
         return "time"
+    if slot == "money":
+        return "amount"
     if slot == "advloc":
         return "location"
     if slot == "npadj":
@@ -438,8 +543,10 @@ def generic_role(slot, T, i, lemma):
     if not slot.startswith("pp:"):
         return None
     p = slot[3:]
-    timey = low in TIME_WORDS or bool(cats & {"time", "day", "timeunit", "event"}) or (w.upos == "NUM" and re.fullmatch(r"1\d{3}|20\d\d", w.form))
-    if p in ("on", "in", "at", "during", "before", "after", "since", "until", "till", "by") and timey:
+    timey = low in TIME_WORDS or bool(cats & {"time", "day", "timeunit"}) or (w.upos == "NUM" and re.fullmatch(r"1\d{3}|20\d\d", w.form))
+    if p in ("during", "before", "after", "since", "until", "till", "throughout") and not is_animate(T, i):
+        return "time"
+    if p in ("on", "in", "at", "by", "over", "within", "around") and timey:
         return "time"
     if p in ("to", "toward", "towards", "for") and is_animate(T, i):
         return "recipient" if p != "for" else "beneficiary"
@@ -448,7 +555,7 @@ def generic_role(slot, T, i, lemma):
     if p in ("from", "out of", "off", "off of"):
         return "source"
     if p == "with":
-        if cats & {"artifact", "instrumentality", "body"} and not is_animate(T, i):
+        if not is_animate(T, i) and w.upos in ("NOUN", "PROPN") and not (cats & {"person", "organization", "group"}):
             return "instrument"
         return "co-agent" if is_animate(T, i) else None
     if p in ("using", "via"):
@@ -470,7 +577,7 @@ def is_money(T, i):
     if w.form.startswith("$") or w.lemma.lower() in MONEY_WORDS:
         return True
     return any(c.form in ("$", "£", "€", "¥") or c.lemma.lower() in MONEY_WORDS for c in T.children(i)
-               if c.deprel in ("nmod", "compound", "nmod:npmod", "dep", "amod", "nummod", "det"))
+               if c.deprel in ("compound", "nmod:npmod", "dep", "amod", "nummod", "det"))
 
 
 def is_measure(T, i):
@@ -479,6 +586,15 @@ def is_measure(T, i):
 
 
 _VP = {}
+_VI = {}
+
+
+def vn_takes_iobj(lemma):
+    if lemma not in _VI:
+        _VI[lemma] = any(sl == "iobj" for cid, _, _ in vn.classes_of(lemma)[:3]
+                         for fr in vn.cls(cid)["frames"] for sl, _ in fr["slots"])
+    return _VI[lemma]
+
 
 
 def vn_preps(lemma):
@@ -500,7 +616,25 @@ def verb_lemma(T, v):
     return (lem + " " + prt[0]) if prt else lem, lem
 
 
+COARSE = {"transfer": "transfer", "take": "transfer", "put": "transfer", "move": "transfer", "throw": "transfer",
+          "send": "transfer", "lose": "transfer", "find": "transfer",
+          "communicate": "communicate", "social": "communicate", "read": "communicate",
+          "contact": "act_on", "cut": "act_on", "body": "act_on", "change": "act_on",
+          "perceive": "perceive", "think": "perceive", "feel": "perceive",
+          "create": "create", "consume": "consume", "help": "help", "compete": "compete"}
+
+
+def coarse_event(ev):
+    return COARSE.get(ev, ev)
+
+
 def event_name(lemma, base):
+    if base in PLACEMENT:
+        return "put"
+    if " " in lemma:
+        ln = wn.lexname(lemma.replace(" ", "_"), "v")
+        if ln in LEX_EVENT and lemma not in EVENT_OVERRIDE:
+            return LEX_EVENT[ln]
     for l in (lemma, base):
         if l in EVENT_OVERRIDE:
             return EVENT_OVERRIDE[l]
@@ -516,26 +650,68 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for k, i in extra_slots.items():
             sl.setdefault(k, i)
     lemma, base = verb_lemma(T, v)
+    if base == "make" and "obj" in sl and is_money(T, sl["obj"]):
+        lemma = base = "earn"
     if lemma_override:
         lemma, base = lemma_override, lemma_override.split()[0]
     mapping, cid = vn_roles(lemma, sl, T)
     if cid is None and lemma != base:
         mapping, cid = vn_roles(base, sl, T)
     roles = {}
+    dbg = {}
     for k, i in sl.items():
         r = VNROLE.get(mapping.get(k), None) if k in mapping else None
-        if k in mapping and mapping.get(k) not in VNROLE:
+        if k in ("pp:to", "pp:into", "pp:onto", "pp:toward", "pp:towards") and mapping.get(k) in (
+                "Result", "Trajectory", "Location", "Theme", "Destination", "Goal"):
+            r = "goal"
+        elif k in ("pp:from", "pp:out of", "pp:off") and mapping.get(k) in ("Trajectory", "Location", "Theme", "Result"):
+            r = "source"
+        vr = mapping.get(k)
+        if k in mapping and vr not in VNROLE:
             r = generic_role(k, T, i, base)
+        if k == "pp:with" and vr not in ("Instrument",) and base not in ("fill", "load", "cover", "stuff", "pack", "feed", "provide", "supply", "present", "equip", "serve"):
+            g = generic_role(k, T, i, base)
+            if g == "instrument":
+                r = g
+        if k in ("pp:from", "pp:out of", "pp:off", "pp:off of") and r not in ("agent", "recipient", "source"):
+            r = "source"
+        if k in ("obj",) and vr in ("Experiencer", "Co-Agent", "Predicate", "Co-Theme", "Co-Patient"):
+            r = "theme"
+        if k == "subj" and vr in ("Theme", "Patient") and not passive and (is_animate(T, i) or "obj" in sl):
+            r = "agent"
+        if k == "obj" and vr == "Recipient" and not is_animate(T, i) and T[i].upos != "PROPN":
+            r = "theme"
+        if k == "obj" and vr in ("Destination", "Goal", "Location") and "iobj" not in sl and not any(
+                x.startswith("pp:") for x in sl) and event_name(*verb_lemma(T, v)) not in ("move",):
+            r = "theme"
+        if k.startswith("pp:") and (base, k[3:]) in PP_THEME:
+            r = "theme"
+        if k == "iobj" and "obj" in sl and r not in ("recipient", "beneficiary"):
+            r = "beneficiary" if event_name(*verb_lemma(T, v)) == "create" else "recipient"
+        if k == "obj" and "iobj" in sl and r in ("recipient", "beneficiary"):
+            r = "theme"
+        if k == "obj" and vr in ("Theme",) and is_animate(T, i) and base in COMM_ADDRESS:
+            r = "recipient"
         if r is None:
             r = generic_role(k, T, i, base)
         if r is None or r in ("co-agent", "attribute"):
+            dbg[k] = (mapping.get(k), "dropped:%s" % r)
             continue
         # time and location adjuncts are recognised by their filler whatever VerbNet says
         if k.startswith("pp:") or k in ("tmod", "npadj"):
             g = generic_role(k, T, i, base)
             if g in ("time",):
                 r = g
+        if r in roles:
+            dbg[k] = (mapping.get(k), "collision:%s" % r)
+        else:
+            dbg[k] = (mapping.get(k), r)
         roles.setdefault(r, (k, i))
+    if "theme" not in roles:
+        for r in ("location", "instrument") + (("source",) if event_name(lemma, base) != "move" else ()):
+            if r in roles and roles[r][0] == "obj":
+                roles["theme"] = roles.pop(r)
+                break
     # canonical layer ------------------------------------------------------------
     ev = event_name(lemma, base)
     fill = {r: mention(T, i, antecedents) for r, (k, i) in roles.items()}
@@ -574,7 +750,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for r in ("source", "agent_from"):
             if r in fill:
                 src = r
-        if src and fill_is_animate(T, fill[src]) and "agent" in fill:
+        if src and fill_is_person(T, fill[src]) and "agent" in fill:
             fill["recipient"] = fill.pop("agent")
             fill["agent"] = fill.pop(src)
     if base == "lose" and "recipient" in fill and fill_is_animate(T, fill["recipient"]) and ev == "lose":
@@ -596,14 +772,17 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
                     if "theme" in fill:
                         fill["goal"] = fill.pop("theme")
                     fill["theme"] = y
-    if ev == "move" and "agent" not in fill and slot_of.get("theme") == "subj" and not passive:
+    if ev == "move" and "agent" not in fill and slot_of.get("theme") == "subj" and not passive and fill_is_animate(T, fill["theme"]):
         fill["agent"] = fill.pop("theme")
     if ev == "move":
         for r, k in list(slot_of.items()):
             if r in fill and k in ("pp:to", "pp:into", "pp:toward", "pp:towards", "pp:onto") and r in ("location",):
                 fill["goal"] = fill.pop(r)
-    if ev in ("transfer", "communicate", "throw") and "goal" in fill and "recipient" not in fill and fill_is_animate(T, fill["goal"]):
+    if ev != "move" and "goal" in fill and "recipient" not in fill and fill_is_person(T, fill["goal"]) and slot_of.get("goal") in ("pp:to", "iobj", "pp:toward", "pp:towards"):
         fill["recipient"] = fill.pop("goal")
+    if ev in ("transfer", "communicate") and slot_of.get("theme") == "obj" and "recipient" not in fill \
+            and "theme" in fill and fill_is_person(T, fill["theme"]) and base in COMM_ADDRESS | {"feed", "reward", "tip", "thank", "bribe", "fine", "charge", "reimburse", "compensate"}:
+        fill["recipient"] = fill.pop("theme")
     # amounts as numbers
     if "amount" in fill:
         a = fill["amount"]
@@ -617,7 +796,16 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             numbers[f["head"].lower() if f.get("upos") != "PROPN" else f["head"]] = f["num"]
     return {"event": ev, "pred": lemma, "vn": cid, "roles": {r: f for r, f in fill.items() if f},
             "numbers": numbers, "neg": neg, "voice": "passive" if passive else "active",
-            "sent": v.sent, "i": v.i}
+            "sent": v.sent, "i": v.i, "_dbg": {k: (sl[k], a, b) for k, (a, b) in dbg.items()}}
+
+
+def fill_is_person(T, f):
+    if f is None:
+        return False
+    if f.get("pron") in PERSON_PRON or f.get("upos") == "PROPN":
+        return True
+    h = (f.get("head") or "").lower()
+    return bool(wn.categories(h) & {"person", "organization"})
 
 
 def fill_is_animate(T, f):
@@ -670,14 +858,25 @@ def light_verb_frame(T, v, ants):
     vb = verbs[0]
     extra = {}
     for c in T.children(o.i):
+        if c.deprel in ("compound", "nummod", "amod", "nmod:npmod") and is_money(T, c.i):
+            extra["money"] = c.i
         if c.deprel.startswith("nmod"):
             p = prep_of(T, c)
             if p == "of":
                 extra["obj"] = c.i
             elif p:
                 extra["pp:" + p] = c.i
+    io = T.child(v.i, "iobj")
+    if io is not None and v.lemma.lower() == "give" and vb not in ("pay", "give", "tip", "donate", "present", "offer"):
+        # "gave the ball a kick" = kicked the ball; "gave Kim a call" = called Kim
+        extra["obj"] = io.i
     sl, passive = slots(T, v)
-    fr = make_frame(T, v, ants, lemma_override=vb, extra_slots=extra, exclude=(o.i,))
+    fr = make_frame(T, v, ants, lemma_override=vb, extra_slots=extra, exclude=(o.i,) + ((io.i,) if "obj" in extra and io is not None and extra["obj"] == io.i else ()))
+    if v.lemma.lower() in ("get", "receive", "take") and vb not in ("walk", "ride", "nap", "shower", "bath", "look"):
+        ro = fr["roles"]
+        src = ro.get("source")
+        if src is not None and fill_is_person(T, src) and "agent" in ro:
+            ro["recipient"] = ro.pop("agent"); ro["agent"] = ro.pop("source")
     fr["light"] = v.lemma.lower()
     return fr
 
@@ -725,6 +924,12 @@ def nominal_verbs(noun):
                "phone call": "call", "shower": "shower", "nap": "nap", "run": "run", "swim": "swim",
                "jog": "jog", "hike": "hike", "bet": "bet", "order": "order", "tip": "tip", "transfer": "transfer",
                "contribution": "contribute", "payment": "pay", "sale": "sell", "lesson": "teach",
+               "throw": "throw", "toss": "toss", "punch": "punch", "pull": "pull", "wash": "wash",
+               "clean": "clean", "cut": "cut", "trim": "trim", "try": "try", "ring": "call", "hand": "help",
+               "lift": "lift", "boost": "boost", "shove": "shove", "tug": "tug", "squeeze": "squeeze",
+               "glance": "glance", "nudge": "nudge", "slap": "slap", "pat": "pat", "wave": "wave",
+               "shout": "shout", "yell": "yell", "bath": "bathe", "polish": "polish", "brush": "brush",
+               "scrub": "scrub", "rinse": "rinse", "paint": "paint", "coat": "coat", "haircut": "cut",
                "description": "describe", "suggestion": "suggest", "warning": "warn", "reminder": "remind"}
     if noun in special:
         cands.append(special[noun])
@@ -792,4 +997,5 @@ def signature(fr, with_event=True):
                          if r in ("agent", "theme", "recipient", "beneficiary", "source", "goal", "instrument",
                                   "location", "time", "amount")))
     nums = tuple(sorted((k.lower(), float(v)) for k, v in fr["numbers"].items()))
-    return ((fr["event"] if with_event else ""), roles, nums, fr["neg"])
+    ev = fr["event"] if with_event == "fine" else (coarse_event(fr["event"]) if with_event else "")
+    return (ev, roles, nums, fr["neg"])

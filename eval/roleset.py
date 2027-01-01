@@ -9,6 +9,9 @@ from nnstruct import frames as F, signature
 PATH = "/home/trevor/Projects/Research/nonneural-structure-blind/roleset.jsonl"
 rows = [json.loads(l) for l in open(PATH)]
 rows = [r for r in rows if r["split"] == split]
+TAG = os.environ.get("TAG")
+if TAG:
+    rows = [r for r in rows if TAG in r["tags"]]
 CORE = ("agent", "theme", "recipient", "beneficiary", "source", "goal", "instrument", "location", "time", "amount")
 
 
@@ -34,18 +37,23 @@ tagC = collections.defaultdict(collections.Counter)
 roleC = collections.defaultdict(collections.Counter)
 errs = collections.Counter()
 for g in rows:
-    sigs, sigs_ne, exact = [], [], []
+    sigs, sigs_ne, sigs_fine, exact = [], [], [], []
     gold = {r: norm(v) for r, v in g["gold"]["roles"].items()}
     gnum = {k.lower(): float(v) for k, v in g["gold"].get("numbers", {}).items()}
     for s in g["sentences"]:
         try:
-            fr = F(s, main_only=True)
+            from nnstruct.roles import main_frame, Tree, frames_from_trees
+            from nnstruct.pipeline import parse as _p
+            _trees = [Tree(x) for x in _p(s) if x]
+            allf = frames_from_trees(_trees)
+            fr = main_frame(allf, _trees)
         except Exception as e:
             errs[type(e).__name__] += 1
-            fr = None
-        sigs.append(signature(fr)); sigs_ne.append(signature(fr, with_event=False))
+            fr = None; allf = []
+        sigs.append(signature(fr)); sigs_ne.append(signature(fr, with_event=False)); sigs_fine.append(signature(fr, with_event="fine"))
         roles, nums = mine(fr)
         C["sent"] += 1
+        C["nframes"] += len(allf)
         C["no_frame"] += fr is None
         ok_all = True
         for r, v in gold.items():
@@ -56,6 +64,45 @@ for g in rows:
                 ok_all = False
                 if r not in roles:
                     roleC[r]["missing"] += 1
+                    elsewhere = [f2 for f2 in allf if f2 is not fr and any(norm(x.get("head")) == v for x in f2["roles"].values())]
+                    if elsewhere:
+                        roleC[r]["in_other_frame"] += 1
+                        other = elsewhere[0]
+                        trees = [Tree(x) for x in _p(s) if x]
+                        T2 = trees[-1] if trees else None
+                        def rel_of(f2):
+                            for T in trees:
+                                if T.w[0].sent == f2["sent"]:
+                                    w = T[f2["i"]]
+                                    return w.deprel + ("/light" if f2.get("light") else "")
+                            return "?"
+                        C["other:%s main:%s" % (rel_of(other), rel_of(fr) if fr else "none")] += 1
+                    tokpos = "absent"
+                    for T in _trees:
+                        for w in T.w:
+                            if norm(w.lemma) == v or norm(w.form) == v:
+                                h = T[w.head] if w.head else None
+                                path = w.deprel
+                                if fr is not None and w.sent == fr["sent"]:
+                                    if w.head == fr["i"]:
+                                        path += "<PRED"
+                                    elif h is not None and h.head == fr["i"]:
+                                        path += "<" + h.deprel + "<PRED"
+                                    else:
+                                        path += "<" + (h.deprel if h else "root") + "<..."
+                                else:
+                                    path += "/other-sent"
+                                tokpos = path
+                                break
+                        if tokpos != "absent":
+                            break
+                    C["pos:%s:%s" % (r, tokpos)] += 1
+                    if tokpos.endswith("<PRED") and fr is not None:
+                        for k, (ii, vr, res) in fr.get("_dbg", {}).items():
+                            if any(norm(w.lemma) == v or norm(w.form) == v for T in _trees for w in T.w if w.i == ii and w.sent == fr["sent"]):
+                                C["dbg:%s slot=%s vn=%s -> %s" % (r, k if not k.startswith("pp:") else "pp", vr, res)] += 1
+                    if fr is not None and r in ("agent", "theme"):
+                        C["miss_%s_%s" % (r, fr["voice"])] += 1
                 elif v in roles.values():
                     roleC[r]["wrong_role"] += 1
                 else:
@@ -72,8 +119,12 @@ for g in rows:
         C["roles_all_ok"] += ok_all
         C["exact"] += ok_all and not extra and num_ok
     inv = len(set(sigs)) == 1 and sigs[0] is not None
+    evs = sorted({x[0] for x in sigs if x is not None})
+    if len(evs) > 1:
+        C["evconf:" + "|".join(evs)] += 1
     inv_ne = len(set(sigs_ne)) == 1 and sigs_ne[0] is not None
     C["groups"] += 1; C["invariant"] += inv; C["invariant_no_event"] += inv_ne
+    C["invariant_fine_event"] += len(set(sigs_fine)) == 1 and sigs_fine[0] is not None
     C["invariant_and_all_exact"] += inv and all(exact)
     pairs = [(a, b) for k, a in enumerate(sigs) for b in sigs[k + 1:]]
     C["pairs"] += len(pairs); C["pairs_same"] += sum(a == b and a is not None for a, b in pairs)
@@ -95,9 +146,9 @@ for g in rows:
         tagC[t]["groups"] += 1; tagC[t]["invariant"] += inv; tagC[t]["all_exact"] += all(exact)
 n = C["groups"]
 print("split %s: %d groups, %d wordings, %d distractors" % (split, n, C["sent"], C["distractors"]))
-print("invariance: all wordings same frame %d/%d (%.1f%%); ignoring event name %d (%.1f%%); pairs %.1f%%" % (
-    C["invariant"], n, 100 * C["invariant"] / n, C["invariant_no_event"], 100 * C["invariant_no_event"] / n,
-    100 * C["pairs_same"] / max(1, C["pairs"])))
+print("invariance: all wordings same frame %d/%d (%.1f%%); with fine event names %d (%.1f%%); ignoring event name %d (%.1f%%); pairs %.1f%%" % (
+    C["invariant"], n, 100 * C["invariant"] / n, C["invariant_fine_event"], 100 * C["invariant_fine_event"] / n,
+    C["invariant_no_event"], 100 * C["invariant_no_event"] / n, 100 * C["pairs_same"] / max(1, C["pairs"])))
 print("invariant AND every wording exactly right: %d/%d (%.1f%%)" % (C["invariant_and_all_exact"], n, 100 * C["invariant_and_all_exact"] / n))
 print("per wording: exact frame %.1f%%, all gold roles right %.1f%%, numbers right %.1f%%, no frame %d, extra roles %d" % (
     100 * C["exact"] / C["sent"], 100 * C["roles_all_ok"] / C["sent"], 100 * C["numbers_ok"] / C["sent"], C["no_frame"], C["extra_roles"]))
@@ -105,12 +156,22 @@ print("distractors told apart from their group: %d/%d (%.1f%%); distractor gold 
     C["distractor_differs"], C["distractors"], 100 * C["distractor_differs"] / max(1, C["distractors"]), 100 * C["dist_roles_ok"] / max(1, C["distractors"])))
 for h in ("roles swapped", "different event", "different number", "negated"):
     print("   %-17s %d/%d" % (h, C["dist_" + h + "_differs"], C["dist_" + h]))
-print("role            gold  recall  precision  missing wrong_role wrong_filler")
+print("missing core roles by voice of the main frame:", {k: v for k, v in C.items() if k.startswith("miss_")})
+print("missing filler token positions:")
+for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("pos:")), key=lambda x: -x[1])[:40]:
+    print("   %4d %s" % (v, k[4:]))
+print("what happened to missed fillers attached to the predicate:")
+for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("dbg:")), key=lambda x: -x[1])[:30]:
+    print("   %4d %s" % (v, k[4:]))
+print("where missing fillers sit:", sorted(((k, v) for k, v in C.items() if k.startswith("other:")), key=lambda x: -x[1])[:15])
+print("event-name conflicts within groups:", sorted(((k[7:], v) for k, v in C.items() if k.startswith("evconf:")), key=lambda x: -x[1])[:25])
+print("frames per wording %.2f" % (C["nframes"] / max(1, C["sent"])))
+print("role            gold  recall  precision  missing (in another frame) wrong_role wrong_filler")
 for r in CORE:
     c = roleC[r]
     if c["gold"] or c["sys"]:
-        print("  %-12s %5d  %5.1f%%   %5.1f%%    %5d %5d %5d" % (r, c["gold"], 100 * c["hit"] / max(1, c["gold"]),
-              100 * c["sys_ok"] / max(1, c["sys"]), c["missing"], c["wrong_role"], c["wrong_filler"]))
+        print("  %-12s %5d  %5.1f%%   %5.1f%%    %5d (%4d) %5d %5d" % (r, c["gold"], 100 * c["hit"] / max(1, c["gold"]),
+              100 * c["sys_ok"] / max(1, c["sys"]), c["missing"], c["in_other_frame"], c["wrong_role"], c["wrong_filler"]))
 print("by tag            groups invariant all-exact")
 for t, c in sorted(tagC.items(), key=lambda x: -x[1]["groups"]):
     print("  %-14s %5d  %5.1f%%  %5.1f%%" % (t, c["groups"], 100 * c["invariant"] / c["groups"], 100 * c["all_exact"] / c["groups"]))

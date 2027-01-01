@@ -10,7 +10,7 @@ import numpy as np
 from .perceptron import Table, lib, ptr
 from . import wordfeat
 
-K = 28   # static feature slots per token
+K = 32   # static feature slots per token
 
 
 def norm(w):
@@ -65,7 +65,24 @@ def sent_feats(forms, amb=None):
             f[25] = H(25, amb[lw] + " " + pad[p - 1][-2:])
         f[26] = H(26, pad[p + 1][-2:] + " " + lw[-2:])
         f[27] = H(27, pad[p - 1] + " " + pad[p + 1])
+        wp = wnpos(lw)
+        tc = "T" if w[:1].isupper() and not w.isupper() else ("U" if w.isupper() else "l")
+        f[28] = H(28, wp + tc + ("F" if i == 0 else "M"))
+        f[29] = H(29, wp + lw[-3:])
+        f[30] = H(30, wp + " " + pad[p - 1][-2:])
+        f[31] = H(31, wp + tc + ("K" if amb is not None and lw in amb else "u"))
     return out
+
+
+_WP = {}
+
+
+def wnpos(lw):
+    """Which WordNet parts of speech the word can be (via morphy): e.g. 'nv'."""
+    if lw not in _WP:
+        from . import wordnet as wn
+        _WP[lw] = "".join(p for p in "nvar" if wn.morphy(lw, p)) or "-"
+    return _WP[lw]
 
 
 class Tagger:

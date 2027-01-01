@@ -74,6 +74,7 @@ def _frames(cls_el, roles):
             else:
                 for p in s[2] or ["*"]:
                     out.append(["pp:" + p, s[1]])
+        out = [[a.replace("?", ""), (b or "").replace("?", "")] for a, b in out]
         frames.append({"desc": desc, "slots": out})
     return frames
 
