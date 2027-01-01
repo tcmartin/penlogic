@@ -27,6 +27,24 @@ scores there than on this holdout. A plausible range for ARC-AGI-1 public evalua
 to the mid twenties; for ARC-AGI-2 public evaluation, 0–4%. These are guesses, not measurements.
 
 
+## Round 2 (after freeze-2 candidate d2): self-training, fitting, verification, search as DP
+
+Measured so far (development at 6 CPU-s, held-out generator families at 2 CPU-s, pass@2):
+
+| Code | What it adds | Held-out concepts (300 generated tasks) | ARC-AGI-1 dev | ARC-AGI-2-only dev |
+|---|---|---:|---:|---:|
+| st1 snapshot | generators exist, nothing learned yet | 54.0% (sh1) | — | — |
+| L1b | + recolour-to-majority, count-dependent size, repair, frames (no learning) | 58.0% (sh2b) | — | — |
+| L1 | + learned search order, 12 macros, family prior | 58.3% (sh2) | 218.0 (d3; d2 was 217.5) | 14.0 (same) |
+| L3 | + test-time fitting (cell, object, nearest-neighbour), post-transforms, object slides, specification checks | 58.7% (sh3) | pending | pending |
+
+What this says so far: the gains on held-out concepts come from new general mechanisms (mostly
+count-dependent tiling, which transfers from a related training concept). Learning the order, macros and
+family prior from self-training adds almost nothing there (+0.3 points) and one development task.
+Leave-one-demo-out works as a confidence check for fitted predictors: on development tasks, fitted
+trees that pass it were right on the test 31 of 37 times (cell), 7 of 9 (object), 15 of 15
+(shape-changing), and nearest neighbour 13 of 14; trees that fail it were right about half the time.
+
 ## Scoring rules
 
 - Two attempts per test input, as in ARC Prize. A task with several test inputs scores the fraction
