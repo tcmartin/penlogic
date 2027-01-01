@@ -241,10 +241,15 @@ def fused_step(tk, ops, names, PX, PH_, PW, L, fr, tg0, store=None):
             spreading = spreading | spr.any()
         else:
             Xo, Ho, Wo, oko = fn(PX, PH_, PW)
-        V.append(torch.zeros(nst, dtype=torch.long, device=PX.device).index_add_(0, L["sidx"], (~oko).long()) == 0)
-        HS.append(_hashes(Xo, Ho, Wo, L))
-        SO.append(_check(tk, Xo, Ho, Wo, oko, L))
-        CA.append(_cand(tk, Xo[fr], Ho[fr], Wo[fr], oko[fr], tg0.clamp(min=0)) & (tg0 >= 0))
+        if L.get("off_t") is not None:        # fused kernel: one pass per state for all four results
+            from .fusedgrid import fused_check
+            v, hs, so, ca = fused_check(tk, Xo, Ho, Wo, oko, L)
+            V.append(v); HS.append(hs); SO.append(so); CA.append(ca)
+        else:
+            V.append(torch.zeros(nst, dtype=torch.long, device=PX.device).index_add_(0, L["sidx"], (~oko).long()) == 0)
+            HS.append(_hashes(Xo, Ho, Wo, L))
+            SO.append(_check(tk, Xo, Ho, Wo, oko, L))
+            CA.append(_cand(tk, Xo[fr], Ho[fr], Wo[fr], oko[fr], tg0.clamp(min=0)) & (tg0 >= 0))
         if store is not None:
             store[0][k].copy_(Xo); store[1][k].copy_(Ho); store[2][k].copy_(Wo)
     return torch.stack(V, 1), torch.stack(HS, 1), torch.stack(SO, 1), torch.stack(CA, 1), spreading
@@ -254,7 +259,7 @@ class GraphRunner:
     """fused_step captured once as a CUDA graph for a fixed chunk shape (R rows, up to R states): one launch per
     chunk instead of thousands. Chunks are padded: extra rows belong to a dummy state that is ignored."""
 
-    def __init__(self, ctx, tk, ops, names, R, store):
+    def __init__(self, ctx, tk, ops, names, R, store, fused=False):
         dev = ctx.device
         self.R, self.dev = R, dev
         self.PX = torch.full((R, S, S), PAD, dtype=torch.uint8, device=dev)
@@ -269,7 +274,9 @@ class GraphRunner:
         self.store = (torch.empty(len(ops), R, S, S, dtype=torch.uint8, device=dev),
                       torch.empty(len(ops), R, dtype=torch.long, device=dev),
                       torch.empty(len(ops), R, dtype=torch.long, device=dev)) if store else None
-        L = {"sidx": self.sidx, "rpos": self.rpos, "demo": self.demo, "tgt": self.tgt, "n": R + 1}
+        self.off = torch.full((R + 2,), 0, dtype=torch.long, device=dev) if fused else None
+        L = {"sidx": self.sidx, "rpos": self.rpos, "demo": self.demo, "tgt": self.tgt, "n": R + 1, "off_t": self.off,
+             "off": None}
         args = (tk, ops, names, self.PX, self.PH, self.PW, L, self.fr, self.tg0, self.store)
         st = torch.cuda.Stream(dev)
         st.wait_stream(torch.cuda.current_stream(dev))
@@ -291,6 +298,10 @@ class GraphRunner:
         self.tgt[:r].copy_(L["tgt"]); self.tgt[r:].fill_(-1)
         self.fr[:n].copy_(fr); self.fr[n:].fill_(0)
         self.tg0[:n].copy_(tg0); self.tg0[n:].fill_(-1)
+        if self.off is not None:     # padding states own no rows; the dummy state R owns the padding rows
+            self.off[:n + 1].copy_(torch.as_tensor(L["off"], dtype=torch.long, device=self.dev))
+            self.off[n + 1:self.R + 1].fill_(r)
+            self.off[self.R + 1] = self.R
         self.graph.replay()
         V, HS, SO, CA, spreading = self.out
         return V[:n], HS[:n], SO[:n], CA[:n], spreading
@@ -299,8 +310,8 @@ class GraphRunner:
 class EagerRunner:
     """fused_step without a graph (same interface as GraphRunner): for testing the fused path on the CPU."""
 
-    def __init__(self, ctx, tk, ops, names, R, store):
-        self.tk, self.ops, self.names, self.R, self.want_store = tk, ops, names, R, store
+    def __init__(self, ctx, tk, ops, names, R, store, fused=False):
+        self.tk, self.ops, self.names, self.R, self.want_store, self.fused = tk, ops, names, R, store, fused
         self.store = None
 
     def run(self, ctx, PX, PH_, PW, L, fr, tg0):
@@ -309,6 +320,8 @@ class EagerRunner:
         self.store = (torch.empty(nops, r, S, S, dtype=torch.uint8, device=PX.device),
                       torch.empty(nops, r, dtype=torch.long, device=PX.device),
                       torch.empty(nops, r, dtype=torch.long, device=PX.device)) if self.want_store else None
+        if self.fused:
+            L = dict(L, off_t=torch.as_tensor(L["off"], dtype=torch.long, device=PX.device))
         return fused_step(self.tk, self.ops, self.names, PX, PH_, PW, L, fr, tg0, self.store)
 
 
@@ -613,7 +626,7 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
         runner = None
         # the graph evaluates every child in full; at the last depth the eager path's first-demonstration filter
         # (CPU search's `cand`) cuts the work about 4x, which measured faster (Jan 1: 60 tasks d3 18 s vs 31 s)
-        if use_graph and (not last or p.get("graph_last", False)):
+        if use_graph and (not last or p.get("graph_last", fused)):
             # rows per graph chunk from the room we have: ~110 kB per row for the ops' temporaries, plus the
             # stored outputs of every op when the next depth needs them
             # measured on the 3090 (Jan 1): a 1,024-row graph peaked at ~10 MB plus the stored outputs
@@ -622,7 +635,7 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
             R = 1 << (R.bit_length() - 1)
             while R >= 64 and runner is None:
                 try:
-                    runner = Runner(ctx, tk, ops, names, R, store=not last)
+                    runner = Runner(ctx, tk, ops, names, R, store=not last, fused=fused)
                 except torch.OutOfMemoryError:
                     runner = None
                     ctx.mem.release()

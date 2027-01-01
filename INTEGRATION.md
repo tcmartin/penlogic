@@ -203,3 +203,70 @@ int64 hashing and colour-map histograms (about 300,000 grid evaluations per seco
 full passes each), and the graph path must evaluate every child in full where the eager path first drops
 children that fail the first demonstration (3.6x fewer evaluations at the last depth). The next real gain needs
 a fused kernel (one pass per op computing output, hash and histogram, e.g. in Triton), not fewer launches.
+
+## Round 3 (Jan 1, evening)
+
+### Fused grid kernel (`gpud/kernels/fusedgrid.py`, Triton)
+
+One program per state reads each output grid once and produces: both 64-bit hashes (full and
+demonstration-only), validity, the ARC colour-map check (presence bits for (output colour, target colour)
+pairs, consistency, test rows mapping to 0-9), the CPU search's first-demonstration test, and for ICL the exact
+reach and ComposeSolver._grid_score closeness (including its boolean-matmul quirk: any shared colour counts as
+1). It replaces about 100 int64 tensor passes per op call. Used by grids.search by default (`fused=False` turns
+it off).
+
+Identical results: compiled kernel vs tensor path inside the service, 399 ARC training tasks x 46 ops, 0
+mismatches on every field; Triton interpreter on the CPU, ARC and ICL fields, 0 mismatches; grids.search with
+the kernel identical to the agent's CPU search on all four workloads (and the ARC end-to-end job 500/500).
+
+| workload (GPU, same window) | fused | eager (round 2) | fused speedup | grid evaluations/s (fused) |
+|---|---|---|---|---|
+| 399 ARC training tasks, depth 2 | 5.8 s | 8.2 s | 1.42x | 108,000 |
+| 400 generated tasks, depth 2 | 6.9 s | 8.6 s | 1.25x | 66,000 |
+| 60 ARC training tasks, depth 3 | 12.7 s | 13.3 s | 1.04x | 142,000 |
+| 200 generated tasks, depth 3 | 33.6 s | 34.2 s | 1.02x | 116,000 |
+
+ARC end-to-end (500 generated tasks, depth 3): 99.7 s whole job (load 28), against 1,691 s for the CPU path
+measured earlier at load 46; outputs identical.
+
+**Where the time goes now** (torch profiler inside the service, 60 tasks depth 3): with the fused kernel the
+GPU is busy 1.4 s of 37.6 s (77,000 kernel launches); without it 4.2 s of 58.8 s (118,000 launches). So the
+search is launch- and host-bound, not bandwidth-bound: my round-2 explanation was wrong. The fused kernel cut
+GPU time 3x but the wall time only a little, because the ops themselves (~20 torch launches each) and the
+per-chunk host work (the last depth's per-op gathers) dominate. Next step: the graph path at every depth with
+the fused kernel inside it (one replay per chunk); identical on the CPU interpreter, timing pending a window.
+
+### What gpud actually needs beside the teacher (evidence for Trevor's margin decision)
+
+Sampled every 0.5 s for 8 minutes of gpud work (results/gpu_samples.tsv), teacher paused:
+- card 24,144 MB; Glimmer 21,798 MB constant; Glimmer + desktop + driver ≈ 22,475 MB (median) → 1,669 MB free
+  with neither job running; driver/unattributed use varies by up to +177 MB.
+- gpud per process: median 404 MB, peak 524 MB (hard cap 600: 322 context + 278 pool).
+- teacher: peak 438 MB by its own 2-second samples (its self-guard is 460 MB).
+- Both together: 1,669 − 438 − 524 ≈ **707 MB free** (631 MB with gpud at its cap), above gpud's 600 MB floor
+  and the distill watchdog's 600 MB. Under gpu_run's rule (NEED + 1024 free), gpud needs 1,624 MB, and with the
+  teacher running only ~1,230-1,310 MB is free, so the two can't take turns within one window. A margin of
+  ~600 MB for these two self-guarded jobs (gpud keeps 600 MB free itself; the teacher aborts above its
+  declared need) would let them run together with about 100 MB to spare above both floors; driver jitter can
+  take that to ~-70 MB for moments (the distill watchdog only acts after two checks 30 s apart).
+- Observed risk outside both: during a later joint test (17:25-17:27) short-lived GPU processes that were
+  neither gpud nor the teacher (new PIDs every ~2 s, 400-1,024 MB each, about a second each) took free memory
+  to 282 MB; gpud shrank and paused within 0.5 s (results/gpu_samples_joint.tsv). I couldn't identify them.
+
+### ICL grid pool (item 2): profile first
+
+Production solver `compose_solver(3, pool=True)`: 818 ops (245 grid, 310 int, 165 list, 98 str), 6 distinct
+costs, beam 80 (grid beam 20), anytime budget 40 s. Profile on 40 public ARC training tasks (their grid skill,
+`solve()` per task; results/… in scratch): 1,303 s in solve(), of which 659 s in states() (the DP) and 423 s in
+applying ops. Op time by family: arc: (vendored ARC transforms) 78%, grid: 17%, gnp: 5%. The top nine ops are
+all arc: symmetry searches (objsym8 50 s, symbest_8 39 s, objsym4 33 s, objsymrot 30 s, symbest_4 24 s,
+symbest_rot 19 s, mono_rect 14 s, symbest_lr 11 s, maj3 10 s) = 54% of op time. The 46 ops gpud already
+mirrors cover 14 of the 127 arc: ops and 3% of op time.
+
+So a GPU grid DP pays only if it carries the symmetry searches (each is a search over ~169 candidate centres ×
+symmetry images × cells per grid: a natural batched tensor job) and the DP bookkeeping (236 s) itself; porting
+the 46 cheap ops would cover 3%. Not done this round: no ICL integration yet. Plan in docs/PATCH-NOTES.md terms:
+(1) port sym_best/obj_sym/sym_about/mono_rect/maj3 as batched kernels (verified against the vendored
+transforms op by op); (2) a hybrid DP in the service: GPU ops applied to whole layers with the fused kernel
+giving hashes, reach and closeness, CPU ops applied by the client, merged in the DP's order with its costs, the
+20-state grid beam chosen on the GPU; (3) fitting, leave-one-out and MDL stay on the CPU. Strings stay on the CPU.
