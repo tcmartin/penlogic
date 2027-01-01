@@ -10,9 +10,10 @@ git -C $SNAP checkout -q --detach $COMMIT
 $SNAP/ws/pin_icl.sh > /dev/null
 $SNAP/ws/pin_ext.sh structure /home/trevor/Projects/Research/nonneural-structure structure-freeze-1 > /dev/null
 $SNAP/ws/pin_ext.sh qa /home/trevor/Projects/Research/nonneural-qa qa-freeze-2 > /dev/null
+$SNAP/ws/pin_ext.sh imagenet /home/trevor/Projects/Research/nonneural-visual imagenet-freeze-1 imagenet > /dev/null
 TAG=$1; PIECES="${2:-board soft chart settle ground icl vote iclfirst}"; PY=/home/trevor/anaconda3/envs/cool/bin/python3; BACK=$(pwd)/ws/results
 systemd-run --user -p MemoryMax=3G -p MemorySwapMax=0 -p OOMScoreAdjust=800 --nice 10 --collect --unit ws-snap-$TAG \
-  --working-directory=$SNAP --setenv=WS_PYTHON=$PY bash -c "
+  --working-directory=$SNAP --setenv=WS_PYTHON=$PY --setenv=WS_ON=${WS_ON:-} bash -c "
   WS_OFF=td $PY ws/evalall.py $TAG > ws/results/ablate-$TAG.log 2>&1;
   for p in $PIECES; do WS_OFF=td,\$p $PY ws/ablate.py $TAG \$p 2>&1 | tail -1; done > ws/results/pieces-$TAG.log 2>&1;
   mkdir -p $BACK/ablate; cp ws/results/ablate/$TAG-* $BACK/ablate/; cp ws/results/ablate-$TAG.log ws/results/pieces-$TAG.log $BACK/;
