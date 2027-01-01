@@ -169,6 +169,8 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | Held-out 4, same questions, freeze-3 code (baseline) | once | 2 / 5 / 88 | 2 / 5 / 88 | |
 | Held-out 5 (120), written blind by a separate agent (incl. simple world knowledge about the photo) | once, at `workspace-freeze-5` | | 4 / 8 / 108 | |
 | Held-out 5, same questions, freeze-4 code (baseline) | once | | 4 / 10 / 106 | |
+| Held-out 6 (144), written blind by a separate agent | once, at `workspace-freeze-6` (77d39a6) | | 11 / 11 / 122 | |
+| Held-out 6, same questions, freeze-5 code (baseline) | once | | 7 / 3 / 134 | |
 
 Held-out 4 (scored Jan 1, 2027): freeze-4 8/95 against freeze-3 2/95 on the same questions (+6 right,
 +1 wrong, -7 refused). New passes: 6, each using the new core (board and chart: u23, u88; board and
@@ -360,6 +362,21 @@ so those are not pinned):
   table mostly predicts "flow" (108 of 122 keys have one operation, nearly all "flow"), so it cannot route
   between modules there. The table has to be learned at the noun-phrase level, from the operations the
   grammar calls inside a clause; that collection is the next step.
+
+**Round seven results.** workspace-freeze-6 is 77d39a6 (ImageNet fusion on, QA at qa-freeze-2.1, structure
+at structure-freeze-1, ICL at icl-freeze-1). Development (runs `r7j` and `r7jb`, 529 questions): dev 53/0/2,
+probes 59/2/1, held-out 1 53/0/4, held-out 2 59/0/1, held-out 3 53/3/4, held-out 4 18/5/72, probes4 16/0/4,
+held-out 5 24/15/81; total 335 / 25 / 169 against 334 / 35 / 160 in round six (ten fewer wrong answers,
+mostly photo labels now refused or corrected by ImageNet); regression checks 26/0/2; golden PASS 158/1/9.
+Photo labels: 276 of 300 calibration photos stated, 99.3% right (Imagenette label in ImageNet's top 5: 242,
+99.2%; ImageNet's top 1 another of the ten: 34 of 34); ImageNet labels outside the ten at softmax >= 0.5
+(92.2% precise on its dev split). QA fired in 41 development cases and changed no grade.
+**Blind set 6, scored once:** freeze-6 11 / 11 / 122, freeze-5 7 / 3 / 134 on the same 144 questions: +4 right,
++8 wrong. The new wrong answers come from several pieces: knowledge option choice (x4, x11), grounding (x60),
+the chart (x71), stated facts and settle (x75), ICL's memory fit (x79), grids (x110, x125), and a code/chart
+combination (x115). More readers reach more questions, and each adds some wrong readings.
+**After the tag:** b0f18cf (not by this agent) re-pins QA at qa-freeze-4 and adds a guard; it is not part of
+freeze-6 and was not measured here.
 
 ## 9. Gaps
 

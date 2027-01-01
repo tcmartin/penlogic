@@ -1,0 +1,490 @@
+{
+"communicate|spell|theme": {
+"words.transform": 4,
+"vision.classify": 1,
+"vision.biggest_colour": 1
+},
+"communicate|count|theme": {
+"vision.classify": 2,
+"vision.count": 8,
+"grid.count": 11,
+"flow": 2,
+"word.count_its": 3,
+"ref.last": 1
+},
+"change|add|theme": {
+"flow": 20,
+"number.digit_sum": 1,
+"speech.digit": 4,
+"math.variable": 2,
+"arc.solve": 1,
+"grid.count": 1
+},
+"transfer|have|": {
+"flow": 1
+},
+"think|classify|theme": {
+"vision.classify": 2
+},
+"communicate|tell|recipient,theme": {
+"words.transform": 1,
+"vision.classify": 2,
+"word.letters": 1,
+"flow": 2
+},
+"change|add|location,theme": {
+"vision.classify": 1,
+"word.letters": 1,
+"vision.count": 1
+},
+"change|square|location,theme": {
+"word.letters": 1,
+"grid.count": 1
+},
+"think|multiply|theme": {
+"flow": 9,
+"word.letters": 3,
+"grid.count": 1,
+"vision.count": 5,
+"speech.digit": 4,
+"vision.classify": 1,
+"number.combine": 1,
+"math.variable": 1,
+"arc.solve": 1
+},
+"create|write|goal,theme": {
+"words.transform": 25,
+"math.variable": 2,
+"ref.last": 1,
+"vision.classify": 1
+},
+"change|square|theme": {
+"ref.last": 3,
+"math.expression": 2,
+"math.variable": 1,
+"flow": 2,
+"speech.digit": 1
+},
+"transfer|give|location,recipient,theme": {
+"words.transform": 2,
+"ref.last": 1,
+"number.digits": 1
+},
+"think|halve|theme": {
+"flow": 3,
+"ref.last": 1
+},
+"think|cube|theme": {
+"ref.last": 2,
+"math.expression": 2
+},
+"create|compute|theme": {
+"math.expression": 3
+},
+"communicate|tell|recipient": {
+"flow": 2,
+"math.variable": 1,
+"ref.last": 3
+},
+"think|solve|": {
+"math.expression": 7
+},
+"think|evaluate|": {
+"math.expression": 3,
+"vision.biggest_colour": 1,
+"word.letters": 1
+},
+"create|write|": {
+"words.transform": 1
+},
+"move|leave|theme": {
+"math.word_problem_guess": 2
+},
+"change|reverse|theme": {
+"ref.last": 3,
+"number.digits": 1,
+"flow": 1
+},
+"find|find|theme": {
+"math.expression": 3,
+"flow": 1,
+"arc.solve": 1
+},
+"social|divide|agent,theme": {
+"flow": 1,
+"arc.solve": 1
+},
+"take|subtract|source,theme": {
+"flow": 3,
+"speech.digit": 2
+},
+"put|keep|agent": {
+"math.word_problem": 1
+},
+"transfer|have|agent,theme": {
+"math.expression": 2,
+"grid.count": 10,
+"math.word_problem": 4,
+"vision.count": 2,
+"flow": 1
+},
+"create|write|source,theme": {
+"code.write": 21,
+"flow": 12,
+"speech.digit": 1,
+"words.transform": 1
+},
+"create|return|agent,theme": {
+"code.run": 3,
+"speech.digit": 2
+},
+"create|write|theme": {
+"code.write": 38,
+"ref.last": 6,
+"flow": 14,
+"words.transform": 9,
+"vision.classify": 1,
+"speech.digit": 2
+},
+"move|run|location,theme": {
+"code.run": 20,
+"vision.classify": 4,
+"vision.count": 5,
+"grid.count": 1,
+"ref.last": 1,
+"math.variable": 1
+},
+"create|write|beneficiary,theme": {
+"code.write": 14
+},
+"consume|apply|goal,theme": {
+"code.run": 22,
+"vision.classify": 4,
+"vision.count": 2,
+"arc.solve": 12,
+"ref.last": 1,
+"speech.digit": 1,
+"math.variable": 1
+},
+"perceive|show|theme": {
+"code.show": 2,
+"ref.last": 1,
+"flow": 1
+},
+"create|write|amount,theme": {
+"code.write": 32,
+"flow": 16
+},
+"communicate|learn|theme": {
+"code.write": 10,
+"flow": 4
+},
+"move|run|goal,location,theme": {
+"code.run": 1,
+"math.word_problem": 1
+},
+"find|find|beneficiary,theme": {
+"arc.solve": 1
+},
+"think|solve|theme": {
+"arc.solve": 15,
+"math.expression": 13
+},
+"communicate|have|agent,theme": {
+"word.count_its": 5,
+"ref.last": 2
+},
+"transfer|give|recipient,theme": {
+"flow": 2
+},
+"change|add|": {
+"flow": 1,
+"vision.count": 1
+},
+"change|double|theme": {
+"speech.digit": 1,
+"flow": 3,
+"ref.last": 3
+},
+"communicate|say|theme": {
+"speech.digit": 2,
+"words.transform": 1
+},
+"take|take|theme": {
+"math.word_problem_guess": 1,
+"speech.digit": 2,
+"vision.count": 1,
+"ref.last": 1,
+"vision.classify": 1,
+"word.letters": 1
+},
+"think|evaluate|location,theme": {
+"code.run": 3
+},
+"transfer|earn|agent,theme": {
+"math.word_problem_guess": 1
+},
+"perceive|look|theme": {
+"vision.classify": 1
+},
+"take|subtract|theme": {
+"flow": 6,
+"speech.digit": 3,
+"vision.count": 1
+},
+"communicate|answer|location": {
+"words.transform": 3,
+"flow": 1
+},
+"feel|long|agent": {
+"vision.classify": 1,
+"word.letters": 1
+},
+"be|be|location,theme": {
+"compare.count": 2,
+"vision.count": 2
+},
+"communicate|name|theme": {
+"vision.biggest_colour": 1
+},
+"perceive|hear|agent,theme": {
+"speech.digit": 2
+},
+"perceive|listen|theme": {
+"speech.digit": 2
+},
+"transfer|buy|agent,theme": {
+"math.word_problem": 2
+},
+"change|work out|": {
+"math.expression": 2
+},
+"consume|use|location,theme": {
+"code.run": 3
+},
+"communicate|predict|theme": {
+"arc.solve": 3
+},
+"change|become|theme": {
+"arc.solve": 2
+},
+"think|multiply|location,theme": {
+"grid.count": 4,
+"speech.digit": 5,
+"word.letters": 1,
+"math.variable": 1,
+"vision.count": 1
+},
+"think|evaluate|theme": {
+"math.expression": 1
+},
+"social|do|agent": {
+"word.count_its": 1
+},
+"think|multiply|amount": {
+"flow": 5
+},
+"communicate|speak|": {
+"speech.digit": 5,
+"vision.count": 1,
+"grid.count": 1
+},
+"communicate|count|": {
+"words.transform": 1
+},
+"create|make|source,theme": {
+"code.write": 2,
+"flow": 1
+},
+"transfer|give|agent,theme": {
+"code.run": 2,
+"speech.digit": 1
+},
+"think|solve|agent,theme": {
+"arc.solve": 1
+},
+"communicate|name|location,theme": {
+"vision.classify": 2
+},
+"be|contain|agent,theme": {
+"vision.count": 1,
+"vision.classify": 1
+},
+"transfer|spend|agent": {
+"math.word_problem_guess": 1
+},
+"be|add up|theme": {
+"ref.last": 1,
+"number.digit_sum": 1,
+"grid.rows": 3,
+"flow": 1
+},
+"read|read|agent,theme": {
+"math.word_problem_guess": 1
+},
+"transfer|give|agent,amount,theme": {
+"code.run": 2
+},
+"transfer|have|agent,location,theme": {
+"grid.count": 1
+},
+"think|multiply|": {
+"math.expression": 1,
+"speech.digit": 2
+},
+"communicate|give|location,recipient,theme": {
+"vision.classify": 1,
+"words.transform": 2
+},
+"take|take|location,theme": {
+"vision.classify": 2,
+"word.letters": 2,
+"grid.count": 1
+},
+"communicate|count|location,theme": {
+"vision.classify": 1,
+"vision.count": 2,
+"grid.count": 4
+},
+"communicate|say|agent": {
+"speech.digit": 2,
+"weekday.shift": 1
+},
+"create|compute|": {
+"math.expression": 1
+},
+"change|double|location,theme": {
+"flow": 1
+},
+"move|leave|agent,theme": {
+"math.word_problem_guess": 1
+},
+"take|subtract|": {
+"flow": 2
+},
+"put|apply|goal,theme": {
+"code.run": 1,
+"vision.classify": 1
+},
+"move|turn|agent,theme": {
+"arc.solve": 6
+},
+"take|subtract|source": {
+"flow": 1
+},
+"communicate|tell|agent,recipient,theme": {
+"vision.classify": 1
+},
+"communicate|answer|recipient": {
+"words.transform": 1
+},
+"transfer|get|agent,theme": {
+"flow": 1
+},
+"perceive|see|agent,theme": {
+"vision.count": 1
+},
+"contact|take away|theme": {
+"flow": 1
+},
+"transfer|hand out|agent,theme": {
+"math.word_problem": 1
+},
+"think|multiply|agent,theme": {
+"math.expression": 1,
+"word.letters": 1
+},
+"move|leave|agent,amount": {
+"math.word_problem_guess": 1
+},
+"communicate|tell|location,recipient,theme": {
+"words.transform": 1,
+"code.run": 1
+},
+"think|figure out|theme": {
+"ref.last": 1
+},
+"communicate|run on|theme": {
+"code.run": 1
+},
+"transfer|give|agent,recipient,theme": {
+"code.run": 1
+},
+"transfer|give|theme": {
+"code.write": 2,
+"flow": 1
+},
+"change|work out|theme": {
+"arc.solve": 1,
+"math.expression": 1,
+"flow": 1
+},
+"be|sum|agent,theme": {
+"flow": 1
+},
+"consume|apply|theme": {
+"arc.solve": 1
+},
+"communicate|tell|agent,recipient": {
+"vision.classify": 1
+},
+"move|fall|agent,theme,time": {
+"date.shift": 1
+},
+"consume|use|theme": {
+"vision.classify": 1
+},
+"think|multiply|amount,theme": {
+"word.letters": 1
+},
+"put|raise|goal,theme": {
+"ref.last": 1,
+"speech.digit": 1
+},
+"create|write out|goal,theme": {
+"words.transform": 1,
+"ref.last": 1
+},
+"social|divide|": {
+"flow": 1,
+"vision.count": 1
+},
+"perceive|show|location,theme": {
+"flow": 1
+},
+"move|come|theme": {
+"seq.next": 1
+},
+"take|take|source,theme": {
+"speech.digit": 1
+},
+"transfer|cost|theme": {
+"math.word_problem_guess": 1
+},
+"move|start|source,time": {
+"flow": 1
+},
+"perceive|show|agent,theme": {
+"vision.classify": 1
+},
+"move|run|theme": {
+"code.run": 1
+},
+"social|divide|theme": {
+"ref.last": 1,
+"speech.digit": 2
+},
+"consume|apply|goal,theme,time": {
+"arc.solve": 1
+},
+"take|subtract|location,theme": {
+"vision.count": 1
+},
+"be|hold|agent,theme": {
+"grid.count": 1
+},
+"consume|use|agent,theme": {
+"knowledge.choose": 1,
+"vision.classify": 1
+}
+}
