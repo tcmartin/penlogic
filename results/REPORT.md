@@ -21,7 +21,4 @@
 | text.ngram_counts | k 11 | True | 7.40 CPU-s (38.22 s wall) | 1.328 s | 28.8x | 163 | 1085 |
 | text.ngram_counts | k 24 | True | 7.65 CPU-s (39.39 s wall) | 1.973 s | 20.0x | 163 | 1085 |
 | text.bm25 | docs 20000, queries 500 | True |  CPU-s (62.71 s wall) | 0.163 s | 385.1x | 161 | 1085 |
-
-Scripts that exited with an error (see results/qualify_all.log):
-
-- exit 1 : -m tests.test_games /run/user/1001/nonneural-gpu/gpud.sock 4096 200
+| games.rollout | games 4096, steps 200 | True | 29.21 CPU-s ( s wall) | 0.695 s | 42.0x | 62 | 1230 |
