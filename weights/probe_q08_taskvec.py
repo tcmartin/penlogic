@@ -20,7 +20,7 @@ from icl import wordsets as WS
 t0 = time.time()
 snap = glob.glob("/home/trevor/.cache/huggingface/hub/models--Qwen--Qwen3.5-0.8B/snapshots/*")[0]
 tok = AutoTokenizer.from_pretrained(snap)
-model = AutoModelForCausalLM.from_pretrained(snap, dtype=torch.bfloat16, attn_implementation="eager")
+model = AutoModelForCausalLM.from_pretrained(snap, dtype=torch.float32, attn_implementation="eager")
 model.eval()
 lm = model.model if hasattr(model.model, "layers") else model.model.language_model
 layers = lm.layers
@@ -37,8 +37,9 @@ labels = {}
 for c, l in (("animal", "A"), ("fruit", "B"), ("color", "C")):
     for w in WS.CATEGORIES[c]:
         labels[w] = l
-TASKS = {"antonym": ant, "plural": WS.PLURAL, "past": WS.PAST, "capital": WS.CAPITAL, "made_up_labels": labels}
+TASKS = {"antonym": ant, "past": WS.PAST, "capital": WS.CAPITAL, "made_up_labels": labels}
 SEP = " ->"
+PATCH_LAYERS = [0, 3, 6, 9, 12, 15, 18, 21, 23]
 
 
 def prompt(demos, q):
@@ -72,7 +73,7 @@ for name, pairs in TASKS.items():
     rng.shuffle(P)
     if len(P) < 20:
         continue
-    queries = P[:8]
+    queries = P[:6]
     curve = [0] * NL
     icl = zero = 0
     head_mass = {}
@@ -102,12 +103,12 @@ for name, pairs in TASKS.items():
         dummy = rng.choice([p for p in P[12:] if p not in demos])[0]
         run(prompt(demos, dummy))
         tv = {i: cap[i].clone() for i in range(NL)}
-        for L in range(NL):
+        for L in PATCH_LAYERS:
             _, op = run(f"{xq}{SEP}", patch=(L, tv[L]))
             curve[L] += int(op.logits[0, -1].argmax()) == target
         print(f"[{time.time() - t0:.0f}s] {name} {qi} icl {icl} zero {zero} curve {curve}", flush=True)
     n = len(queries)
-    out["tasks"][name] = {"n": n, "icl": icl / n, "zero_shot": zero / n, "patched_by_layer": [c / n for c in curve]}
+    out["tasks"][name] = {"n": n, "icl": icl / n, "zero_shot": zero / n, "patched_by_layer": {L: curve[L] / n for L in PATCH_LAYERS}}
     out["heads"][name] = sorted(((k, round(v[0] / n, 3), round(v[1] / n, 3)) for k, v in head_mass.items()), key=lambda t: -t[1])[:10]
     json.dump(out, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "probe_q08_taskvec.json"), "w"), indent=1)
 print("done", time.time() - t0)
