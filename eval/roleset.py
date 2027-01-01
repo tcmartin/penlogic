@@ -113,6 +113,8 @@ for g in rows:
                 roleC[r]["sys_ok"] += 1
         extra = [r for r in roles if r not in gold]
         C["extra_roles"] += len(extra)
+        for r in extra:
+            C["extra:" + r] += 1
         num_ok = all(nums.get(k) == v for k, v in gnum.items())
         C["numbers_ok"] += num_ok
         exact.append(ok_all and not extra and num_ok)
@@ -167,6 +169,7 @@ for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("dbg:")), key=l
     print("   %4d %s" % (v, k[4:]))
 print("where missing fillers sit:", sorted(((k, v) for k, v in C.items() if k.startswith("other:")), key=lambda x: -x[1])[:15])
 print("event-name conflicts within groups:", sorted(((k[7:], v) for k, v in C.items() if k.startswith("evconf:")), key=lambda x: -x[1])[:25])
+print("extra roles by name:", sorted(((k[6:], v) for k, v in C.items() if k.startswith("extra:")), key=lambda x: -x[1]))
 print("frames per wording %.2f" % (C["nframes"] / max(1, C["sent"])))
 print("role            gold  recall  precision  missing (in another frame) wrong_role wrong_filler")
 for r in CORE:
