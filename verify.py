@@ -328,7 +328,7 @@ def point_props(args, y):
     ty = type(y)
     if _num(y) and ty is not bool:
         p["nonneg"] = y >= 0
-        p["int_valued"] = float(y) == int(y) if math.isfinite(y) else False
+        p["int_valued"] = True if ty is int else (float(y) == int(y) if math.isfinite(y) else False)
     if ty in (list, tuple) and len(y) >= 2:
         try:
             p["sorted_asc"] = all(a <= b for a, b in zip(y, y[1:]))
@@ -379,7 +379,10 @@ def _distinct(y):
 
 def _close(a, b):
     if _num(a) and _num(b):
-        return abs(a - b) <= 1e-6 * max(1.0, abs(a), abs(b))
+        try:
+            return abs(a - b) <= 1e-6 * max(1.0, abs(a), abs(b))
+        except OverflowError:
+            return a == b
     return a == b
 
 
@@ -402,7 +405,11 @@ def profile(inputs, outs, again=None, ex_out=None):
         if y is ERR:
             continue
         good += 1
-        for name, ok in point_props(inputs.args[k], y).items():
+        try:
+            pp = point_props(inputs.args[k], y)
+        except (OverflowError, ValueError, TypeError):
+            pp = {}
+        for name, ok in pp.items():
             add(name, ok)
         if again is not None and k < len(again) and not again[k].startswith("!"):
             y2 = parse(again[k])

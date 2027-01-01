@@ -63,8 +63,37 @@ def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=
     return out
 
 
-def choose(task, cands, w=None, sm=None, loo_key=None):
-    """Rank candidates; return (best or None, scored list)."""
+HARD_FLAGS = ("all_err", "const", "bool_const", "loadfail")
+
+
+def flagged(f):
+    """Hard checks a chosen answer should pass (verify.py / rank.py features)."""
+    return bool(any(f.get(k) for k in HARD_FLAGS) or f.get("type_bad", 0) > 0 or f.get("err_excess", 0) > 0.2
+                or f.get("spec_conf_viol", 0) >= 1 or f.get("smt_viol", 0) >= 1)
+
+
+def second_pass(task, prior=None, budget=10.0, loo_key=None):
+    """More search when the verifier rejects the first answer: always run the higher-order
+    phase, and keep searching until a solution fits the confidently predicted properties and
+    does not look like a coincidence."""
+    import fit
+    import rank
+    old = solve.HOF_SKIP, solve.FRESH_PROBES
+    solve.HOF_SKIP, solve.FRESH_PROBES = 0.0, True
+    try:
+        pred = spec_model().predict(task, exclude_key=loo_key)
+        trust = fit.both(fit.shape_trust(rank._desc_numbers(task)), fit.accept_maker(pred, 0.7))
+        cs = solve.candidates(task, budget=budget, prior=prior, retriever=None, nsearch=40, trust_maker=trust)
+    finally:
+        solve.HOF_SKIP, solve.FRESH_PROBES = old
+    for c in cs:
+        c["source"] = c["source"].replace("search", "search2", 1) if c["source"] == "search" else c["source"]
+    return cs
+
+
+def choose(task, cands, w=None, sm=None, loo_key=None, gate=False):
+    """Rank candidates; return (best or None, scored list). With gate, the best candidate that
+    passes the hard checks is chosen when one exists."""
     if not cands:
         return None, []
     w = w or weights()
@@ -81,6 +110,10 @@ def choose(task, cands, w=None, sm=None, loo_key=None):
         scored.append(c)
     scored.sort(key=lambda c: -c["score2"])
     best = scored[0]
+    if gate:
+        ok = [c for c in scored if not flagged(c["features2"])]
+        if ok:
+            best = ok[0]
     if best["score2"] < w.get("__min_score", -1e9):
         return None, scored
     return best, scored

@@ -1,0 +1,35 @@
+train loss 2.3166
+  b_retrieval-stdlib +5.622
+  b_search           -2.126
+  b_sketch           +2.091
+  clu_share          -1.903
+  b_recurrence       +1.752
+  const_idx          -1.730
+  b_retrieval-library -1.463
+  const              -1.341
+  b_retrieval-corpus -1.300
+  b_retrieval-template2 +1.220
+  b_retrieval-template1 +1.210
+  smt_viol           -1.169
+  pos_sens           +1.168
+  old_score          +1.000
+  sim                -0.846
+  smt_proved         -0.807
+  type_bad           -0.739
+  loadfail           -0.679
+  magic              -0.592
+  cost_search        +0.416
+  clu_tie            -0.340
+  clu_top            +0.191
+  spec_conf_viol     -0.148
+  cost_sketch        +0.115
+  spec_conf_sat      +0.086
+  cost_rec           -0.086
+  spec_llr           +0.067
+  clu_log            +0.053
+  err_excess         -0.051
+  err                -0.051
+  bool_const         +0.011
+train top1 (new / old): (185, 69, 473) (176, 69, 473)
+results/devA-mbpp.pool.jsonl top1 new (54, 0, 141) old (55, 0, 141) oracle 82
+results/pools/m1-he-dev.jsonl top1 new (17, 35, 90) old (17, 35, 90) oracle 20

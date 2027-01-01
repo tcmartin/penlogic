@@ -30,7 +30,10 @@ def accept_maker(spec_pred, thresh=0.9):
             for k, v in enumerate(term.vals):
                 if k >= len(args_list) or v is verify.ERR or type(v).__name__ == "_Err":
                     continue
-                pp = verify.point_props(args_list[k], v)
+                try:
+                    pp = verify.point_props(args_list[k], v)
+                except (OverflowError, ValueError, TypeError):
+                    continue
                 for p in props:
                     if pp.get(p) is False:
                         return False

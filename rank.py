@@ -29,6 +29,8 @@ SOURCES = ["search", "search-drop1", "recurrence", "retrieval-corpus", "retrieva
 def src_kind(s):
     if s.startswith("sketch"):
         return "sketch"
+    if s == "search2":
+        return "search"
     return s if s in SOURCES else "other"
 
 
@@ -174,7 +176,10 @@ def features(task, cands, beh, spec_pred):
                 if type(y) not in (int, float):
                     continue
                 tot += 1
-                agree += abs(y - preds[key]) <= 1e-6 * max(1.0, abs(y)) + 1e-9
+                try:
+                    agree += abs(y - preds[key]) <= 1e-6 * max(1.0, abs(y)) + 1e-9
+                except OverflowError:
+                    pass
             if tot:
                 f["icl_agree"] = agree / tot
         cid, k = cl[i]

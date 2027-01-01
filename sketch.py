@@ -438,6 +438,19 @@ def _eq(a, b, cmp):
     return a == b and type(a) == type(b)
 
 
+_TDV = None
+
+
+def _td_values():
+    global _TDV
+    if _TDV is None:
+        import os
+        import json
+        p = os.environ.get("PLC_TD", "")
+        _TDV = json.load(open(p)).get("families", {}) if p and os.path.exists(p) else {}
+    return _TDV
+
+
 FAMILIES = [("next", next_search), ("first", first_match), ("run", run_max), ("rec", recursive), ("fold", fold)]
 
 
@@ -451,7 +464,17 @@ def candidates(task, budget=4.0, prior=None):
     out = []
     t0 = time.process_time()
     share = budget / len(FAMILIES)
-    for name, fn in FAMILIES:
+    fams = list(FAMILIES)
+    tdv = _td_values()
+    if tdv:
+        # TD-learned family values (td.py): most valuable families first, with more budget
+        val = {n: max(tdv.get(n, 0.0), tdv.get("prev", 0.0) if n == "next" else 0.0,
+                      tdv.get("scan", 0.0) if n == "fold" else 0.0) for n, _ in fams}
+        fams.sort(key=lambda nf: -val[nf[0]])
+        tot = sum(0.1 + v for v in val.values())
+    for name, fn in fams:
+        if tdv:
+            share = budget * (0.1 + val[name]) / tot
         left = budget - (time.process_time() - t0)
         if left <= 0.05:
             break

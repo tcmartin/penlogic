@@ -372,6 +372,7 @@ class Search:
         self.pending = collections.defaultdict(list)
         self.npending = 0
         self.nterms = 0
+        self.napplied = 0  # well-typed programs built; nterms of them were kept (distinct behaviour)
         self.solutions = []
         self.target_typ = vectype(target) if target is not None else None
         self.accept = None
@@ -490,6 +491,7 @@ class Search:
         if not uses:
             return  # constant expression: skip (constants come from the pool)
         expr = fmt.format(*[a.expr for a in args])
+        self.napplied += 1
         self._add(Term(expr, vals, typ, cost, uses))
 
     def _level(self, c):

@@ -43,6 +43,16 @@ def _work(job):
         cands.sort(key=lambda c: c["code"])  # fixed order: the dev dump reuses the behaviour record
         loo = f"{task.bench}/{task.task_id}" if task.split == "dev" else None
         best, scored = solve2.choose(task, cands, loo_key=loo)
+        if _OPTS.get("second") and best is not None and solve2.flagged(best["features2"]):
+            have = {c["code"] for c in cands}
+            more = [c for c in solve2.second_pass(task, prior=_PRIOR, budget=_OPTS["budget"], loo_key=loo)
+                    if c["code"] not in have]
+            if more:
+                cands = sorted(cands + more, key=lambda c: c["code"])
+                best, scored = solve2.choose(task, cands, loo_key=loo, gate=True)
+            rec_extra = {"second_pass": len(more)}
+        else:
+            rec_extra = {}
     except Exception:
         import traceback
         err = traceback.format_exc()[-800:]
@@ -50,6 +60,7 @@ def _work(job):
     rec = {"bench": bench, "task_id": tid, "split": task.split, "n_examples": len(task.examples),
            "time": round(time.time() - t0, 2), "cpu": round(time.process_time() - c0, 2), "error": err,
            "n_cands": len(scored)}
+    rec.update(locals().get("rec_extra") or {})
     if _OPTS.get("dump") and task.split == "dev" and scored:
         import rank_fit
         pr = _pool_dump(task, cands)
@@ -90,6 +101,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--ids", default="")
     ap.add_argument("--dump", action="store_true")
+    ap.add_argument("--second", action="store_true", help="search again when the verifier rejects the answer")
     a = ap.parse_args()
     ts = [t for t in tasks.load(a.bench) if t.split == a.split]
     if a.ids:
@@ -109,7 +121,7 @@ def main():
         n += 1
         ok += r["passed"]
         ab += r["abstain"]
-    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump}
+    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second}
     pool_fh = open(a.out.replace(".jsonl", ".pool.jsonl"), "a") if a.dump else None
     beh_fh = open(a.out.replace(".jsonl", ".pool.beh.jsonl"), "a") if a.dump else None
     with open(a.out, "a") as fh, ProcessPoolExecutor(a.workers, initializer=_init, initargs=(opts,)) as ex:

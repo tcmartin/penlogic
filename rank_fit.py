@@ -107,6 +107,9 @@ def rows_for(pool_paths, spec_model, loo=True):
     return out
 
 
+GATE = False
+
+
 def top1(rows, w, min_score=None):
     ok = ab = 0
     for key, feats, labels, cands in rows:
@@ -115,6 +118,11 @@ def top1(rows, w, min_score=None):
             continue
         sc = [rank.score(f, w) for f in feats]
         i = max(range(len(sc)), key=lambda k: sc[k])
+        if GATE:
+            import solve2
+            good = [k for k in range(len(sc)) if not solve2.flagged(feats[k])]
+            if good:
+                i = max(good, key=lambda k: sc[k])
         if min_score is not None and sc[i] < min_score:
             ab += 1
             continue
@@ -186,6 +194,7 @@ def main():
     ap.add_argument("--l2", type=float, default=0.01)
     ap.add_argument("--drop", default="", help="comma list of feature prefixes to leave out")
     ap.add_argument("--offset", type=float, default=0.0, help="fixed coefficient for old_score")
+    ap.add_argument("--gate", action="store_true", help="choose the best candidate that passes the hard checks")
     a = ap.parse_args()
     if a.cmd == "beh":
         for p in a.pools.split(","):
@@ -194,6 +203,8 @@ def main():
     sm = specs.SpecModel.load()
     if a.offset:
         OFFSET["old_score"] = a.offset
+    global GATE
+    GATE = a.gate
     if a.cmd == "fit":
         tr = rows_for(a.pools, sm)
         if a.drop:
