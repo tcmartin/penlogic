@@ -98,7 +98,7 @@ def unit_of(T, i):
 
 
 def unit_kind(unit):
-    if unit in ("dollar", "cent", "penny", "euro", "$"):
+    if unit in ("dollar", "cent", "penny", "euro", "$", "money", "cash", "buck", "salary", "wage", "allowance", "savings", "budget"):
         return "money"
     if unit in TIME_UNITS:
         return "duration"

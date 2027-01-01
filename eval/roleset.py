@@ -6,7 +6,7 @@ split = sys.argv[1] if len(sys.argv) > 1 else "dev"
 if split == "test" and os.environ.get("NNSTRUCT_TEST") != "1":
     sys.exit("test half: set NNSTRUCT_TEST=1 only at a frozen tag")
 from nnstruct import frames as F, signature
-PATH = "/home/trevor/Projects/Research/nonneural-structure-blind/roleset.jsonl"
+PATH = "/home/trevor/Projects/Research/nonneural-structure-blind%s/roleset.jsonl" % ("2" if os.environ.get("BLIND") == "2" else "")
 rows = [json.loads(l) for l in open(PATH)]
 rows = [r for r in rows if r["split"] == split]
 TAG = os.environ.get("TAG")
@@ -22,6 +22,32 @@ def norm(x):
         return str(int(v)) if v == int(v) else str(v)
     except ValueError:
         return x
+
+
+STOP = {"the", "a", "an", "on", "in", "at", "by", "for", "during", "of", "to", "from", "his", "her", "their", "its", "my", "our", "your"}
+
+
+def _words(x):
+    return [t for t in str(x or "").lower().replace(",", " ").split() if t not in STOP]
+
+
+def match(gold, f):
+    """Gold filler vs our filler: same head, or (multiword gold, e.g. a time expression or a full name)
+    our head is its last word or our text without prepositions/articles equals it."""
+    g = norm(gold)
+    if f is None:
+        return False
+    h = norm(f.get("head"))
+    if h == g:
+        return True
+    gw = _words(g)
+    if len(gw) > 1:
+        if h in gw[-1:] or (h in gw and f.get("upos") == "PROPN"):
+            return True
+        tw = _words(f.get("text"))
+        if tw == gw or " ".join(tw) == " ".join(gw):
+            return True
+    return False
 
 
 def mine(fr):
@@ -52,13 +78,14 @@ for g in rows:
             fr = None; allf = []
         sigs.append(signature(fr)); sigs_ne.append(signature(fr, with_event=False)); sigs_fine.append(signature(fr, with_event="fine"))
         roles, nums = mine(fr)
+        fills = {r: f for r, f in (fr["roles"].items() if fr else []) if r in CORE}
         C["sent"] += 1
         C["nframes"] += len(allf)
         C["no_frame"] += fr is None
         ok_all = True
         for r, v in gold.items():
             roleC[r]["gold"] += 1
-            if roles.get(r) == v:
+            if match(v, fills.get(r)):
                 roleC[r]["hit"] += 1
             else:
                 ok_all = False
@@ -107,9 +134,26 @@ for g in rows:
                     roleC[r]["wrong_role"] += 1
                 else:
                     roleC[r]["wrong_filler"] += 1
+                    mf = fills.get(r) or {}
+                    # where does the gold filler sit relative to our filler? (counts only)
+                    rel = "absent"
+                    for T in _trees:
+                        for w in T.w:
+                            if norm(w.lemma) == v or norm(w.form) == v:
+                                if mf.get("i") and w.sent == mf.get("sent"):
+                                    if w.head == mf["i"]:
+                                        cs = [g.form.lower() for g in T.children(w.i) if g.deprel == "case"]
+                                        from nnstruct.roles import nominal_verbs
+                                        rel = "child:" + w.deprel + ("/" + cs[0] if cs else "") + ("/ours-deverbal" if nominal_verbs(T[mf["i"]].lemma.lower()) else "") + ("/ours-NUM" if mf.get("num") is not None else "") + "/" + str(__import__("nnstruct.wordnet", fromlist=["x"]).lexname(T[mf["i"]].lemma.lower(), "n"))
+                                    elif T[mf["i"]].head == w.i:
+                                        rel = "parent-of-ours:" + T[mf["i"]].deprel
+                                    else:
+                                        rel = "elsewhere:" + w.deprel
+                                break
+                    C["wf:%s ours=%s%s gold=%s" % (r, mf.get("upos"), "/pron" if mf.get("pron") else "", rel)] += 1
         for r, v in roles.items():
             roleC[r]["sys"] += 1
-            if gold.get(r) == v:
+            if r in gold and match(gold[r], fills.get(r)):
                 roleC[r]["sys_ok"] += 1
         extra = [r for r in roles if r not in gold]
         C["extra_roles"] += len(extra)
@@ -164,6 +208,9 @@ print("missing core roles by voice of the main frame:", {k: v for k, v in C.item
 print("missing filler token positions:")
 for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("pos:")), key=lambda x: -x[1])[:40]:
     print("   %4d %s" % (v, k[4:]))
+print("wrong fillers (ours vs gold position):")
+for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("wf:")), key=lambda x: -x[1])[:25]:
+    print("   %4d %s" % (v, k[3:]))
 print("what happened to missed fillers attached to the predicate:")
 for k, v in sorted(((k, v) for k, v in C.items() if k.startswith("dbg:")), key=lambda x: -x[1])[:30]:
     print("   %4d %s" % (v, k[4:]))

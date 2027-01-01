@@ -191,9 +191,38 @@ def noun_cats(w):
 # ---------------------------------------------------------------- mentions
 def mention(T, i, antecedents=None):
     """Filler for the argument headed by token i (resolves numbers, partitives, pronouns)."""
+    from .quantity import FRAC_WORDS, number as qnumber
     w = T[i]
     num = None
     head = i
+    prop = None
+    lw = w.form.lower()
+    # "20% of them", "half of his money", "a quarter of the 20 apples", "two thirds of the cake"
+    if lw.endswith("%") or lw in ("percent",) or lw in FRAC_WORDS or re.fullmatch(r"\d+/\d+", lw):
+        of = [c for c in T.children(i) if c.deprel.startswith("nmod") and any(
+            g.form.lower() == "of" for g in T.children(c.i, "case"))]
+        if of:
+            if lw.endswith("%"):
+                v = qnumber(w); prop = v / 100 if v is not None else None
+            elif lw == "percent":
+                nn = [qnumber(c) for c in T.children(i) if c.deprel == "nummod" and qnumber(c) is not None]
+                prop = nn[0] / 100 if nn else None
+            elif lw in FRAC_WORDS:
+                prop = FRAC_WORDS[lw]
+                nn = [qnumber(c) for c in T.children(i) if c.deprel in ("nummod", "det") and qnumber(c) is not None]
+                if nn:
+                    prop = prop * nn[0]
+            else:
+                prop = qnumber(w)
+            i = head = of[0].i
+            w = T[i]
+    elif w.head and lw not in FRAC_WORDS:
+        pass
+    if prop is None:
+        # "half the apples", "half his money"
+        for c in T.children(i):
+            if c.form.lower() in FRAC_WORDS and c.deprel in ("det:predet", "det", "amod", "nummod", "nmod:npmod", "compound") and c.i < i:
+                prop = FRAC_WORDS[c.form.lower()]
     # "3 of them", "three of the apples": NUM head with an of-nmod
     if w.upos == "NUM" or w.form.lower() in QUANT_NOUNS:
         of = [c for c in T.children(i) if c.deprel.startswith("nmod") and any(
@@ -247,6 +276,8 @@ def mention(T, i, antecedents=None):
         r["num"] = num if num is not None else None
         r["text"] = text
         r["pron"] = low
+        if prop is not None:
+            r["proportion"] = float(prop)
         return r
     if hw.upos == "PROPN":
         hd = hw.form
@@ -261,6 +292,25 @@ def mention(T, i, antecedents=None):
         c.form.lower() == "many" or c.form.lower() == "much" for c in T.children(head)
         if any(g.form.lower() == "how" for g in T.children(c.i)))
     out = {"head": hd, "text": text, "i": head, "sent": hw.sent, "num": num, "upos": hw.upos}
+    if prop is not None:
+        out["proportion"] = float(prop)
+        poss = [c for c in T.children(head) if c.deprel.startswith("nmod:poss")]
+        if poss:
+            pr = poss[0]
+            if pr.upos == "PRON" and antecedents is not None and (pr.sent, pr.i) in antecedents:
+                out["owner"] = antecedents[(pr.sent, pr.i)].get("head")
+            else:
+                out["owner"] = pr.form if pr.upos == "PROPN" else pr.lemma.lower()
+    from .quantity import unit_of, unit_kind
+    if num is not None or hw.upos in ("NOUN", "SYM"):
+        u = unit_of(T, head) if hw.upos != "NUM" else None
+        if hw.upos == "NUM" and hw.head and T[hw.head].form in ("$",):
+            u = "dollar"
+        if u:
+            out["unit"] = "dollar" if u == "$" else u
+            out["kind"] = unit_kind(out["unit"])
+    if any(c.form.lower() in ("each", "every") and c.deprel == "det" for c in T.children(head)):
+        out["each"] = True
     if wh:
         out["wh"] = True
     return out
@@ -363,9 +413,20 @@ def slots(T, v):
     # do-support questions: "Who did Daniel give the ball to?", "How many apples did Jo give Kim?"
     subs = [c for c in kids if c.deprel in ("nsubj", "nsubj:pass")]
     fronted = None
-    if len(subs) >= 2 and any(c.deprel == "aux" and c.lemma.lower() == "do" and subs[0].i < c.i < subs[1].i for c in kids):
+    if len(subs) >= 2 and any(c.deprel in ("aux", "aux:pass") and c.lemma.lower() in ("do", "be", "have", "will", "can", "would", "should")
+                              and subs[0].i < c.i < subs[1].i for c in kids):
         fronted = subs[0]
         kids = [c for c in kids if c.i != fronted.i]
+    WHW = ("who", "whom", "what", "which")
+    dangling = [c for c in kids if c.deprel == "case" and c.i > v.i]
+    if fronted is None and dangling:
+        # "Who was the book written by?", "What did Sam cut the rope with?": a fronted wh-word and a stranded preposition
+        whs = [c for c in kids if c.i < v.i and (c.form.lower() in WHW or any(d.form.lower() in ("which", "what", "whose") for d in T.children(c.i)))
+               and c.deprel in ("nsubj", "nsubj:pass", "obj", "obl", "iobj", "dep")]
+        others = [c for c in kids if c.deprel in ("nsubj", "nsubj:pass") and c not in whs]
+        if whs and (others or whs[0].deprel in ("obj", "obl", "dep", "iobj")):
+            fronted = whs[0]
+            kids = [c for c in kids if c.i != fronted.i]
     for c in kids:
         r = c.deprel
         if r in ("nsubj", "csubj", "nsubj:outer"):
@@ -382,6 +443,9 @@ def slots(T, v):
                 out["subj"] = c.i
             elif p:
                 out.setdefault("pp:" + p, c.i)
+            elif any(d.form.lower() in ("a", "an", "each", "every", "per") for d in T.children(c.i)) and \
+                    c.lemma.lower() in TIME_WORDS:
+                out.setdefault("rateper", c.i)          # "$15 an hour", "every week": a rate denominator
             elif r in ("obl:tmod",) or c.lemma.lower() in TIME_WORDS:
                 out.setdefault("tmod", c.i)
             else:
@@ -400,7 +464,9 @@ def slots(T, v):
             out["obj"] = out.pop("npadj")
     if fronted is not None:
         dangling = [c for c in kids if c.deprel == "case" and c.i > v.i]
-        if dangling:
+        if dangling and dangling[0].form.lower() == "by" and passive:
+            out["subj"] = fronted.i
+        elif dangling:
             out["pp:" + dangling[0].form.lower()] = fronted.i
         elif "obj" not in out:
             out["obj"] = fronted.i
@@ -421,8 +487,11 @@ def slots(T, v):
     # PPs the parser hung on an argument noun that the verb licenses ("bought a pen from Jo")
     licensed = vn_preps(v.lemma.lower())
     hosts = list(kids) + [g for c in kids if c.deprel in ("obj", "iobj") for g in T.children(c.i) if g.deprel == "appos"]
+    # partitive chains: "half of his money on books" -> the of-noun hosts the verb's PPs too
+    hosts += [g for c in kids if c.deprel in ("obj", "nsubj:pass") for g in T.children(c.i)
+              if g.deprel.startswith("nmod") and any(x.form.lower() == "of" for x in T.children(g.i, "case"))]
     for c in hosts:
-        if c.deprel in ("obj", "iobj", "nsubj:pass", "obl", "appos") or c.deprel.startswith("obl"):
+        if c.deprel in ("obj", "iobj", "nsubj:pass", "obl", "appos") or c.deprel.startswith(("obl", "nmod")):
             for g in T.children(c.i):
                 if not g.deprel.startswith("nmod") or g.deprel.startswith("nmod:poss"):
                     continue
@@ -433,9 +502,10 @@ def slots(T, v):
                      p in ("into", "onto", "toward", "towards") or (c.upos == "PROPN" and p not in ("of",)) or \
                      (p in ("to",) and is_animate(T, g.i) and c.deprel in ("obj", "nsubj:pass")) or \
                      (p in ("on", "in", "at", "during") and (g.lemma.lower() in TIME_WORDS)) or \
-                     (p in ("in", "at", "inside", "near", "outside", "behind", "under", "beside") and
-                      (noun_cats(g) & {"location", "structure"} or (g.upos == "PROPN" and g.form[:1].isupper()))
-                      and not (noun_cats(c) & {"location", "structure"}) and c.deprel in ("obj", "iobj"))
+                     (p in ("in", "at", "inside", "near", "outside", "behind", "under", "beside", "across", "along", "around")
+                      and (noun_cats(g) & {"location", "structure"} or (g.upos == "PROPN" and g.form[:1].isupper()))
+                      and not (noun_cats(c) & {"location", "structure"}) and c.upos != "PROPN" or (
+                          p in ("in", "on", "at", "during", "before", "after", "until", "since", "by") and _timey(g)))
                 if ok:
                     if p == "by" and passive:
                         out["subj"] = g.i
@@ -443,7 +513,8 @@ def slots(T, v):
                         out["pp:" + p] = g.i
         if c.deprel in ("obj", "iobj", "nsubj:pass", "nsubj") or c.deprel.startswith("obl"):
             for g in T.children(c.i):
-                if g.deprel in ("nmod:unmarked", "nmod:tmod", "nmod:npmod", "obl:tmod") and g.lemma.lower() in TIME_WORDS:
+                if g.deprel in ("nmod:unmarked", "nmod:tmod", "nmod:npmod", "obl:tmod") and g.lemma.lower() in TIME_WORDS and not any(
+                        d.form.lower() in ("a", "an", "each", "every", "per") for d in T.children(g.i)):
                     out.setdefault("tmod", g.i)
                 if g.deprel in ("acl", "appos", "dep", "nmod:unmarked", "nmod:npmod") and (is_money(T, g.i) or is_measure(T, g.i)):
                     out.setdefault("money", g.i)
@@ -540,6 +611,15 @@ def vn_roles(lemma, sl, T):
     return best[2], best[1]
 
 
+CONTAINER_NOUNS = {"piece", "cup", "glass", "bag", "box", "bunch", "lot", "pile", "slice", "bottle", "can", "jar",
+                   "plate", "bowl", "set", "kind", "type", "sort", "bit", "loaf", "bar", "stack", "handful", "bucket",
+                   "basket", "carton", "packet", "pack", "sheet", "roll", "tray", "mug", "pot", "heap", "load", "batch",
+                   "portion", "serving", "spoonful", "amount", "quantity", "number", "collection", "crate", "sack",
+                   "rest", "remainder", "group", "crowd", "flock", "herd", "pair", "couple", "majority", "most", "all",
+                   "top", "bottom", "side", "edge", "end", "middle", "center", "centre", "corner", "front", "back",
+                   "part", "area", "section", "half", "bundle", "row", "series", "team", "class", "list", "copy"}
+PLACE_PARTS = {"top", "bottom", "side", "edge", "end", "middle", "center", "centre", "corner", "front", "back", "inside",
+               "outside", "part", "area", "section", "foot", "base", "rear", "entrance", "shore", "bank", "floor"}
 PP_THEME = {("look", "at"), ("stare", "at"), ("glance", "at"), ("gaze", "at"), ("laugh", "at"), ("point", "at"),
             ("listen", "to"), ("search", "for"), ("look", "for"), ("wait", "for"), ("ask", "for"), ("hunt", "for"),
             ("care", "for"), ("reach", "for"), ("shop", "for"), ("vote", "for"), ("apply", "for"), ("work", "on"),
@@ -550,6 +630,15 @@ PP_THEME = {("look", "at"), ("stare", "at"), ("glance", "at"), ("gaze", "at"), (
             ("smile", "at"), ("yell", "at"), ("shout", "at"), ("bark", "at")}
 COMM_ADDRESS = {"call", "phone", "ring", "email", "text", "warn", "remind", "thank", "ask", "tell", "inform",
                 "notify", "advise", "teach", "show", "pay", "tip", "phone", "message", "contact", "greet", "answer"}
+
+
+def _timey(w):
+    l = w.lemma.lower()
+    if l in TIME_WORDS or l in ("o'clock", "noon", "midnight", "pm", "am", "p.m.", "a.m."):
+        return True
+    if w.upos == "NUM" and (re.fullmatch(r"1\d{3}|20\d\d", w.form) or re.fullmatch(r"\d{1,2}(:\d\d)?([ap]\.?m\.?)?", w.form.lower())):
+        return True
+    return bool(wn.categories(l) & {"time", "day", "timeunit"})
 
 
 def generic_role(slot, T, i, lemma):
@@ -577,6 +666,8 @@ def generic_role(slot, T, i, lemma):
     p = slot[3:]
     timey = low in TIME_WORDS or bool(cats & {"time", "day", "timeunit"}) or (w.upos == "NUM" and re.fullmatch(r"1\d{3}|20\d\d", w.form))
     if p in ("during", "before", "after", "since", "until", "till", "throughout") and not is_animate(T, i):
+        return "time"
+    if p in ("for", "by", "over", "around", "about", "through", "within") and (_timey(w) or low in ("holiday", "holidays", "birthday", "graduation", "wedding", "anniversary", "christmas", "summer", "winter", "vacation", "weekend", "break")):
         return "time"
     if p in ("on", "in", "at", "by", "over", "within", "around") and timey:
         return "time"
@@ -693,7 +784,15 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     dbg = {}
     for k, i in sl.items():
         r = VNROLE.get(mapping.get(k), None) if k in mapping else None
-        if k in ("pp:to", "pp:into", "pp:onto", "pp:toward", "pp:towards") and mapping.get(k) in (
+        LOCP = ("pp:in", "pp:at", "pp:on", "pp:inside", "pp:near", "pp:under", "pp:behind", "pp:beside", "pp:outside",
+                "pp:across", "pp:around", "pp:over", "pp:by", "pp:along", "pp:through", "pp:within", "pp:throughout")
+        if k in LOCP and mapping.get(k) in ("Destination", "Goal", "Asset", "Instrument", "Theme", "Co-Patient", "Source",
+                                            "Extent", "Value", "Result", "Trajectory", "Initial_Location", None) and \
+                base not in PLACEMENT and not (base in ("hit", "throw", "kick", "aim", "shoot", "point") and k == "pp:at"):
+            g = generic_role(k, T, i, base)
+            if g in ("location", "time", "amount"):
+                r = g
+        elif k in ("pp:to", "pp:into", "pp:onto", "pp:toward", "pp:towards") and mapping.get(k) in (
                 "Result", "Trajectory", "Location", "Theme", "Destination", "Goal"):
             r = "goal"
         elif k in ("pp:from", "pp:out of", "pp:off") and mapping.get(k) in ("Trajectory", "Location", "Theme", "Result"):
@@ -847,14 +946,151 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         if a.get("num") is not None:
             a = dict(a); a["head"] = str(a["num"])
             fill["amount"] = a
+    # wh-adverbs ask about a role: where / when / why / how
+    for c in T.children(v.i):
+        lw_ = c.form.lower()
+        if c.deprel.startswith("advmod") and lw_ in ("where", "when", "why", "how") and not any(
+                g.form.lower() in ("many", "much", "long", "far", "often", "old") for g in T.children(c.i)):
+            r = {"where": ("goal" if coarse_event(ev) == "transfer" and ev in ("move", "put") or base in PLACEMENT else "location"),
+                 "when": "time", "why": "reason", "how": "manner"}[lw_]
+            if r not in fill:
+                fill[r] = {"head": lw_, "text": c.form, "i": c.i, "sent": c.sent, "num": None, "upos": c.upos, "wh": True}
+        elif c.deprel.startswith("advmod") and lw_ == "how":
+            g = [g for g in T.children(c.i) if g.form.lower() in ("long", "far", "often", "much", "many")]
+            if g and g[0].form.lower() in ("long", "far"):
+                r = "duration" if g[0].form.lower() == "long" else "amount"
+                fill.setdefault(r, {"head": "how " + g[0].form.lower(), "text": "how " + g[0].form, "i": c.i, "sent": c.sent,
+                                    "num": None, "upos": "ADV", "wh": True})
+    for r, f in list(fill.items()):
+        if f and f.get("i") and f.get("sent") == T.w[0].sent and any(
+                d.form.lower() == "whose" for d in T.children(f["i"])):
+            f["wh"] = True; f["asks"] = "owner"
+    # wh-words in prepositional slots take the preposition's plain role
+    for r, f in list(fill.items()):
+        if f and f.get("wh") and f.get("head") in ("what", "who", "whom", "which"):
+            k = slot_of.get(r)
+            if k and k.startswith("pp:"):
+                g = {"with": "instrument", "from": "source" if f.get("head") == "what" else "agent", "to": "recipient" if f.get("head") in ("who", "whom") else "goal",
+                     "in": "location", "at": "location", "on": "location", "for": "beneficiary" if f.get("head") in ("who", "whom") else "theme",
+                     "about": "theme", "into": "goal"}.get(k[3:])
+                if g and g != r and g not in fill:
+                    fill[g] = fill.pop(r)
+    # "at the top of the hill" -> hill
+    for r in ("location", "goal", "source"):
+        f = fill.get(r)
+        if f and f.get("upos") == "NOUN" and f.get("sent") == T.w[0].sent and f.get("i") and T[f["i"]].lemma.lower() in PLACE_PARTS:
+            for c in T.children(f["i"]):
+                if c.deprel.startswith("nmod") and any(g.form.lower() == "of" for g in T.children(c.i, "case")):
+                    fill[r] = mention(T, c.i, antecedents); break
+    # event nouns as arguments: "Mia's donation ..." -> Mia acts; "the repair of the car" -> the car
+    for r in ("agent", "theme"):
+        f = fill.get(r)
+        if not f or f.get("upos") != "NOUN" or f.get("sent") != T.w[0].sent or not f.get("i"):
+            continue
+        hw_ = T[f["i"]]
+        light = hw_.lemma.lower() in CONTAINER_NOUNS and f.get("num") is None
+        act = r == "theme" and f.get("num") is None and wn.lexname(hw_.lemma.lower(), "n") == "noun.act"
+        if nominal_verbs(hw_.lemma.lower()) or light or act:
+            for c in T.children(hw_.i):
+                if r == "agent" and c.deprel.startswith("nmod:poss") and not light:
+                    fill[r] = mention(T, c.i, antecedents); break
+                if r == "theme" and c.deprel.startswith("nmod") and any(g.form.lower() == "of" for g in T.children(c.i, "case")):
+                    nf = mention(T, c.i, antecedents)
+                    if nf.get("num") is None and f.get("num") is not None and not light:
+                        break
+                    fill[r] = nf; break
+    # slots that got no role but carry a number of time units: "for 3 hours"
+    used_i = {f.get("i") for f in fill.values() if f}
+    for k, i in sl.items():
+        if i in used_i or "duration" in fill:
+            continue
+        f = mention(T, i, antecedents)
+        if f.get("kind") == "duration" and f.get("num") is not None:
+            f = dict(f); f["head"] = f.get("unit") or f["head"]
+            fill["duration"] = f
+    # a proportion of something is what the event acts on, never a time
+    for r in ("time", "location", "goal"):
+        f = fill.get(r)
+        if f and f.get("proportion") is not None:
+            fill.pop(r)
+            fill["amount" if f.get("kind") == "money" and "amount" not in fill else ("theme" if "theme" not in fill else r)] = f
+    # durations: a number of time units ("for 3 hours", "has 3 hours", "takes her 45 minutes", "in five days")
+    for r in ("theme", "amount", "time", "goal", "location", "attribute"):
+        f = fill.get(r)
+        if f and f.get("kind") == "duration" and f.get("num") is not None and "duration" not in fill:
+            d = dict(fill.pop(r)); d["head"] = d.get("unit") or d["head"]
+            fill["duration"] = d
+    # rates: attach the denominator ("per hour", "each", "apiece") to the quantity it divides
+    from .quantity import relations_in
+    rels = [x for x in relations_in(T, antecedents) if _in_clause(T, v.i, x["i"])]
+    for r, f in fill.items():
+        if not f or f.get("num") is None:
+            continue
+        for x in rels:
+            if x["type"] == "rate" and abs(float(x["value"]) - float(f["num"])) < 1e-9:
+                f["per"] = x["per"]
+    if "rateper" in sl:
+        for r in ("amount", "theme"):
+            if r in fill and fill[r].get("num") is not None and "per" not in fill[r]:
+                fill[r]["per"] = T[sl["rateper"]].lemma.lower()
     neg = any(c.form.lower() in NEG_WORDS and c.deprel in ("advmod", "det", "neg") for c in T.children(v.i))
+    quantities = clause_quantities(T, v.i, fill)
     numbers = {}
     for r, f in fill.items():
         if f and f.get("num") is not None and r != "amount":
             numbers[f["head"].lower() if f.get("upos") != "PROPN" else f["head"]] = f["num"]
     return {"event": ev, "pred": lemma, "vn": cid, "roles": {r: f for r, f in fill.items() if f},
             "numbers": numbers, "neg": neg, "voice": "passive" if passive else "active",
+            "quantities": quantities, "relations": rels,
             "sent": v.sent, "i": v.i, "_dbg": {k: (sl[k], a, b) for k, (a, b) in dbg.items()}}
+
+
+CLAUSE_EDGES = ("conj", "advcl", "ccomp", "acl", "acl:relcl", "parataxis", "xcomp", "csubj", "advcl:relcl")
+
+
+def _clause_tokens(T, v):
+    """Tokens of predicate v's own clause (not nested clauses)."""
+    out, st = [], [v]
+    while st:
+        k = st.pop()
+        out.append(k)
+        for c in T.children(k):
+            if c.deprel in CLAUSE_EDGES and c.upos in ("VERB", "AUX") and c.i != v:
+                continue
+            st.append(c.i)
+    return set(out)
+
+
+def _in_clause(T, v, i):
+    return i in _clause_tokens(T, v)
+
+
+def clause_quantities(T, v, fill):
+    """Every number in the predicate's clause: value, the noun it counts, unit, kind, per, and
+    the role that noun fills (None if it fills none), so no number is lost."""
+    from .quantity import number as qnumber, unit_of, unit_kind
+    toks = _clause_tokens(T, v)
+    role_of = {}
+    for r, f in fill.items():
+        if f and f.get("sent") == T.w[0].sent and f.get("i"):
+            role_of[f["i"]] = r
+    out = []
+    for k in sorted(toks):
+        w = T[k]
+        val = qnumber(w)
+        if val is None or not (w.upos == "NUM" or re.search(r"\d", w.form)):
+            continue
+        noun = T[w.head] if w.head and w.deprel in ("nummod", "nummod:gov", "compound") else w
+        unit = unit_of(T, noun.i) if noun.upos in ("NOUN", "SYM", "PROPN") else None
+        if noun.form in ("$",):
+            unit = "dollar"
+        q = {"value": float(val), "noun": noun.lemma.lower() if noun is not w else None, "unit": unit,
+             "kind": unit_kind(unit) if unit else "number", "role": role_of.get(noun.i) or role_of.get(w.i),
+             "i": w.i, "sent": w.sent}
+        if w.form.endswith("%"):
+            q["kind"] = "percent"
+        out.append(q)
+    return out
 
 
 TAKE_VERBS = {"take", "steal", "grab", "snatch", "rob", "withdraw", "remove", "seize", "swipe", "pinch", "nick",
@@ -910,6 +1146,18 @@ def frames_from_trees(trees):
                 if nf is not None:
                     res.append((root[0].i, nf))
         out.extend(fr for i, fr in res if i not in covered or fr.get("via"))
+    # "there" refers back to the last place mentioned
+    last_place = None
+    for fr in out:
+        for r in ("location", "goal"):
+            f = fr["roles"].get(r)
+            if f and (f.get("head") or "").lower() in ("there",) and last_place is not None:
+                g = dict(last_place); g["text"] = f.get("text"); g["pron"] = "there"
+                fr["roles"][r] = g
+        for r in ("goal", "location", "source"):
+            f = fr["roles"].get(r)
+            if f and (f.get("head") or "").lower() not in ("there", "here", "where", "home", "away", "back"):
+                last_place = f
     return out
 
 
@@ -1071,6 +1319,12 @@ def main_frame(frames, trees):
     if root:
         r = root[0]
         cur = r
+        # "Tell me who gave...", "Do you know where Jo put the keys?"
+        if r.lemma.lower() in ("tell", "know", "wonder", "ask", "remember", "say", "find", "show", "explain", "guess",
+                               "think", "believe", "figure", "learn", "see", "check", "determine", "work"):
+            cc = [c for c in T.children(r.i) if c.deprel in ("ccomp", "xcomp") and c.i in by_i]
+            if cc:
+                return by_i[cc[0].i]
         for _ in range(4):
             # cleft "It was Jo who gave...": follow the relative clause
             if cur.i not in by_i or cur.lemma.lower() in ("be",):

@@ -37,7 +37,22 @@ def verbless_repair(forms, tags, on=True):
     """A sentence tagged without any verb ("The pen cost Kim $2") gets its most plausible
     verb: the first word after a noun phrase that WordNet knows as a verb."""
     up, xp = list(tags[0]), list(tags[1])
-    if not on or len(forms) < 3 or any(u in ("VERB", "AUX") for u in up):
+    if not on or len(forms) < 3:
+        return up, xp
+    # "How much did the pen cost?": do-support with no main verb
+    low = [f.lower() for f in forms]
+    if any(u == "VERB" for u, l in zip(up, low) if l not in ("do", "does", "did")) or not any(l in ("do", "does", "did") for l in low):
+        if any(u in ("VERB", "AUX") for u in up):
+            return up, xp
+    else:
+        from . import wordnet as wn
+        d = max(k for k, l in enumerate(low) if l in ("do", "does", "did"))
+        for i in range(d + 2, len(forms)):
+            lw = low[i]
+            if up[i] in ("NOUN", "ADJ", "PROPN", "ADV") and lw.isalpha() and wn.morphy(lw, "v"):
+                up[i], xp[i] = "VERB", "VB"
+                up[d], xp[d] = "AUX", xp[d]
+                return up, xp
         return up, xp
     from . import wordnet as wn
     for i in range(1, len(forms)):
