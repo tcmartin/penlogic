@@ -21,13 +21,22 @@ from gen.make import HELD
 
 out, budget, depth = sys.argv[1], float(sys.argv[2]), int(sys.argv[3])
 files = [a for a in sys.argv[4:] if not a.startswith("--")]
+if "--learn" in sys.argv:        # merge recorded trees (files are tree dumps) and learn
+    trees = []
+    for f in files:
+        for key, expanded, sols in json.loads(Path(f).read_text()):
+            trees.append(({tuple(k.split("\x1f")) if k else (): tuple(v) for k, v in key},
+                          {tuple(e.split("\x1f")) if e else () for e in expanded},
+                          {tuple(x.split("\x1f")) if x else () for x in sols}))
+    files = []
 tasks = []
 for f in files:
     tasks += [json.loads(l) for l in open(f) if json.loads(l).get("gen") not in HELD]
 if "--dev" in sys.argv:
     tasks += [json.loads(Path(p).read_text()) for s, p in arc_eval.tasks(["arc1", "arc2new"], "dev")]
 search.VALUE = {}
-trees = []
+if "--learn" not in sys.argv:
+    trees = []
 t0 = time.process_time()
 for i, d in enumerate(tasks):
     tin = [G(e["input"]) for e in d["train"]]
@@ -47,6 +56,12 @@ for i, d in enumerate(tasks):
     if (i + 1) % 100 == 0:
         print(i + 1, "tasks", round(time.process_time() - t0), "CPU-s", flush=True)
 
+if "--record" in sys.argv:
+    enc = lambda p: "\x1f".join(p)
+    Path(out).write_text(json.dumps(list([[[enc(k), list(v)] for k, v in key.items()], [enc(e) for e in ex], [enc(x) for x in so]]
+                                         for key, ex, so in trees)))
+    print(len(trees), "trees recorded")
+    sys.exit()
 V = defaultdict(float)
 alpha, gamma = 0.1, 0.9
 for sweep in range(30):
