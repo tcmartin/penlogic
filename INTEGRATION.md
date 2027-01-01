@@ -41,9 +41,30 @@ signature(frames("Kim received three apples from Jo.", main_only=True))
   that changes hands is an `amount`; placement targets are `goal`; perceivers are agents.
 - `event` is a coarse class (`transfer`, `communicate`, `act_on`, `perceive`, `create`, `consume`,
   ...); `pred` is the verb lemma (with particle, e.g. `hand over`); `vn` is the VerbNet class used.
+- Quantities (structure-freeze-2): a filler that carries a number also has `unit` (dollar, mile, hour,
+  pencil...), `kind` (`money`, `measure`, `duration`, `count`), and where it applies `per` (the rate's
+  denominator: "$18 an hour" -> amount 18, per hour; "each box holds 12 pencils" -> theme 12 pencils, per box),
+  `proportion` and `owner` ("loses 20% of them" -> theme marble, proportion 0.2; "half of his money" ->
+  amount money, proportion 0.5, owner Derek), and `each` on a noun determined by each/every.
+  A number of time units is a `duration` role ("for 3 hours", "has 3 hours", "takes her 45 minutes",
+  "in five days"); a time phrase that is also a duration keeps its `time` role too.
+  `frame["quantities"]` lists every number in the predicate's own clause with its noun, unit, kind and the
+  role it fills (None if none), so no number is lost; `frame["relations"]` holds the relations below
+  that sit in the clause.
+- `relations(text)` returns quantity relations, each a dict with `type` and, by type:
+  `more` (subject, than, thing, value; the subject is always the larger side, so "Ben has 4 fewer than
+  Ada" gives subject Ada), `times` (subject, than, thing, value: "twice as many" 2, "half as many" 0.5),
+  `rate` (thing, value, unit, per: "$2 each", "$15 an hour", "60 miles per hour", "each box holds 12 pencils"),
+  `percent` (kind part/discount/increase, subject, of, value), `fraction` (thing, owner, value: "half of
+  his money", "a quarter of the apples"), `rest` (thing: "the rest of the cookies", "the remaining pages",
+  "the cookies that were left"; a bare "the rest" takes the last counted noun).
 - Questions parse into the same frames, with the wh-phrase in the role it asks about and
   `"wh": True` on that filler: "Who did Daniel give the football to?" gives `recipient = who`,
-  `agent = Daniel`; "How many apples did Jo give Kim?" gives `theme = apple (wh)`.
+  `agent = Daniel`; "How many apples did Jo give Kim?" gives `theme = apple (wh)`. Wh-adverbs fill
+  roles too (`where` -> location or goal, `when` -> time, `why` -> reason, `how` -> manner, `how long` ->
+  duration), stranded prepositions work ("Who was the book written by?", "What did Sam cut the rope
+  with?"), `whose` marks the filler with `asks: owner`, and embedded questions ("Tell me who...",
+  "Do you know where...") return the embedded clause's frame.
 - `signature(frame)` is a hashable normal form: two wordings of the same event should give the
   same signature. Use it to match a question's frame against stored facts.
 
@@ -106,5 +127,8 @@ descriptions if any appear.
   No gender knowledge for names.
 - Comparatives, rates and percentages are not in frames; `roleform.py` reads comparatives from
   the tree itself.
-- GUM is CC BY-NC-SA: the shipped tagger and parser were trained on EWT+GUM, so they carry the
-  non-commercial condition. Retrain on EWT only (`scripts/train_*.py`) for commercial use.
+- Licensing: two model sets ship. The default (`nnstruct/models/`) is trained on EWT+GUM; GUM is
+  CC BY-NC-SA 4.0, so it is for non-commercial use. `NNSTRUCT_MODELS=ewt` selects
+  `nnstruct/models/ewt/`, trained on EWT only (CC BY-SA 4.0; its tokeniser lists, lemma table,
+  tagger and parser all come from EWT alone). WordNet, VerbNet and the penlogic neighbour table are
+  shared by both. Set the variable before importing `nnstruct`.
