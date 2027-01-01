@@ -148,7 +148,7 @@ def classify(qtext):
     q.lat = lat
     if re.match(r"^(when|what year|in what year|in which year|what date|on what date|which year|what century|in which century|in what century|what decade)\b", ql) or lat in DATE_LATS or re.search(r"\bwhat year\b|\bwhich year\b|\bin what year\b", ql):
         q.atype = "DATE"
-    elif any(ql.startswith(w) or (" " + w + " ") in (" " + ql + " ") for w in NUMBER_WORDS) or lat in ("number", "population", "amount", "percentage", "height", "length", "distance", "speed", "temperature", "age", "weight", "area", "size"):
+    elif any(ql.startswith(w) or (" " + w + " ") in (" " + ql + " ") for w in NUMBER_WORDS) or lat in ("number", "population", "amount", "percentage", "height", "length", "distance", "speed", "temperature", "age", "weight", "area", "size", "point", "density", "mass", "depth", "diameter", "radius", "altitude", "elevation", "cost", "price", "score", "total") or re.search(r"\b(boiling|melting|freezing) point\b", ql):
         q.atype = "NUMBER"
     elif first in ("who", "whom", "whose") or lat in PERSON_LATS:
         q.atype = "PERSON"

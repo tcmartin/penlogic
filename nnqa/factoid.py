@@ -97,6 +97,12 @@ def extract(sent, atype):
                 if not parts or len(parts) > 7:
                     continue
                 s2 = " ".join(parts)
+                m_pos = re.match(r"^(.+?)['’]s\b", s2)
+                if m_pos:
+                    owner = m_pos.group(1)
+                    out.append((owner, off, off + len(owner), owner))
+                    if s2.endswith(("'s", "’s")):
+                        continue
                 out.append((s2, off, off + len(s2), s2))
                 # suffixes drop titles and demonyms: "Senator Barack Obama" -> "Barack Obama", "Obama"
                 if len(parts) >= 2:
@@ -282,8 +288,12 @@ def featurize(q, cl, hits, subj, leads):
                     tmatch = 0.7
                     break
         gz = c.gz if hasattr(c, "gz") else ""
+        generic_lat = (not lat) or lat in ("person", "place", "thing", "name", "one", "people", "man", "woman")
         if gz and q.atype in ("PERSON", "PLACE", "ORG", "WORK"):
-            tmatch = max(tmatch, 1.0 if gz == q.atype else 0.0)
+            if generic_lat:
+                tmatch = max(tmatch, 1.0 if gz == q.atype else 0.0)
+            elif gz == q.atype:
+                tmatch = max(tmatch, 0.5)
         f["gz_match"] = 1.0 if gz and gz == q.atype else 0.0
         f["gz_clash"] = 1.0 if gz and gz not in (q.atype, "THING", "AMBIG") and q.atype in ("PERSON", "PLACE", "ORG", "WORK") else 0.0
         pc, plc = context_type(c)
