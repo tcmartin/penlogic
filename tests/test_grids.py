@@ -90,6 +90,8 @@ if mode == "search":
     t0 = time.time()
     gmode = os.environ.get("GRAPH")
     extra = {} if gmode is None else {"graph": gmode if gmode == "eager" else gmode == "1"}
+    if os.environ.get("FUSED") is not None:
+        extra["fused"] = os.environ["FUSED"] == "1"
     res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True, **extra)
     gpu_s = time.time() - t0
     gp = unpack_predictions(header, res)
@@ -112,5 +114,5 @@ if mode == "search":
            speedup_run=round(cpu_s / m["run_s"], 2) if m.get("run_s") else None, grid_evals=m.get("grid_evals"),
            frontier=m.get("frontier"), peak_mb=m.get("peak_mb"), free_min_mb=m.get("free_min_mb"),
            occupancy=m.get("occupancy"), solved=sum(1 for t in range(len(tasks)) if gp.get(t)),
-           graph=gmode, graph_rows=m.get("graph_rows"), eager_redo=m.get("eager_redo"), graph_error=m.get("graph_error"))
+           graph=gmode, fused=m.get("fused"), graph_rows=m.get("graph_rows"), eager_redo=m.get("eager_redo"), graph_error=m.get("graph_error"))
     sys.exit(1 if dis else 0)

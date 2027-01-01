@@ -329,6 +329,9 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
     max_sol = int(p.get("max_solutions", 6))
     train_equiv = bool(p.get("train_equiv", True))
     max_front = int(p.get("max_frontier", 100000))
+    from .fusedgrid import fused_check, available as fused_ok
+    fused = bool(p.get("fused", True)) and fused_ok(ctx.device)
+    ctx.notes["fused"] = fused
     use_graph = (bool(p.get("graph", False)) and ctx.device.type == "cuda") or p.get("graph") == "eager"
     Runner = EagerRunner if p.get("graph") == "eager" else GraphRunner
     tk = Tasks(ctx, X, H, W, rtask, rdemo, rtgt, TX, TH, TW)
@@ -449,9 +452,16 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                 fr = ctx.t(poff[c0:c1_] - r0)
                 tg0 = tk.tgt[ctx.t(tk.start[ptask])]
                 CA = torch.empty(nst, nops, dtype=torch.bool, device=dev)
+                if fused:
+                    ar = torch.arange(nst, device=dev)
+                    L1 = {"n": nst, "off": np.arange(nst + 1), "sidx": ar, "rpos": torch.zeros_like(ar),
+                          "demo": tk.demo[ctx.t(tk.start[ptask])], "tgt": tg0}
                 for k, fn in enumerate(ops):
                     xo, ho, wo, oko = fn(PX[fr], PH_[fr], PW[fr])
-                    CA[:, k] = _cand(tk, xo, ho, wo, oko, tg0.clamp(min=0)) & (tg0 >= 0)
+                    if fused:
+                        CA[:, k] = fused_check(tk, xo, ho, wo, oko, L1)[3]
+                    else:
+                        CA[:, k] = _cand(tk, xo, ho, wo, oko, tg0.clamp(min=0)) & (tg0 >= 0)
                 ev["n"] += nst * nops
                 cidx = ctx.np(torch.nonzero(CA.view(-1)).flatten())     # row-major = breadth-first order
                 nc = len(cidx)
@@ -467,9 +477,12 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                     xo, ho, wo, oko = ops[k](PX[rt], PH_[rt], PW[rt])
                     Lk = tk.layout(ctx, ptask[js])
                     st = ctx.t(sel)
-                    V[st] = torch.zeros(len(js), dtype=torch.long, device=dev).index_add_(0, Lk["sidx"], (~oko).long()) == 0
-                    HS[st] = _hashes(xo, ho, wo, Lk)
-                    SO[st] = _check(tk, xo, ho, wo, oko, Lk)
+                    if fused:
+                        V[st], HS[st], SO[st], _ = fused_check(tk, xo, ho, wo, oko, Lk)
+                    else:
+                        V[st] = torch.zeros(len(js), dtype=torch.long, device=dev).index_add_(0, Lk["sidx"], (~oko).long()) == 0
+                        HS[st] = _hashes(xo, ho, wo, Lk)
+                        SO[st] = _check(tk, xo, ho, wo, oko, Lk)
                     ev["n"] += len(rows)
                 ctx.occupancy(nc, nst * nops)
                 tt = ctx.t(ptask[cj])
@@ -485,9 +498,12 @@ def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
                 SO = torch.empty(nst, nops, dtype=torch.bool, device=dev)
                 for k, fn in enumerate(ops):
                     Xo, Ho, Wo, oko = fn(PX, PH_, PW)
-                    V[:, k] = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
-                    HS[:, k] = _hashes(Xo, Ho, Wo, L)
-                    SO[:, k] = _check(tk, Xo, Ho, Wo, oko, L)
+                    if fused:
+                        V[:, k], HS[:, k], SO[:, k], _ = fused_check(tk, Xo, Ho, Wo, oko, L)
+                    else:
+                        V[:, k] = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
+                        HS[:, k] = _hashes(Xo, Ho, Wo, L)
+                        SO[:, k] = _check(tk, Xo, Ho, Wo, oko, L)
                     del Xo, Ho, Wo, oko
                 ev["n"] += (r1 - r0) * nops
                 ctx.occupancy((r1 - r0) * nops, (r1 - r0) * nops)
@@ -690,3 +706,39 @@ def apply(ctx, p, X, H, W):
     ctx.run_chunks(n, body, est=S * S * 64)
     ctx.items += n
     return {}, [np.concatenate([o[i] for o in outs]) for i in range(4)]
+
+
+@kernel("grids.fused_selftest")
+def fused_selftest(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
+    """Compiled-kernel identity check inside the service: every op on every task's inputs, fused_check against
+    the tensor path (_hashes/_check/_cand; ICL mode against the same closeness and reach computed with tensors).
+    returns header {ops, states, mismatches: {op: [fields]}}."""
+    from .fusedgrid import fused_check
+    dev = ctx.device
+    tk = Tasks(ctx, X, H, W, rtask, rdemo, rtgt, TX, TH, TW)
+    L = tk.layout(ctx, np.arange(tk.T))
+    X0, H0, W0 = tk.X[L["task_row"]], tk.H[L["task_row"]], tk.W[L["task_row"]]
+    bad = {}
+    fr = torch.as_tensor(L["off"][:-1], device=dev)
+    tg0 = tk.tgt[fr]
+    for name, fn in OPS:
+        Xo, Ho, Wo, oko = fn(X0, H0, W0)
+        V = torch.zeros(L["n"], dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
+        HS = _hashes(Xo, Ho, Wo, L)
+        SO = _check(tk, Xo, Ho, Wo, oko, L)
+        CA = _cand(tk, Xo[fr], Ho[fr], Wo[fr], oko[fr], tg0.clamp(min=0)) & (tg0 >= 0)
+        v2, hs2, so2, ca2 = fused_check(tk, Xo, Ho, Wo, oko, L)
+        # ICL: reach = all demonstrations equal their targets (shape and cells), every row ok
+        tg = L["tgt"].clamp(min=0)
+        same_shape = oko & (Ho == tk.TH[tg]) & (Wo == tk.TW[tg])
+        eqc = ((Xo == tk.TX[tg]) | ~arcops.valid_mask(tk.TH[tg], tk.TW[tg])).flatten(1).all(1) & same_shape
+        notreach = torch.zeros(L["n"], dtype=torch.long, device=dev).index_add_(0, L["sidx"], (L["demo"] & ~eqc).long())
+        RE = (notreach == 0) & V
+        v3, hs3, re3, cl3 = fused_check(tk, Xo, Ho, Wo, oko, L, icl=True)
+        f = [k for k, ok in (("V", torch.equal(V, v2)), ("HS", torch.equal(HS, hs2)), ("SO", torch.equal(SO & V, so2 & v2)),
+                             ("CA", torch.equal(CA, ca2)), ("RE", torch.equal(RE, re3)), ("HS_icl", torch.equal(HS, hs3)))
+             if not ok]
+        if f:
+            bad[name] = f
+        ctx.items += L["n"]
+    return {"ops": len(OPS), "states": int(L["n"]), "mismatches": bad}, []
