@@ -67,16 +67,46 @@ add, and it is exactly the part that is plain statistics (regression, nearest ne
 | task learning | weak (Pan et al.: small models barely do TL) | unknown from weights | `icl.words` learners, `icl.numeric` (ridge, GD steps, kernels, trees, GF(2) parity, decision lists), `icl.sequences` (recurrence fits, program search) |
 | confidence | implicit (93% precision on 2-token matches) | none visible | leave-one-out on the demonstrations; refuse below a threshold tuned on other task families |
 
-## 4. Library design (`icl/`)
-- `core.py`: `Solver` ranks learners by leave-one-out on the examples; confidence = (hits+1)/(trials+2); refuses below a threshold. Learner kinds: recognize / induce / learn, each with a small cost prior.
-- `induction.py` (part a): fuzzy induction copier.
-- `words.py` (parts b, c): known word operations and word-level learners; feature maps from weights (`data/wordvec.npz`: Qwen3.5-0.8B embeddings, Glimmer input and output rows).
-- `numeric.py` (part c): in-context regression and boolean concept learning; `select()` by LOO.
-- `sequences.py` (parts a-c): induction over representations (identity, differences, ratios, cyclic steps), known sequences, recurrence and polynomial fits, program search; prequential check.
-- `bytelm/` : dump and replay of the byte LM's mixer to test online (in-document) adaptation.
+## 4. Library design (`icl/`; stable entry points in `icl/api.py`, documented in API.md)
+- `api.py`: `solve(examples, query)` for any skill (words, numbers, lists, grids), `predict_next`, `fit_grid`,
+  `fit_function`, `induction_copier`. Version 1.0.
+- `compose.py` (the general path): dynamic programming over value tuples. A state is what a partial program
+  outputs on every example; only the cheapest path to each state is kept (observational equivalence, Bellman
+  update on description length). From each state it tries to reach the targets with known ops, to finish with a
+  fitted step, or to fit a step whose output a known op maps onto the targets (the op's inverse is checked on
+  every target). This is how recognition, fitting and composition of two tasks share one search.
+  `learn_prior()` turns solved tasks into a cheaper-where-it-worked prior over ops (library learning).
+- `core.py`: `Solver` ranks learners by leave-one-out; confidence = (hits+1)/(trials+2); refusal threshold.
+- `induction.py` (part a): fuzzy induction copier over tokens.
+- `words.py` (parts b, c): known relations fused from four sources (hand list, rules induced from it, Glimmer
+  relation head, stored relation direction gated to the relation's domain), string ops, word-level learners;
+  feature maps from weights (`data/wordvec.npz`).
+- `numeric.py` (part c): regression and boolean concept learners (mean, kNN, softmax-attention smoother, 1/3/10
+  GD steps, OLS, ridge, OMP, polynomials, ReLU basis, trees, conjunctions, disjunctions, GF(2) parity, decision
+  lists, threshold units); `select()` by leave-one-out.
+- `sequences.py`: induction over representations (identity, differences, ratios, cyclic steps), known
+  sequences, recurrence and polynomial fits, program search; prequential check.
+- `grids.py`: cell-wise decision lists over ~40 cell features with copy-a-feature outputs; leave-one-pair-out.
+- `bytelm/`: dump and replay of the byte LM's mixer; `fuzzside` word-level induction input.
+
+How the pieces map to the LLM mechanism:
+
+| LLM mechanism | Code version |
+|---|---|
+| previous-token head + induction head (Glimmer L0 heads -> L2-L15 heads; Qwen DeltaNet conv -> L11H1/L15H7) | `FuzzyInduction`, `sequences.induction_predict`, the `lookup` fitter, `fuzzside` in the byte LM |
+| task vector / function vector selecting a stored operation | recognition: a known op must explain every example (`WordOps`, `compose.base_ops`) |
+| linear attention = one GD step; deeper = ridge / OLS; softmax attention = kernel smoothing | `numeric.gd_fit`, `ridge_fit`, `kernel_fit`, picked per task by leave-one-out |
+| MLP features before attention = GD on deep features | fitters over weight-derived vectors (offsets, ridge, label centroids) and hand features |
+| layers composing (the output of one circuit is the input of the next) | DP over compositions in `compose.py` |
+| the byte LM's online mixer (already there) | "ICL as online gradient steps" on mixing weights; tuned rate |
+| (missing in LLMs) calibrated refusal | leave-one-out confidence and tuned thresholds |
 
 ## 5. Measurements
-See `RESULTS.md` (filled in as runs finish).
+`RESULTS.md` has every number. In one line each (held-out families, thresholds tuned on other families):
+words 71% right / 13% wrong on known relations and 81% / 4.5% on made-up mappings (today's system: 0%);
+function learning 3-4x lower error than the best fixed learner at k=20; sequences 86% / 1.6%; fuzzy induction
+88-100% on inflected repeats with 1.7% false copies; ARC-style cell rules 93% on my families but 58% / 24% on
+blind ones; byte LM -1.33% bits per byte on dev text from a tuned mixer rate plus a word-level induction input.
 
 ## 6. Open questions
 - Where does the 0.8B's task vector live (probe `weights/probe_q08_taskvec.py`, pending for memory reasons)?

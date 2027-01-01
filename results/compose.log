@@ -273,3 +273,53 @@ lists list:sum . list:map_square 212s
 lists list:len . list:map_square 213s
 lists list:max . list:map_square 213s
 lists list:min . list:map_square 215s
+lists list:evens . list:map_square 216s
+lists list:cumsum . list:map_square 217s
+lists list:diff . list:map_square 217s
+lists list:map_double . list:map_square 218s
+lists list:tail . list:map_square 219s
+lists list:map_double 221s
+lists list:reverse . list:map_double 222s
+lists list:sort . list:map_double 223s
+lists list:sortdesc . list:map_double 224s
+lists list:unique . list:map_double 225s
+lists list:sum . list:map_double 225s
+lists list:len . list:map_double 226s
+lists list:max . list:map_double 227s
+lists list:min . list:map_double 229s
+lists list:evens . list:map_double 230s
+lists list:cumsum . list:map_double 232s
+lists list:diff . list:map_double 233s
+lists list:map_square . list:map_double 234s
+lists list:tail . list:map_double 235s
+lists list:tail 235s
+lists list:reverse . list:tail 236s
+lists list:sort . list:tail 236s
+lists list:sortdesc . list:tail 237s
+lists list:unique . list:tail 239s
+lists list:sum . list:tail 240s
+lists list:len . list:tail 242s
+lists list:max . list:tail 242s
+lists list:min . list:tail 244s
+lists list:evens . list:tail 245s
+lists list:cumsum . list:tail 246s
+lists list:diff . list:tail 247s
+lists list:map_square . list:tail 248s
+lists list:map_double . list:tail 249s
+lists list:sort . map_affine 250s
+lists map_affine . list:reverse 251s
+grids grid:rot90 334s
+grids grid:rot180 . grid:rot90 420s
+grids grid:flip_lr . grid:rot90 432s
+grids grid:flip_ud . grid:rot90 502s
+grids grid:transpose . grid:rot90 567s
+grids grid:crop . grid:rot90 570s
+grids grid:upscale2 . grid:rot90 574s
+grids grid:mirror_h . grid:rot90 578s
+grids colormap . grid:rot90 659s
+grids grid:rot90 . colormap 736s
+grids grid:rot180 781s
+grids grid:rot90 . grid:rot180 815s
+grids grid:flip_lr . grid:rot180 832s
+grids grid:flip_ud . grid:rot180 1363s
+grids grid:transpose . grid:rot180 1430s

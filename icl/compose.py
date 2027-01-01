@@ -320,6 +320,29 @@ class ComposeSolver:
         self.threshold, self.max_states, self.depth_cost = threshold, max_states, depth_cost
         self.a, self.b = a, b
 
+    def learn_prior(self, programs, strength=0.02):
+        """Library learning from solved tasks: operations and fitters that appear in programs that turned out
+        right get cheaper (cost lowered by up to `strength`, in proportion to log usage). A simple learned prior
+        over the search space, in the spirit of DreamCoder's learned grammar; it only reorders ties and near-ties."""
+        from collections import Counter
+        use = Counter()
+        for prog in programs:
+            for part in prog.split(" . "):
+                use[part.strip()] += 1
+        if not use:
+            return self
+        top = math.log1p(max(use.values()))
+        ops = {}
+        for name, (k, fn, c) in self.ops.items():
+            ops[name] = (k, fn, max(0.0, c - strength * math.log1p(use.get(name, 0)) / top))
+        self.ops = ops
+        fits = {}
+        for name, (fit, c, kinds) in self.fitters.items():
+            fits[name] = (fit, max(0.0, c - strength * math.log1p(use.get("fit:" + name, 0)) / top), kinds)
+        self.fitters = fits
+        self.prior = dict(use)
+        return self
+
     def add_ops(self, ops):
         self.ops = dict(self.ops)
         self.ops.update(ops)
