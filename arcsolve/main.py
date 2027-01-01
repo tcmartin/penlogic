@@ -73,6 +73,16 @@ TIMES = []  # time spent in the families before the search starts (diagnostics)
 
 
 PLAUSIBLE = True
+SPEC = True
+
+
+def _load_rel():
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "spec_rel.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+SPEC_REL = _load_rel()
 
 
 def _load_prior():
@@ -165,6 +175,18 @@ def solve(demos, queries, budget=20.0, info=None):
         # learned family precision (gen/learn.py prior): families whose first answers were right more often move up
         cands = [(pri + PRIOR.get(method.replace("norm:", "").replace("diag:", "").split(":")[0].split(">")[0], 0.0), o, method, preds)
                  for pri, o, method, preds in cands]
+    if SPEC:
+        # properties shared by every demonstration pair, checked on each candidate test answer; a violated
+        # property costs more the more reliable it has been (arcsolve/spec_rel.json)
+        from . import spec
+        sp = spec.mine(tin, tout)
+        if sp:
+            new = []
+            for pri, o, method, preds in cands:
+                nv, bad = spec.violations(sp, qs, preds)
+                cost = sum(min(8.0, 0.08 / max(SPEC_REL.get(b, 0.05), 0.01)) for b in bad)
+                new.append((pri + cost, o, method + ("|spec-%d" % nv if nv else ""), preds))
+            cands = new
     if PLAUSIBLE:
         # test predictions that break a regularity every demonstration shares are pushed down
         cands = [(pri + (20 if not plausible(tin, tout, qs, preds) else 0), o, method, preds) for pri, o, method, preds in cands]
