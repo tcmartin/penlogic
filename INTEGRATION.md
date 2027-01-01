@@ -9,7 +9,7 @@ A, B = gpu.call("linalg.gram", X, Y)
 
 * Needs only numpy in the caller's Python. Don't import torch or touch CUDA in the agent: that costs a
   second 300 MB context. Don't launch your own GPU job for work the service covers.
-* The first call starts the service if it is down (through `gpu_run.sh 700`, which may wait for room beside
+* The first call starts the service if it is down (through `gpu_run.sh 600`, which may wait for room beside
   Glimmer). Calls retry for `wait` seconds (default 120) while the service is starting, busy or restarting,
   then run the CPU fallback in `gpud.cpu` (same results) if the kernel has one; otherwise they raise
   `GPUUnavailable`. Pass `fallback=False` to get the exception instead, `wait=` to change the patience.
