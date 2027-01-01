@@ -5,12 +5,14 @@
 import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import gen.blind.blind_concepts  # noqa: F401  (registers the generators)
+import importlib
+mod = sys.argv[sys.argv.index("--module") + 1] if "--module" in sys.argv else "gen.blind.blind_concepts"
+importlib.import_module(mod)   # registers the generators
 from gen.blind_api import BLIND_GENS, make_blind_task
 from gen.make import leaked
 
 n, out = int(sys.argv[1]), sys.argv[2]
-start = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+start = int(sys.argv[3]) if len(sys.argv) > 3 and not sys.argv[3].startswith("--") else 0
 names = sorted(BLIND_GENS)
 k = 0
 i = start
