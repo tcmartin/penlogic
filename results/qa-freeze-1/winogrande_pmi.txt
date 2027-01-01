@@ -1,0 +1,3 @@
+winogrande validation: n=1267 accuracy 0.4957
+  margin>=0.5: answered 4 (0.00) precision 0.5000
+  margin>=1.0: answered 4 (0.00) precision 0.5000
