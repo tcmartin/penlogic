@@ -64,6 +64,12 @@ def answer_item(question, M, models):
         vf, va = verify_plan(r["models"][0]["expr"], prob)
         r["vfail"], r["vapplied"] = len(vf), va
     r["rules"] = rule_answers(prob)
+    if M.get("formal2_alone"):
+        import formal2
+        formal2.PATTERNS.clear()
+        formal2.PATTERNS.update(M["formal2_alone"])
+        fv2 = formal2.forced_value(prob)
+        r["formal2"] = None if fv2 is None else str(fv2)
     if M.get("formal_gate"):
         import formal
         fv = formal.forced_value(prob)
@@ -95,6 +101,9 @@ def decide_row(r, question, M):
         agree_ok = not C.get("agree") or len({m["pred"] for m in r["models"]}) == 1
         if conf >= C["cut"] and agree_ok:
             answer, how = r["models"][0]["pred"], "search"
+    if answer is None and r.get("formal2") is not None and Fraction(r["formal2"]).denominator == 1 and Fraction(r["formal2"]) >= 0:
+        # the strict formaliser answers alone when everything else refused (precision set on held-out variants)
+        answer, how = str(Fraction(r["formal2"])), "formal2"
     r.update({"pred": answer, "how": how, "conf": conf})
     return r
 
