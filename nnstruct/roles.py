@@ -148,6 +148,10 @@ class Tree:
 def num_value(w, T=None):
     v = _num_value(w)
     if v is not None and T is not None:
+        # "two and a half"
+        if any(c.form.lower() == "half" and c.deprel in ("conj", "nmod", "nummod", "compound") and c.i > w.i for c in T.children(w.i)) or (
+                w.i + 3 <= len(T.w) and T[w.i + 1].form.lower() == "and" and T[w.i + 3].form.lower() == "half"):
+            v = v + 0.5
         for c in T.children(w.i):
             if c.deprel == "conj" and c.form.lower() in ("dozen", "hundred", "thousand", "million") and c.i == w.i + 1:
                 v = v * (_num_value(c) or 1)
