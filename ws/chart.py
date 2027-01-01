@@ -312,6 +312,7 @@ def read(ws, phrase):
     if vals and len({repr(v) for _, _, v in vals}) == 1:
         out = vals[0][2]
         ws.stats["chart_read"] = ws.stats.get("chart_read", 0) + 1
+        ws.stats["chart_multi"] = ws.stats.get("chart_multi", 0) + (1 if len(vals) > 1 else 0)
         ws.trace.append(("chart", s, f"{vals[0][0]} -> {out!r} ({len(vals)} readings)"))
     elif vals:
         ws.trace.append(("chart", s, f"readings disagree: {[v for _, _, v in vals][:4]}"))

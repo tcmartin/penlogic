@@ -31,6 +31,8 @@ def icl(ws, x, examples=None):
     ex = examples if examples is not None else icl_examples(ws)
     r = workers.get("icl").call("solve", timeout=420, examples=ex, query=x)
     ws.trace.append(("icl", "solve", {k: r.get(k) for k in ("answer", "confidence", "refused", "kind", "program", "error")}))
+    if r.get("confidence") is not None and not r.get("error"):
+        ws.stats["icl_lowconf"] = ws.stats.get("icl_lowconf", 0) + (1 if r["confidence"] < 0.8 else 0)
     ws.stats["icl_calls"] = ws.stats.get("icl_calls", 0) + 1
     return r
 

@@ -48,6 +48,8 @@ def choose_op(ws, phrase):
     from ws import wiki
     i, scores = wiki.choose(label(ws), opts)
     ws.trace.append(("knowledge", "choose", f"{opts} {scores}"))
+    srt = sorted(scores, reverse=True)
+    ws.stats["knowledge_weak"] = ws.stats.get("knowledge_weak", 0) + (1 if srt[0] < 3 * max(srt[1] if len(srt) > 1 else 0, 1) else 0)
     ws.stats["knowledge"] = ws.stats.get("knowledge", 0) + 1
     if i is None:
         raise Fail("no option clearly fits")
