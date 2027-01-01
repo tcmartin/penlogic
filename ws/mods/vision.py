@@ -155,7 +155,11 @@ def classify(ws, phrase):
         return None
     if set(re.findall(r"[a-z]+", low)) - CLASSIFY_WORDS:
         return None                     # the phrase says more than "what is in the image"
-    label, confident = _classify(image(ws).raw)
+    try:
+        label, confident = _classify(image(ws).raw)
+    except Fail:
+        ws.photo_refused = True                      # the whole request is refused: nothing may read the photo another way
+        raise
     ws.trace.append(("vision", "classify", f"{label} ({'confident' if confident else 'uncertain'})"))
     return label
 

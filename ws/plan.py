@@ -618,6 +618,11 @@ def run(ws):
             tgt[0] = tf(name, tgt[0])
         tgt[1], tgt[2] = True, None
     outs = [(show(v) if v is not None else None, is_out, verdict) for v, is_out, verdict in outs]
+    if getattr(ws, "photo_refused", False) and "image" in ws.inputs and re.search(
+            r"\b(?:photo|picture|image|pic|photograph|pictured|shown|class|label|object|thing)\b", ws.rest, re.I):
+        from ws.settings import on as _on
+        if _on("imagenet"):
+            raise Fail("the photo's label is too uncertain to use")   # a reading that skipped the photo is not trusted
     if not outs:
         raise Fail("nothing to answer")
     parts = []

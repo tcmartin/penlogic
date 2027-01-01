@@ -26,7 +26,11 @@ def options(text):
 
 def label(ws):
     from ws.mods import vision
-    lab, conf = vision._classify(vision.image(ws).raw)
+    try:
+        lab, conf = vision._classify(vision.image(ws).raw)
+    except Fail:
+        ws.photo_refused = True
+        raise
     ws.trace.append(("vision", "classify", f"{lab} ({'confident' if conf else 'uncertain'})"))
     return lab
 

@@ -252,7 +252,11 @@ def _seed_image(ws, b):
     from ws.mods import vision
 
     def label():
-        lab, conf = vision._classify(ws.inputs["image"].raw)
+        try:
+            lab, conf = vision._classify(ws.inputs["image"].raw)
+        except Fail:
+            ws.photo_refused = True
+            raise
         ws.trace.append(("vision", "classify", f"{lab} ({'confident' if conf else 'uncertain'})"))
         return lab
     b.post("the label class name of what the image shows", label, "word", "vision")
