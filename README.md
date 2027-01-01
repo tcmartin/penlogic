@@ -605,3 +605,26 @@ python qwen_baseline.py math500 --split heldout
 `run_qwen_session.sh` wraps the Qwen runs for this machine: it stops the local
 Glimmer server only when the GPU is idle, runs for at most nine minutes, and
 restarts Glimmer.
+
+## Round 10: formaliser on structure frames (math-freeze-5)
+
+`gsm2/frameform2.py` reads structure-freeze-2 frames and relations (a read-only export of that tag
+in `vendor/nnstruct-freeze2`, ignored by git). Every number becomes a typed quantity with a unit and
+an owner; facts become linear equations over versioned stocks (have, gain, lose, give, purchases with
+prices, rates times durations with unit conversion, containers such as "each box holds 12",
+shares of a stock, comparisons between owners' stocks or between event totals, group totals such as
+"A and B have 66 together"). The question frame names the unknown: a stock now or at the start, a
+total over owners, an event total, a difference ("how many more ... than"), a shortfall ("how much
+more money does A need to buy the X") or a unit price. It answers only if every number is used,
+every relation is used, the value is forced by exact elimination, and two number-swapped versions
+give the same reading. Many guards refuse risky text (implicit quantities such as "a week", "back",
+"worth"; comparisons between things rather than owners; pronouns resolved to common nouns).
+
+Built by clustering refusals and errors on dev-train: 20 answered, 20 right out of 5,983 (fitted).
+freeze-5 answers with frameform2 first, then freeze-4 on the raw text, freeze-4 on the canonical
+rewrite, then the structure roleform (`gsm2/run5.py`, `gsm2/decide5.py`).
+
+| Set | freeze-4 | freeze-5 |
+|---|---|---|
+| dev-check (1,490) | 63 / 85 | 68 / 93 |
+| reworded 420 (now dev) | 13 / 24 | 17 / 29 |
