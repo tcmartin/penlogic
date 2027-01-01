@@ -12,6 +12,9 @@ use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::sync::{Arc, Mutex};
 
 const CHUNK_BYTES: usize = 320 << 20;
+/// Server protocol version. Bump whenever a command is added or its output changes; nnqa/search.py
+/// refuses to talk to a server with a different version.
+const PROTO: u32 = 2;
 const SKIP_SECTIONS: &[&str] = &[
     "references", "external links", "see also", "further reading", "notes", "bibliography", "sources",
     "citations", "footnotes", "notes and references", "references and notes", "works cited", "general references",
@@ -783,7 +786,7 @@ fn cmd_serve(dir: &str) {
     eprintln!("ready: {} passages {} articles {} terms", ix.np, ix.na, ix.nt);
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
-    writeln!(out, "{{\"ready\":true,\"np\":{},\"na\":{}}}", ix.np, ix.na).unwrap();
+    writeln!(out, "{{\"ready\":true,\"proto\":{},\"np\":{},\"na\":{}}}", PROTO, ix.np, ix.na).unwrap();
     out.flush().unwrap();
     for line in stdin.lock().lines() {
         let line = match line {
@@ -1102,6 +1105,7 @@ fn main() {
         Some("merge") => cmd_merge(&a[2], &a[3]),
         Some("serve") => cmd_serve(&a[2]),
         Some("types") => cmd_types(&a[2]),
-        _ => eprintln!("usage: qaidx build OUT TMP SHARDS... | merge OUT TMP | serve OUT"),
+        Some("version") => println!("{}", PROTO),
+        _ => eprintln!("usage: qaidx build OUT TMP SHARDS... | merge OUT TMP | serve OUT | types OUT | version"),
     }
 }

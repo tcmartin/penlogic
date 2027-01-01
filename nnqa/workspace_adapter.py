@@ -25,7 +25,11 @@ Methods
 Contract: every non-refused answer carries at least one citation ("Wikipedia: Title (passage N)",
 "local docs: name(1) (passage N)", or "computation"). A caller must not present an answer without its
 citation, and must treat refused=true as "I don't know".
-The first call takes up to a minute while the index pages in; later calls take 0.2–3 s.
+The first call takes up to a minute while the index pages in; later calls take 0.2–10 s.
+Pin a tag (qa-freeze-2.1 or later). The index server binary for protocol 2 is kept with the index at
+/srv/ai/projects/nonneural-qa-index/bin/qaidx-p2, so a `git archive` export of a tag works without a
+Rust build. If no server speaking the client's protocol is found, the ready line says
+{"ready": false, "error": ...} and the worker exits, instead of answering with bad JSON.
 """
 import json, sys, os
 
@@ -39,7 +43,14 @@ def main():
         commit = os.popen(f"git -C {os.path.dirname(os.path.dirname(os.path.abspath(__file__)))} rev-parse --short HEAD").read().strip()
     except Exception:
         commit = ""
-    print(json.dumps({"ready": True, "api": "nnqa-1", "commit": commit}), flush=True)
+    try:
+        W = search.wiki()  # fail here, clearly, if no server speaking our protocol is available
+        ready = {"ready": True, "api": "nnqa-1", "commit": commit, "proto": search.PROTO, "server": W.bin}
+    except Exception as e:
+        ready = {"ready": False, "api": "nnqa-1", "commit": commit, "proto": search.PROTO, "error": f"{type(e).__name__}: {e}"[:400]}
+    print(json.dumps(ready), flush=True)
+    if not ready["ready"]:
+        return
     for line in sys.stdin:
         try:
             req = json.loads(line)
