@@ -274,6 +274,87 @@ def frame_objects(g, diag, gap):
     return G(m)
 
 
+def shoot_to_contact(g, max_size=1):
+    """Every small object (<= max_size cells) draws straight lines (4 directions) over background toward
+    any cell of another colour it would hit, stopping at contact; lines take the object's colour. Lines that would run off
+    the grid are not drawn."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, False)
+    if not obs or len(obs) > 40:
+        return None
+    m = [list(r) for r in g]
+    ch = False
+    for o in obs:
+        if o.size > max_size:
+            continue
+        for y, x in o.pts:
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                a, b = y + dy, x + dx
+                seg = []
+                while 0 <= a < h and 0 <= b < w and g[a][b] == bg:
+                    seg.append((a, b))
+                    a, b = a + dy, b + dx
+                if 0 <= a < h and 0 <= b < w and g[a][b] != o.color and seg:
+                    for p, q in seg:
+                        m[p][q] = o.color
+                        ch = True
+    return G(m) if ch else None
+
+
+def sweep_pointer(g, away, trail):
+    """Objects with exactly one cell of a minority colour point in a direction (sign of the vector from the
+    object's centre to that cell, or the opposite). trail=False: a line of the minority colour runs from
+    the object's edge to the border; trail=True: the whole object is copied step by step to the border."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 20:
+        return None
+    m = [list(r) for r in g]
+    ch = False
+    for o in obs:
+        cs = o.colors.most_common()
+        if len(cs) != 2 or cs[1][1] != 1:
+            continue
+        mc = cs[1][0]
+        my, mx = [(y, x) for y, x in o.pts if g[y][x] == mc][0]
+        cy = sum(y for y, x in o.pts) / o.size
+        cx = sum(x for y, x in o.pts) / o.size
+        dy = (my > cy + 0.01) - (my < cy - 0.01)
+        dx = (mx > cx + 0.01) - (mx < cx - 0.01)
+        if away:
+            dy, dx = -dy, -dx
+        if not (dy or dx):
+            continue
+        if trail:
+            m[my][mx] = cs[0][0]
+            k = 1
+            while True:
+                moved = [(y + k * dy, x + k * dx) for y, x in o.pts]
+                inside = [(a, b, g[y][x]) for (a, b), (y, x) in zip(moved, o.pts) if 0 <= a < h and 0 <= b < w]
+                if not inside:
+                    break
+                for a, b, v in inside:
+                    if m[a][b] == bg:
+                        m[a][b] = cs[0][0]
+                        ch = True
+                k += 1
+                if k > 30:
+                    break
+        else:
+            pts = set(o.pts)
+            a, b = my, mx
+            while (a, b) in pts or (0 <= a < h and 0 <= b < w and (a, b) in pts):
+                a, b = a + dy, b + dx
+            while 0 <= a < h and 0 <= b < w:
+                if m[a][b] == bg:
+                    m[a][b] = mc
+                    ch = True
+                a, b = a + dy, b + dx
+    return G(m) if ch else None
+
+
 def recolor_rank(g, rank):
     """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
     bg = bg_of(g)
@@ -1534,6 +1615,9 @@ def build():
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
+    L += [("shoot1", lambda g: shoot_to_contact(g, 1)), ("shoot3", lambda g: shoot_to_contact(g, 3)),
+          ("point_line", lambda g: sweep_pointer(g, False, False)), ("point_line_away", lambda g: sweep_pointer(g, True, False)),
+          ("point_sweep", lambda g: sweep_pointer(g, False, True)), ("point_sweep_away", lambda g: sweep_pointer(g, True, True))]
     L += [("frame8", lambda g: frame_objects(g, True, 1)), ("frame4", lambda g: frame_objects(g, False, 1)),
           ("frame8_0", lambda g: frame_objects(g, True, 0))]
     L += [("recolor_major", lambda g: recolor_rank(g, 0)), ("recolor_minor", lambda g: recolor_rank(g, -1))]
