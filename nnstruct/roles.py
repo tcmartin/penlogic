@@ -960,6 +960,14 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     # amounts as numbers
     if "amount" in fill:
         a = fill["amount"]
+        if a.get("num") is None and a.get("sent") == T.w[0].sent and a.get("i") and not a.get("wh"):
+            # "a fee of $20", "the price of twenty dollars": the number sits lower in the phrase
+            from .quantity import number as qnumber
+            for k2 in T.subtree(a["i"]):
+                x = T[k2]
+                if k2 != a["i"] and (x.upos == "NUM" or re.search(r"\d", x.form)) and qnumber(x) is not None:
+                    a = dict(a); a["num"] = num_value(x, T) or float(qnumber(x)); break
+            fill["amount"] = a
         if a.get("num") is not None:
             a = dict(a); a["head"] = str(a["num"])
             fill["amount"] = a
@@ -1081,8 +1089,12 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     quantities = clause_quantities(T, v.i, fill)
     numbers = {}
     for r, f in fill.items():
-        if f and f.get("num") is not None and r != "amount":
+        if f and f.get("num") is not None and r not in ("amount", "duration"):
             numbers[f["head"].lower() if f.get("upos") != "PROPN" else f["head"]] = f["num"]
+    # counted nouns elsewhere in the clause ("read 40 pages of the novel")
+    for q in quantities:
+        if q["kind"] == "count" and q["noun"] and q["noun"] not in numbers and q["noun"] not in ("$",):
+            numbers[q["noun"]] = int(q["value"]) if q["value"] == int(q["value"]) else q["value"]
     return {"event": ev, "pred": lemma, "vn": cid, "roles": {r: f for r, f in fill.items() if f},
             "numbers": numbers, "neg": neg, "voice": "passive" if passive else "active",
             "quantities": quantities, "relations": rels,
