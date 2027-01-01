@@ -13,8 +13,8 @@ def f(x, nd=2):
     return "" if x is None else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
 
 
-print("| kernel | workload | identical | CPU (agent's code) | GPU run | speedup (CPU-s / GPU run) | peak MB | card free min MB |")
-print("|---|---|---|---|---|---|---|---|")
+print("| kernel | workload | identical | CPU (agent's code) | GPU run | speedup: CPU-s / GPU run | CPU wall / GPU run | peak MB | card free min MB |")
+print("|---|---|---|---|---|---|---|---|---|")
 failed = [r for r in latest.values() if r.get("failed")]
 latest = {k: r for k, r in latest.items() if not r.get("failed")}
 for k, r in latest.items():
@@ -29,8 +29,13 @@ for k, r in latest.items():
     elif isinstance(ident, int) and not isinstance(ident, bool):
         ident = f"{ident}/{ident + (r.get('different') or 0)}" + (f" ({r['overflow']} overflow→CPU)" if r.get("overflow") else "")
     cpu = f"{f(r.get('cpu_process_s'))} CPU-s ({f(r.get('cpu_wall_s'))} s wall)"
-    sp = r.get("speedup_run")
-    print(f"| {r['kernel']} | {', '.join(wl)} | {ident} | {cpu} | {f(r.get('gpu_run_s'), 3)} s | {f(sp, 1)}x | "
+    if r.get("cpu_process_s") and r.get("gpu_run_s"):
+        sp = r["cpu_process_s"] / r["gpu_run_s"]
+        spw = (r["cpu_wall_s"] / r["gpu_run_s"]) if r.get("cpu_wall_s") else None
+    else:
+        sp, spw = None, (r["cpu_wall_s"] / r["gpu_run_s"]) if r.get("cpu_wall_s") and r.get("gpu_run_s") else None
+    print(f"| {r['kernel']} | {', '.join(wl)} | {ident} | {cpu} | {f(r.get('gpu_run_s'), 3)} s | "
+          f"{(f(sp, 1) + 'x') if sp else 'n/a'} | {(f(spw, 1) + 'x') if spw else 'n/a'} | "
           f"{f(r.get('peak_mb'))} | {f(r.get('free_min_mb'))} |")
 
 if failed:

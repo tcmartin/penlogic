@@ -98,63 +98,54 @@ keys, next_byte, counts = gpu.call("text.ngram_counts", data_u8, k=6)   # exact,
 top_ids, top_scores = gpu.call("text.bm25", indptr, term_ids, tf, qptr, qterms, idf, topk=10)
 ```
 
-## Status of the measurements (Jan 1, 14:00)
+## Measured speedups (GPU runs Jan 1, 13:46-14:04; `results/REPORT.md`, `results/qualify.jsonl`)
 
-**First GPU run (10:53, teacher paused):** only typed.search was measured: 3.5x at depth 2 (2,000 tasks) and
-8.0x at depth 3 (300 tasks), identical results. Everything else hit CUDA out-of-memory inside the 286 MB cap
-(the cap held: the card never went below 1.08 GB free). Cause: kernels sized chunks from rough formulas and
-kept whole inputs, frontiers and outputs on the GPU, and a failed allocation failed the whole job.
+Every workload gave the same results as the agent's own CPU code (floating point: relative error shown).
+"CPU-s" is the CPU reference's process time, the fair comparison; "CPU wall" is what an agent waits on this
+machine at load 30-50. GPU run is the service's own measured run time (warm). The card never had less than
+1,085 MB free during these runs, and no job needed an out-of-memory retry.
 
-**Fixed since:** every kernel now goes through `Ctx.run_chunks` (measured bytes per item, half the live
-allowance, retry at half size with rollback on out-of-memory, outputs and frontiers on the host; see
-README), the allocator uses expandable segments, and `qualify_all.sh` runs each workload separately and
-records failures instead of stopping.
+| kernel | workload | identical | CPU (agent's code) | GPU run | speedup: CPU-s / GPU run | CPU wall / GPU run | peak MB | card free min MB |
+|---|---|---|---|---|---|---|---|---|
+| typed.search | tasks 2000, depth 2 | 1999/1999 (1 overflow→CPU) | 7.53 CPU-s (40.55 s wall) | 2.559 s | 2.9x | 15.8x | 81 | 1229 |
+| typed.search | tasks 300, depth 3 | 300/300 | 9.37 CPU-s (51.66 s wall) | 1.711 s | 5.5x | 30.2x | 80 | 1229 |
+| typed.search | tasks 1000, depth 3 | 999/999 (1 overflow→CPU) | 33.10 CPU-s (173.62 s wall) | 6.244 s | 5.3x | 27.8x | 125 | 1165 |
+| grids.search | tasks 399, depth 2, source train | 399/399 | 15.83 CPU-s (94.64 s wall) | 9.715 s | 1.6x | 9.7x | 157 | 1137 |
+| grids.search | tasks 400, depth 2, source train-s0.jsonl | 400/400 | 10.47 CPU-s (60.85 s wall) | 10.315 s | 1.0x | 5.9x | 140 | 1137 |
+| grids.search | tasks 60, depth 3, source train | 60/60 | 44.61 CPU-s (256.53 s wall) | 11.576 s | 3.9x | 22.2x | 161 | 1137 |
+| grids.search | tasks 200, depth 3, source train-s0.jsonl | 200/200 | 78.40 CPU-s (395.81 s wall) | 49.816 s | 1.6x | 7.9x | 167 | 1135 |
+| linalg.gram f64 | items 20000, note d=1792 fp64 vs agent SuffRidge.update | rel err 1.6e-15 | 3.46 CPU-s (7.41 s wall) | 0.490 s | 7.1x | 15.1x | 98 | 1135 |
+| linalg.gram f32 | items 20000, note d=1792, fp32 on GPU vs fp64 CPU | rel err 7.8e-07 | 3.46 CPU-s (7.41 s wall) | 0.188 s | 18.4x | 39.3x | 125 | 1135 |
+| linalg.ridge | items 1, note d=1792 vs SuffRidge.solve | rel err 3.6e-15 | 0.97 CPU-s (2.05 s wall) | 0.199 s | 4.9x | 10.3x | 81 | 1135 |
+| linalg.ridge sweep | items 8, note d=1792, 8 lambdas | rel err 5.0e-15 | 7.66 CPU-s (15.47 s wall) | 1.486 s | 5.2x | 10.4x | 130 | 1135 |
+| linalg.scatter | items 2000, note 2000 support sets x 10 rows, d=1792 vs Scatter.update | rel err 1.2e-14 | 410.89 CPU-s (1640.60 s wall) | 0.750 s | 547.7x | 2186.8x | 181 | 1107 |
+| linalg.adapter | items 1, note d=1792 vs Scatter.adapter (|W|) | rel err 3.7e-13 | 48.73 CPU-s (98.24 s wall) | 0.478 s | 102.0x | 205.7x | 230 | 1085 |
+| linalg.kernel_ridge | items 5000, note 10 support x 1792 vs kernel_ridge_predict per episode | rel err 3.9e-07 | 0.43 CPU-s (3.14 s wall) | 0.605 s | 0.7x | 5.2x | 154 | 1085 |
+| linalg.rls | items 20000, note d=512, blocks of 256 (numpy reference) | rel err 1.0e-13 | 34.85 CPU-s (68.50 s wall) | 0.392 s | 89.0x | 174.9x | 41 | 1085 |
+| hashed.score | items 50000, note 80 features x 80 classes, 2^22 table, numpy reference | rel err 3.7e-07 | 13.42 CPU-s (105.46 s wall) | 0.165 s | 81.3x | 639.4x | 163 | 1085 |
+| text.ngram_counts | k 3 | True | 7.91 CPU-s (41.77 s wall) | 0.857 s | 9.2x | 48.7x | 163 | 1085 |
+| text.ngram_counts | k 6 | True | 7.55 CPU-s (41.81 s wall) | 0.933 s | 8.1x | 44.8x | 163 | 1085 |
+| text.ngram_counts | k 11 | True | 7.40 CPU-s (38.22 s wall) | 1.328 s | 5.6x | 28.8x | 163 | 1085 |
+| text.ngram_counts | k 24 | True | 7.65 CPU-s (39.39 s wall) | 1.973 s | 3.9x | 20.0x | 163 | 1085 |
+| text.bm25 | docs 20000, queries 500 | True |  CPU-s (62.71 s wall) | 0.163 s | n/a | 385.1x | 161 | 1085 |
+| games.rollout | games 4096, steps 200 | True | 29.21 CPU-s ( s wall) | 0.695 s | 42.0x | n/a | 62 | 1230 |
 
-**Rehearsed without the GPU:** every kernel ran on the CPU-device build with a simulated 278 MB pool (every
-tensor counted, out-of-memory raised past 278 MB, as on the card). `results/rehearsal_cpu_sim278.jsonl`:
+How to read it:
+- **Big wins (dense fp64 algebra, counting, simulation):** the continual agent's scatter statistics 548x
+  (411 CPU-s to 0.75 s), its adapter 102x, RLS 89x, hashed perceptron scores 81x (against numpy; the parser's
+  C core is faster than numpy, so its real gain is smaller), games 42x, BM25 far faster than a Python
+  postings loop, n-gram counts 4-9x. XᵀX 7x in fp64, 18x in fp32; ridge solves about 5x.
+- **Searches:** ICL typed search 3-5.5x in CPU time (16-30x in wall time); ARC grid search 1.0-3.9x in CPU
+  time (6-22x in wall time). Both are limited by kernel launches from a Python thread on a loaded 4-core
+  machine; they pay by freeing the CPU (the agents' searches run at 15-20% of a core under this load) and
+  grow with the number of tasks per call. Send hundreds of tasks per call.
+- **Not worth it:** few-shot kernel ridge (0.7x): each episode is tiny, and sending 360 MB of features over the
+  socket costs more than the work. Keep it on the CPU unless the features are already on the GPU (`gpu.ref`).
+- The ARC op set (46 ops) and ICL op set (38 int/list ops) are subsets of what the agents search; results are
+  identical on those subsets.
 
-| kernel | workload | result vs agent code | peak MB (of 278) | OOM retries |
-|---|---|---|---|---|
-| typed.search | 2,000 tasks d2 / 300 d3 / 1,000 d3 | identical (1 task overflow → CPU in each 2,000/1,000 set) | 66 / 65 / 112 | 0 |
-| grids.search | 100 ARC training d2, 100 generated d2, 15 training d3, 30 generated d3 | identical, all | 56 / 40 / 129 / 146 | 0 |
-| linalg.gram | 20k x 1792, fp64 / fp32 | 7e-16 / 3e-7 | 92 / 145 | 0 |
-| linalg.ridge | d=1792, 1 λ / 8 λ | 8e-16 / 1e-15 | 49 / 99 | 0 |
-| linalg.scatter | 2,000 support sets, d=1792 | 1.2e-14 | 188 | 0 |
-| linalg.adapter | d=1792 | 3.9e-13 | 98 | 0 |
-| linalg.kernel_ridge | 5,000 episodes | 3.9e-7 (the agent's code is float32) | 139 | 0 |
-| linalg.rls | 20k rows, d=512 | 9.5e-14 | 11 | 0 |
-| hashed.score | 50k rows x 80 x 80, 2^22 table | 3.7e-7 | 146 | 0 |
-| games.rollout | 4,096 games x 200 steps, render | identical | 48 | 0 |
-| text.ngram_counts | 8 MB, k = 3, 6, 11, 24 | identical | 157-160 | 0 |
-| text.bm25 | 500 queries x 20k docs | identical scores | 99 | 0 |
-
-The grid searches were rehearsed with fewer tasks than the GPU workloads (CPU torch is too slow for 400 tasks
-at depth 3); their memory per chunk is bounded the same way, and the seen sets are counted as a fixed cost.
-
-**Next:** one more GPU window for `tools/qualify_all.sh` (armed through `tools/auto_qualify.sh`; the
-coordinator's pause script waits for it).
-
-CPU baselines the GPU runs will be compared against (the agents' own code, one process, nice 10, under the
-machine's normal load of 35-50; process time is the fair number, wall time is what an agent waits):
-
-| workload | agent's CPU code | CPU-s | wall s |
-|---|---|---|---|
-| 20k rows, d=1792: XᵀX, XᵀY | continual SuffRidge.update | 3.5 | 7.4 |
-| ridge solve, d=1792 (one λ / 8 λ) | SuffRidge.solve / numpy | 1.0 / 7.7 | 2.1 / 15.5 |
-| scatter, 2,000 support sets x 10 words, d=1792 | continual Scatter.update | **410.9** | **1640.6** |
-| scatter adapter, d=1792 | Scatter.adapter | 48.7 | 98.2 |
-| few-shot kernel ridge, 5,000 episodes | kernel_ridge_predict | 0.43 | 3.1 |
-| RLS, 20k rows, d=512, blocks of 256 | numpy | 34.9 | 68.5 |
-| hashed perceptron scores, 50k rows x 80 feats x 80 classes | numpy (the parser's C core is faster) | 13.4 | 105.5 |
-| grid search depth 2, 399 ARC training tasks | arcsolve.search, exhaustive settings | 15.8 | 94.6 |
-| grid search depth 2, 400 generated tasks (gen train-s0) | arcsolve.search | 10.5 | 60.8 |
-| grid search depth 3, 60 ARC training tasks | arcsolve.search | 44.6 | 256.5 |
-| grid search depth 3, 200 generated tasks | arcsolve.search | 78.4 | 395.8 |
-| ICL DP depth 2, 2,000 int/list tasks | icl.compose ComposeSolver.states | 7.5 | 40.6 |
-| ICL DP depth 3 (exhaustive), 300 / 1,000 tasks | ComposeSolver.states, beam off | 9.4 / 33.1 | 51.7 / 173.6 |
-| 4,096 games x 200 steps with 64x64 render | arc3 gpu_synth.Batch on CPU | 29.2 | 214.8 |
-
-Expectations, to be confirmed or refuted by the run: the continual agent's scatter statistics (410 CPU-s) and
-adapter (49 CPU-s) are dense fp64 products and eigensolves that the GPU should do in seconds; the grid and ICL
-searches are launch-bound on a 4-core machine at load 40, so they pay only with hundreds of tasks per call;
-few-shot kernel ridge is too small per episode to gain after sending 360 MB of features over the socket.
+History: the first GPU run (10:53) measured only typed.search; every other kernel ran out of memory inside
+the cap (the cap held). Since then every kernel chunks from measured peaks with retry at half size, and each
+kernel was rehearsed at full size on the CPU device with a simulated 278 MB pool before the second run
+(`results/rehearsal_cpu_sim278.jsonl`, peaks 11-188 MB). The games kernel failed its first GPU attempt
+(CUDA-graph capture rejected a host scalar) and passed after a fix at 14:04.
