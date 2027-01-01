@@ -252,14 +252,10 @@ def _seed_image(ws, b):
     from ws.mods import vision
 
     def label():
-        try:
-            lab, conf = vision._classify(ws.inputs["image"].raw)
-        except Fail:
-            ws.photo_refused = True
-            raise
+        lab, conf = vision._classify(ws.inputs["image"].raw)   # a refusal here only empties this entry
         ws.trace.append(("vision", "classify", f"{lab} ({'confident' if conf else 'uncertain'})"))
         return lab
-    b.post("the label class name of what the image shows", label, "word", "vision")
+    b.post("the label class name of what the object or thing in the image is", label, "word", "vision")
     # world knowledge about the pictured thing, from the local Wikipedia text (ws/wiki.py), lazily
     from ws.settings import on as _on
     if _on("knowledge"):

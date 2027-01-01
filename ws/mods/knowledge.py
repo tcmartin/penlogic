@@ -26,11 +26,7 @@ def options(text):
 
 def label(ws):
     from ws.mods import vision
-    try:
-        lab, conf = vision._classify(vision.image(ws).raw)
-    except Fail:
-        ws.photo_refused = True
-        raise
+    lab, conf = vision._classify(vision.image(ws).raw)      # Fail: this reader declines
     ws.trace.append(("vision", "classify", f"{lab} ({'confident' if conf else 'uncertain'})"))
     return lab
 
@@ -112,7 +108,7 @@ def qa_answer(ws, phrase):
     answered by the QA pipeline with a citation; refuses when the pipeline refuses."""
     if not ws.decisions or ws.decisions[-1][0] != "clause":
         return None
-    if not re.match(r"(?:what|which|who|where|when|why|how|is|are|does|do|can|name)\b", phrase.strip(), re.I):
-        return None
+    if not re.match(r"(?:what|which|who|where|when)\b", phrase.strip(), re.I):
+        return None                                  # factoid questions only (the pipeline answers one fact)
     r = qa(ws, "answer", question=_ground_question(ws, phrase.strip().rstrip("?") + "?"))
-    return r["answer"] if r else None
+    return re.sub(r"\s*\[[^\]]*\]\s*$", "", r["answer"]) if r else None   # the source is shown once, at the end

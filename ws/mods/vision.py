@@ -102,6 +102,16 @@ def _classify_nette(raw):
 
 
 @lru_cache(64)
+def synthetic(raw):
+    """A drawn shape picture (mostly white background), not a photo: 0.81-0.95 white on the shape pictures,
+    at most 0.51 on Imagenette photos."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(io.BytesIO(raw)).convert("RGB"))
+    return float((a.min(-1) > 225).mean()) >= 0.75
+
+
+@lru_cache(64)
 def _objects(raw):
     import numpy as np
     from PIL import Image
@@ -165,7 +175,8 @@ def classify(ws, phrase):
     try:
         label, confident = _classify(image(ws).raw)
     except Fail:
-        ws.photo_refused = True                      # the whole request is refused: nothing may read the photo another way
+        if re.search(IMG, phrase, re.I) and not synthetic(image(ws).raw):
+            ws.photo_refused = True                  # the phrase names the photo: nothing may read it another way
         raise
     ws.trace.append(("vision", "classify", f"{label} ({'confident' if confident else 'uncertain'})"))
     return label
