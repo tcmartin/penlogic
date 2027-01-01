@@ -67,6 +67,9 @@ def compose_solver(depth=3, words=True, pool=True, ranker=False):
                 S.add_ops(GO.as_ops())
             S.add_ops(GO.numpy_ops())  # v1.2: grid ops mined from numpy
             S.add_ops(GO.ndimage_ops())  # v1.3: grid ops mined from scipy.ndimage
+        if _EXTRA_OPS:
+            S.add_ops(_EXTRA_OPS)
+        S.cost_overrides = dict(_COST_OVERRIDES)
         if ranker:
             from .ranker import Ranker, DEFAULT
             if os.path.exists(DEFAULT):
@@ -160,3 +163,28 @@ def induction_copier(space="q08", min_cos=0.35):
     from . import words as W
     V = W.vectors()
     return FuzzyInduction(vec=lambda w: V.vec(space, w), min_cos=min_cos).predict
+
+
+# ---------------------------------------------------------------- hooks for consolidated libraries and priors
+_EXTRA_OPS = {}
+_COST_OVERRIDES = {}
+
+
+def register_ops(ops):
+    """Add operations (name -> (kind, fn, cost), the icl.compose format) to every composition solver, current and
+    future. Intended for libraries consolidated from verified episodes (e.g. nonneural-continual)."""
+    _EXTRA_OPS.update(ops)
+    for S in _COMPOSE.values():
+        S.add_ops(ops)
+
+
+def set_cost_overrides(costs=None, bits=None):
+    """Priors from outside: `costs` maps an op name (or "fit:<fitter>") to the search cost used instead of its own;
+    `bits` maps the same names to description-length bits used in the confidence. Pass {} to clear."""
+    from . import compose as C
+    if costs is not None:
+        _COST_OVERRIDES.clear(); _COST_OVERRIDES.update(costs)
+        for S in _COMPOSE.values():
+            S.cost_overrides = dict(_COST_OVERRIDES)
+    if bits is not None:
+        C.BITS_OVERRIDES.clear(); C.BITS_OVERRIDES.update(bits)

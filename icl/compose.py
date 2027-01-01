@@ -359,6 +359,9 @@ def _bits_value(y):
     return 4.0
 
 
+BITS_OVERRIDES = {}  # hook: name -> bits, e.g. cheaper for operations a continual learner has verified often
+
+
 def _bits_part(p):
     """Bits to name one step of a program: common hand-written ops are cheap, mined and grammar-generated ones
     cost more, fitted steps cost what their parameters cost."""
@@ -386,7 +389,7 @@ def mdl_factor(prog, ys, scale=3.0):
     With a big operation library, a long program that fits 3 small outputs is likely a coincidence."""
     if prog == "identity":
         return 1.0
-    pb = sum(_bits_part(p.strip()) for p in prog.split(" . "))
+    pb = sum(BITS_OVERRIDES.get(p.strip(), _bits_part(p.strip())) for p in prog.split(" . "))
     db = sum(_bits_value(y) for y in ys)
     return 1.0 / (1.0 + math.exp(-(db - pb) / scale))
 
@@ -418,6 +421,7 @@ class ComposeSolver:
         self.ranker = None
         self.grid_fit_top = 8
         self.grid_beam = 20
+        self.cost_overrides = {}  # hook: op name or "fit:<fitter>" -> cost, used instead of the op's own cost
         self.beam = 60
         self.mdl = False       # round 3: confidence discounted by description length (on in api v1.2)
         self.budget_s = None   # round 3: anytime search; past this many seconds, return the best candidate so far
@@ -497,7 +501,7 @@ class ComposeSolver:
                     if nv is None or nv[:-1] == vals[:-1]:
                         continue
                     nk = nv[:-1]
-                    nc = cost + c + self.depth_cost
+                    nc = cost + self.cost_overrides.get(name, c) + self.depth_cost
                     if nk in best and best[nk][0] <= nc:
                         continue  # a cheaper path already reaches these values: keep only the best (Bellman)
                     best[nk] = nxt[nk] = (nc, path + (name,), nv)
@@ -580,6 +584,7 @@ class ComposeSolver:
             # fit: known path, then a fitted step (skipped once the time budget is spent: anytime search)
             if depth <= self.fit_depth and not (reached and depth >= 1) and not (depth >= 1 and self._late(0.9)):
                 for fname, (fit, fc, kinds) in self.fitters.items():
+                    fc = self.cost_overrides.get("fit:" + fname, fc)
                     if kinds is not None and any(kind(v) not in kinds for v in key):
                         continue
                     try:
@@ -612,6 +617,7 @@ class ComposeSolver:
                 if pre == ys:
                     continue
                 for fname, (fit, fc, kinds) in self.fitters.items():
+                    fc = self.cost_overrides.get("fit:" + fname, fc)
                     if fname == "lookup" or (kinds is not None and any(kind(v) not in kinds for v in xs[:-1])):
                         continue
                     try:

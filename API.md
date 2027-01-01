@@ -66,6 +66,14 @@ ops (`icl.compose.base_ops`, `icl.compose.word_relation_ops`). Fitters: lookup, 
 element-wise list maps, suffix/prefix rules, letter substitution, letter positions, labels by a surface feature,
 word -> number, cell-wise grid decision lists, numeric regression chosen by LOO.
 
+## Hooks for consolidated libraries and priors (added after icl-freeze-4; no change unless used)
+- `register_ops(ops)`: add operations in the compose format `{name: (kind, fn, cost)}` (kind is `int`, `float`,
+  `str`, `list` or `grid`; `fn` returns None when it does not apply) to every composition solver, now and later.
+- `set_cost_overrides(costs=None, bits=None)`: `costs` maps an op name (or `"fit:<fitter>"`) to the search cost
+  used instead of its own (lower = tried and preferred earlier); `bits` maps names to the description-length bits
+  used in the confidence (lower = trusted with fewer examples). Pass `{}` to clear.
+Both are stable across v1.x.
+
 ## Other entry points
 - `predict_next(seq, search=True, threshold=0.6) -> Result`: next element of an int / letter / month sequence
   (induction over differences and ratios, known sequences, recurrence and polynomial fits, program search).
