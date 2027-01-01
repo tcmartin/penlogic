@@ -95,6 +95,34 @@ Second probe (st1, 1500 harder tasks: levels 1-3, chains weighted 4x, noise): 70
 - A generator bug found the same way: masked mirror pictures whose mask covered both halves were
   unsolvable; the mask now stays on one side.
 
+## Test-time fitting ("in-context learning" by fitting, `arcsolve/fit.py`)
+
+Trevor's direction (31 December): much of what an LLM does in context behaves like fitting on internal
+representations at inference time. The ARC version: build feature maps of each demonstration, fit a small
+predictor on the task's own pairs, and trust it only if it also predicts each demonstration from the others.
+
+```
+per-cell features (59 cell-table features + distance to each colour, mirror colours, row/column counts,
+                   colour partners: the colour most often below / right of / around this colour)
+      │
+      ├─► decision tree over "feature == value" tests, leaves = one action (constant colour or copy a colour
+      │   feature); ID3-style, every action's cell set is a Python integer bitmask; pure leaves, depth ≤ 5
+      ├─► back-off nearest neighbour: features ranked by purity, match on the top k, lower k until found
+per-object features (the 17 object-table keys) ─► tree over object actions (keep, delete, recolour,
+      recolour from surroundings, move, slide with stacking, view)
+output-cell features for shape-changing tasks (tile, mirrored/rotated tile, scaled cell, fractal
+      tile-index cell and whether it is the major/minor/background colour) ─► tree
+      │
+      └─► leave-one-demo-out: refit without demonstration j, predict j. Pass: priority about 21 (after the
+          exact search and tables); fail: about 50 (a guess).
+```
+
+Calibration on the development split (each learner alone): cell tree that passes leave-one-demo-out
+right on the test 31 of 37 times, failing it 19 of 41; object tree 7 of 9 versus 3 of 13. The check
+separates good fits from lucky ones well, which is the point. Most right answers duplicate what other
+families already find (they add agreement); new development solves are few (db3e9e38), as expected for
+a split that was mined already. Held-out generator families and the holdout measure the rest.
+
 ## Building blocks
 
 | Layer | File | What it provides |
