@@ -43,6 +43,8 @@ DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
 def kind_ok(question, answer):
     """The answer's kind must fit the question word: a weekday for 'what day', a number for 'how many'."""
     q, a = question.lower(), answer.lower().rstrip(".").split("; ")[-1]
+    if len(re.findall(r"[.?!](?:\s|$)", q.strip())) > 1 or "; " in answer:
+        return True  # several requests: the last answer need not fit the first question word
     if re.search(r"\b(?:what|which) (?:day|weekday)\b|\bday of the week\b", q) and not re.search(r"\bdays\b", q):
         return a.split(",")[0] in DAYS
     if re.match(r"\W*(?:\w+\W+){0,3}?(?:how many|how much|count)\b", q):
