@@ -146,3 +146,10 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   the largest city in Canada") led to a rule: no other named thing inside the matched span.
 - The byte LM (nonneural-lm bytes2) could score PIQA/HellaSwag continuations, but under current memory
   pressure its suffix-array lookups page-fault: 18 CPU-seconds in 19 minutes, no warm-up finished. Dropped.
+- 06:35 — **qa-freeze-1** (ad768d0). Blind set (311 questions written by a separate agent), scored once:
+  74 correct of 89 answered (precision 0.831), accuracy 0.238, refusal rate 0.714; all 32 unanswerable
+  questions refused; every answer cited. By type: factoid 28/30 (0.93), definition 32/37 (0.86),
+  how-to 5/8, compute 5/8, yes/no 2/4, multiple choice 2/2, explanation 0 answered (all refused).
+  The workspace's offline reader on the same set: 79 correct of 135 answered (0.585), accuracy 0.254,
+  3 unanswerable questions answered; strongest on definitions (30/39) and weakest on how-to and yes/no.
+  So the DeepQA-style pipeline trades ~5 correct answers for ~41 fewer wrong ones.
