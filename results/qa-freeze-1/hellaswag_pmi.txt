@@ -1,0 +1,4 @@
+hellaswag validation: n=1000 accuracy 0.2500
+  margin>=0.5: answered 144 (0.14) precision 0.3542
+  margin>=1.0: answered 19 (0.02) precision 0.4211
+  margin>=2.0: answered 1 (0.00) precision 1.0000

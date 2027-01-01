@@ -1,0 +1,2 @@
+arc_challenge test: n=500 accuracy (always answer) 0.2700
+  at threshold 0.92: answered 4 (0.008), precision 0.5000

@@ -153,3 +153,44 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   The workspace's offline reader on the same set: 79 correct of 135 answered (0.585), accuracy 0.254,
   3 unanswerable questions answered; strongest on definitions (30/39) and weakest on how-to and yes/no.
   So the DeepQA-style pipeline trades ~5 correct answers for ~41 fewer wrong ones.
+- 07:00 — manual review of the blind run by the blind-set author (counts and patterns only). The scorer
+  had credited 3 answers because the article title inside the answer's citation tag matched the gold
+  answer; it now strips citation tags before grading. Rescored qa-freeze-1: **69 of 89 answered correct
+  (precision 0.775)**; by hand 0.78–0.81. Astra's reader unchanged at 79/135 (0.585; by hand 0.53–0.59).
+  About 17 confident wrong answers in qa-freeze-1: wrong phrase taken from a relevant sentence (~7),
+  an option from the wrong command's man page (5), yes/no by word overlap (2), wrong entry of a
+  disambiguation page (1), a lifespan comparison naming the wrong person (1), off-target definitions (2).
+  190 refusals were answerable from the local text (all 38 explanations, 82 factoids).
+- 07:40 — dev run at qa-freeze-1 (258 dev questions; the ranker saw ~65% of the dev factoids in
+  training, so this is optimistic): 81 of 91 answered correct (0.89), refusal 0.65.
+- Held-out benchmarks at qa-freeze-1 (see results/qa-freeze-1/): ARC-Easy test 60.8% on a random
+  500 (always answering; 14/15 at its own confidence threshold); PIQA validation 53.3% (chance 50);
+  WinoGrande validation 49.6% (chance 50). Word co-occurrence carries no signal for PIQA/WinoGrande;
+  these need a language model's sense of plausibility, which the byte LM could supply if its tables
+  fit in memory.
+- Branch `dev2` (worktree ../nonneural-qa-dev, not frozen): possessive and demonym filters, a
+  specific answer type (river, ocean, city) must be confirmed by the candidate's own lead, numeric
+  answer types for "boiling point" etc., how-to only from a named command's man page, lifespan
+  comparisons. Dev-driven; the last two also address failure patterns the blind review reported, so
+  a blind score of dev2 would no longer be fully blind.
+- 08:55 — ARC-Challenge test 27.0% on a random 500 (chance 25%); HellaSwag validation (random 1000)
+  with word co-occurrence 25.0% (chance 25%).
+- 09:00 — **qa-freeze-2** (branch dev2, 5155c7e; changes listed at 07:40), blind set scored once with
+  the fixed scorer: **81 correct of 98 answered (precision 0.827), accuracy 0.260**, all 32
+  unanswerable refused; factoid 38/42, definition 32/37, how-to 3/4, compute 4/8, yes/no 2/5, choice 2/2,
+  explanation 0 answered. Dev: 90/100 (was 81/91). Caveat: two of the changes (how-to needs a named
+  command; lifespan comparisons) answer failure patterns the blind review named, so this score is not
+  fully blind. Compared with astra's reader (79 correct / 135 answered, 0.585), freeze-2 gets more
+  right answers and about a third as many wrong ones.
+
+## What would help most (data)
+
+1. A complete English Wikipedia dump (e.g. Hugging Face `wikimedia/wikipedia`, config `20231101.en`,
+   about 20 GB of parquet, 6.4 M articles). The local shards lack many central articles, and those
+   are exactly what definitions, explanations and "who/what is" facts need.
+2. Wikidata (a truthy-statements dump, ~30–50 GB compressed; or a filtered subset of a few GB) for
+   exact relations (capital of, author of, date of birth) and a proper type system.
+3. Real question–answer pairs for training the ranker and calibrator: TriviaQA (rc.wikipedia, ~2.5 GB),
+   Natural Questions open (~1 GB short answers), WebQuestions/ComplexWebQuestions (small).
+4. For the commonsense benchmarks, no retrieval method helps; the byte LM needs its tables in RAM
+   (or a smaller pruned table) to score continuations.
