@@ -285,3 +285,12 @@ If it declines, the reader searches operator notes, local Wikipedia articles and
 science passages. A reply may cite a source and use it on the next turn.
 These routes never execute retrieved text or write to the blackboard.
 See `OPEN-CHAT.md` for index setup, tests and limits.
+
+## Weight-based transfer
+
+With no tools supplied, the explicit chat path in `conversation.py` accepts
+`Learn labels:`, `Add labels:`, `Classify:` and `/classify`. It also recognizes
+questions with lettered alternatives. `weight_space.py` maps five local metric
+tables read-only. Label examples stay in user turns. They fit a kernel ridge
+classifier for that conversation. The multiple-choice path uses separate
+association weights and identifies its answer as a guess. See `GLIMMER.md`.

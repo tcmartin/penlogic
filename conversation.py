@@ -148,6 +148,20 @@ def explicit(messages):
     if not messages or messages[-1].get("role") != "user":
         return
     text = textof(messages[-1])
+    if re.match(r"(?i)(?:learn labels|add labels|classify)\s*:", text):
+        from weight_space import lesson
+
+        result = lesson(messages)
+        if result:
+            return result
+    if text.lower().startswith("/classify ") or (
+        "?" in text and ("A)" in text or "A." in text) and not attached(text)
+    ):
+        from weight_space import prompt
+
+        result = prompt(text)
+        if result:
+            return result
     if not text or text.startswith("/"):
         return
     if any(m.get("role") == "tool" for m in messages[:-1]):
