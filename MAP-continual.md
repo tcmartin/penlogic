@@ -96,6 +96,22 @@ Things the first runs taught (fixed):
   "unused for two sleeps" during the strings and numbers stages). An entry is now judged only after 24 stored
   episodes of its target kind.
 
+- The answer checker, trained on lists/strings/numbers, refused right grid answers (a domain it had never
+  seen). It now acts only in domains with >= 20 training rows, and its threshold weighs wrong answers x2.
+- Wrong answers count double in the gate (coordinator's note: icl's round 4 showed a bigger op pool raises
+  coincidental fits), and any item that becomes wrong has its entries removed and the gate re-run.
+
+continual-freeze-1 (blind stream 1): ACC 51.7% vs 37.5% baseline, BWT +5.0, FWT +12.0, wrong 0.8% in both.
+16 of 17 gains were cross-domain lifts. Two structural failures, fixed in continual-freeze-2:
+- Pruning unused entries is forgetting by another name: a lifted "odd positions on digits" was pruned during the
+  numbers stage and the later mixed-stage task that needed it fell from 20% to 0. Freeze-2 removes entries only
+  when they caused a new wrong answer or the size cap forces it (lowest gain first).
+- Library ops were appended after icl's 918 ops; icl's DP expands in insertion order and stops at 4,000 states
+  or half its time budget, so compositions of library steps were rarely reached under load (mixed stage 0%).
+  Freeze-2 puts library ops first (the library is the high-prior part of the grammar).
+The weights-level gate on small dev sets (A2 run 2) froze too early: strict per-domain no-drop needs a noise
+margin when the dev set is small. The icl gate avoids this by rechecking regressed items, not by a margin.
+
 Open:
 - Cross-domain lifting works mechanically (dev: a lists program, lifted to digits and to grid rows, answered
   number and grid tasks the baseline refused), but on dev I wrote both the families and the carriers: the blind
