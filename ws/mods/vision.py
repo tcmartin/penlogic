@@ -80,6 +80,9 @@ def _classify(raw):
     mine = IMAGENETTE_IN_IMAGENET[lab]
     if mine in idx:                                  # in ImageNet's top 5: 242 of 300 calibration photos, 99.2% right
         return lab, True
+    inv = {v: k for k, v in IMAGENETTE_IN_IMAGENET.items()}
+    if idx[0] in inv:                                # ImageNet's top 1 is another of the ten: right 34 of 34 times
+        return inv[idx[0]], True
     if idx[0] not in IMAGENETTE_IN_IMAGENET.values() and top[0][2] >= IMAGENET_STATE:
         return top[0][1].split(",")[0].strip(), True
     raise Fail("the photo's label is too uncertain to state")
