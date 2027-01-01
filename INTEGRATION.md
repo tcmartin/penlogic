@@ -7,7 +7,7 @@ decide whether to wire it in.
 
 | Owner / module | Call | What it gives | Evidence (RESULTS.md) |
 |---|---|---|---|
-| **Shared workspace (branch `workspace`)**: any request that carries examples, in any skill | `icl.api.solve(examples, query)` (API.md, version 1.0); `Answer.refused` says when not to use it | recognition, fitting, and compositions of two known or fitted steps found by DP over value tuples; words, numbers, lists, grids, bare sequences | two-step compositions on held-out op pairs: 96.5% right / 3.5% wrong vs 23.9% for one-step solving |
+| **Shared workspace (branch `workspace`)**: any request that carries examples, in any skill | `icl.api.solve(examples, query)` (API.md, version 1.1, backward-compatible); `Answer.refused` says when not to use it | recognition, fitting, and compositions of two known or fitted steps found by DP over value tuples; words, numbers, lists, grids, bare sequences | two-step compositions on held-out op pairs: 96.5% right / 3.5% wrong vs 23.9% for one-step solving |
 | PenLogic chat and learner (`penlogic/learn`, `workspace`) | `icl.api.solve(examples, query)` when a message gives example pairs ("hot -> cold, big -> small, fast -> ?", "dax=A, wug=B ...") | answer + confidence + method, or a refusal | words: 71% right / 13% wrong on held-out known relations, 81% / 4.5% on held-out made-up mappings; today's system 0% |
 | PenLogic relation questions ("opposite of X", "plural of X") | `icl.words.WordOps(...).ops["rel:antonym"][0](word)` | one operation per relation answering from the hand list, then rules induced from the list, then the Glimmer head, then a stored relation direction (gated to the relation's domain) | recognition route: 96.5% precision |
 | Workspace router | `icl.core.Solver` and its leave-one-out confidence | a generic "does this fit the examples I was shown" check for any list of candidate operations | LOO halves wrong answers at equal coverage (words 23% -> 13%, functions: 3-4x lower error than training-fit choice) |
@@ -23,3 +23,11 @@ Rules of use:
 - With 5 or fewer examples, don't trust leave-one-out to choose between flexible learners; prefer ridge (regression).
 - Every gain above came from families I wrote. The blind ARC families show how much of it can vanish on new
   kinds of task; re-measure on the owner's own held-out material before relying on it.
+
+## Round 2 additions (v1.1)
+- `icl.stdops.mined_ops()` and `icl.gridops.as_ops()` are operation pools in the compose format
+  (`name -> (kind, fn, cost)`); `ComposeSolver.add_ops(...)` plugs them (or anyone's own ops) into the DP.
+  The ARC-1/2 solver can reuse `icl.gridops` primitives as DSL pieces.
+- Word relations for capitals and gender now use the Glimmer heads found in round 2 (`data/head_*.json`:
+  capital L40H18, gender L44H16) with a validated output-domain gate.
+- `icl.ranker.Ranker` is available but off by default: it did not beat leave-one-out + cost.
