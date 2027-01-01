@@ -211,4 +211,7 @@ def apply(T, v, fill, sl, info, antecedents):
             continue
         m = fill.get(prop_of.get(k)) if prop_of.get(k) else None
         new[r] = m if (m is not None and m.get("i") == k) else mention(T, k, antecedents)
+    kept = [m for m, r, k in scored if r != "none"]
+    dropped = [k for k in cands if k not in {k2 for _, _, k2 in scored}]
+    new["_calib"] = {"min_kept": min(kept) - THRESH[0] if kept else None, "n_dropped": len(dropped), "n_cands": len(cands)}
     return new

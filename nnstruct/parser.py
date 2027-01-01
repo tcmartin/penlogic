@@ -178,9 +178,13 @@ class Parser:
         if getattr(self, "joint", False) and cands is not None:
             CA = self._cands(cands, offs)
             TG = zeros("i", len(W))
+            MG = array.array("f", [0.0]) * (len(offs) - 1)
+            lib.set_margin_out(ptr(MG))
             lib.parser_joint_pass(ptr(self.w), None, ptr(c), (1 << self.bits) - 1, len(self.labels), self.lidx["root"],
                                   ptr(W), ptr(C), ptr(T), ptr(CA), None, ptr(offs), None, len(offs) - 1, None, None,
                                   ptr(H), ptr(L), ptr(TG), int(beam or 8))
+            lib.set_margin_out(None)
+            self.last_margins = list(MG)
             heads, labs, tags = [], [], []
             nt = len(self.tagset)
             for i in range(len(offs) - 1):

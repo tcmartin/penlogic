@@ -20,7 +20,7 @@ def _models():
 
 
 class Word:
-    __slots__ = ("i", "form", "lemma", "upos", "xpos", "head", "deprel", "start", "end", "sent")
+    __slots__ = ("i", "form", "lemma", "upos", "xpos", "head", "deprel", "start", "end", "sent", "margin", "ncand")
 
     def __init__(self, **k):
         for a in self.__slots__:
@@ -92,8 +92,10 @@ def parse_words(sents_forms, spans=None, repair=False):
     else:
         tags, cands = m["tagger"].tag_many(sents_forms), None
     joint = [[u + "|" + x for u, x in zip(up, xp)] for up, xp in tags]
+    margins = None
     if cands is not None:
         heads, labs, jt = P.parse_many(sents_forms, joint, cands=cands)
+        margins = list(getattr(P, "last_margins", []) or [])
         if getattr(P, "use_joint_tags", os.environ.get("NNSTRUCT_JOINT_TAGS") == "1"):
             tags = [([t.split("|")[0] for t in tt], [t.split("|")[1] for t in tt]) for tt in jt]
         if repair:
@@ -116,7 +118,9 @@ def parse_words(sents_forms, spans=None, repair=False):
         for i, f in enumerate(forms):
             a, b = spans[k][i] if spans else (None, None)
             ws.append(Word(i=i + 1, form=f, lemma=lem.lemmatise(f, xp[i], up[i]), upos=up[i], xpos=xp[i],
-                           head=heads[k][i], deprel=labs[k][i], start=a, end=b, sent=k))
+                           head=heads[k][i], deprel=labs[k][i], start=a, end=b, sent=k,
+                           margin=margins[k] if margins else None,
+                           ncand=sum(c is not None for c in cands[k][i]) if cands else None))
         out.append(ws)
     return out
 

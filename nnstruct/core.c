@@ -478,6 +478,8 @@ void scatter_f16(const uint32_t *idx, const uint16_t *val, long n, float *out) {
 // Moves: 0..2 SHIFT_j, 3+2l LEFT-l, 4+2l RIGHT-l. Weights use the legacy classes (0 = shift,
 // 1+2l, 2+2l); a SHIFT_j adds candidate features scored on class 0.
 #define NSH 3
+static float *MARG = NULL;
+void set_margin_out(float *p) { MARG = p; }
 static int cand_feats(const State *s, int j, u64 *f) {
     int b = s->b;
     int c = s->cand[b * 3 + j];
@@ -616,6 +618,7 @@ long parser_joint_pass(float *w, double *u, long long *c, u64 mask, int nlab, in
             }
         }
         State *best = &beam[0];
+        if (MARG) MARG[sid] = nbeam > 1 ? bsc[0] - bsc[1] : 1000.f;
         for (int i = 1; i <= n; i++) {
             int h = best->head[i];
             if (h == n + 1) h = 0;

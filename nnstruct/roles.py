@@ -1148,6 +1148,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
     from . import calibrate
     fill = calibrate.apply(T, v, fill, sl, {"ev": ev, "base": base, "placement": int(base in PLACEMENT or ev == "put"),
                                             "passive": int(passive)}, antecedents)
+    calib_info = fill.pop("_calib", None)
     if "amount" in fill and fill["amount"].get("num") is not None and fill["amount"].get("head") != str(fill["amount"]["num"]):
         a = dict(fill["amount"]); a["head"] = str(a["num"]); fill["amount"] = a
     if "duration" in fill and fill["duration"].get("unit"):
@@ -1168,7 +1169,7 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
             f = dict(f); f["type"] = filler_type(T, f); fill[r] = f
     return {"event": ev, "pred": lemma, "vn": cid, "roles": {r: f for r, f in fill.items() if f},
             "numbers": numbers, "neg": neg, "voice": "passive" if passive else "active",
-            "quantities": quantities, "relations": rels,
+            "quantities": quantities, "relations": rels, "_calib": calib_info,
             "sent": v.sent, "i": v.i, "_dbg": {k: (sl[k], a, b) for k, (a, b) in dbg.items()}}
 
 
@@ -1301,8 +1302,17 @@ def frames_from_trees(trees):
             res.append((pf["i"], pf))
         out.extend(fr for i, fr in res if i not in covered or fr.get("via"))
     from .answer import asks as _asks
+    from . import confidence as _conf
     tree_of = {T.w[0].sent: T for T in trees}
+    try:
+        from .pipeline import _models
+        _amb = _models()["tagger"].amb
+    except Exception:
+        _amb = None
     for fr in out:
+        T_ = tree_of.get(fr["sent"])
+        if T_ is not None:
+            fr["confidence"] = _conf.score(fr, T_, _amb)
         a = _asks(fr, tree_of.get(fr["sent"]))
         if a:
             fr["asks"] = a
