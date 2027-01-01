@@ -96,16 +96,21 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
 
 | Piece | File | Status |
 |---|---|---|
-| Passage index + server | `idx/` (Rust) | built: /srv/ai/projects/nonneural-qa-index (wiki 4.8 GB) + docs/ (man pages, Python stdlib; 84 k passages) |
-| Question analysis | `nnqa/analyze.py` | planned |
-| Retrieval client | `nnqa/search.py` | planned |
-| Candidate generation | `nnqa/candidates.py` | planned |
-| Evidence scorers | `nnqa/scorers.py` | planned |
-| Ranker / confidence | `nnqa/rank.py` | planned |
-| Answer routes | `nnqa/routes.py` | planned |
-| API | `nnqa/api.py` → `answer(question)` | planned |
-| Workspace adapter | `nnqa/workspace_adapter.py` | written (worker protocol) |
-| Benchmarks | `eval/` | planned |
+| Passage index + server | `idx/src/main.rs` (Rust, `qaidx`) | built: BM25 over 41.1 M passages (wiki, 4.8 GB) + docs index (man pages, Python stdlib). Commands: S search (weights, required terms, passage range), T title, A article, L batch leads, Y batch types, D doc freq, C co-occurrence counts |
+| Type gazetteer | `qaidx types` → types.bin, first_names.txt | built: every article's lead classified person/place/org/work/other/disambiguation (1.85 M people, 1.07 M places) |
+| Question analysis | `nnqa/analyze.py` | class, answer type, LAT, entities, subject, options |
+| Retrieval client | `nnqa/search.py` | done |
+| Candidates + features | `nnqa/factoid.py` | typed spans (coordination split, title/demonym stripping), ~30 evidence features, supporting-evidence re-search for the top 10 |
+| Ranker / confidence | `nnqa/rank.py`, `eval/train.py` | pairwise logistic ranker (first pass without and final pass with evidence features), logistic confidence over the top candidate, threshold chosen on a held-back tune split of dev |
+| Definition route | `nnqa/api.py: definition` | own article's lead if it exists and is the right kind of thing; else definitional sentences ("A volcano is a ...") anywhere, with fiction/instance filters |
+| Explanation route | `nnqa/api.py: explanation` | topic noun required in the sentence, cue words, fiction and list penalties; best sentence + neighbour; hand confidence, strict threshold |
+| How-to route | `nnqa/api.py: howto` | finds the command's man page, picks the option line; else Wikipedia explanation |
+| Yes/no route | `nnqa/api.py: yesno` | slot rewrite ("Is X the capital of Y" → "What is the capital of Y"), class membership via definitions, strict in-order statement support; "no" only via a confident contradicting slot answer |
+| Compute route | `nnqa/api.py: compute` | safe arithmetic; life dates from leads; event years from the entity's own article; differences and orderings; every fact cited |
+| Multiple choice | `nnqa/api.py: choice_feats/choice` | per-option evidence search, learned logistic over option features (ARC train) |
+| PMI scorer | `eval/pmi_bench.py` | word co-occurrence for PIQA/HellaSwag/WinoGrande (chance-level on PIQA dev: 47%) |
+| API | `nnqa/api.py: answer()` | JSON lines CLI: `python3 -m nnqa.api` |
+| Workspace adapter | `nnqa/workspace_adapter.py` | worker protocol, see docstring |
 
 ## Data
 
@@ -130,3 +135,14 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   only ~50% — spans like "Montreal and Toronto" and titles glued to names ("Senator Barack Obama");
   fixed by splitting coordinated spans and adding suffix candidates. Server startup under the CPU load
   took 5 min (building the term table); now the term table is memory-mapped and startup is instant.
+- 05:20 — **the local dump is missing many central articles** (Autism, Photosynthesis, Jane Austen,
+  Isaac Newton, Moon, Water, Paris, Volcano, DNA, Vaccine, Earthquake …; 31 of 52 core science/humanities
+  titles checked). Their neighbours in dump order are present, so the gap is upstream of the index.
+  Consequence: definitions and facts must come from other articles that mention the subject; the
+  gazetteer, definition patterns and evidence re-search were built for that.
+- 05:35 — ranker v3 (pairwise, evidence re-search, gazetteer types, demonym filter) on dev factoids:
+  top-1 0.59 train / 0.65 tune; precision 0.86 at confidence ≥ 0.7 on tune. Candidate recall 0.90.
+- 05:45 — yes/no on dev: 5 right of 6 answered (70% refused). The Toronto error ("capital of Ontario and
+  the largest city in Canada") led to a rule: no other named thing inside the matched span.
+- The byte LM (nonneural-lm bytes2) could score PIQA/HellaSwag continuations, but under current memory
+  pressure its suffix-array lookups page-fault: 18 CPU-seconds in 19 minutes, no warm-up finished. Dropped.

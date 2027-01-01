@@ -37,9 +37,12 @@ def ok(route, text, conf, hits, quote=None):
         if c not in cits:
             cits.append(c)
     ans = text
+    out = {"answer": ans, "refused": False, "confidence": round(conf, 4), "citations": cits, "route": route}
     if quote:
-        ans += f' — Source: "{quote.strip()}" ({cits[0]})'
-    return {"answer": ans, "refused": False, "confidence": round(conf, 4), "citations": cits, "route": route}
+        # the short answer names its source; the supporting sentence travels alongside it
+        out["answer"] = f"{text} [{cits[0]}]"
+        out["support"] = quote.strip()
+    return out
 
 
 def clean_passage(x):
@@ -90,6 +93,13 @@ def factoid(q, want_cands=False):
     conf = rank.confidence(cl)
     top = cl[0]
     h, sent = top.best[1], top.best[2]
+    # constraint check: ordinals, years and numbers in the question must appear in the support passage
+    ql = q.stem.lower()
+    cons = re.findall(r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|\d+(?:st|nd|rd|th)|\d{3,4})\b", ql)
+    ptxt = h["x"].lower()
+    missing = [c for c in cons if not re.search(r"\b" + re.escape(c) + r"\b", ptxt)]
+    if missing:
+        conf = min(conf, 0.3)
     res = ok("factoid", top.text, conf, [h], quote=sent)
     if want_cands:
         res["_cands"] = cl
@@ -429,17 +439,25 @@ def yesno(q):
             h, ss = lead_sentences(art["aid"], 3)
             lead = " ".join(ss)
             if y and any(_same(y, c) for c in [y]) and F.cand_key(y) in F.cand_key(lead):
-                return ok("yesno", f"Yes. {ss[0]}", 0.85, [h]) | {"answer": f"Yes. {' '.join(ss[:2])} [{cite(h)}]"}
+                return ok("yesno", f"Yes according to: {ss[0]}", 0.85, [h]) | {"answer": f"Yes according to: {' '.join(ss[:2])} [{cite(h)}]"}
     if m5:
         x, y = m5.group(2), m5.group(3)
         art = find_article(x)
+        if not art and x[:1].islower():
+            d = definition(classify(f"What is a {x}?"))
+            if not d["refused"]:
+                yt = content(y)
+                dt = content(d["answer"].split(" [")[0])
+                if yt and all(any(soft(t, f_) >= 0.8 for f_ in dt) for t in yt):
+                    return {"answer": f"Yes according to: {d['answer']}", "refused": False, "confidence": round(0.9 * d["confidence"], 4),
+                            "citations": d["citations"], "route": "yesno-class"}
         if art:
             h, ss = lead_sentences(art["aid"], 2)
             if ss:
                 yt = content(y)
                 first = content(ss[0])
                 if yt and all(any(soft(t, f) >= 0.8 for f in first) for t in yt):
-                    return {"answer": f"Yes. {ss[0]} [{cite(h)}]", "refused": False, "confidence": 0.85,
+                    return {"answer": f"Yes according to: {ss[0]} [{cite(h)}]", "refused": False, "confidence": 0.85,
                             "citations": [cite(h)], "route": "yesno-class"}
     # statement support: a sentence that contains every content word of the statement
     terms = q.terms
@@ -470,10 +488,16 @@ def yesno(q):
             start = i + 1
         subj0 = content(q.entities[0])
         lead_ok = bool(subj0) and toks[:len(subj0) + 1].count(subj0[0]) > 0
-        if ok_order and pos and pos[-1] - pos[0] <= len(st) + 3 and lead_ok:
-            return {"answer": f'Yes. Source: "{snt}" [{cite(best[2])}]', "refused": False, "confidence": 0.75,
+        # no other named thing may sit inside the matched span ("Toronto is the capital of Ontario ... Canada")
+        qwords = set(w.lower() for w in re.findall(r"[A-Za-z]+", q.stem))
+        span_words = []
+        if ok_order and pos:
+            sw = re.findall(r"[A-Za-z][\w'-]*", snt)
+            span_words = [w for w in sw[1:] if w[:1].isupper() and w.lower() not in qwords and w.lower() not in STOP]
+        if ok_order and pos and pos[-1] - pos[0] <= len(st) + 3 and lead_ok and not span_words:
+            return {"answer": f'Yes according to "{snt}" [{cite(best[2])}]', "refused": False, "confidence": 0.75,
                     "citations": [cite(best[2])], "route": "yesno-support"}
-    return refuse("yesno", "no decisive evidence", best[0] if best else 0.0)
+    return refuse("yesno", "no decisive evidence", 0.0)
 
 
 def _yn_compare(r, x, route, place=False):
@@ -487,7 +511,7 @@ def _yn_compare(r, x, route, place=False):
         c = max(conf, 0.6) if top.feats["score"] > 0.3 else conf
         if c < rank.threshold("yesno", 0.55):
             return refuse(route, "weak yes", c)
-        return {"answer": f'Yes. Source: "{sent}" [{cite(h)}]', "refused": False, "confidence": c, "citations": [cite(h)], "route": route}
+        return {"answer": f'Yes according to "{sent}" [{cite(h)}]', "refused": False, "confidence": c, "citations": [cite(h)], "route": route}
     # does x appear among the strong candidates at all?
     xs = [c for c in cl[:5] if _same(c.text, x)]
     if place:
@@ -498,12 +522,12 @@ def _yn_compare(r, x, route, place=False):
             if ss and F.cand_key(x) in F.cand_key(" ".join(ss)):
                 c = conf * 0.9
                 if c >= rank.threshold("yesno", 0.55):
-                    return {"answer": f'Yes. {top.text}: "{sent}" [{cite(h)}]; "{ss[0]}" [{cite(hh)}]', "refused": False,
+                    return {"answer": f'Yes according to {top.text}: "{sent}" [{cite(h)}]; "{ss[0]}" [{cite(hh)}]', "refused": False,
                             "confidence": c, "citations": [cite(h), cite(hh)], "route": route}
         if F.cand_key(x) in F.cand_key(sent):
             return refuse(route, "ambiguous place", conf)
     if not xs and conf >= rank.threshold("yesno_no", 0.75):
-        return {"answer": f'No. The evidence points to {top.text}: "{sent}" [{cite(h)}]', "refused": False,
+        return {"answer": f'No, the evidence points to {top.text}: "{sent}" [{cite(h)}]', "refused": False,
                 "confidence": conf * 0.9, "citations": [cite(h)], "route": route}
     return refuse(route, "slot answer not decisive", conf)
 
@@ -749,7 +773,7 @@ def compute(q):
     if re.match(r"^(was|were|did)\b", tl):
         before = bool(re.search(r"\b(before|earlier)\b", tl))
         yes = (da < db) if before else (da > db)
-        return {"answer": f"{'Yes' if yes else 'No'}. {facts}", "refused": False, "confidence": conf, "citations": cits, "route": "compute-order"}
+        return {"answer": f"{'Yes' if yes else 'No'} according to these facts: {facts}", "refused": False, "confidence": conf, "citations": cits, "route": "compute-order"}
     later = bool(re.search(r"\b(later|last|second|younger|most recent)\b", tl))
     pick = (b if da < db else a) if later else first
     return {"answer": f"{pick}. {facts}", "refused": False, "confidence": conf, "citations": cits, "route": "compute-order"}
@@ -829,7 +853,8 @@ def choice(q, options=None, always=False):
            "citations": [cite(best[1])] if best[1] else [], "scores": {r[0]: round(p, 4) for r, p in zip(rows, ps)},
            "_feats": [(r[0], r[2]) for r in rows]}
     if best[1]:
-        res["answer"] += f' — Source: "{best[2]}" [{cite(best[1])}]'
+        res["answer"] += f" [{cite(best[1])}]"
+        res["support"] = best[2]
     if not always and (conf < rank.threshold("choice", 0.6) or best[1] is None):
         r = refuse("choice", "options not separated by evidence", conf)
         r["best_guess"] = res["answer"]
@@ -883,7 +908,7 @@ def main():
         it = json.loads(line)
         r = answer(it["question"])
         out = {"id": it["id"], "answer": r["answer"], "refused": r["refused"], "confidence": r["confidence"],
-               "citations": r["citations"], "route": r.get("route"), "qclass": r.get("qclass")}
+               "citations": r["citations"], "support": r.get("support", ""), "route": r.get("route"), "qclass": r.get("qclass")}
         sys.stdout.write(json.dumps(out) + "\n")
         sys.stdout.flush()
 

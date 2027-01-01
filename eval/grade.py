@@ -50,7 +50,7 @@ def grade(item, pred):
     if t == "unanswerable":
         return "wrong"
     if t == "yesno":
-        first = norm(ans).split()[0] if norm(ans).split() else ""
+        first = norm(ans).split()[0].strip(".,;:!") if norm(ans).split() else ""
         return "right" if first == item["answers"][0].lower() else "wrong"
     if t in ("definition", "explanation", "howto"):
         return "right" if keypoints(ans, item["key_points"], item.get("min_key_points", 1)) else "wrong"
