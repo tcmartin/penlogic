@@ -57,8 +57,9 @@ def numbers_in(trees):
     for T in trees:
         for w in T.w:
             l = w.form.lower()
-            if w.upos == "NUM" or re.fullmatch(r"\$?\d[\d,]*(\.\d+)?", w.form):
-                v = num_value(w)
+            if w.upos == "NUM" or re.fullmatch(r"\$?\d[\d,]*(\.\d+)?%?", w.form):
+                from nnstruct.quantity import number as _qn
+                v = num_value(w) if not w.form.endswith("%") else _qn(w)
                 if v is not None:
                     out[(w.sent, w.i)] = Fraction(str(v))
             elif l in ("dozen", "twice", "half", "double", "triple", "thrice", "third", "quarter", "fourth", "fifth", "tenth"):
@@ -285,7 +286,7 @@ def solve(text):
     trees = [Tree(s) for s in parse(narrative, repair=True) if s]
     if not trees:
         raise Refuse("empty")
-    if re.search(r"%|\bpercent\b|/\d|\bratio\b|\baverage\b|\brate\b|\btimes (more|less|fewer)\b|\bprofit\b|\bchange\b|\bremainder\b|\bdiscount\b|\binterest\b|\btax\b", text):
+    if re.search(r"/\d|\bratio\b|\baverage\b|\brate\b|\btimes (more|less|fewer)\b|\bprofit\b|\bchange\b|\bremainder\b|\bdiscount\b|\binterest\b|\btax\b|\boff\b|\bincrease|\bdecrease|\bmore\b.*%|%.*\bmore\b", text):
         raise Refuse("percent/fraction/rate not handled")
     units = set(re.findall(r"\b(hours?|minutes?|seconds?|days?|weeks?|months?|years?|miles?|feet|foot|inch(?:es)?|meters?|pounds?|ounces?|gallons?|cups?|kilograms?|grams?|liters?)\b", text.lower()))
     if units:
@@ -327,6 +328,7 @@ def solve(text):
             toks = mention_numbers(T, am["i"]) if am.get("sent") == fr["sent"] else []
         elif th is not None:
             thing = thing_key(th)
+        prop = th.get("proportion") if th is not None and th.get("num") is None else None
         comp = comparison(T, fr, ants)
         if qty is None and thing is None and comp is None:
             continue
@@ -342,6 +344,13 @@ def solve(text):
             used.update(comp[3])
             x = fresh()
             term, const = {x: 1}, Fraction(0)
+        elif prop is not None:
+            p_ = Fraction(str(prop)).limit_denominator(1000)
+            ptok = [k for k, v in nums.items() if k[0] == fr["sent"] and k not in used and (v == p_ or v == p_ * 100)]
+            if not ptok:
+                raise Refuse("proportion token")
+            used.add(ptok[0])
+            term, const = {"@stock": p_}, Fraction(0)
         elif qty is not None:
             term, const = {}, qty
         else:
@@ -466,12 +475,14 @@ def solve(text):
         ver.setdefault((o, t), 0)
         return "%s|%s|%d" % (o, t, ver[(o, t)])
 
-    def step(o, t, sign, term, const):
+    def step(o, t, sign, term, const, stock_of=None):
         old = cur(o, t)
         ver[(o, t)] += 1
         new = cur(o, t)
         co = {new: 1, old: -1}
         for v, a in term.items():
+            if v == "@stock":
+                v = stock_of or old
             co[v] = co.get(v, 0) - sign * a
         S.eq(co, sign * const)
 
@@ -490,8 +501,9 @@ def solve(text):
             S.eq(co, const)
         elif ev.kind == "give":
             first.setdefault((ev.agent, t), cur(ev.agent, t)); first.setdefault((ev.recip, t), cur(ev.recip, t))
+            gstock = cur(ev.agent, t)
             step(ev.agent, t, -1, term, const)
-            step(ev.recip, t, +1, term, const)
+            step(ev.recip, t, +1, term, const, stock_of=gstock)
             if ev.money is not None and ev.pred in ("sell",):
                 step(ev.agent, "$", +1, {}, ev.money); step(ev.recip, "$", -1, {}, ev.money)
         elif ev.kind == "lose":
@@ -622,3 +634,105 @@ def trace(text):
         print("->", solve(text))
     except Refuse as e:
         print("refuse", e)
+
+
+# ---------------------------------------------------------------- rates x quantities (wages, speeds, prices)
+CONV = {("minute", "hour"): Fraction(1, 60), ("hour", "minute"): Fraction(60), ("second", "minute"): Fraction(1, 60),
+        ("minute", "second"): Fraction(60), ("cent", "dollar"): Fraction(1, 100), ("dollar", "cent"): Fraction(100)}
+ASK_MONEY = re.compile(r"\b(earn|earns|earned|make|makes|made|get|gets|got|paid|pay|pays|charge|charges|charged|spend|spends|spent|cost|costs|receive|receives|received|collect|collects|collected|save|saves|saved)\b")
+
+
+def _qty_items(frames, trees):
+    """(value, unit, per, agent, sent, i) for every number-bearing filler and clause quantity."""
+    out, seen = [], set()
+    for fr in frames:
+        ag = owner_key(fr["roles"].get("agent"))
+        for r, f in fr["roles"].items():
+            if f and f.get("num") is not None and f.get("unit") and (f.get("sent"), f.get("i")) not in seen:
+                seen.add((f.get("sent"), f.get("i")))
+                out.append({"value": Fraction(str(f["num"])), "unit": f["unit"], "per": f.get("per"), "agent": ag,
+                            "sent": f.get("sent"), "i": f.get("i"), "role": r, "pred": fr["pred"]})
+        for q in fr.get("quantities", []):
+            k = (q["sent"], q["i"])
+            noun_i = None
+            if q.get("noun") and q["unit"]:
+                if any(o["sent"] == q["sent"] and abs(o["value"] - Fraction(str(q["value"]))) == 0 and o["unit"] == q["unit"] for o in out):
+                    continue
+                out.append({"value": Fraction(str(q["value"])), "unit": q["unit"], "per": None, "agent": ag,
+                            "sent": q["sent"], "i": q["i"], "role": q["role"], "pred": fr["pred"]})
+    return out
+
+
+def solve_rates(text):
+    narrative, qs = split_question(text)
+    low = qs.lower()
+    trees = [Tree(s) for s in parse(narrative, repair=True) if s]
+    if not trees:
+        raise Refuse("empty")
+    if re.search(r"%|\bpercent\b|\bhalf\b|\btwice\b|\btimes\b|\bmore than\b|\bless than\b|\bfewer\b|\bleft\b|\bremain|\bchange\b|\bprofit\b|\bdiscount\b|\btax\b|\baverage\b|\beach\b", text.lower()):
+        raise Refuse("not a pure rate problem")
+    frames = frames_from_trees(trees)
+    nums = numbers_in(trees)
+    items = _qty_items(frames, trees)
+    rates = [q for q in items if q["per"]]
+    if len(rates) != 1:
+        raise Refuse("rates")
+    R = rates[0]
+    m = re.match(r"^how (many|much)\s+(\w+)?", low)
+    if not m:
+        raise Refuse("question form")
+    if m.group(1) == "much":
+        if not (ASK_MONEY.search(low) or "money" in low or "$" in text):
+            raise Refuse("question unit")
+        target = "dollar"
+    else:
+        target = (m.group(2) or "").rstrip("s")
+    if not (R["unit"] == target or (R["unit"] + "s").startswith(target) or target.startswith(R["unit"])):
+        raise Refuse("rate unit is not the asked unit")
+    used = {(R["sent"], R["i"])}
+    total = R["value"]
+    per = R["per"]
+    for _ in range(3):
+        cands = [q for q in items if (q["sent"], q["i"]) not in used and (q["unit"] == per or (q["unit"], per) in CONV)]
+        if not cands:
+            raise Refuse("no quantity for the rate's unit")
+        agents = {q["agent"] for q in cands} | {R["agent"]}
+        agents.discard(None)
+        if len(agents) > 1:
+            raise Refuse("several agents")
+        pers = {q["per"] for q in cands}
+        if len(pers) > 1:
+            raise Refuse("mixed quantities")
+        s = Fraction(0)
+        for q in cands:
+            s += q["value"] * (CONV.get((q["unit"], per), Fraction(1)) if q["unit"] != per else 1)
+            used.add((q["sent"], q["i"]))
+        total *= s
+        per = pers.pop()
+        if not per:
+            break
+    if per:
+        raise Refuse("rate chain open")
+    # every number in the problem is used (number tokens inside the used phrases)
+    used_tok = set()
+    for T in trees:
+        for (snt, i) in used:
+            if T.w[0].sent == snt:
+                for k in T.subtree(i) if i else []:
+                    used_tok.add((snt, k))
+                used_tok.add((snt, i))
+    for k in nums:
+        if k not in used_tok:
+            # a number token attached to a used noun as nummod is fine; anything else is not
+            raise Refuse("unused numbers")
+    return total
+
+
+_solve_plain = solve
+
+
+def solve(text):
+    try:
+        return solve_rates(text)
+    except Refuse:
+        return _solve_plain(text)
