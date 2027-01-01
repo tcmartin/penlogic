@@ -45,13 +45,20 @@ def glim(name):
     for s in range(0, len(srt), 2000):
         out[o[s:s + 2000]] = C.tensor(C.GLIM, name, rows=srt[s:s + 2000])
     mu = out.mean(0)
-    X = out - mu
-    # PCA via the Gram trick on a sample, then project everything
-    samp = X[np.random.default_rng(0).choice(len(X), min(8000, len(X)), replace=False)]
-    _, S, Vt = np.linalg.svd(samp, full_matrices=False)
+    out -= mu
+    X = out
+    # randomized PCA (Halko et al.): a range finder with 2 power iterations, then an SVD of the small matrix
+    rng = np.random.default_rng(0)
+    Y = X @ rng.normal(size=(X.shape[1], 320)).astype(np.float32)
+    for _ in range(2):
+        Y, _ = np.linalg.qr(Y)
+        Y = X @ (X.T @ Y)
+    Qm, _ = np.linalg.qr(Y)
+    B = Qm.T @ X
+    _, S, Vt = np.linalg.svd(B, full_matrices=False)
     P = Vt[:256]
     Z = X @ P.T
-    ev = (S[:256] ** 2).sum() / (S ** 2).sum()
+    ev = float((Z ** 2).sum() / (X ** 2).sum())
     print(name, "pca256 var", round(float(ev), 3), flush=True)
     return Z.astype(np.float16), float(ev)
 

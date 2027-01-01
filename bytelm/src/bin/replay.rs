@@ -73,7 +73,7 @@ fn main() {
     File::open(&a[1]).unwrap().read_to_end(&mut data).unwrap();
     let n = data.len() / REC;
     let mut cfg = std::collections::HashMap::new();
-    for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0)] {
+    for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0), ("fres", 0.0), ("doclr", 0.0), ("docm2", 1.0)] {
         cfg.insert(k.to_string(), v);
     }
     for o in &a[2..] {
@@ -97,6 +97,9 @@ fn main() {
     let mut apm2 = Apm::new(256 * 8, 0.02);
     let nf = match fctx { 0 => 1, 1 => 8, 2 => 16, 3 => m1.len(), _ => 64 };
     let mut f1 = vec![[0f64; NIN]; nf];
+    let doclr = cfg["doclr"];
+    let (mut d1, mut d2) = (m1.clone(), m2.clone());
+    let fres = cfg["fres"] > 0.0;
     let mut dapm = Apm::new(8 * 256, cfg["dapm"]);
     let dapmw = cfg["dapmw"];
     let (mut sums, mut counts) = ([0f64; 3], [0usize; 3]);
@@ -114,6 +117,10 @@ fn main() {
             for x in f1.iter_mut() {
                 *x = [0.0; NIN];
             }
+        }
+        if flags & 1 == 1 && doclr > 0.0 {
+            d1.copy_from_slice(&m1);
+            d2.copy_from_slice(&m2);
         }
         if flags & 1 == 1 && cfg["dapm"] > 0.0 {
             dapm = Apm::new(8 * 256, cfg["dapm"]);
@@ -133,11 +140,12 @@ fn main() {
             let ci = (mctx * 8 + (7 - bit_i)) * 2 + has_vocab;
             let c2 = kind * 256 + node;
             let fi = match fctx { 0 => 0, 1 => 7 - bit_i, 2 => (7 - bit_i) * 2 + has_vocab, 3 => ci, _ => (7 - bit_i) * 8 + kind };
-            let dot1: f64 = (0..NIN).map(|k| m1[ci][k] * inp[k]).sum();
-            let dot2: f64 = (0..NIN).map(|k| m2[c2][k] * inp[k]).sum();
+            let (s1, s2): (f64, f64) = ((0..NIN).map(|k| m1[ci][k] * inp[k]).sum(), (0..NIN).map(|k| m2[c2][k] * inp[k]).sum());
+            let (dot1, dot2) = if doclr > 0.0 {
+                ((0..NIN).map(|k| d1[ci][k] * inp[k]).sum::<f64>(), if cfg["docm2"] > 0.0 { (0..NIN).map(|k| d2[c2][k] * inp[k]).sum::<f64>() } else { s2 })
+            } else { (s1, s2) };
             let dotf: f64 = if fast > 0.0 { (0..NIN).map(|k| f1[fi][k] * inp[k]).sum() } else { 0.0 };
-            let p1 = squash(dot1 + dotf);
-            let p2 = squash(dot2 + dotf);
+            let (p1, p2) = if fres { (squash(s1), squash(s2)) } else if doclr > 0.0 { (squash(s1), squash(s2)) } else { (squash(dot1 + dotf), squash(dot2 + dotf)) };
             let pm = squash(0.5 * (dot1 + dot2) + dotf);
             let (pa, ia1, fa) = apm1.p(pm, prefix_val | ((7 - bit_i) << 8));
             let (pb, ib1, fb) = apm2.p(pm, c1 * 8 + (7 - bit_i));
@@ -158,6 +166,13 @@ fn main() {
                 }
                 apm1.update(ia1, fa, bit);
                 apm2.update(ib1, fb, bit);
+            }
+            if doclr > 0.0 {
+                let (q1, q2) = (squash(dot1), squash(dot2));
+                for k in 0..NIN {
+                    d1[ci][k] += doclr * (bit - q1) * inp[k];
+                    if cfg["docm2"] > 0.0 { d2[c2][k] += doclr * (bit - q2) * inp[k]; }
+                }
             }
             if fast > 0.0 {
                 let ef = bit - pm;

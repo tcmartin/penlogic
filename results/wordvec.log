@@ -1,2 +1,5 @@
 17998 words
 q08 (17998, 1024)
+token_embd.weight pca256 var 0.196
+output.weight pca256 var 0.239
+saved
