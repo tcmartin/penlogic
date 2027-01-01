@@ -32,6 +32,8 @@ class Vectors:
             M /= np.linalg.norm(M, axis=1, keepdims=True) + 1e-8
             self.mats[k] = M
         self.qid_index = {int(q): i for i, q in enumerate(self.qid)}
+        self.cand = np.where(self.rank < 10000)[0]
+        self.cmats = {k: M[self.cand] for k, M in self.mats.items()}
 
     def has(self, w):
         return w in self.index
@@ -40,17 +42,15 @@ class Vectors:
         i = self.index.get(w)
         return None if i is None else self.mats[space][i]
 
-    def nearest(self, space, v, exclude=(), k=1, restrict=None):
-        M = self.mats[space]
-        s = M @ v if restrict is None else M[restrict] @ v
-        for w in exclude:
-            i = self.index.get(w)
-            if i is not None and restrict is None:
-                s[i] = -9
-        top = np.argpartition(-s, min(k + len(exclude), len(s) - 1))[: k + len(exclude)]
+    def nearest(self, space, v, exclude=(), k=1):
+        """Nearest words among the 10,000 most frequent (the decoding vocabulary)."""
+        v = np.asarray(v, dtype=np.float32)
+        s = self.cmats[space] @ v
+        m = min(k + len(exclude), len(s) - 1)
+        top = np.argpartition(-s, m)[: m + 1]
         top = top[np.argsort(-s[top])]
-        ids = top if restrict is None else np.asarray(restrict)[top]
-        out = [self.words[i] for i in ids if self.words[i] not in exclude]
+        ex = set(exclude)
+        out = [self.words[self.cand[i]] for i in top if self.words[self.cand[i]] not in ex]
         return out[:k]
 
 
@@ -66,8 +66,8 @@ def vectors():
 
 # ---------------------------------------------------------------- Glimmer relation heads as tables
 HEADS = {  # relation -> head table picked on held-out pairs (FINDINGS-DEEP.md section 3)
-    "antonym": "L44H16", "next": "L44H16", "plural": "L51H27", "past": "L47H9", "ing": "L51H19",
-    "capitalize": "L51H18", "adjective": "L40H27", "capital": "L40H27", "singular": "L50H11", "country_of": "L50H12",
+    "antonym": "L44H16", "next_month": "L44H16", "next_day": "L44H16", "next_number": "L44H16", "plural": "L51H27",
+    "past": "L47H9", "ing": "L51H19", "adjective": "L40H27", "language": "L40H27", "singular": "L50H11", "country_of": "L50H12",
 }
 
 
@@ -134,22 +134,88 @@ def string_ops():
 
 
 class WordOps:
-    """Known operations for task recognition. Sources can be switched on and off for ablations."""
+    """Known operations for task recognition. Sources can be switched on and off for ablations.
 
-    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None):
+    Each known relation R is one operation that answers from every available source in turn:
+      lists    hand-written pairs (PenLogic-style knowledge; a subset in the benchmark)
+      head     the Glimmer head picked for R (a weight-derived table)
+      dir      a stored relation direction: the mean offset y - x over R's known pairs in the embedding space
+               where that offset best predicts the known pairs (leave-one-out over the pairs). This is the
+               code analogue of a function vector (Todd et al. 2023): one fixed vector per task, added to x.
+    Recognition picks R when R's answers match every in-context example.
+    """
+
+    def __init__(self, lists=True, weights=True, strings=True, compose=True, list_subset=None, dirs=True):
         self.ops = {}  # name -> (fn, source, cost)
+        self.cheap = {}  # the same operations without embedding search, for compositions
         if strings:
             for n, f in string_ops().items():
                 self.ops["str:" + n] = (f, "strings", 0.0 if not n.startswith("caesar") else 0.01)
-        self.rel = relation_lists() if lists else {}
+                if not n.startswith("caesar"):
+                    self.cheap["str:" + n] = f
+        full = relation_lists()
+        self.rel = full
         if list_subset is not None:
-            self.rel = {r: {a: b for a, b in d.items() if a in list_subset.get(r, d)} for r, d in self.rel.items()}
+            self.rel = {r: {a: b for a, b in d.items() if a in list_subset.get(r, d)} for r, d in full.items()}
         for r, d in self.rel.items():
-            self.ops["list:" + r] = ((lambda d: lambda w: d.get(w))(d), "lists", 0.0)
-        if weights:
-            for r, h in HEADS.items():
-                self.ops["head:" + r] = (self._head_fn(h, r), "weights", 0.02)
+            lst = d if lists else {}
+            hf = self._head_fn(HEADS[r], r) if (weights and r in HEADS) else None
+            df = self._dir_fn(r, d) if (weights and dirs) else None
+            if not lst and hf is None and df is None:
+                continue
+            self.ops["rel:" + r] = (self._fuse(lst, hf, df), "fused", 0.0 if lists else 0.02)
+            self.cheap["rel:" + r] = self._fuse(lst, hf, None)
         self.compose = compose
+
+    @staticmethod
+    def _fuse(lst, hf, df):
+        def f(w):
+            if w in lst:
+                return lst[w]
+            if hf is not None:
+                y = hf(w)
+                if y is not None:
+                    return y
+            if df is not None:
+                return df(w)
+            return None
+        return f
+
+    def _dir_fn(self, rel, pairs):
+        V = vectors()
+        P = [(a, b) for a, b in pairs.items() if V.has(a) and V.has(b)]
+        if len(P) < 3:
+            return None
+        best = None
+        for sp in ("q08", "glim", "glimout"):
+            X = np.stack([V.vec(sp, a) for a, _ in P]); Y = np.stack([V.vec(sp, b) for _, b in P])
+            D = Y - X
+            tot = D.sum(0)
+            hits = 0
+            for k, (a, b) in enumerate(P[:40]):
+                off = (tot - D[k]) / (len(P) - 1)
+                t = X[k] + off
+                hits += V.nearest(sp, t / (np.linalg.norm(t) + 1e-8), exclude=[a], k=1)[0] == b
+            acc = hits / min(len(P), 40)
+            if best is None or acc > best[0]:
+                best = (acc, sp, tot / len(P))
+        acc, sp, off = best
+        self.dir_info = getattr(self, "dir_info", {})
+        self.dir_info[rel] = (sp, round(acc, 3), len(P))
+        if acc < 0.3:
+            return None  # the direction does not predict the known pairs: not stored
+        # domain gate: apply the direction only to words that look like the relation's known inputs
+        X = np.stack([V.vec(sp, a) for a, _ in P])
+        cen = X.mean(0); cen /= np.linalg.norm(cen) + 1e-8
+        gate = float(np.percentile(X @ cen, 10))
+
+        def f(w):
+            v = V.vec(sp, w)
+            if v is None or float(v @ cen) < gate:
+                return None
+            t = v + off
+            return V.nearest(sp, t / (np.linalg.norm(t) + 1e-8), exclude=[w], k=1)[0]
+        return f
 
     def _head_fn(self, h, rel):
         T = head_table(h)
@@ -172,7 +238,7 @@ class WordOps:
         for name, (f, src, cost) in self.ops.items():
             L.append(FnLearner(name, (lambda f: lambda ex: f)(f), kind="recognize", cost=cost))
         if self.compose:
-            L.append(ComposeLearner(self.ops))
+            L.append(ComposeLearner(self.cheap))
         return L
 
 
@@ -183,7 +249,7 @@ class ComposeLearner:
     name = "compose"
 
     def __init__(self, ops):
-        self.ops = {k: v[0] for k, v in ops.items()}
+        self.ops = dict(ops)
 
     def fit(self, ex):
         x0, y0 = ex[0]
@@ -455,5 +521,5 @@ def word_learners(spaces=("q08", "glim", "glimout"), rules=True, embed=True, lab
     if embed:
         for s in spaces:
             L.append(FnLearner(f"offset@{s}", fit_embed_map(s, offset_only=True), cost=0.05))
-            L.append(FnLearner(f"ridge@{s}", fit_embed_map(s, ridge=1.0), cost=0.06))
+        L.append(FnLearner("ridge@q08", fit_embed_map("q08", ridge=1.0), cost=0.06))
     return L

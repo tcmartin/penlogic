@@ -73,7 +73,7 @@ fn main() {
     File::open(&a[1]).unwrap().read_to_end(&mut data).unwrap();
     let n = data.len() / REC;
     let mut cfg = std::collections::HashMap::new();
-    for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0), ("fres", 0.0), ("doclr", 0.0), ("docm2", 1.0)] {
+    for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0), ("fres", 0.0), ("doclr", 0.0), ("docm2", 1.0), ("lr2", 0.0), ("flr", 0.002)] {
         cfg.insert(k.to_string(), v);
     }
     for o in &a[2..] {
@@ -100,6 +100,11 @@ fn main() {
     let doclr = cfg["doclr"];
     let (mut d1, mut d2) = (m1.clone(), m2.clone());
     let fres = cfg["fres"] > 0.0;
+    // a second pair of mixers with another learning rate; a 3-input final mixer learns how to combine them
+    let lr2 = cfg["lr2"];
+    let (mut b1, mut b2) = (m1.clone(), m2.clone());
+    let mut fm = vec![[1.0f64, 0.0, 0.0]; 8 * 2];
+    let flr = cfg["flr"];
     let mut dapm = Apm::new(8 * 256, cfg["dapm"]);
     let dapmw = cfg["dapmw"];
     let (mut sums, mut counts) = ([0f64; 3], [0usize; 3]);
@@ -146,7 +151,27 @@ fn main() {
             } else { (s1, s2) };
             let dotf: f64 = if fast > 0.0 { (0..NIN).map(|k| f1[fi][k] * inp[k]).sum() } else { 0.0 };
             let (p1, p2) = if fres { (squash(s1), squash(s2)) } else if doclr > 0.0 { (squash(s1), squash(s2)) } else { (squash(dot1 + dotf), squash(dot2 + dotf)) };
-            let pm = squash(0.5 * (dot1 + dot2) + dotf);
+            let mut pm = squash(0.5 * (dot1 + dot2) + dotf);
+            let mut lr2info = (0f64, 0f64, 0usize);
+            if lr2 > 0.0 {
+                let e1: f64 = (0..NIN).map(|k| b1[ci][k] * inp[k]).sum();
+                let e2: f64 = (0..NIN).map(|k| b2[c2][k] * inp[k]).sum();
+                let (xa, xb) = (0.5 * (dot1 + dot2), 0.5 * (e1 + e2));
+                let fi2 = (7 - bit_i) * 2 + has_vocab;
+                let z = fm[fi2][0] * xa + fm[fi2][1] * xb + fm[fi2][2];
+                pm = squash(z);
+                lr2info = (e1, e2, fi2);
+                let err = bit - pm;
+                fm[fi2][0] += flr * err * xa;
+                fm[fi2][1] += flr * err * xb;
+                fm[fi2][2] += flr * err * 0.3;
+                let (qa, qb) = (squash(e1), squash(e2));
+                for k in 0..NIN {
+                    b1[ci][k] += lr2 * (bit - qa) * inp[k];
+                    b2[c2][k] += lr2 * (bit - qb) * inp[k];
+                }
+            }
+            let _ = lr2info;
             let (pa, ia1, fa) = apm1.p(pm, prefix_val | ((7 - bit_i) << 8));
             let (pb, ib1, fb) = apm2.p(pm, c1 * 8 + (7 - bit_i));
             let mut pf = 0.5 * pm + 0.25 * pa + 0.25 * pb;

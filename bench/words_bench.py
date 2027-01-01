@@ -42,9 +42,9 @@ def pairs_for(rel):
     R = W.relation_lists()
     if rel in R:
         V = W.vectors()
-        return [(a, b) for a, b in R[rel].items() if V.has(a) and V.has(b)]
+        return [(a, b) for a, b in R[rel].items() if V.has(a) and (V.has(b) or b.isdigit())]
     ops = W.string_ops()
-    words = [w for w in vocab_ok(sum(WS.CATEGORIES.values(), []) + W.WS.NOUNS + W.WS.REG_VERBS) if w.isalpha() and len(w) > 2]
+    words = [w for w in vocab_ok(sum(WS.CATEGORIES.values(), []) + W.WS.NOUNS + W.WS.REG_VERBS) if w.isalpha() and w.islower() and len(w) > 2]
     words = sorted(set(words))
     if rel == "str:caesar":
         return None
@@ -60,7 +60,7 @@ def gen_known(rel, shots, rng):
         P = [(w, f(w)) for w in s]
         return P[:-1], P[-1], {"param": k, "query_in_list": True}
     P = pairs_for(rel)
-    s = rng.sample(P, shots + 1)
+    s = rng.sample(P, min(shots + 1, len(P)))
     return s[:-1], s[-1], {"query_in_list": in_list(s[-1][0]) if not rel.startswith("str:") else True}
 
 

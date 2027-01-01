@@ -7,3 +7,13 @@ reg held cubic1 done 1193s
 reg held relu1 done 1326s
 reg held product3 done 1645s
 reg held sine1 done 1751s
+reg held linear20 done 2228s
+bool tune conj8 done 2357s
+bool tune parity6_2 done 2490s
+bool tune tree6 done 2571s
+bool held disj8 done 2689s
+bool held parity8_3 done 2898s
+bool held majority7 done 3045s
+bool held declist8 done 3163s
+bool held threshold8 done 3305s
+wrote /home/trevor/Projects/Research/nonneural-icl/results/func_rows.jsonl

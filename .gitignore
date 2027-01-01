@@ -3,3 +3,4 @@ bytelm/target/
 data/*.bin
 data/big/
 *.pyc
+data/wordvec.npz
