@@ -417,6 +417,36 @@ math-freeze-5. The reworded set (3% accuracy for freeze-4, the same as on GSM8K 
 looks like a faithful preview of the test set, which makes it the right check for future
 rounds.
 
+### Round 8: the shared normaliser (`normalise/`, dev only, no new freeze)
+
+`normalise/normalise.py` maps varied wording to canonical wording without a network:
+IBM Model 1 in both directions, intersected and grown alignments, phrase rules up to three
+words, a canonical trigram model and a monotone beam decoder; numbers and names are
+copied. API: `normalise(text, domain) -> (text, confidence)` (see `normalise/README.md`).
+The `gsm` domain learned 3,222 rules from 2,400 rewordings of 1,200 dev-train problems,
+written and number-checked by two separate agents. Rules that touch names or delete
+content words are dropped. `normalise/reward.py` reweights rules by whether the strict
+formaliser then forces the known answer (verification as reward).
+
+- On the reworded *training* problems (in-sample) it helps the formaliser: forced answers
+  right rose from 48 of 66 on the raw text to 58 of 79 after normalising. One round of
+  reward reweighting then lowered it to 54 of 76.
+- On the 420 reworded held-out problems it does not help:
+
+| freeze-4 reads | Answered | Correct |
+|---|---|---|
+| raw text | 24 | 13 |
+| normalised text | 23 | 11 |
+| raw, and normalised only when raw refuses | 29 | 14 |
+| only when raw and normalised agree | 17 | 10 |
+| top plan always, raw | 365 | 54 |
+| top plan always, normalised | 358 | 43 |
+
+The normalised text reads less naturally (dropped articles, odd prepositions), and the
+search, trained on real wording, does worse on it. Rules learned from 2,400 pairs cover
+the vocabulary of those pairs, not new wording. The component is kept for the parser and
+workspace to try, but math-freeze-4 is unchanged and there is no math-freeze-5.
+
 ### Reproduce math-freeze-2
 
 ```sh

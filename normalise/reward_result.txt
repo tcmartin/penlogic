@@ -1,0 +1,2 @@
+round 0 {'raw_forced': 66, 'raw_right': 48, 'norm_forced': 79, 'norm_right': 58} rules rewarded 40
+round 1 {'raw_forced': 66, 'raw_right': 48, 'norm_forced': 76, 'norm_right': 54} rules rewarded 41
