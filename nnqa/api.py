@@ -8,6 +8,7 @@ from . import search, rank
 from .analyze import classify, Question
 from .text import content, words, sentences, stem, soft, IDF, STOP
 from . import factoid as F
+from . import qframes as QF
 
 _idf = {}
 
@@ -81,9 +82,24 @@ def factoid_core(q):
     F.featurize(q, cl, hits, subj, leads)
     # first pass ranks, then supporting-evidence search for the leaders, then the final rank
     for c in cl:
-        c.feats["z"] = rank.zscore({k: v for k, v in c.feats.items() if not k.startswith("ev_")}, "cand1" if "cand1" in rank.model() else "cand")
+        c.feats["z"] = rank.zscore({k: v for k, v in c.feats.items() if not k.startswith(("ev_", "fr_"))}, "cand1" if "cand1" in rank.model() else "cand")
     cl.sort(key=lambda c: -c.feats["z"])
     F.evidence(q, cl, F.qweights(q, idf()))
+    # frame matching (structure layer): does a support sentence fill the asked role with this candidate?
+    qf, wh = QF.question_frame(q)
+    for i, c in enumerate(cl):
+        if i < 15 and qf is not None:
+            sents = [o[1] for o in sorted(c.occ, key=lambda o: -o[2])]
+            seen, uniq = set(), []
+            for x in sents:
+                if x not in seen:
+                    seen.add(x)
+                    uniq.append(x)
+            c.feats.update(QF.cand_feats(qf, wh, c.text, uniq[:3], soft))
+            c.feats["fr_done"] = 1.0
+        else:
+            c.feats.update({"fr_pred": 0.0, "fr_slot": 0.0, "fr_agree": 0.0, "fr_all": 0.0, "fr_wrong": 0.0, "fr_done": 0.0})
+        c.feats["fr_q"] = 1.0 if qf is not None else 0.0
     for c in cl:
         c.feats.pop("z", None)
     return cl, ""
