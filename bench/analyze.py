@@ -90,7 +90,15 @@ def func(path=os.path.join(ROOT, "results", "func_rows.jsonl")):
         print(f"\n== {kind}: mean {label}, HELD-OUT families | tune families; complexity prior c={cbest} (tuned on tune)")
         print(f"{'rule/learner':16s} " + " ".join(f"k={k:<11d}" for k in shots))
         table = {}
+        # small-sample rule: below k0 examples, use the single learner that is best on the TUNE families at that k
+        default_at = {}
+        for k in shots:
+            tk = [r for r in tune if r["shots"] == k]
+            default_at[k] = min(names, key=lambda n: np.mean([err(r, n) for r in tk]))
+        k0 = min([k for k in shots] + [10 ** 9], key=lambda kk: np.mean([err(r, default_at[r["shots"]] if r["shots"] <= kk else pick(r, "loo", cbest)) for r in tune]))
+        print(f"small-sample rule tuned on TUNE: below or at k={k0} use {[(k, default_at[k]) for k in shots if k <= k0]}, else LOO selection")
         rules = [("select_loo(c)", lambda r: pick(r, "loo", cbest)), ("select_loo(c=0)", lambda r: pick(r, "loo", 0.0)),
+                 ("loo+small-k", lambda r: default_at[r["shots"]] if r["shots"] <= k0 else pick(r, "loo", cbest)),
                  ("select_train", lambda r: pick(r, "train")), ("oracle", None)] + [(n, (lambda n: lambda r: n)(n)) for n in names]
         for nm, rule in rules:
             line = []
