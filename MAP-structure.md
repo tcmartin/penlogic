@@ -61,6 +61,32 @@ frames: [{event, roles: {agent, theme, recipient, ...}, numbers, polarity, tense
   formaliser on GSM8K dev-train problems only (their tune/dev-check originals are the
   source of the reworded set).
 
+## State of each piece (dev numbers; test only at a freeze)
+
+| Piece | Status | Dev result | What limits it |
+|---|---|---|---|
+| Tokeniser | rules + learned lists (MWT table only where the corpus usually splits; hyphen prefixes; abbreviations) | EWT tokens 97.7 F1, sentences 79.8; GUM 99.5 / 92.9 | EWT web text has many sentences with no final punctuation |
+| Tagger | two passes (second sees first-pass tags to the right), 32 feature slots incl. WordNet POS set and weight-derived neighbour clusters | UPOS EWT 95.7, GUM 97.3 | unknown capitalised words at sentence start; verbs tagged as nouns in verbless-looking sentences |
+| Lemmatiser | table, WordNet morphy, learned suffix edits | 96.9 / 98.6 with predicted tags | corpus conventions differ (people/person) |
+| Parser | arc-hybrid, dynamic oracle + exploration, trained on 5-fold jackknifed tags; beam-8 max-violation variant under test | UAS/LAS EWT 86.0/83.2, GUM 86.0/83.6 | ~3 points lost to tag errors (gold tags give 88.6/86.8); PP attachment |
+| Roles | deep slots, VerbNet frame matching ranked by WordNet sense counts, reattachment of PPs the verb licenses, canonical layer | blind dev: 74% of wordings exactly right, 37% of groups fully invariant | parser errors on the one argument that matters; relatives, nominal predicates |
+| Maths consumer | (1) canonical rewriter feeding formal2, (2) separate role formaliser | role formaliser 6/6 right on all 5,983 dev-train problems but forces very few; reworded: see README | real problems need units, rates and percentages |
+
+## What we learned
+
+- Glimmer k-means clusters as parser features: no gain over the neighbour-basin clusters.
+- Jackknifed training tags: +0.3 UAS on predicted tags (gold-tag training overfits to perfect tags).
+- WordNet part-of-speech sets as tagger features: +0.2 UPOS EWT, +0.5 GUM.
+- Verbless repair (retag the likely verb when a sentence has none) helps frames but costs 0.3 LAS
+  on EWT, where verbless fragments are common; so it's on for frames only.
+- The blind set's distractors are almost always told apart (they differ in roles), so invariance,
+  not discrimination, is the hard part. Event names: synonyms fall into different WordNet verb
+  files; a coarse event class fixes most of it and is reported separately.
+- Canonical rewriting of original GSM8K wording doesn't help formal2 (it was built on that wording);
+  its possible value is on new wording.
+
 ## Open questions / next moves
 
-(kept current below)
+- Beam search: does max-violation beam-8 beat greedy on dev? (running)
+- Nominal predicates ("his payment was $300"), comparatives and rates as frame relations.
+- Numpy-free inference path for standard-library consumers (the pipe interface covers it for now).

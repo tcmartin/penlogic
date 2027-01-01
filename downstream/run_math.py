@@ -4,6 +4,7 @@ changes nothing there. Prints counts only and saves per-id answers (no text).
 usage: run_math.py RAW.jsonl CANON.jsonl OUT.json [full]"""
 import sys, os, json, collections
 from fractions import Fraction
+sys.argv[1:4] = [os.path.abspath(a) for a in sys.argv[1:4]]
 os.chdir("/home/trevor/Projects/Research/penlogic-math")
 sys.path.insert(0, "gsm2")
 from solver import prepare
@@ -48,5 +49,5 @@ for r in raw:
     C["f2_raw_then_canon_forced"] += comb is not None; C["f2_raw_then_canon_right"] += ok(comb, r["answer"])
     C["rewritten"] += c["n"] > 0
     out[r["id"]] = res
+print("n", len(raw), dict(sorted(C.items())), flush=True)
 json.dump(out, open(sys.argv[3], "w"))
-print("n", len(raw), dict(sorted(C.items())))
