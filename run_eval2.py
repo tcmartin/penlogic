@@ -20,9 +20,20 @@ _PRIOR = _RETR = None
 _OPTS = {}
 
 
+ROUND3 = {"PLC_MINED_PRIOR": "data/mined/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined/index.pkl",
+          "PLC_CODELM": "data/mined/codelm.pkl", "PLC_ALIGN": "data/mined/align.pkl"}
+
+
 def _init(opts):
     global _PRIOR, _RETR, _OPTS
     _OPTS = opts
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    if opts.get("round3"):
+        here = os.path.dirname(os.path.abspath(__file__))
+        for k, v in ROUND3.items():
+            os.environ.setdefault(k, os.path.join(here, v))
+        import solve2
+        solve2.WEIGHTS_FILE = os.path.join(here, "data", "rank_weights3.json")
     lim = int(os.environ.get("PLC_WORKER_MEM", 850 << 20))
     resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
     import prior
@@ -102,6 +113,8 @@ def main():
     ap.add_argument("--ids", default="")
     ap.add_argument("--dump", action="store_true")
     ap.add_argument("--second", action="store_true", help="search again when the verifier rejects the answer")
+    ap.add_argument("--round3", action="store_true", help="mined prior, mined retrieval, code n-gram and alignment "
+                    "features, round-3 ranker weights")
     a = ap.parse_args()
     ts = [t for t in tasks.load(a.bench) if t.split == a.split]
     if a.ids:
@@ -121,7 +134,7 @@ def main():
         n += 1
         ok += r["passed"]
         ab += r["abstain"]
-    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second}
+    opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second, "round3": a.round3}
     pool_fh = open(a.out.replace(".jsonl", ".pool.jsonl"), "a") if a.dump else None
     beh_fh = open(a.out.replace(".jsonl", ".pool.beh.jsonl"), "a") if a.dump else None
     with open(a.out, "a") as fh, ProcessPoolExecutor(a.workers, initializer=_init, initargs=(opts,)) as ex:

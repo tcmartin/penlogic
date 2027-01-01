@@ -41,6 +41,22 @@ def spec_model():
     return _SM
 
 
+_MR = []
+
+
+def mined_retriever():
+    """Retrieval and editing over the mined corpus ($PLC_MINED_INDEX, $PLC_CODELM), or None."""
+    if not _MR:
+        import os
+        p = os.environ.get("PLC_MINED_INDEX", "")
+        if p and os.path.exists(p):
+            import mined_retrieve
+            _MR.append(mined_retrieve.MinedRetriever(p, os.environ.get("PLC_CODELM")))
+        else:
+            _MR.append(None)
+    return _MR[0]
+
+
 def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=4.0, nsearch=40):
     import fit
     import rank
@@ -48,6 +64,12 @@ def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=
     trust = fit.shape_trust(rank._desc_numbers(task)) if task.examples else None
     cands = solve.candidates(task, budget=budget, prior=prior, retriever=retriever, nsearch=nsearch,
                              trust_maker=trust)
+    mr = mined_retriever()
+    if mr is not None:
+        try:
+            cands += mr.candidates(task)
+        except Exception:
+            pass
     if sketch_budget > 0:
         import sketch
         try:

@@ -26,6 +26,13 @@ _OPTS = {}
 def load_set(name):
     if name == "train":
         return tasks.load_train()
+    if name.startswith("minedt"):
+        import synth_tasks
+        ts = synth_tasks.load_all(os.path.join(HERE, "data", "mined", "tasks.jsonl"))
+        if ":" in name:  # minedt:a-b selects tasks a..b-1
+            a, b = name.split(":", 1)[1].split("-")
+            ts = ts[int(a):int(b)]
+        return ts
     if name.startswith("synth"):
         import synth_tasks
         ts = synth_tasks.load_all()
@@ -109,6 +116,15 @@ def _work(job):
         import traceback
         err = traceback.format_exc()[-500:]
         cands = []
+    if _OPTS.get("mined") and not _OPTS.get("only_sketch"):
+        import solve2
+        mr = solve2.mined_retriever()
+        if mr is not None:
+            try:
+                cands += mr.candidates(task)
+            except Exception:
+                import traceback
+                err = (err or "") + traceback.format_exc()[-300:]
     if _OPTS.get("sketch"):
         try:
             import sketch
@@ -144,6 +160,7 @@ def main():
     ap.add_argument("--fit", type=float, default=0, help="in-context fitting: property threshold (0 = off)")
     ap.add_argument("--hof-skip", type=float, default=None)
     ap.add_argument("--fresh", action="store_true", help="fresh probe inputs in the search")
+    ap.add_argument("--mined", action="store_true", help="add mined retrieval+edit candidates ($PLC_MINED_INDEX)")
     ap.add_argument("--trust", type=float, default=0, help="search keeps going until a solution satisfies "
                     "the properties predicted with at least this probability (0 = off)")
     ap.add_argument("--learned", default="", help="learned documents for the word prior")
@@ -163,7 +180,7 @@ def main():
     opts = {"budget": a.budget, "nsearch": a.nsearch, "sketch": a.sketch or a.only_sketch,
             "only_sketch": a.only_sketch, "sketch_budget": a.sketch_budget, "no_retrieval": a.no_retrieval,
             "fit": a.fit if a.fit else 1.0, "hof_skip": a.hof_skip, "trust": a.trust,
-            "fresh": a.fresh}
+            "fresh": a.fresh, "mined": a.mined}
     if a.learned:
         os.environ["PLC_LEARNED_DOCS"] = a.learned
     n = 0

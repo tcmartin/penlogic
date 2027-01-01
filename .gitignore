@@ -4,3 +4,4 @@ data/*.parquet
 data/embed_prior-*.json
 .venv/
 results/pools/
+data/mined/

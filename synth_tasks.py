@@ -465,7 +465,7 @@ def load_all(path=OUT):
             bench="synth", task_id=r["task_id"], split="train", family=r["family"],
             prompt=r["description"], name=r["name"], params=params, annotations={p: None for p in params},
             returns=None, description=r["description"], examples=exs,
-            hidden={"tests": tests, "imports": []}, _reference=r["code"]))
+            hidden={"tests": tests, "imports": []}, _reference=r["code"], source_hash=r.get("body_hash")))
     return out
 
 

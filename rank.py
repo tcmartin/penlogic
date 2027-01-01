@@ -23,7 +23,8 @@ SMT_PROPS = ("nonneg", "monotone", "gt0", "ge0", "le0")
 SMT_STATS = {"checked": 0, "refuted": 0}
 
 SOURCES = ["search", "search-drop1", "recurrence", "retrieval-corpus", "retrieval-template1",
-           "retrieval-template2", "retrieval-library", "retrieval-stdlib", "retrieval-unchecked", "sketch"]
+           "retrieval-template2", "retrieval-library", "retrieval-stdlib", "retrieval-unchecked", "sketch",
+           "mined", "mined-const", "mined-swap", "mined-splice"]
 
 
 def src_kind(s):
@@ -200,6 +201,22 @@ def _static(task, c):
     if c["source"] == "recurrence":
         f["cost_rec"] = float(c.get("cost") or 0)
     f["old_score"] = float(c.get("score") or 0)
+    lm = _codelm()
+    if lm is not None:
+        bpt = c.get("lm_bpt")
+        if bpt is None:
+            body = c["code"]
+            if task.bench == "humaneval" and body.startswith(task.prompt.rstrip()):
+                body = "def _f():\n" + body[len(task.prompt.rstrip()):]
+            bpt = lm.bits_per_token(body)
+        if bpt is not None:
+            f["lm_bpt"] = min(12.0, float(bpt))  # naturalness under the code n-gram model
+    al = _align()
+    if al is not None:
+        import prior
+        lift = al.lift(c["code"], prior.words(task.description, task.name))
+        if lift is not None:
+            f["align_lift"] = max(-5.0, min(5.0, lift))  # p(code fragments | description), Model 1
     if c["source"].startswith(("search", "sketch")):
         e = str(c.get("expr") or "")
         # literal subscripts other than [0] / [-1] / [1:] (arg0[2], x[6:]): typical of coincidental fits
@@ -211,6 +228,32 @@ def _static(task, c):
         if nums:
             f["desc_const_used"] = len(nums & used) / len(nums)
     return f
+
+
+_LM = []
+
+
+def _codelm():
+    """Code n-gram model (codelm.py) from $PLC_CODELM, or None."""
+    if not _LM:
+        import os
+        import pickle
+        p = os.environ.get("PLC_CODELM", "")
+        _LM.append(pickle.load(open(p, "rb")) if p and os.path.exists(p) else None)
+    return _LM[0]
+
+
+_AL = []
+
+
+def _align():
+    """IBM Model 1 phrase->fragment table (align.py) from $PLC_ALIGN, or None."""
+    if not _AL:
+        import os
+        import pickle
+        p = os.environ.get("PLC_ALIGN", "")
+        _AL.append(pickle.load(open(p, "rb")) if p and os.path.exists(p) else None)
+    return _AL[0]
 
 
 _DN = {}

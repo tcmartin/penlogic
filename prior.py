@@ -208,12 +208,32 @@ class Prior:
             fs, cs = code_features(code)
             docs.append((key, words(text, name), fs, cs))
         extra = extra if extra is not None else os.environ.get("PLC_LEARNED_DOCS", "")
+        mined = os.environ.get("PLC_MINED_PRIOR", "")
         if extra and os.path.exists(extra):
             for line in open(extra):
                 r = json.loads(line)
                 fs, cs = code_features(r["code"])
                 docs.append((r["key"], words(r["text"], r.get("name", "")), fs, cs))
-        return cls(docs)
+        p = cls(docs)
+        if mined and os.path.exists(mined.split(":")[0]):
+            path, _, w = mined.partition(":")
+            p.add_counts(path, float(w or 0.1))
+        return p
+
+    def add_counts(self, path, weight):
+        """Add word/operation counts mined from local code (mined_prior.py), scaled by weight."""
+        import pickle
+        c = pickle.load(open(path, "rb"))
+        self.n += weight * c["n"]
+        for o, k in c["op_n"].items():
+            self.op_n[o] += weight * k
+        for w, k in c["w_n"].items():
+            self.w_n[w] += weight * k
+        for wo, k in c["wo"].items():
+            self.wo[wo] += weight * k
+        self.ops = sorted(self.op_n)
+        if hasattr(self, "_bp"):
+            del self._bp
 
     def _minus(self, key):
         """The documents of one task (leave-one-out): its reference and any learned program,

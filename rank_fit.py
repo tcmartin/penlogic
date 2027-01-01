@@ -37,6 +37,8 @@ def task_index():
             import synth_tasks
             for t in synth_tasks.load_all():
                 _TASKS[f"{t.bench}/{t.task_id}"] = t
+            for t in synth_tasks.load_all(os.path.join(HERE, "data", "mined", "tasks.jsonl")):
+                _TASKS[f"{t.bench}/{t.task_id}"] = t
         except Exception:
             pass
     return _TASKS
@@ -87,6 +89,23 @@ def cache_behaviour(pool_path, workers=3):
                 print(f"beh {k}/{len(todo)}", flush=True)
 
 
+BASE = {}
+ONLY = []
+
+
+def _post(feats):
+    """Add the fixed base score and keep only the features being learned."""
+    out = []
+    for f in feats:
+        g = dict(f)
+        if BASE:
+            g["base_score"] = rank.score(f, BASE)
+        if ONLY:
+            g = {k: v for k, v in g.items() if k == "base_score" or k.startswith(tuple(ONLY))}
+        out.append(g)
+    return out
+
+
 def rows_for(pool_paths, spec_model, loo=True):
     """[(key, [feature dicts], [labels], [cands])] for every pool with a behaviour record."""
     T = task_index()
@@ -101,7 +120,7 @@ def rows_for(pool_paths, spec_model, loo=True):
             t = T[r["key"]]
             b = beh.get((r["key"], pool_hash(r["cands"])))
             pred = spec_model.predict(t, exclude_key=r["key"] if loo else None) if t.examples else {}
-            feats = rank.features(t, r["cands"], b, pred)
+            feats = _post(rank.features(t, r["cands"], b, pred))
             labels = [bool(c.get("passed")) for c in r["cands"]]
             out.append((r["key"], feats, labels, r["cands"]))
     return out
@@ -195,6 +214,8 @@ def main():
     ap.add_argument("--drop", default="", help="comma list of feature prefixes to leave out")
     ap.add_argument("--offset", type=float, default=0.0, help="fixed coefficient for old_score")
     ap.add_argument("--gate", action="store_true", help="choose the best candidate that passes the hard checks")
+    ap.add_argument("--base", default="", help="weights file whose score enters as a fixed offset")
+    ap.add_argument("--only", default="", help="comma list of feature prefixes to learn (others dropped)")
     a = ap.parse_args()
     if a.cmd == "beh":
         for p in a.pools.split(","):
@@ -205,6 +226,11 @@ def main():
         OFFSET["old_score"] = a.offset
     global GATE
     GATE = a.gate
+    if a.base:
+        BASE.update(json.load(open(a.base)))
+        OFFSET["base_score"] = 1.0
+    if a.only:
+        ONLY.extend(a.only.split(","))
     if a.cmd == "fit":
         tr = rows_for(a.pools, sm)
         if a.drop:
@@ -221,6 +247,12 @@ def main():
                 ev = rows_for(ep, sm)
                 print(ep, "top1 new", top1(ev, w), "old", top1(ev, {"old_score": 1.0}),
                       "oracle", sum(any(l) for _, _, l, _ in ev))
+        if BASE:
+            c = w.pop("base_score", 1.0)
+            full = {k: c * v for k, v in BASE.items() if not k.startswith("__")}
+            for k, v in w.items():
+                full[k] = full.get(k, 0.0) + v
+            w = full
         json.dump(w, open(a.out, "w"), indent=1)
     elif a.cmd == "cv":
         rows = rows_for(a.pools, sm)
