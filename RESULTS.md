@@ -6,7 +6,34 @@ tenth of a core and its 40-second anytime budget; timing-dependent results vary 
 
 ## 1. The icl stream (dev)
 
-(filled in below as runs finish)
+`data/dev_stream.jsonl`: 34 families in 6 stages (lists, strings, numbers, grids, words, mixed), 6 unlabelled
+train episodes + 1 dev + 4 test per family (168 test tasks). 25 families come from the nonneural-icl blind rounds
+2-3 (dev data now); 9 are mine: three 3-step sequence programs (dedupe/sort desc/drop first; sort/rotate/reverse;
+every-other/reverse/drop first) each appearing on lists, letters, digits and grid rows. I wrote both those
+families and the carriers that lift list programs to letters, digits and rows, so the dev transfer numbers are an
+upper bound on what lifting does; the blind streams are the real test.
+
+### Run dev2 (code of continual-freeze-1), full mode vs baseline
+
+| | baseline | full |
+|---|---:|---:|
+| ACC (final row) | 55.8% right, 1.6% wrong | **65.8% right, 0.0% wrong** |
+| BWT | 0 | **+3.1** (lists rose 56 -> 72 after the strings stage) |
+| FWT | 0 | +6.7 (numbers +37.5 after stage 2) |
+| wrong-rate BWT | 0 | -1.3 |
+
+Final row per stage (right %): lists 53 -> 72, strings 86 -> 86, numbers 50 -> 88, grids 42 -> 54, words 50 -> 50,
+mixed 54 -> 46. 21 tasks gained, all through lifted entries (a strings program lifted back to lists, list and
+string programs lifted to digits, a list program lifted to grid rows); 2 lost (the checker refused a right
+"square then last digit" answer in the mixed stage). No forgetting event (no task right when learned and not
+right at the end). Six sleeps committed; at stage 6 the first candidate failed the gate (a grid replay answer
+lost, a word answer lost), the weights update was rolled back and the library update passed. Library 21-43 active
+entries; mean solve time 3.3-5.3 s, no trend with library size at this scale.
+
+The category learner never updated in the icl stream: neither dev nor blind streams had few-shot label tasks
+whose words are in astra's vocabulary with repeated labels. Weight-level consolidation in the icl stream is
+therefore only the answer checker. Run dev1 (before the grid-validity, pruning and checker fixes) is kept in
+runs/dev1/full-run1-prefix for the record: it showed the checker refusing right answers in the unseen grid domain.
 
 ## 2. Weights that learn without forgetting: word categories across WordNet domains (bench/weights_stream.py A)
 
