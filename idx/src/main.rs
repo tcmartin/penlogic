@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 const CHUNK_BYTES: usize = 320 << 20;
 /// Server protocol version. Bump whenever a command is added or its output changes; nnqa/search.py
 /// refuses to talk to a server with a different version.
-const PROTO: u32 = 2;
+const PROTO: u32 = 3;
 const SKIP_SECTIONS: &[&str] = &[
     "references", "external links", "see also", "further reading", "notes", "bibliography", "sources",
     "citations", "footnotes", "notes and references", "references and notes", "works cited", "general references",
@@ -673,7 +673,7 @@ impl Index {
         }
         out
     }
-    fn search(&self, q: &str, k: usize, must: &str, lo: u32, hi: u32) -> Vec<(u32, f32)> {
+    fn search(&self, q: &str, k: usize, must: &str, lo: u32, hi: u32, leads_only: bool) -> Vec<(u32, f32)> {
         let terms = self.qterms(q);
         let n = self.np as f32;
         let mut tl: Vec<(u64, u32, f32)> = Vec::new(); // off, df, idf*w
@@ -703,6 +703,9 @@ impl Index {
             let only_existing = df > cap && i > 0 && !acc.is_empty() && must_set.is_none();
             self.decode(off, df, |pid, tf| {
                 if pid < lo || pid >= hi {
+                    return;
+                }
+                if leads_only && rd_u16(&self.passages, pid as usize * 20 + 18) != 0 {
                     return;
                 }
                 if let Some(m) = &must_set {
@@ -796,11 +799,11 @@ fn cmd_serve(dir: &str) {
         let f: Vec<&str> = line.split('\t').collect();
         let mut o = String::new();
         match f[0] {
-            "S" if f.len() >= 6 => {
+            "S" | "SL" if f.len() >= 6 => {
                 let k: usize = f[1].parse().unwrap_or(20);
                 let lo: u32 = f[3].parse().unwrap_or(0);
                 let hi: u32 = f[4].parse().unwrap_or(u32::MAX);
-                let hits = ix.search(f[5], k, f[2], lo, hi);
+                let hits = ix.search(f[5], k, f[2], lo, hi, f[0] == "SL");
                 o.push_str("{\"hits\":[");
                 for (j, (pid, s)) in hits.iter().enumerate() {
                     if j > 0 {

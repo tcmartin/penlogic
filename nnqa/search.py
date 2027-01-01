@@ -3,9 +3,12 @@ import json, os, subprocess, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIKI_DIR = os.environ.get("NNQA_WIKI", "/srv/ai/projects/nonneural-qa-index")
+# Supplement: articles the Hugging Face 20231101 dump lacks, from Wikimedia's CirrusSearch content dump
+WIKI2_DIR = os.environ.get("NNQA_WIKI2", "/srv/ai/projects/nonneural-qa-index2/idx")
+OFF_P, OFF_A = 1_000_000_000, 100_000_000
 DOCS_DIR = os.environ.get("NNQA_DOCS", "/srv/ai/projects/nonneural-qa-index/docs")
 MAXPID = 4294967295
-PROTO = 2  # server protocol this client speaks (see PROTO in idx/src/main.rs)
+PROTO = 3  # server protocol this client speaks (see PROTO in idx/src/main.rs)
 
 
 def binaries():
@@ -69,11 +72,11 @@ class Server:
             h["src"] = self.source
         return hits
 
-    def search(self, q, k=20, must="", lo=0, hi=MAXPID):
+    def search(self, q, k=20, must="", lo=0, hi=MAXPID, leads=False):
         q = q.replace("\t", " ")
         if not q.strip() and not must.strip():
             return []
-        return self._tag(self._ask(f"S\t{k}\t{must}\t{lo}\t{hi}\t{q}")["hits"])
+        return self._tag(self._ask(f"{'SL' if leads else 'S'}\t{k}\t{must}\t{lo}\t{hi}\t{q}")["hits"])
 
     def title(self, t):
         return self._ask(f"T\t{t}")["arts"]
@@ -91,12 +94,85 @@ class Server:
         return r["N"], r["df"]
 
 
+class Multi:
+    """The main index plus the supplement, seen as one: supplement passage and article ids are offset."""
+
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+        self.np, self.na = a.np + b.np, a.na + b.na
+        self.source = "wiki"
+        self.bin = a.bin
+
+    def _shift(self, hits):
+        out = []
+        for h in hits:
+            h = dict(h)
+            h["pid"] += OFF_P
+            h["aid"] += OFF_A
+            out.append(h)
+        return out
+
+    def _arts(self, arts):
+        return [dict(x, aid=x["aid"] + OFF_A, first=x["first"] + OFF_P, end=x["end"] + OFF_P) for x in arts]
+
+    def search(self, q, k=20, must="", lo=0, hi=MAXPID, leads=False):
+        if lo >= OFF_P:
+            return self._shift(self.b.search(q, k, must, lo - OFF_P, min(hi - OFF_P, MAXPID), leads))
+        if hi <= OFF_P and (lo, hi) != (0, MAXPID):
+            return self.a.search(q, k, must, lo, hi, leads)
+        r = self.a.search(q, k, must, 0, MAXPID, leads) + self._shift(self.b.search(q, k, must, 0, MAXPID, leads))
+        r.sort(key=lambda h: -h["s"])
+        return r[:k]
+
+    def title(self, t):
+        return self.a.title(t) + self._arts(self.b.title(t))
+
+    def article(self, aid, n=5):
+        if aid >= OFF_A:
+            return self._shift(self.b.article(aid - OFF_A, n))
+        return self.a.article(aid, n)
+
+    def passages(self, pids):
+        a = [p for p in pids if p < OFF_P]
+        b = [p - OFF_P for p in pids if p >= OFF_P]
+        return self.a.passages(a) + self._shift(self.b.passages(b))
+
+    def df(self, text):
+        N1, d1 = self.a.df(text)
+        N2, d2 = self.b.df(text)
+        return N1 + N2, {t: d1.get(t, 0) + d2.get(t, 0) for t in set(d1) | set(d2)}
+
+    def _ask(self, line):
+        cmd = line.split("\t", 1)[0]
+        ra = self.a._ask(line)
+        if cmd in ("L", "Y", "C"):
+            rb = self.b._ask(line)
+            if cmd == "L":
+                out = []
+                for x, y in zip(ra["leads"], rb["leads"]):
+                    if y and (not x or y.get("n", 0) > x.get("n", 0)):
+                        y = dict(y, aid=y["aid"] + OFF_A)
+                        out.append(y)
+                    else:
+                        out.append(x)
+                return {"leads": out}
+            if cmd == "Y":
+                return {"types": "".join(x if x != "0" else y for x, y in zip(ra["types"], rb["types"]))}
+            if cmd == "C":
+                return {"c": [x + y for x, y in zip(ra["c"], rb["c"])]}
+        return ra
+
+
 _servers = {}
 
 
 def wiki():
     if "wiki" not in _servers:
-        _servers["wiki"] = Server(WIKI_DIR, "wiki")
+        main = Server(WIKI_DIR, "wiki")
+        if os.path.exists(os.path.join(WIKI2_DIR, "meta.txt")):
+            _servers["wiki"] = Multi(main, Server(WIKI2_DIR, "wiki"))
+        else:
+            _servers["wiki"] = main
     return _servers["wiki"]
 
 

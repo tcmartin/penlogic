@@ -1301,7 +1301,66 @@ def choice(q, options=None, always=False):
 
 
 # ------------------------------------------------------------------ entry
+_COMMON = None
+
+
+def common_words():
+    """Lower-case dictionary words (a proper noun appears there only capitalised)."""
+    global _COMMON
+    if _COMMON is None:
+        _COMMON = set()
+        try:
+            for l in open("/usr/share/dict/american-english", encoding="utf8", errors="ignore"):
+                w = l.strip()
+                if w and w.islower():
+                    _COMMON.add(w.replace("'s", ""))
+        except OSError:
+            pass
+    return _COMMON
+
+
+def truecase(question):
+    """Lower-case questions ("who wrote he ain't heavy he's my brother lyrics") get the capitals that the
+    entity extraction relies on, from Wikipedia titles: multi-word spans that are titles, and single words
+    whose article is a person, place, organisation or work."""
+    body = question.strip()
+    if re.search(r"[A-Z]", body[1:]) or not body:
+        return question
+    W = search.wiki()
+    toks = body.rstrip("?").split()
+    out = list(toks)
+    i = 0
+    while i < len(toks):
+        done = False
+        for n in (5, 4, 3, 2):
+            if i + n > len(toks):
+                continue
+            span = " ".join(toks[i:i + n])
+            if span.split()[0] in STOP and n > 1:
+                continue
+            arts = [a for a in W.title(span) if a["end"] - a["first"] >= 5]
+            if arts:
+                t = max(arts, key=lambda a: a["end"] - a["first"])["t"].split(" (")[0]
+                if len(t.split()) == n and t.lower() == span.lower():
+                    out[i:i + n] = t.split()
+                    i += n
+                    done = True
+                    break
+        if done:
+            continue
+        w = toks[i]
+        if w not in STOP and len(w) > 2 and w.isalpha() and w not in common_words():
+            ty = F.lookup_types([w])[0]
+            if ty in ("PERSON", "PLACE", "ORG", "WORK"):
+                out[i] = w[:1].upper() + w[1:]
+        i += 1
+    res = " ".join(out)
+    res = res[:1].upper() + res[1:]
+    return res + ("?" if not res.endswith("?") else "")
+
+
 def answer(question, options=None):
+    question = truecase(question)
     q = classify(question)
     if options:
         q.options = list(options)

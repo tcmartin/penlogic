@@ -173,7 +173,22 @@ def gather(q, k=40):
                 if h["pid"] not in seen:
                     hits.append(h)
                     seen.add(h["pid"])
+    # DeepQA's title-oriented source: search opening paragraphs only; the article title is a candidate
+    seen = {h["pid"] for h in hits}
+    for h in W.search(qs + " " + boost, k=12, leads=True):
+        h = dict(h, lead_hit=True)
+        if h["pid"] not in seen:
+            hits.append(h)
+            seen.add(h["pid"])
+        else:
+            for x in hits:
+                if x["pid"] == h["pid"]:
+                    x["lead_hit"] = True
     return hits, subj
+
+
+def title_key(t):
+    return cand_key(re.sub(r"\s*\(.*?\)\s*$", "", t))
 
 
 def candidates(q, hits, subj, idf):
@@ -195,7 +210,13 @@ def candidates(q, hits, subj, idf):
             prox = match_frac(qw, stoks)
             if prox < 0.15:
                 continue
-            for surf, a, b, disp in extract(sent, atype):
+            spans = extract(sent, atype)
+            if h.get("lead_hit") and atype not in ("DATE", "NUMBER") and h.get("i") == 0:
+                tt = re.sub(r"\s*\(.*?\)\s*$", "", h["t"])
+                if tt and tt.lower() in sent.lower() and not any(x[0] == tt for x in spans):
+                    i0 = sent.lower().find(tt.lower())
+                    spans = spans + [(sent[i0:i0 + len(tt)], i0, i0 + len(tt), sent[i0:i0 + len(tt)])]
+            for surf, a, b, disp in spans:
                 key = cand_key(surf)
                 if not key:
                     continue
@@ -265,6 +286,10 @@ def featurize(q, cl, hits, subj, leads):
         f["lead_subj"] = 1.0 if any(o[6]["aid"] in subj and o[6].get("i", 1) == 0 for o in c.occ) else 0.0
         f["subj_prox"] = max((o[2] for o in c.occ if o[6]["aid"] in subj), default=0.0)
         f["title"] = 1.0 if c.key in titles else 0.0
+        lead_titles = {title_key(o[6]["t"]) for o in c.occ if o[6].get("lead_hit")}
+        f["lead_title"] = 1.0 if c.key in lead_titles else 0.0
+        f["lead_cov"] = max((o[2] for o in c.occ if o[6].get("lead_hit") and title_key(o[6]["t"]) == c.key), default=0.0)
+        f["same_name_page"] = 1.0 if any(re.search(r"\((?:disambiguation|band|album|song|film|TV series|novel|surname|given name)\)", o[6]["t"]) and title_key(o[6]["t"]) == c.key for o in c.occ) else 0.0
         f["ntok"] = min(len(c.key.split()), 5) / 5
         ld = leads.get(c.key)
         f["has_article"] = 1.0 if ld else 0.0
