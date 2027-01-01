@@ -447,6 +447,27 @@ search, trained on real wording, does worse on it. Rules learned from 2,400 pair
 the vocabulary of those pairs, not new wording. The component is kept for the parser and
 workspace to try, but math-freeze-4 is unchanged and there is no math-freeze-5.
 
+### Round 9: a formaliser on structure frames (dev only, no new freeze)
+
+`gsm2/frameform.py` starts from nonneural-structure's `roleform.py` (structure-freeze-1),
+which reads nnstruct predicate-argument frames instead of wording, and adds, behind
+switches: unit conversion (hours/minutes, feet/inches, pounds/ounces, ...), rates read
+from the dependency tree ("$18 an hour", "20 pages a day", with the duration from "for 5
+hours", another frame of the same doer, or the question), shares of a stock ("loses 20%
+of them", "spends half of his money"), and guards (every narrative number read, no
+numbers in the question, an amount next to a unit is not money).
+
+| | Dev-train (5,000) | Tune (983) | Dev-check (1,490) | Reworded (420) |
+|---|---|---|---|---|
+| roleform as shipped | 12 / 14 | - | - | 0 / 1 |
+| + units, guards, rates, shares | 11 / 15 | 0 / 1 | 4 / 6 | 0 / 1 |
+
+Almost every problem is refused before any extension applies: unhandled predicates,
+numbers left unused, numbers in the question, amounts that are not money. The frames
+carry no rate, share or duration relations, so those are read from the tree here, and
+that reading is narrow. None of it adds a right answer, so math-freeze-4 stays and there
+is no math-freeze-5. The missing frame relations were sent to the structure agent.
+
 ### Reproduce math-freeze-2
 
 ```sh
