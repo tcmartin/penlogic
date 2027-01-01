@@ -33,7 +33,7 @@ def task_of(row, files):
 
 def main(names):
     files = {}
-    for f in sorted((HERE / "gen/data").glob("train-s*.jsonl")):
+    for f in sorted((HERE / "gen/data").glob("train-*.jsonl")):
         for l in open(f):
             d = json.loads(l)
             files[d["id"]] = d
