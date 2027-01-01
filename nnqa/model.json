@@ -53,7 +53,8 @@
  },
  "thresholds": {
   "factoid": 0.65,
-  "choice": 0.94
+  "choice": 0.94,
+  "explanation": 0.85
  },
  "cand1": {
   "bias": 0.0,

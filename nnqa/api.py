@@ -100,6 +100,12 @@ def factoid(q, want_cands=False):
     missing = [c for c in cons if not re.search(r"\b" + re.escape(c) + r"\b", ptxt)]
     if missing:
         conf = min(conf, 0.3)
+    # the support sentence (or its article) must be about something the question names
+    ent_toks = set(t for e in q.entities for t in content(e))
+    if ent_toks:
+        st = set(content(sent)) | set(content(h["t"]))
+        if not (ent_toks & st):
+            conf = min(conf, 0.4)
     res = ok("factoid", top.text, conf, [h], quote=sent)
     if want_cands:
         res["_cands"] = cl
@@ -237,6 +243,7 @@ WHY_CUES = re.compile(r"\b(because|due to|caused by|causes|cause|result(s|ed)? (
 HOW_CUES = re.compile(r"\b(by|through|works|work by|process|uses?|using|allows?|enables?|when|which|then|converts?|produces?|mechanism)\b", re.I)
 
 
+STRONG_CUE = re.compile(r"\b(because|due to|caused by|results? from|as a result of|is the result of|owing to|so that|in order to|works by|by means of|through the process|is produced by|are produced by|occurs when|happens when|is what causes|responsible for)\b", re.I)
 EXPL_SKIP = {"work", "explain", "describe", "happen", "reason", "cause", "caused", "make", "made", "way", "happens", "exactly", "actually", "really", "basically"}
 
 
@@ -297,7 +304,11 @@ def explanation(q, src="wiki"):
             title_rel = 1.0 if tl & set(topic) else (0.5 if tl & set(terms) else 0.0)
             story = 1.0 if (fiction or FICTION.search(s_)) else 0.0
             listy = 1.0 if (len(re.findall(r"\(\d{4}\)|\s[-–]\s", s_)) >= 2 or not re.search(r"\b(is|are|was|were|has|have|can|causes?|makes?|uses?|becomes?|appears?|occurs?|forms?|produces?|results?|allows?|\w+s)\b", s_)) else 0.0
-            sc = m * (1 + 0.3 * cue) + 0.1 * cue - 0.4 * listy + 0.15 * title_rel + 0.05 * h["s"] / top + (0.1 if h["aid"] == subj_aid else 0.0) - 0.5 * story
+            opening = toks[:4]
+            subj_first = 1.0 if any(t in opening or any(soft(t, o) >= 0.8 for o in opening) for t in topic) else 0.0
+            strong = 1.0 if STRONG_CUE.search(s_) else 0.0
+            neg = 1.0 if re.search(r"\b(not|never|no longer)\b", s_) else 0.0
+            sc = m * (1 + 0.3 * cue) + 0.1 * cue + 0.35 * strong + 0.25 * subj_first - 0.4 * listy - 0.2 * neg + 0.15 * title_rel + 0.05 * h["s"] / top + (0.1 if h["aid"] == subj_aid else 0.0) - 0.5 * story
             scored.append((sc, m, cue, hi, si, s_, h, title_rel, story))
     if not scored:
         return refuse("explanation", "no sentence about the topic")
@@ -310,13 +321,20 @@ def explanation(q, src="wiki"):
             chosen.append(cand)
             break
     chosen.sort(key=lambda c: (c[3], c[4]))
-    feats = {"m": best[1], "cue": best[2], "title": best[7], "story": best[8], "n": len(chosen),
+    # structural check: the sentence is about the topic (topic word opens it) and gives a strong reason/mechanism
+    bs = best[5]
+    opening = content(bs)[:3]
+    subj_first = any(t in opening or any(soft(t, o) >= 0.8 for o in opening) for t in topic)
+    strong = re.search(r"\b(because|due to|caused by|results? from|as a result of|is the result of|owing to|so that|in order to|works by|by means of|through the process|is produced by|are produced by|occurs when|happens when|when the)\b", bs, re.I)
+    feats_struct = 1.0 if (subj_first and strong) else 0.0
+    feats = {"struct": feats_struct, "subjfirst": 1.0 if subj_first else 0.0, "strong": 1.0 if strong else 0.0,
+             "m": best[1], "cue": best[2], "title": best[7], "story": best[8], "n": len(chosen),
              "agree": sum(1 for c in scored[:10] if c[6]["aid"] != best[6]["aid"] and c[1] >= 0.5) / 10}
     mdl = rank.model().get("explain")
     if mdl:
         conf = rank._lr("explain", feats)
     else:
-        conf = max(0.0, min(0.9, -0.2 + 0.7 * feats["m"] + 0.15 * feats["cue"] + 0.15 * feats["title"] - 0.4 * feats["story"]))
+        conf = max(0.0, min(0.9, 0.2 + 0.25 * feats["m"] + 0.25 * feats["struct"] + 0.1 * feats["strong"] - 0.4 * feats["story"]))
     text = " ".join(c[5] for c in chosen)
     hs = [c[6] for c in chosen]
     r = ok("explanation", text, conf, hs)
