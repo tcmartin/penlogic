@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAR = os.path.join(HERE, "var")
 PY = "/srv/ai/venvs/pytorch/bin/python"
 GPU_RUN = "/home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh"
-NEED_MB = int(os.environ.get("GPUD_BUDGET_MB", 700))
+NEED_MB = int(os.environ.get("GPUD_BUDGET_MB", 600))
 
 
 def default_socket():

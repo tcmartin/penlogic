@@ -398,7 +398,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--socket", default=default_socket())
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--budget-mb", type=int, default=int(os.environ.get("GPUD_BUDGET_MB", 700)),
+    ap.add_argument("--budget-mb", type=int, default=int(os.environ.get("GPUD_BUDGET_MB", 600)),
                     help="total for this process including the CUDA context (give the same number to gpu_run.sh)")
     ap.add_argument("--floor-mb", type=int, default=600, help="never let the card's free memory fall below this")
     ap.add_argument("--idle-exit", type=float, default=600, help="exit after this many idle seconds (0 = never)")

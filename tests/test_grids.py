@@ -65,33 +65,49 @@ if mode == "search":
         def get(self, k, d=None):
             return None
     cs.KEEP = NoKeep()
+    import os, pickle
+    phase = os.environ.get("PHASE", "both")
+    cache = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "cpu_ref",
+                         f"grids_{os.path.basename(src)}_{n}_d{depth}.pkl")
+    if phase in ("cpu", "both") and not os.path.exists(cache):
+        t0 = time.process_time(); tw = time.time()
+        cpu_sets = []
+        for t, task in enumerate(tasks):
+            cs.reset_memo(); cs.KEEP = NoKeep()
+            r = cs.search([G(p["input"]) for p in task["train"]], [G(p["output"]) for p in task["train"]],
+                          [G(p["input"]) for p in task["test"]], budget=1e9, max_depth=depth, transforms=TF,
+                          max_solutions=1000)
+            cpu_sets.append(sorted((round(c, 3), tuple(pth), tuple(pr)) for c, pth, pr in r))
+        cpu_s = time.process_time() - t0; cpu_wall = time.time() - tw
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        pickle.dump({"sets": cpu_sets, "cpu_s": cpu_s, "cpu_wall": cpu_wall, "load1": os.getloadavg()[0]}, open(cache, "wb"))
+        print(f"cpu reference: {len(tasks)} tasks depth {depth} in {cpu_s:.1f} CPU-s (wall {cpu_wall:.1f} s)")
+    if phase == "cpu":
+        sys.exit(0)
+    ref = pickle.load(open(cache, "rb"))
+    cpu_sets, cpu_s, cpu_wall = ref["sets"], ref["cpu_s"], ref["cpu_wall"]
+    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000)  # warm-up
     t0 = time.time()
     res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True)
     gpu_s = time.time() - t0
     gp = unpack_predictions(header, res)
-    t0 = time.process_time(); tw = time.time()
     agree = dis = 0
-    for t, task in enumerate(tasks):
-        cs.reset_memo(); cs.KEEP = NoKeep()
-        r = cs.search([G(p["input"]) for p in task["train"]], [G(p["output"]) for p in task["train"]],
-                      [G(p["input"]) for p in task["test"]], budget=1e9, max_depth=depth, transforms=TF,
-                      max_solutions=1000)
-        cpu_set = sorted((round(c, 3), tuple(pth), tuple(pr)) for c, pth, pr in r)
+    for t in range(len(tasks)):
         gpu_set = sorted((round(c, 3), pth, tuple(pr)) for c, pth, pr in gp.get(t, []))
-        if cpu_set == gpu_set:
+        if cpu_sets[t] == gpu_set:
             agree += 1
         else:
             dis += 1
             if dis <= 5:
-                print("DISAGREE task", t, "cpu", [(c, p) for c, p, _ in cpu_set][:6], "gpu", [(c, p) for c, p, _ in gpu_set][:6])
-    cpu_s = time.process_time() - t0
+                print("DISAGREE task", t, "cpu", [(c, p) for c, p, _ in cpu_sets[t]][:6], "gpu", [(c, p) for c, p, _ in gpu_set][:6])
     m = header.get("metrics", {})
     print(f"tasks {len(tasks)} depth {depth}: identical {agree}, different {dis}; cpu {cpu_s:.1f} CPU-s "
           f"(wall {cpu_wall:.1f} s), service run {m.get('run_s')} s, wall {gpu_s:.2f} s, metrics {m}")
     from tests.record import record
     record(kernel="grids.search", source=src, tasks=len(tasks), depth=depth, identical=agree, different=dis,
-           cpu_process_s=round(cpu_s, 3), cpu_wall_s=round(cpu_wall, 3), gpu_run_s=m.get("run_s"), gpu_wall_s=round(gpu_s, 3),
-           speedup_run=round(cpu_wall / m["run_s"], 2) if m.get("run_s") else None, grid_evals=m.get("grid_evals"),
+           cpu_process_s=round(cpu_s, 3), cpu_wall_s=round(cpu_wall, 3), cpu_load1=round(ref["load1"], 1),
+           gpu_run_s=m.get("run_s"), gpu_wall_s=round(gpu_s, 3),
+           speedup_run=round(cpu_s / m["run_s"], 2) if m.get("run_s") else None, grid_evals=m.get("grid_evals"),
            frontier=m.get("frontier"), peak_mb=m.get("peak_mb"), free_min_mb=m.get("free_min_mb"),
            occupancy=m.get("occupancy"), solved=sum(1 for t in range(len(tasks)) if gp.get(t)))
     sys.exit(1 if dis else 0)

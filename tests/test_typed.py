@@ -52,45 +52,60 @@ def make_task():
 
 tasks = [make_task() for _ in range(N)]
 arrays, skip = pack(tasks)
+import os, pickle
+phase = os.environ.get("PHASE", "both")
+cache = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "cpu_ref",
+                     f"typed_{N}_d{depth}_s{seed}.pkl")
+if phase in ("cpu", "both") and not os.path.exists(cache):
+    solver = C.ComposeSolver(ops=OPS, fitters={}, max_depth=depth, prefit=False)
+    solver.beam = 10 ** 9           # exhaustive: no beam and no state cap (the CPU default beams depth 3)
+    solver.max_states = 10 ** 9
+    t0 = time.process_time(); tw = time.time()
+    cpu_res = []
+    for t, (ex, q) in enumerate(tasks):
+        xs = tuple(C.freeze(x) for x, _ in ex) + (C.freeze(q),)
+        ys = tuple(C.freeze(y) for _, y in ex)
+        S = solver.states(xs, ys)
+        cpu_res.append((True, list(S[ys][1]), C.freeze(S[ys][2][-1])) if ys in S else (False, None, None))
+    cpu_s = time.process_time() - t0; cpu_wall = time.time() - tw
+    os.makedirs(os.path.dirname(cache), exist_ok=True)
+    pickle.dump({"res": cpu_res, "cpu_s": cpu_s, "cpu_wall": cpu_wall, "load1": os.getloadavg()[0]}, open(cache, "wb"))
+    print(f"cpu reference: {N} tasks depth {depth} in {cpu_s:.2f} CPU-s (wall {cpu_wall:.1f} s)")
+if phase == "cpu":
+    sys.exit(0)
+ref = pickle.load(open(cache, "rb"))
+cpu_res, cpu_s, cpu_wall = ref["res"], ref["cpu_s"], ref["cpu_wall"]
+gpu = GPU("test-typed", socket_path=sock, autostart=False, wait=30, fallback=False)
+gpu.call("typed.search", *arrays, depth=depth)   # warm-up
 t0 = time.time()
-res, info = GPU("test-typed", socket_path=sock, autostart=False, wait=30, fallback=False).call(
-    "typed.search", *arrays, depth=depth, info=True)
+res, info = gpu.call("typed.search", *arrays, depth=depth, info=True)
 wall = time.time() - t0
 gres = {r["task"]: r for r in info["results"]}
 print("packed-out (cpu only):", len(skip), "overflow:", len(info["overflow"]))
 ovf = set(info["overflow"])
-
-solver = C.ComposeSolver(ops=OPS, fitters={}, max_depth=depth, prefit=False)
-solver.beam = 10 ** 9           # exhaustive: no beam and no state cap (matches depth <= 2 exactly; the CPU default beams depth 3)
-solver.max_states = 10 ** 9
-t0 = time.process_time(); tw = time.time()
 same = diff = skipped = reached = 0
 for t, (ex, q) in enumerate(tasks):
-    xs = tuple(C.freeze(x) for x, _ in ex) + (C.freeze(q),)
-    ys = tuple(C.freeze(y) for _, y in ex)
-    S = solver.states(xs, ys)
-    cpu = (True, list(S[ys][1]), C.freeze(S[ys][2][-1])) if ys in S else (False, None, None)
+    cpu = cpu_res[t]
     if t in skip or t in ovf:
         skipped += 1
         continue
     g = gres[t]
     ga = C.freeze(g["answer"]) if g["reached"] else None
-    gpu = (g["reached"], g["program"] if g["reached"] else None, ga)
-    if cpu == gpu:
+    gpu_r = (g["reached"], g["program"] if g["reached"] else None, ga)
+    if cpu == gpu_r:
         same += 1
         reached += cpu[0]
     else:
         diff += 1
         if diff <= 5:
-            print("DIFF", t, ex, q, "cpu", cpu, "gpu", gpu)
-cpu_s = time.process_time() - t0; cpu_wall = time.time() - tw
+            print("DIFF", t, ex, q, "cpu", cpu, "gpu", gpu_r)
 from tests.record import record
 m = info["metrics"]
 record(kernel="typed.search", tasks=N, depth=depth, identical=same, different=diff, overflow=skipped, reached=reached,
-       cpu_process_s=round(cpu_s, 3), cpu_wall_s=round(cpu_wall, 3), gpu_run_s=m["run_s"], gpu_wall_s=round(wall, 3),
-       speedup_run=round(cpu_wall / m["run_s"], 2), value_evals=m.get("value_evals"), frontier=m.get("frontier"),
-       peak_mb=m.get("peak_mb"), free_min_mb=m.get("free_min_mb"))
+       cpu_process_s=round(cpu_s, 3), cpu_wall_s=round(cpu_wall, 3), cpu_load1=round(ref["load1"], 1), gpu_run_s=m["run_s"],
+       gpu_wall_s=round(wall, 3), speedup_run=round(cpu_s / m["run_s"], 2), value_evals=m.get("value_evals"),
+       frontier=m.get("frontier"), peak_mb=m.get("peak_mb"), free_min_mb=m.get("free_min_mb"))
 print(f"tasks {N} depth {depth}: identical {same} (reached {reached}), different {diff}, skipped/overflow {skipped}; "
-      f"cpu {cpu_s:.2f} CPU-s ({N / cpu_s:.0f} tasks/CPU-s); service wall {wall:.2f} s ({N / wall:.0f} tasks/s); "
-      f"metrics {info['metrics']}")
+      f"cpu {cpu_s:.2f} CPU-s ({N / cpu_s:.0f} tasks/CPU-s); service run {m['run_s']:.2f} s ({N / m['run_s']:.0f} tasks/s), "
+      f"wall {wall:.2f} s; metrics {info['metrics']}")
 sys.exit(1 if diff else 0)
