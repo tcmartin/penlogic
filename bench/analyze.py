@@ -137,7 +137,21 @@ def words(cfgs=None):
             sh = stats([(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rows if r["split"] == "held" and r["kind"] == kind], t)
             out.setdefault(cfg, {"threshold": t, "n": len(rows)})[kind] = {"tune": st, "held": sh}
             print(f"{cfg:22s} {t:5.2f}  {kind:5s} {fmt(st):44s}  {fmt(sh)}")
-        # known relations: query in the hand list or not
+            # two thresholds, one for recognised/induced answers and one for learned ones, tuned jointly on TUNE
+        if "noloo" not in cfg:
+            def items(rr, tr, tl):
+                return [(r["ok"] if r["answer"] is not None else None, 1.0 if r["conf"] >= (tl if r["rkind"] == "learn" else tr) else 0.0) for r in rr]
+            grid = sorted({round(r["conf"], 3) for r in rows} | {0.0, 1.01})
+            tr_rows = [r for r in rows if r["split"] == "tune"]
+            best = max(((sum(1 for ok, c in items(tr_rows, a, b) if ok and c) - sum(1 for ok, c in items(tr_rows, a, b) if ok is False and c), a, b)
+                        for a in grid for b in grid), key=lambda x: x[0])
+            _, ta, tb = best
+            for kind in ("known", "made"):
+                st = stats(items([r for r in rows if r["split"] == "tune" and r["kind"] == kind], ta, tb), 0.5)
+                sh = stats(items([r for r in rows if r["split"] == "held" and r["kind"] == kind], ta, tb), 0.5)
+                out[cfg][kind + "_2thr"] = {"t_recognize": ta, "t_learn": tb, "tune": st, "held": sh}
+                print(f"{cfg + ' (2 thr)':22s} {ta:.2f}/{tb:.2f} {kind:5s} {fmt(st):44s}  {fmt(sh)}")
+    # known relations: query in the hand list or not
         for qin in (True, False):
             sh = stats([(r["ok"] if r["answer"] is not None else None, r["conf"]) for r in rows if r["kind"] == "known" and r["qin"] is qin and not r["family"].startswith("str:")], t)
             out[cfg][f"known_rel_query_in_list={qin}"] = sh

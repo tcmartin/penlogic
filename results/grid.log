@@ -1,17 +1,30 @@
-tune color_map 17s
+tune color_map 16s
 tune border 32s
-tune checker_bg 49s
-tune ray_right 67s
-tune grow_same 95s
-held enclosed_fill 106s
-held mirror_lr 111s
-held remove_isolated 133s
-held ray_down 152s
-held size_recolor 166s
-held cross_lines 204s
-held outline 222s
+tune checker_bg 51s
+tune ray_right 70s
+tune grow_same 100s
+held enclosed_fill 114s
+held mirror_lr 120s
+held remove_isolated 144s
+held ray_down 165s
+held size_recolor 181s
+held cross_lines 221s
+held outline 242s
+blind diag_ray 357s
+blind largest_object 377s
+blind fill_between 394s
+blind shift_right 418s
+blind corner_mark 464s
+blind two_color_swap 495s
 tune threshold 0.0  97.0% right,   3.0% wrong (prec  97.0%) | no threshold  97.0% right,   3.0% wrong (prec  97.0%)
 held threshold 0.0  92.9% right,   4.3% wrong (prec  95.6%) | no threshold  92.9% right,   4.3% wrong (prec  95.6%)
+blind threshold 0.0  57.5% right,  23.8% wrong (prec  70.8%) | no threshold  57.5% right,  23.8% wrong (prec  70.8%)
+  blind corner_mark       57.5% right,  37.5% wrong (prec  60.5%)
+  blind diag_ray           0.0% right,   0.0% wrong (prec   0.0%)
+  blind fill_between      87.5% right,  12.5% wrong (prec  87.5%)
+  blind largest_object    37.5% right,  55.0% wrong (prec  40.5%)
+  blind shift_right       85.0% right,  15.0% wrong (prec  85.0%)
+  blind two_color_swap    77.5% right,  22.5% wrong (prec  77.5%)
   held cross_lines       97.5% right,   2.5% wrong (prec  97.5%)
   held enclosed_fill    100.0% right,   0.0% wrong (prec 100.0%)
   held mirror_lr        100.0% right,   0.0% wrong (prec 100.0%)
