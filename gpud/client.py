@@ -136,6 +136,9 @@ class GPU:
     def kernels(self):
         return self._request({"op": "kernels"})[0]["kernels"]
 
+    def reload(self):
+        return self._request({"op": "reload"})[0]
+
     def shutdown(self, reason="client request"):
         try:
             return self._request({"op": "shutdown", "reason": reason})[0]
@@ -166,7 +169,7 @@ class GPU:
         header = {"op": "run", "kernel": kernel, "params": params, "inputs": specs, "client": self.client,
                   "priority": priority}
         t0 = time.time()
-        tries, started, delay = 0, False, 0.2
+        tries, started, delay, ooms = 0, False, 0.2, 0
         last_err = None
         while True:
             tries += 1
@@ -192,7 +195,13 @@ class GPU:
                         last_err = ph.get("error")
                     else:
                         continue
-                elif st in ("busy", "shutdown", "oom"):
+                elif st == "oom":
+                    # the job doesn't fit the service's memory right now; one retry, then the CPU fallback
+                    last_err = f"oom: {h.get('error')}"
+                    ooms += 1
+                    if ooms >= 2:
+                        break
+                elif st in ("busy", "shutdown"):
                     last_err = f"{st}: {h.get('error')}"
                 else:
                     raise KernelError(f"{kernel}: {h.get('error')}")
@@ -215,8 +224,8 @@ class GPU:
 
 def _main():
     import argparse
-    ap = argparse.ArgumentParser(description="gpud control: start | stop | status | kernels")
-    ap.add_argument("cmd", choices=["start", "stop", "status", "kernels"])
+    ap = argparse.ArgumentParser(description="gpud control: start | stop | status | kernels | reload")
+    ap.add_argument("cmd", choices=["start", "stop", "status", "kernels", "reload"])
     ap.add_argument("--wait", type=float, default=0)
     ap.add_argument("--budget-mb", type=int, default=NEED_MB)
     ap.add_argument("--idle-exit", type=float, default=600)
@@ -226,6 +235,8 @@ def _main():
         print("started" if start_service(a.budget_mb, a.wait, a.idle_exit) else "already running or queued")
         if a.wait:
             print("ready" if g.ping() else "not ready yet (gpu_run.sh may be waiting for room)")
+    elif a.cmd == "reload":
+        print(g.reload())
     elif a.cmd == "stop":
         print(g.shutdown() or "not running")
     elif a.cmd == "status":

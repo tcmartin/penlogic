@@ -1,142 +1,138 @@
 """Throughput qualification for the (a) kernels on the continual agent's real sizes (Glimmer space, d = 1792).
 
 CPU side: the agent's own code where it exists (nonneural-continual continual.weights: SuffRidge, Scatter,
-Scatter.adapter, kernel_ridge_predict), numpy otherwise, in this process (warm, timed with wall clock and
-process time). GPU side: the same inputs through gpud; the service's own job metrics give run time. Results
-must agree to rounding (relative error printed). Writes one JSON line per workload to results/qualify.jsonl.
+Scatter.adapter, kernel_ridge_predict), numpy otherwise, warm, timed with wall clock and process time; cached in
+results/cpu_ref/linalg.pkl (PHASE=cpu computes it, PHASE=gpu only compares). GPU side: the same inputs through
+gpud, best of 3 warm runs by the service's own run time. Results must agree to rounding (relative error shown).
+One JSON line per workload goes to results/qualify.jsonl.
 
-    python tools/qualify_linalg.py [SOCKET]
+    PHASE=cpu|gpu|both python tools/qualify_linalg.py [SOCKET]
 """
-import json, os, sys, time
+import json, os, pickle, sys, time
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 sys.path.insert(0, "/home/trevor/Projects/Research/nonneural-continual")
 from continual.weights import SuffRidge, Scatter, kernel_ridge_predict
-from gpud.client import GPU
 from gpud import cpu
+from tests.record import record
 
+phase = os.environ.get("PHASE", "both")
 sock = sys.argv[1] if len(sys.argv) > 1 else None
-g = GPU("qualify-linalg", socket_path=sock, autostart=False, wait=60, fallback=False)
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "qualify.jsonl")
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
-rng = np.random.default_rng(0)
+CACHE = os.path.join(ROOT, "results", "cpu_ref", "linalg.pkl")
 D = 1792
+rng = np.random.default_rng(0)
+
+# ---------------- workloads (deterministic inputs)
+X = rng.standard_normal((20000, D)).astype(np.float32)
+Y = rng.standard_normal((20000, 5))
+E = 2000
+Xs = rng.standard_normal((E * 10, D)).astype(np.float32)
+lab = rng.integers(0, 4, E * 10)
+grp = np.repeat(np.arange(E), 10)
+NE = 5000
+Fs = rng.standard_normal((NE, 10, D)).astype(np.float32) / 40
+ys = np.stack([rng.permutation(np.arange(10) % 5) for _ in range(NE)])
+Fq = rng.standard_normal((NE, 5, D)).astype(np.float32) / 40
+d2 = 512
+X2 = X[:, :d2].astype(np.float64)
+bits, K = 22, 80
+wt = rng.standard_normal((1 << bits) + K).astype(np.float32)
+feats = rng.integers(0, 2 ** 63, (50000, 80), dtype=np.uint64)
+lams = [0.01, 0.1, 0.3, 1, 3, 10, 30, 100]
 
 
-def rel(a, b):
-    a = a if isinstance(a, (tuple, list)) else (a,)
-    b = b if isinstance(b, (tuple, list)) else (b,)
-    return max(float(np.max(np.abs(np.asarray(x, float) - np.asarray(y, float)))) / max(1e-300, float(np.max(np.abs(np.asarray(y, float)))))
-               for x, y in zip(a, b))
+def cpu_gram():
+    s = SuffRidge(D, 5)
+    for i in range(0, len(X), 2000):
+        s.update(X[i:i + 2000], Y[i:i + 2000])
+    return s.A, s.b
 
 
-def timed_cpu(fn, reps=1):
-    fn()  # warm
+def cpu_scatter():
+    sc = Scatter(D)
+    for e in range(E):
+        sc.update(Xs[e * 10:(e + 1) * 10], lab[e * 10:(e + 1) * 10])
+    return sc
+
+
+def timed(fn, reps=1):
+    fn()
     t, c = time.time(), time.process_time()
     for _ in range(reps):
         r = fn()
     return r, (time.time() - t) / reps, (time.process_time() - c) / reps
 
 
-def timed_gpu(kernel, *a, reps=3, **p):
-    g.call(kernel, *a, **p)  # warm
+if phase in ("cpu", "both") and not os.path.exists(CACHE):
+    ref = {}
+    ref["gram"] = timed(cpu_gram)
+    A, B = ref["gram"][0]
+    s = SuffRidge(D, 5, lam=1.0); s.A, s.b = A, B
+    ref["ridge"] = timed(s.solve)
+    ref["ridge_sweep"] = timed(lambda: np.stack([np.linalg.solve(A + l * np.eye(D), B) for l in lams]))
+    r = timed(cpu_scatter)
+    sc = r[0]
+    ref["scatter"] = ((sc.Sw, sc.Sb), r[1], r[2])
+    ref["scatter_n"] = (sc.nw, sc.nb)
+    r = timed(lambda: sc.adapter(32))
+    ref["adapter"] = ((np.abs(r[0][0]), r[0][1]), r[1], r[2])
+    ref["kernel_ridge"] = timed(lambda: np.stack([kernel_ridge_predict(Fs[i], list(ys[i]), Fq[i])[0] for i in range(NE)]))
+    ref["rls"] = timed(lambda: cpu.rls({"block": 256}, np.eye(d2), np.zeros((d2, 5)), X2, Y))
+    ref["hashed"] = timed(lambda: cpu.hashed_score({"bits": bits, "nclass": K}, wt, feats))
+    ref["load1"] = os.getloadavg()[0]
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    pickle.dump(ref, open(CACHE, "wb"))
+    print("cpu reference done", {k: (round(v[1], 3), round(v[2], 3)) for k, v in ref.items() if isinstance(v, tuple) and len(v) == 3})
+if phase == "cpu":
+    sys.exit(0)
+
+from gpud.client import GPU
+g = GPU("qualify-linalg", socket_path=sock, autostart=False, wait=60, fallback=False)
+ref = pickle.load(open(CACHE, "rb"))
+
+
+def rel(a, b):
+    a = a if isinstance(a, (tuple, list)) else (a,)
+    b = b if isinstance(b, (tuple, list)) else (b,)
+    return max(float(np.max(np.abs(np.asarray(x, float) - np.asarray(y, float)))) /
+               max(1e-300, float(np.max(np.abs(np.asarray(y, float))))) for x, y in zip(a, b))
+
+
+def run(name, key, items, unit, note, kernel, *args, post=lambda r: r, **params):
+    g.call(kernel, *args, **params)       # warm
     best = None
-    for _ in range(reps):
+    for _ in range(3):
         t = time.time()
-        r, info = g.call(kernel, *a, info=True, **p)
+        r, info = g.call(kernel, *args, info=True, **params)
         w = time.time() - t
         if best is None or info["metrics"]["run_s"] < best[1]["metrics"]["run_s"]:
             best = (r, info, w)
-    return best
-
-
-def report(name, items, unit, cpu_r, cpu_wall, cpu_cpu, gpu_r, info, wall, note=""):
+    r, info, w = best
+    cr, cw, cc = ref[key]
     m = info["metrics"]
-    err = rel(gpu_r, cpu_r)
-    rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "kernel": name, "items": items, "unit": unit,
-           "cpu_wall_s": round(cpu_wall, 4), "cpu_process_s": round(cpu_cpu, 4), "gpu_run_s": m["run_s"],
-           "gpu_wall_s": round(wall, 4), "speedup_run": round(cpu_wall / m["run_s"], 2),
-           "speedup_wall": round(cpu_wall / wall, 2), "rel_err": err, "peak_mb": m["peak_mb"],
-           "free_min_mb": m["free_min_mb"], "occupancy": m.get("occupancy"), "load1": os.getloadavg()[0], "note": note}
+    rec = record(kernel=name, items=items, unit=unit, cpu_wall_s=round(cw, 4), cpu_process_s=round(cc, 4),
+                 gpu_run_s=m["run_s"], gpu_wall_s=round(w, 4), speedup_run=round(cc / m["run_s"], 2),
+                 speedup_wall_vs_cpu_wall=round(cw / w, 2), rel_err=rel(post(r), cr), peak_mb=m["peak_mb"],
+                 free_min_mb=m["free_min_mb"], occupancy=m.get("occupancy"), cpu_load1=round(ref["load1"], 1), note=note)
     print(json.dumps(rec), flush=True)
-    with open(OUT, "a") as f:
-        f.write(json.dumps(rec) + "\n")
 
 
-# 1. sufficient statistics: XᵀX, Xᵀy over 20k Glimmer-feature rows (the agent: SuffRidge.update)
-X = rng.standard_normal((20000, D)).astype(np.float32)
-Y = rng.standard_normal((20000, 5))
-def cpu_gram():
-    s = SuffRidge(D, 5)
-    for i in range(0, len(X), 2000):
-        s.update(X[i:i + 2000], Y[i:i + 2000])
-    return s.A, s.b
-r, w, c = timed_cpu(cpu_gram)
-gr, info, gw = timed_gpu("linalg.gram", X, Y)
-report("linalg.gram f64", 20000, "rows", r, w, c, gr, info, gw, "d=1792, agent SuffRidge.update")
-gr32, info32, gw32 = timed_gpu("linalg.gram", X, Y, dtype="float32")
-report("linalg.gram f32", 20000, "rows", r, w, c, gr32, info32, gw32, "d=1792, float32 on GPU (rel err vs f64 CPU)")
-
-# 2. ridge solve at d = 1792 (SuffRidge.solve), and a sweep of 8 lambdas
-A, B = r
-s = SuffRidge(D, 5, lam=1.0); s.A, s.b = A, B
-r2, w2, c2 = timed_cpu(s.solve)
-gr2, info2, gw2 = timed_gpu("linalg.ridge", A, B, lam=1.0)
-report("linalg.ridge", 1, "solves", r2, w2, c2, gr2, info2, gw2, "d=1792, agent SuffRidge.solve")
-lams = [0.01, 0.1, 0.3, 1, 3, 10, 30, 100]
-r3, w3, c3 = timed_cpu(lambda: np.stack([np.linalg.solve(A + l * np.eye(D), B) for l in lams]))
-gr3, info3, gw3 = timed_gpu("linalg.ridge", A, B, lam=lams)
-report("linalg.ridge sweep", 8, "solves", r3, w3, c3, gr3, info3, gw3, "d=1792, 8 lambdas")
-
-# 3. scatter statistics: 2000 support sets of 10 words, 4 classes (the agent: Scatter.update per episode)
-E = 2000
-Xs = rng.standard_normal((E * 10, D)).astype(np.float32)
-lab = rng.integers(0, 4, E * 10); grp = np.repeat(np.arange(E), 10)
-def cpu_scatter():
-    sc = Scatter(D)
-    for e in range(E):
-        sc.update(Xs[e * 10:(e + 1) * 10], lab[e * 10:(e + 1) * 10])
-    return sc.Sw, sc.Sb
-r4, w4, c4 = timed_cpu(cpu_scatter)
-gr4, info4, gw4 = timed_gpu("linalg.scatter", Xs, lab, grp)
-report("linalg.scatter", E, "episodes", r4, w4, c4, gr4, info4, gw4, "d=1792, agent Scatter.update")
-
-# 4. the adapter's closed form (two eigh + cholesky at 1792)
-sc = Scatter(D)
-for e in range(E):
-    sc.update(Xs[e * 10:(e + 1) * 10], lab[e * 10:(e + 1) * 10])
-r5, w5, c5 = timed_cpu(lambda: sc.adapter(32))
-gr5, info5, gw5 = timed_gpu("linalg.adapter", sc.Sw, sc.Sb, nw=sc.nw, nb=sc.nb, r=32)
-report("linalg.adapter", 1, "adapters", (np.abs(r5[0]), r5[1]), w5, c5, (np.abs(gr5[0]), gr5[1]), info5, gw5,
-       "d=1792, agent Scatter.adapter (|W|: eigenvector signs are arbitrary)")
-
-# 5. few-shot kernel ridge for 5000 episodes (10 support, 5 query, 5 classes): the agent's kernel_ridge_predict
-NE = 5000
-Fs = rng.standard_normal((NE, 10, D)).astype(np.float32) / 40
-ys = np.stack([rng.permutation(np.arange(10) % 5) for _ in range(NE)])     # every class twice per support set
-Fq = rng.standard_normal((NE, 5, D)).astype(np.float32) / 40
-def cpu_kr():
-    return np.stack([kernel_ridge_predict(Fs[i], list(ys[i]), Fq[i])[0] for i in range(NE)])
-r6, w6, c6 = timed_cpu(cpu_kr)
-Yo = np.eye(5)[ys]
-gr6, info6, gw6 = timed_gpu("linalg.kernel_ridge", Fs, Yo, Fq)
-report("linalg.kernel_ridge", NE, "episodes", r6, w6, c6, gr6, info6, gw6,
-       "10 support x 1792, agent kernel_ridge_predict per episode")
-
-# 6. recursive least squares over 20k rows in blocks of 256 at d = 1792 ... too slow on CPU at full d; use d = 512
-d2 = 512
-X2, Y2 = X[:20000, :d2].astype(np.float64), Y
-P0, W0 = np.eye(d2), np.zeros((d2, 5))
-r7, w7, c7 = timed_cpu(lambda: cpu.rls({"block": 256}, P0, W0, X2, Y2))
-gr7, info7, gw7 = timed_gpu("linalg.rls", P0, W0, X2, Y2, block=256, reps=2)
-report("linalg.rls", 20000, "rows", r7, w7, c7, gr7, info7, gw7, "d=512, block 256 (numpy reference)")
-
-# 7. hashed perceptron scoring (structure parser's core.c score(); numpy reference, the agent's C is faster)
-bits, K = 22, 80
-wt = rng.standard_normal((1 << bits) + K).astype(np.float32)
-feats = rng.integers(0, 2 ** 63, (50000, 80), dtype=np.uint64)
-ref = g.ref("hashed-w", wt)
-r8, w8, c8 = timed_cpu(lambda: cpu.hashed_score({"bits": bits, "nclass": K}, wt, feats))
-gr8, info8, gw8 = timed_gpu("hashed.score", ref, feats, bits=bits, nclass=K)
-report("hashed.score", 50000, "rows", r8, w8, c8, gr8, info8, gw8, "80 features x 80 classes, 2^22 table (numpy ref)")
+run("linalg.gram f64", "gram", 20000, "rows", "d=1792 fp64 vs agent SuffRidge.update", "linalg.gram", X, Y)
+run("linalg.gram f32", "gram", 20000, "rows", "d=1792, fp32 on GPU vs fp64 CPU", "linalg.gram", X, Y, dtype="float32")
+A, B = ref["gram"][0]
+run("linalg.ridge", "ridge", 1, "solves", "d=1792 vs SuffRidge.solve", "linalg.ridge", A, B, lam=1.0)
+run("linalg.ridge sweep", "ridge_sweep", 8, "solves", "d=1792, 8 lambdas", "linalg.ridge", A, B, lam=lams)
+run("linalg.scatter", "scatter", E, "episodes", "2000 support sets x 10 rows, d=1792 vs Scatter.update",
+    "linalg.scatter", Xs, lab, grp)
+Sw, Sb = ref["scatter"][0]
+nw, nb = ref["scatter_n"]
+run("linalg.adapter", "adapter", 1, "adapters", "d=1792 vs Scatter.adapter (|W|)", "linalg.adapter", Sw, Sb,
+    nw=nw, nb=nb, r=32, post=lambda r: (np.abs(r[0]), r[1]))
+run("linalg.kernel_ridge", "kernel_ridge", NE, "episodes", "10 support x 1792 vs kernel_ridge_predict per episode",
+    "linalg.kernel_ridge", Fs, np.eye(5)[ys], Fq)
+run("linalg.rls", "rls", 20000, "rows", "d=512, blocks of 256 (numpy reference)", "linalg.rls", np.eye(d2),
+    np.zeros((d2, 5)), X2, Y, block=256)
+run("hashed.score", "hashed", 50000, "rows", "80 features x 80 classes, 2^22 table, numpy reference",
+    "hashed.score", g.ref("qual-hashed-w", wt), feats, bits=bits, nclass=K)
 print("stats", g.stats())

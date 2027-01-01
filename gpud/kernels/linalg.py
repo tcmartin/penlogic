@@ -203,18 +203,28 @@ def adapter(ctx, p, Sw, Sb):
     d = Sw.shape[0]
     r = int(p.get("r", 32))
     shrink = float(p.get("shrink", 0.5))
-    Swt = ctx.t(Sw, dt) / float(p["nw"])
-    Sbt = ctx.t(Sb, dt) / float(p["nb"])
-    I = torch.eye(d, dtype=dt, device=ctx.device)
-    Swt = (1 - shrink) * Swt + shrink * torch.trace(Swt) / d * I
-    ev, U = torch.linalg.eigh(Swt)
-    ev = ev.clamp(min=1e-9)
-    Wh = U / ev.sqrt()
-    M = Wh.T @ Sbt @ Wh
+    # in-place and freed as soon as possible: peak is about five d x d matrices plus the eigh workspace
+    A = ctx.t(Sw, dt)
+    A /= float(p["nw"])
+    tr = float(torch.trace(A))
+    A *= (1 - shrink)
+    A.diagonal().add_(shrink * tr / d)
+    ev, U = torch.linalg.eigh(A)
+    del A
+    U /= ev.clamp(min=1e-9).sqrt()                      # Wh (whitening)
+    Sbt = ctx.t(Sb, dt)
+    Sbt /= float(p["nb"])
+    T = Sbt @ U
+    M = U.T @ T
+    del T
     e2, V = torch.linalg.eigh(M)
+    del M
     idx = torch.argsort(-e2)[:r]
-    W = (Wh @ V[:, idx]).T
-    Lc = torch.linalg.cholesky(Sbt + 1e-9 * I)
+    W = (U @ V[:, idx]).T
+    del U, V
+    Sbt.diagonal().add_(1e-9)
+    Lc = torch.linalg.cholesky(Sbt)
+    del Sbt
     W = W * (1.0 / max(1e-9, float(torch.sqrt(torch.mean(torch.sum((W @ Lc) ** 2, 1))))))
     ctx.items += 1
     return {}, [ctx.np(W), ctx.np(e2[idx])]

@@ -36,6 +36,21 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAR = os.path.join(HERE, "var")
 
 
+def own_gpu_mb():
+    """This process's memory on the card as the driver sees it (context + libraries + allocations), MB."""
+    import subprocess
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=10).stdout
+        for line in out.splitlines():
+            pid, mb = [x.strip() for x in line.split(",")]
+            if int(pid) == os.getpid():
+                return int(mb) - (torch.cuda.memory_reserved() >> 20)
+    except Exception:
+        pass
+    return None
+
+
 def default_socket():
     base = os.environ.get("XDG_RUNTIME_DIR") or VAR
     return os.path.join(base, "nonneural-gpu", "gpud.sock")
@@ -144,9 +159,15 @@ class Server:
         self.log = Log(os.path.join(VAR, "events.jsonl"))
         self.jobs_log = Log(os.path.join(VAR, "jobs.jsonl"))
         self.device = torch.device(args.device)
+        if self.device.type == "cuda" and self.device.index is None:
+            self.device = torch.device("cuda", 0)
         torch.set_num_threads(1)
         torch.backends.cuda.matmul.allow_tf32 = False     # exact fp32 unless a job asks otherwise
         torch.backends.cudnn.allow_tf32 = False
+        # cuSOLVER only: PyTorch's default heuristics can route eigh to MAGMA, whose first use took 32 s and
+        # ~1.1 GB of device memory outside the caching allocator (seen Jan 1: free fell to 274 MB beside Glimmer)
+        if self.device.type == "cuda":
+            torch.backends.cuda.preferred_linalg_library("cusolver")
         self.stopping = threading.Event()
         self.last_activity = time.time()
         self.active = 0
@@ -157,17 +178,18 @@ class Server:
         self.queue = JobQueue(args.max_jobs, args.max_queue_mb * MB)
         self.jid = 0
         self.jid_lock = threading.Lock()
+        self.worker_lock = threading.Lock()
 
     # ---------------------------------------------------------------- start / stop
     def start(self):
         t0 = time.time()
-        free0 = torch.cuda.mem_get_info(self.device)[0] if self.device.type == "cuda" else 0
         if self.device.type == "cuda":
             torch.zeros(1, device=self.device)
             a = torch.randn(64, 64, device=self.device)
             torch.linalg.solve(a @ a.T + 64 * torch.eye(64, device=self.device), a)   # load cuBLAS/cuSOLVER now
+            torch.linalg.eigh(a @ a.T)
             torch.cuda.synchronize()
-            self.context_mb = (free0 - torch.cuda.mem_get_info(self.device)[0]) // MB
+            self.context_mb = own_gpu_mb() or 350
         else:
             self.context_mb = 0
         pool_mb = max(32, self.args.budget_mb - max(self.context_mb, 0))
@@ -259,12 +281,33 @@ class Server:
                 for k in hdr.get("keys", []):
                     self.cache.pop(k, None)
             return {}, []
+        if op == "reload":
+            return self.reload(), []
         if op == "shutdown":
             self.shutdown(hdr.get("reason", "requested"))
             return {}, []
         if op == "run":
             return self.run(hdr, arrays)
         return {"status": "error", "error": f"unknown op {op!r}"}, []
+
+    def reload(self):
+        """Re-import the kernel modules in place (new code without giving up the GPU slot). The worker takes
+        the registry lock between jobs, so no job runs half old, half new."""
+        import importlib
+        from . import registry, kernels
+        with self.worker_lock:
+            before = dict(KERNELS)
+            try:
+                for name in list(sys.modules):
+                    if name.startswith("gpud.kernels.") and sys.modules[name] is not None:
+                        importlib.reload(sys.modules[name])
+                importlib.reload(kernels)
+            except Exception as e:
+                KERNELS.clear(); KERNELS.update(before)
+                self.log("reload_failed", error=repr(e))
+                return {"status": "error", "error": f"reload failed, old kernels kept: {e!r}"}
+        self.log("reload", kernels=sorted(KERNELS))
+        return {"kernels": sorted(KERNELS)}
 
     def stats(self):
         g = self.gov
@@ -341,7 +384,8 @@ class Server:
                     group += self.queue.take_matching(
                         lambda j: j.kernel == job.kernel and k.batch_key(j.params, j.inputs) == key,
                         int(job.params.get("max_batch", 256)) - 1)
-            self.execute(k, group)
+            with self.worker_lock:
+                self.execute(k, group)
             self.last_activity = time.time()
 
     def execute(self, k, group):
