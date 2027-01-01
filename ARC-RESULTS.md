@@ -4,6 +4,17 @@ The solver in `arcsolve/` is plain Python (standard library only). No neural net
 point. It sees the demonstration pairs and the test inputs, never the test outputs. How the parts fit
 together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC-MAP.md).
 
+## Sealed scores so far (each scored once by the main session, totals only)
+
+| Tag | ARC-AGI-1 evaluation, pass@2 (first) | ARC-AGI-2 evaluation | ARC-AGI-1 proxy at freeze |
+|---|---:|---:|---:|
+| arc-freeze-1 | 102.5/400 = 25.6% | 1/120 = 0.83% | 32.9% |
+| arc-freeze-2 | 117/400 = 29.25% (27.88%) | 2/120 = 1.67% | 34.2% |
+| arc-freeze-3 | 119/400 = 29.75% (28.12%) | 2/120 = 1.67% (same predictions as freeze-2) | 34.9% |
+
+The proxy over-predicts ARC-AGI-1 by about 5 points, steadily (4.95 and 5.15). It ranks the freezes
+correctly; the freeze-2 to freeze-3 gain on the proxy (0.7) became 0.5 points on the sealed set.
+
 ## Scores at freeze-4 (tag `arc-freeze-4`, commit b4a6300)
 
 Sealed result of freeze-2 (scored once by the main session): ARC-AGI-1 evaluation 117/400 = 29.25% pass@2
