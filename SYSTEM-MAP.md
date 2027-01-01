@@ -481,6 +481,23 @@ word ignorable), answer kind and used values. The values now spread (mean 0.91; 
 train 139/1/20 -> 138/1/21, dev-train 62/9/89 unchanged, blind 1 112/31/77 -> 111/32/77, families unchanged.
 Not installed.
 
+**Final numbers of this round (commit below; fallback on, soft coverage; pass / wrong / refused).** train
+454/3/31; check split 98/5/9 (second look); dev-train 168/44/239; dev-check 42/18/75 and style-held-out 19/10/55
+(second look; without the fallback and coverage they were 46/14/75 and 20/9/55); golden 156/1/11 with no
+regressions, but 121,848 bytes of 90,000.
+
+Fresh blind set 4 (300, written blind, scored once per system; A = example style, B = varied single-turn,
+C = multi-turn with tools, "outside" = 20 questions outside the skills, where refusing is right):
+
+| System | all | A (100) | B (80) | C (100) | outside (20) |
+|---|---|---|---|---|---|
+| learn-freeze-6 | 58/45/197 | 15/9/76 | 30/11/39 | 13/25/62 | 0/0/20 |
+| new alone | 86/57/157 | 27/14/59 | 41/12/27 | 17/30/53 | 1/1/18 |
+| new + fallback | 87/68/145 | 27/14/59 | 42/13/25 | 17/40/43 | 1/1/18 |
+
+Pass minus twice wrong: freeze-6 -32, new alone -28, with fallback -49. Multi-turn requests with tool results
+(part C) are where both systems give most wrong answers; the fallback adds 10 there.
+
 **Packed tables.** The memory statements and questions (MEM, MEMQ), clause rewrites (REWRITE, except the one
 with a function), the workspace's CONTEXT patterns and three word sets now live in tables.txt (edited by hand)
 and are packed into tables.z by build_tables.py, the same encoding as relations.z. Loaded values were checked
