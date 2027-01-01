@@ -22,6 +22,20 @@ from .g import shape, bg_of, counts
 MAX_DEPTH = 5
 
 
+def _load_pref():
+    """Learned split preference (gen/fit_stats.py): among equally good splits, features whose trees were
+    more often right on held-back test pairs of training tasks come first."""
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "fitpref.json")
+    if not os.path.exists(p):
+        return {}
+    st = json.load(open(p))
+    return {k: (a + 1) / (b + 2) for k, (a, b) in st.items()}
+
+
+PREF = _load_pref()
+
+
 def extra_features(g):
     """Distances to the nearest cell of each colour (Chebyshev, capped), mirror colours, counts."""
     h, w = shape(g)
@@ -129,11 +143,13 @@ def fit_tree(F, Y, deadline, max_depth=MAX_DEPTH):
     return grow_tree(F, acts, order, deadline, max_depth)
 
 
-def grow_tree(F, acts, order, deadline, max_depth=MAX_DEPTH):
+def grow_tree(F, acts, order, deadline, max_depth=MAX_DEPTH, use_pref=True):
     """Generic pure-leaf decision tree. acts: action -> bitmask of samples it explains."""
     n = len(F)
     full = (1 << n) - 1
     nf = len(F[0])
+    names = _names() if (PREF and use_pref) else None
+    pref = [PREF.get(names[j], 0.0) if names and j < len(names) else 0.0 for j in range(nf)]
     splits = []
     for j in range(nf):
         vals = {}
@@ -174,7 +190,7 @@ def grow_tree(F, acts, order, deadline, max_depth=MAX_DEPTH):
                 continue
             no = S & ~m
             sc = best_action(yes)[1] + best_action(no)[1]
-            if best is None or sc > best[0]:
+            if best is None or sc > best[0] or (sc == best[0] and pref[j] > pref[best[1]]):
                 best = (sc, j, v, yes, no)
         if best is None:
             return None
@@ -274,7 +290,7 @@ def fit_objects(tin, tout, qs, deadline):
             if all(x == ("keep",) for x in am) or not F:
                 return None
             order = sorted(am, key=lambda x: (x != ("keep",), str(x)))
-            return grow_tree(F, am, order, deadline, 4)
+            return grow_tree(F, am, order, deadline, 4, use_pref=False)
 
         def render(tree, g, bg, rows):
             plan = [(o, tree.predict(f)) for o, f in rows]
@@ -299,3 +315,97 @@ def fit_objects(tin, tout, qs, deadline):
         yield (18 + tree.size() if loo else 46 + tree.size()), ("fit:objtree" if loo else "fit:objtree-weak") + \
             f":{diag}{multi}:" + tree.describe(names=OBJ_FEATS)[:50], preds
         return
+
+
+def fit_backoff(F, Y, K=6):
+    """Nearest-neighbour fitting with back-off ("attention over the demonstration cells"): features are
+    ranked by how pure the actions are within each of their values; a cell is matched to demonstration
+    cells that agree on the top-k features, with k lowered until a match exists; the action common to
+    all matched cells is applied. Returns a predictor f(features) -> colour or None."""
+    CF = _color_feats()
+    n = len(F)
+    nf = len(F[0])
+    sets = []
+    for f, y in zip(F, Y):
+        s = {("const", y)}
+        for j in CF:
+            if f[j] == y:
+                s.add(("copy", j))
+        sets.append(s)
+    weights = []
+    for j in range(nf):
+        groups = {}
+        try:
+            for i in range(n):
+                groups.setdefault(F[i][j], []).append(i)
+        except TypeError:
+            weights.append(-1)
+            continue
+        if len(groups) <= 1:
+            weights.append(-1)
+            continue
+        expl = 0
+        for idx in groups.values():
+            from collections import Counter
+            c = Counter(a for i in idx for a in sets[i])
+            expl += c.most_common(1)[0][1]
+        weights.append(expl / n - 0.001 * len(groups) / n)
+    top = [j for j in sorted(range(nf), key=lambda j: -weights[j]) if weights[j] > 0][:K]
+    if not top:
+        return None
+    tables = []
+    for k in range(len(top), 0, -1):
+        tab = {}
+        for f, s in zip(F, sets):
+            key = tuple(f[j] for j in top[:k])
+            tab[key] = tab[key] & s if key in tab else set(s)
+        tables.append((top[:k], tab))
+
+    def pred(f):
+        for cols, tab in tables:
+            s = tab.get(tuple(f[j] for j in cols))
+            if s is None:
+                continue
+            if not s:
+                return None
+            a = sorted(s, key=lambda a: (a != ("copy", 0), a[0] == "copy", str(a[1])))[0]
+            if a[0] == "const":
+                return a[1]
+            v = f[a[1]]
+            return v if isinstance(v, int) and 0 <= v <= 9 else None
+        return None
+    return pred
+
+
+def fit_knn(tin, tout, qs, deadline):
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)) or len(tin) < 2:
+        return
+    if sum(len(a) * len(a[0]) for a in tin) > 3000:
+        return
+    feats = [features(a) for a in tin]
+    Ys = [[v for r in b for v in r] for b in tout]
+
+    def train(idx):
+        return fit_backoff([f for i in idx for f in feats[i]], [y for i in idx for y in Ys[i]])
+
+    def run(p, g, fs):
+        if p is None:
+            return None
+        vals = [p(f) for f in fs]
+        if any(v is None for v in vals):
+            return None
+        w = len(g[0])
+        return tuple(tuple(vals[i * w:(i + 1) * w]) for i in range(len(g)))
+    p = train(range(len(tin)))
+    if p is None or any(run(p, a, fs) != b for a, fs, b in zip(tin, feats, tout)):
+        return
+    preds = [run(p, q, features(q)) for q in qs]
+    if any(x is None for x in preds):
+        return
+    for j in range(len(tin)):
+        if time.process_time() > deadline:
+            return
+        pj = train([i for i in range(len(tin)) if i != j])
+        if run(pj, tin[j], feats[j]) != tout[j]:
+            return            # only offered when leave-one-demo-out holds
+    yield 27, "fit:knn", preds
