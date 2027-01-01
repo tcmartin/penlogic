@@ -168,6 +168,28 @@ reproduces bytes3 to within 8e-6 bits per byte and then varies how the mixer ada
 - Caveat: dev text only (WikiText-103 validation, 347 KB of test documents); the production protocol scores
   the fresh Wikipedia file, which I did not touch.
 
+## 8. Recognise, fit and compose, across skills (`bench/compose_bench.py`, `icl/compose.py`)
+
+Templates in four skills: words (relations, string ops, made-up suffixes), numbers (16 integer ops, affine
+after an op), lists (code-like list functions: sort, unique, sum, cumsum, diff, maps, ...), grids (rotations,
+flips, transpose, crop, upscale, mirror, colour maps). Each template is one known op, two ops (g after f), an
+op then a fitted step, or a fitted step then an op. Templates are split TUNE/HELD by their op pair; 2 tasks per
+template and per 3/5 shots; 1,352 tasks. The threshold is tuned on TUNE.
+
+| Held-out | single op (72) | two steps (624) |
+|---|---|---|
+| depth 1: recognise one op or fit one step (what the rest of the library does alone) | 97.2% right, 2.8% wrong | 23.9% right, 0.8% wrong |
+| **DP over compositions, depth 2** | 97.2%, 2.8% | **96.5%, 3.5%** |
+| DP without the pre-fit route | 97.2%, 2.8% | 96.6%, 3.4% |
+
+By skill (two steps, DP): words 98.3% / 1.7% wrong, numbers 96.2% / 3.8%, lists 98.6% / 1.4%, grids 91.1% / 8.9%.
+Wrong answers come from programs that agree with every example and differ on the query (with 3 examples,
+digit reversal of a one-digit sum looks like the identity; "evens of sort" looks like "evens").
+Caveats: the parts are in the solver's own op library, so this measures the search, not coverage of unknown
+operations (section 5 shows that gap for grids). The pre-fit route (fitted step, then a known op) never made a
+difference because every such template here also had a forward solution (colour maps commute with rotations,
+upper-casing commutes with adding a suffix); it needs templates where only the backward route works.
+
 ## 7. Throughput of batched fitting
 Ridge with exact leave-one-out for many tasks at once, one CPU thread: 8,000-11,000 tasks/s batched (numpy)
 against 1,900-2,900 tasks/s in a per-task loop (k=10-20). GPU: not measured. `gpu_run.sh` refuses commands
