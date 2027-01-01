@@ -106,6 +106,21 @@ roles.py ── quantity.py: rates (per), durations, proportions, units, each; r
 - Joint tags come out slightly below the tagger's own (EWT UPOS 95.3 vs 95.5), so output POS stays
   the tagger's; the joint model's gain is in the trees.
 
+## structure-freeze-3 (held-out, once)
+
+Blind set 3 test: 53.0% of wordings exactly right (dev 59.5%), 63.3% with every gold role right,
+24% of groups invariant, relations 80.7%. Confidence AUC 0.74 (overconfident by ~7 points).
+Parser unchanged (second-order features and beam 16: no gain).
+
+Round 3 pieces: `calibrate.py` (attach model from UD dev attachments + role model from used blind
+sets, threshold tuned on blind-3 dev), `predication.py` (copula, existential, relational nouns,
+operations), `answer.py` (filler types, asks), `confidence.py` (logistic over beam margin,
+runner-up-tree stability, tag ambiguity, unknown words, frame kind; Platt-scaled on blind-3 dev).
+
+What fails now: extra location/source/goal roles for scene-setting phrases; goal recall 71%;
+recipients from to-phrases with unknown names; percent "of" (77%); invariance across wordings is
+flat at ~24% because any one wording's error breaks the group.
+
 ## structure-freeze-2 (held-out, once)
 
 UD test, gold tokens, default models: EWT UAS/LAS 87.21/84.49 (+0.4), GUM 87.27/84.58 (flat).

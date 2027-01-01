@@ -36,6 +36,43 @@ shipped models carry its non-commercial condition; EWT alone is CC BY-SA.
 
 ## Results
 
+### Round 3: held-out test at `structure-freeze-3` (each scored once)
+
+Full output: [results/structure-freeze-3.txt](results/structure-freeze-3.txt). Blind set 3 was written
+for this round by a separate agent (300 role groups, 100 dev / 200 test, with noun-modifying
+phrases that are *not* roles in about half the groups; 150 quantity-relation items).
+
+**What changed:** a calibrated attach-or-drop decision for optional roles (a treebank-trained model
+on UD dev decides whether a phrase belongs to the verb; a model trained on the used blind sets 1
+and 2 names the role); frames from copulas, existentials, predicate adjectives, relational nouns and
+arithmetic; answer types on every filler and an `asks` record on questions; a per-frame confidence;
+more relation patterns (hourly/daily, km/h, "per cent", "marked down", hyphenated fractions,
+"compared with"). The parser is unchanged: second-order features (+0.0 UAS on dev at epoch 4) and a
+wider beam (beam 16: 87.37 vs 87.39 UAS on EWT dev, twice the time) didn't help, so UD test scores
+are the same as at freeze-2 (EWT 87.21 / 84.49, GUM 87.27 / 84.58; EWT-only 86.48 / 83.64).
+
+| Blind set 3 | dev half (built on) | test half (once) |
+|---|---|---|
+| single wordings exactly right | 59.5% (freeze-2 code: 50.9%) | **53.0%** |
+| every gold role right (extras aside) | 67.4% (64.5%) | **63.3%** |
+| extra roles per wording | 0.20 (0.30) | 0.26 |
+| groups with one identical frame | 24% (26%) | **24.0%** |
+| numbers right | 97.7% | 96.1% |
+| distractors told apart | 98.3% | 98.7% |
+| quantity relations, wordings exactly right | 72.3% (63.9%) | **80.7%** (246/305) |
+
+Relations on test by type: fraction 39/40, rest 36/38, more 45/54, rate 49/61, times 36/48,
+percent 41/64 (kind 97%, "of" 77%).
+
+**Confidence** (label: every gold role right; an extra role doesn't count): AUC 0.737 on the test
+half. It is somewhat overconfident there (mean 0.68 against 0.61 right): frames at 0.70–0.85 were
+right 74% of the time, at 0.50–0.70 55%, below 0.5 20%.
+
+The role gains on dev held only partly on test: extra roles are still the commonest error
+(205 on 785 test wordings; 73 of them a location the gold frame leaves out), and the attach model,
+trained on treebank attachments, doesn't know the set's convention that scene-setting phrases
+often aren't roles.
+
 ### Round 2: held-out test at `structure-freeze-2` (each scored once)
 
 Full output: [results/structure-freeze-2.txt](results/structure-freeze-2.txt).
