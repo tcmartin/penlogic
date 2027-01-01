@@ -48,8 +48,25 @@ Cross-domain transfer (weights learned from one domain only, evaluated on each):
 Transfer to other domains is mostly positive but small (the adapter is 32 directions shared by all domains);
 person -> act is slightly negative.
 
-### A2: cousin groups (one level up), 5 domains
-(filled in when the run finishes)
+### A2: cousin groups (one level up), 5 domains: the harder case, and here the learned mixture hurts
+
+Groups are all words under one grandparent synset, so more domains qualify (artifact, person, communication,
+act, cognition; 14-23 training groups each). Final row (after all 5 stages), accuracy %:
+
+| System | artifact | person | communication | act | cognition | ACC | BWT | FWT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| frozen (astra's weights) | 40.8 | 43.2 | 51.5 | 45.5 | 56.3 | 47.5 | 0 | 0 |
+| mixture only | 42.4 | 44.0 | 48.7 | 41.5 | 54.9 | 46.3 | -0.1 | -1.8 |
+| adapter only | 41.7 | 43.2 | 51.1 | 46.0 | 56.8 | **47.8** | -0.1 | +0.5 |
+| mixture + adapter | 42.4 | 43.6 | 48.2 | 42.6 | 56.2 | 46.6 | -0.9 | -1.1 |
+| refit on latest domain only | 41.3 | 45.6 | 48.7 | 43.3 | 55.9 | 47.0 | -0.9 | -1.5 |
+
+Sequential = joint again (statistics equal to 3e-13, identical predictions). But exactness only means nothing
+learned is lost; it does not make the learned solution good for every domain. The 5 mixture weights refit on
+artifact episodes move weight between Glimmer's tables in a way that costs communication and act 3-4 points, and
+that damage is present from the first stage on (forward transfer, not forgetting). The adapter alone is the only
+variant that helps on average here (+0.3). This is why the icl stream commits weights through the replay gate,
+and why the next run below gates the deployed weights on seen domains' dev episodes.
 
 ## 3. The correlation bank and the 39-weight ridge scorer, streamed over SciQ topics (part B)
 
