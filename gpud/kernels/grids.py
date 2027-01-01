@@ -1,0 +1,433 @@
+"""(b) Batched evaluation of grid programs: breadth-first search over compositions of the ARC agent's 46 ops,
+for many tasks at once, with the same semantics as the agent's CPU search (arcsolve/search.py with its
+default TRAIN_EQUIV and the learned VALUE ordering switched off):
+
+  * a state is the tuple of a program's outputs on every input of a task (demonstrations, then tests);
+  * a child whose state was seen before in its task is dropped (observational equivalence; the first path in
+    breadth-first order wins: parent order, then op order);
+  * train_equiv: a child whose demonstration outputs alone were seen before is still checked as a solution
+    but not expanded;
+  * a solution fits every demonstration under one consistent colour map (state colour -> target colour) and
+    maps every test output to colours 0-9; cost = depth + 0.5·(colours changed) + 1.5 if there are >= 2
+    demonstrations and the map fails leave-one-demonstration-out;
+  * a task stops after the first depth that has a solution, or once it has max_solutions (in breadth-first order).
+
+One chunk of frontier states is processed as whole-array work: every op on every grid of every state, two
+independent 64-bit hashes per state (duplicates are exact up to probability ~2^-120), the colour-map check
+and leave-one-out for all states, and duplicate detection on the GPU by sorting. The host sees only the
+surviving children's indices. Grids are flat rows with a state index, so tasks with different numbers of
+grids share a chunk without padding.
+"""
+import numpy as np
+import torch
+
+from ..registry import kernel
+from . import arcops
+
+S, PAD = arcops.S, arcops.PAD
+OPS = arcops.OPS
+OP_NAMES = [n for n, _ in OPS]
+_GEN = torch.Generator().manual_seed(20270101)
+_R = torch.randint(-(1 << 62), 1 << 62, (2, S * S + 2), generator=_GEN, dtype=torch.long) | 1
+_RG = torch.randint(-(1 << 62), 1 << 62, (2, 64), generator=_GEN, dtype=torch.long) | 1
+_MIX = 0x9E3779B97F4A7C15 - (1 << 64)
+
+
+def pack_tasks(tasks):
+    """Client-side helper: ARC tasks (dicts with train/test lists of {input, output}) -> the kernel's arrays."""
+    X, rtask, rdemo, rtgt, TX = [], [], [], [], []
+    for t, task in enumerate(tasks):
+        for p in task["train"]:
+            rtask.append(t); rdemo.append(1); rtgt.append(len(TX))
+            X.append(p["input"]); TX.append(p["output"])
+        for p in task["test"]:
+            rtask.append(t); rdemo.append(0); rtgt.append(-1)
+            X.append(p["input"])
+
+    def grids(gs):
+        A = np.full((len(gs), S, S), PAD, np.uint8)
+        hw = np.zeros((len(gs), 2), np.int64)
+        for i, g in enumerate(gs):
+            a = np.asarray(g, np.uint8)
+            A[i, :a.shape[0], :a.shape[1]] = a
+            hw[i] = a.shape
+        return A, hw[:, 0].copy(), hw[:, 1].copy()
+    Xa, Ha, Wa = grids(X)
+    Ta, THa, TWa = grids(TX)
+    return [Xa, Ha, Wa, np.array(rtask, np.int64), np.array(rdemo, np.bool_), np.array(rtgt, np.int64), Ta, THa, TWa]
+
+
+def unpack_predictions(header, arrays):
+    """Client-side helper: per task, list of (cost, program, [test predictions as tuples of tuples])."""
+    P, PS, PI = arrays
+    out = {}
+    for i, s in enumerate(header["solutions"]):
+        rows = np.flatnonzero(PI == i)
+        preds = [tuple(tuple(int(v) for v in r) for r in P[j, :PS[j, 0], :PS[j, 1]]) for j in rows]
+        out.setdefault(s["task"], []).append((s["cost"], tuple(s["program"]), preds))
+    return out
+
+
+class Tasks:
+    def __init__(self, ctx, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
+        rtask = np.asarray(rtask)
+        self.T = int(rtask.max()) + 1 if len(rtask) else 0
+        assert np.all(np.diff(rtask) >= 0), "rows must be grouped by task"
+        self.nrows = np.bincount(rtask, minlength=self.T)
+        self.ndemo = np.bincount(rtask, weights=np.asarray(rdemo), minlength=self.T).astype(np.int64)
+        self.start = np.concatenate([[0], np.cumsum(self.nrows)[:-1]]).astype(np.int64)
+        self.X, self.H, self.W = ctx.t(X), ctx.t(H), ctx.t(W)
+        self.demo = ctx.t(np.asarray(rdemo, np.bool_))
+        self.tgt = ctx.t(np.asarray(rtgt, np.int64))
+        self.TX, self.TH, self.TW = ctx.t(TX), ctx.t(TH), ctx.t(TW)
+
+    def layout(self, ctx, st_task):
+        """Rows for a list of states (their task ids), each state's rows contiguous, in state order."""
+        n = self.nrows[st_task]
+        st_of_row = np.repeat(np.arange(len(st_task)), n)
+        off = np.concatenate([[0], np.cumsum(n)[:-1]]).astype(np.int64)
+        rpos = np.arange(len(st_of_row)) - np.repeat(off, n)
+        task_row = self.start[st_task][st_of_row] + rpos
+        tr = ctx.t(task_row)
+        return {"sidx": ctx.t(st_of_row), "rpos": ctx.t(rpos), "task_row": tr, "demo": self.demo[tr],
+                "tgt": self.tgt[tr], "off": np.concatenate([off, [len(st_of_row)]]), "n": len(st_task)}
+
+
+def _hashes(X, H, W, L):
+    """Per state: [full1, train1, full2, train2] (int64, wrapping arithmetic)."""
+    dev = X.device
+    R, RG = _R.to(dev), _RG.to(dev)
+    Xl = X.view(X.shape[0], -1).long()
+    out = []
+    n = L["n"]
+    for k in range(2):
+        hr = (Xl * R[k, :S * S]).sum(1) + H * R[k, S * S] + W * R[k, S * S + 1]
+        hr = hr * RG[k, L["rpos"].clamp(max=63)]
+        full = torch.zeros(n, dtype=torch.long, device=dev).index_add_(0, L["sidx"], hr)
+        tr = torch.zeros(n, dtype=torch.long, device=dev).index_add_(0, L["sidx"], hr * L["demo"].long())
+        out += [full, tr]
+    return torch.stack(out, 1)
+
+
+def _check(tk, X, H, W, ok, L, full=False):
+    """Per state: solution flag (and with full=True also colour map [16], map cost, leave-one-out ok)."""
+    dev = X.device
+    R = X.shape[0]
+    n = L["n"]
+    sidx, demo = L["sidx"], L["demo"]
+    tg = L["tgt"].clamp(min=0)
+    TH, TW = tk.TH[tg], tk.TW[tg]
+    shape_ok = ok & (H == TH) & (W == TW)
+    bad = torch.zeros(n, dtype=torch.long, device=dev)
+    bad.index_add_(0, sidx, (demo & ~shape_ok).long() + (~demo & ~ok).long())
+    use = (demo & shape_ok).view(R, 1, 1) & arcops.valid_mask(TH, TW)
+    a = X.long().clamp(max=15)
+    TXr = tk.TX[tg]
+    b = TXr.long().clamp(max=9)
+    key = torch.where(use, sidx.view(R, 1, 1) * 160 + a * 10 + b, torch.full_like(a, n * 160))
+    sh = torch.zeros(n * 160 + 1, dtype=torch.int32, device=dev)
+    sh.index_add_(0, key.view(-1), torch.ones(key.numel(), dtype=torch.int32, device=dev))
+    sh = sh[:-1].view(n, 16, 10)
+    present = sh > 0
+    consistent = (present.sum(-1) <= 1).all(-1)
+    ar16 = torch.arange(16, device=dev).view(1, 16)
+    mp = torch.where(present.any(-1), present.int().argmax(-1), ar16)
+    tm = torch.gather(mp[sidx], 1, X.view(R, -1).long().clamp(max=15))
+    vm = arcops.valid_mask(H.clamp(0, S), W.clamp(0, S)).view(R, -1)
+    tbad = ((tm > 9) & vm).any(1) & ~demo & ok
+    bad.index_add_(0, sidx, tbad.long())
+    sol = consistent & (bad == 0)
+    if not full:
+        return sol
+    cost = (present.any(-1) & (mp != ar16)).sum(-1)
+    # leave one demonstration out: the map fitted on the other demonstrations must reproduce this one
+    rkey = torch.where(use, torch.arange(R, device=dev).view(R, 1, 1) * 160 + a * 10 + b, torch.full_like(a, R * 160))
+    rh = torch.zeros(R * 160 + 1, dtype=torch.int32, device=dev)
+    rh.index_add_(0, rkey.view(-1), torch.ones(rkey.numel(), dtype=torch.int32, device=dev))
+    rh = rh[:-1].view(R, 16, 10)
+    pm = (sh[sidx] - rh) > 0
+    cons_m = (pm.sum(-1) <= 1).all(-1)
+    mp_m = torch.where(pm.any(-1), pm.int().argmax(-1), ar16)
+    zm = torch.gather(mp_m, 1, X.view(R, -1).long().clamp(max=15))
+    tv = arcops.valid_mask(TH, TW).view(R, -1)
+    same = ((zm == TXr.view(R, -1).long()) | ~tv).all(1)
+    loo_bad = demo & ~(cons_m & same & shape_ok)
+    lb = torch.zeros(n, dtype=torch.long, device=dev).index_add_(0, sidx, loo_bad.long())
+    return sol, mp, cost, lb == 0, tm
+
+
+class SeenSet:
+    """Keys seen so far, as a few sorted blocks (merged when there are too many). Keys are (c1, c2) int64."""
+
+    def __init__(self, dev):
+        self.blocks = []
+        self.dev = dev
+        self.collisions = 0
+
+    def contains(self, c1, c2):
+        hit = torch.zeros(len(c1), dtype=torch.bool, device=self.dev)
+        for b1, b2 in self.blocks:
+            pos = torch.searchsorted(b1, c1).clamp(max=len(b1) - 1)
+            eq1 = b1[pos] == c1
+            eq2 = b2[pos] == c2
+            hit |= eq1 & eq2
+        return hit
+
+    def add(self, c1, c2):
+        if len(c1) == 0:
+            return
+        o = torch.argsort(c1)
+        self.blocks.append((c1[o], c2[o]))
+        if len(self.blocks) > 6:
+            a1 = torch.cat([b for b, _ in self.blocks]); a2 = torch.cat([b for _, b in self.blocks])
+            o = torch.argsort(a1)
+            self.blocks = [(a1[o], a2[o])]
+
+    def nbytes(self):
+        return sum(b.numel() * 16 for b, _ in self.blocks)
+
+
+def _first_new(c1, c2, valid, seen):
+    """For keys in breadth-first order: True where valid, not in `seen`, and the first occurrence in this batch."""
+    dev = c1.device
+    n = len(c1)
+    big = torch.iinfo(torch.long).max
+    k1 = torch.where(valid, c1, torch.full_like(c1, big))
+    o = torch.sort(k1, stable=True).indices          # stable: equal keys keep breadth-first order
+    s1, s2 = k1[o], c2[o]
+    first = torch.ones(n, dtype=torch.bool, device=dev)
+    first[1:] = ~((s1[1:] == s1[:-1]) & (s2[1:] == s2[:-1]))
+    isfirst = torch.zeros(n, dtype=torch.bool, device=dev)
+    isfirst[o] = first
+    return valid & isfirst & ~seen.contains(c1, c2)
+
+
+@kernel("grids.search")
+def search(ctx, p, X, H, W, rtask, rdemo, rtgt, TX, TH, TW):
+    """Breadth-first program search over the ARC ops for many tasks at once (semantics in the module doc).
+
+    inputs: gpud.kernels.grids.pack_tasks(tasks). params: depth (2), ops (names, default all 46), max_solutions
+    (6 per task), train_equiv (true), max_frontier (per task, default 100000; tasks hitting it are reported).
+    returns header {solutions: [{task, depth, program, cost, map_cost, loo, map}], frontier, truncated, ops};
+    arrays: predictions uint8 [m, 30, 30] (colour map applied), their shapes [m, 2], solution index [m]."""
+    dev = ctx.device
+    names = p.get("ops") or OP_NAMES
+    opd = dict(OPS)
+    ops = [opd[n] for n in names]
+    nops = len(ops)
+    depth = int(p.get("depth", 2))
+    max_sol = int(p.get("max_solutions", 6))
+    train_equiv = bool(p.get("train_equiv", True))
+    max_front = int(p.get("max_frontier", 100000))
+    tk = Tasks(ctx, X, H, W, rtask, rdemo, rtgt, TX, TH, TW)
+    T = tk.T
+    sols = [[] for _ in range(T)]
+    preds = []                                    # (solution global order key, task, local idx, grid, h, w)
+    done = np.zeros(T, bool)
+    truncated = set()
+    seen_full, seen_train = SeenSet(dev), SeenSet(dev)
+    hist = []                                     # per depth: (task, parent, op) arrays of the stored states
+    mixT = torch.tensor(_MIX, device=dev)
+
+    def keys(hs, task_t):
+        tm = task_t * mixT
+        return hs[:, 0] ^ tm, hs[:, 2], hs[:, 1] ^ tm, hs[:, 3]
+
+    def program(d, i):
+        out = []
+        while d > 0:
+            t_, par, op = hist[d]
+            out.append(names[op[i]])
+            i = par[i]
+            d -= 1
+        return list(reversed(out))
+
+    def add_solutions(d, task_of, par_of, op_of, Xs, Hs, Ws, L):
+        """States (already known new and solving) in breadth-first order: record up to max_sol per task."""
+        sol, mp, cost, loo, tm = _check(tk, Xs, Hs, Ws, torch.ones(len(Xs), dtype=torch.bool, device=dev), L, full=True)
+        mp, cost, loo = ctx.np(mp), ctx.np(cost), ctx.np(loo)
+        tmn, demo, off = ctx.np(tm), ctx.np(L["demo"]), L["off"]
+        Hn, Wn = ctx.np(Hs), ctx.np(Ws)
+        for j in range(L["n"]):
+            t = int(task_of[j])
+            if len(sols[t]) >= max_sol:
+                continue
+            nd = int(tk.ndemo[t])
+            c = d + 0.5 * int(cost[j]) + (1.5 if nd >= 2 and not bool(loo[j]) else 0.0)
+            prog = (program(d - 1, int(par_of[j])) + [names[int(op_of[j])]]) if d > 0 else []
+            sols[t].append({"task": t, "depth": d, "program": prog, "cost": c, "map_cost": int(cost[j]),
+                            "loo": bool(loo[j]), "map": mp[j].tolist()})
+            for r in range(off[j], off[j + 1]):
+                if not demo[r]:
+                    preds.append((t, len(sols[t]) - 1, tmn[r].reshape(S, S).astype(np.uint8), int(Hn[r]), int(Wn[r])))
+
+    # ---------------- depth 0: the inputs themselves
+    st_task = np.arange(T)
+    L = tk.layout(ctx, st_task)
+    FX, FH, FW = tk.X[L["task_row"]], tk.H[L["task_row"]], tk.W[L["task_row"]]
+    ok0 = torch.ones(len(FX), dtype=torch.bool, device=dev)
+    hs = _hashes(FX, FH, FW, L)
+    tt = ctx.t(st_task)
+    c1, c2, d1, d2 = keys(hs, tt)
+    seen_full.add(c1, c2)
+    seen_train.add(d1, d2)
+    sol0 = ctx.np(_check(tk, FX, FH, FW, ok0, L))
+    hist.append((st_task, np.full(T, -1), np.full(T, -1)))
+    if sol0.any():
+        js = np.flatnonzero(sol0)
+        Lj = tk.layout(ctx, st_task[js])
+        rows = ctx.t(np.concatenate([np.arange(L["off"][j], L["off"][j + 1]) for j in js]))
+        add_solutions(0, st_task[js], np.full(len(js), -1), np.full(len(js), -1), FX[rows], FH[rows], FW[rows], Lj)
+    # like the CPU search, depth 1 is always explored (it stops after the first depth >= 1 with a solution)
+    done |= np.array([len(s) >= max_sol for s in sols], bool)
+    f_task = st_task[~done]
+    f_ids = np.flatnonzero(~done)              # index of each frontier state in hist[d]
+    keep_rows = ctx.t(np.concatenate([np.arange(L["off"][j], L["off"][j + 1]) for j in f_ids])) if len(f_ids) else \
+        torch.zeros(0, dtype=torch.long, device=dev)
+    FX, FH, FW = FX[keep_rows], FH[keep_rows], FW[keep_rows]
+    fronts = [int(len(f_task))]
+    evals = 0
+
+    for d in range(1, depth + 1):
+        last = d == depth
+        n_par = len(f_task)
+        if n_par == 0:
+            break
+        prow = tk.nrows[f_task]
+        poff = np.concatenate([[0], np.cumsum(prow)]).astype(np.int64)
+        # rows per chunk: one op's working set (about 40 bytes per cell across its temporaries) plus the
+        # hashing and check temporaries (~40 bytes per cell) must fit beside what we already hold
+        resident = FX.numel() * 4 + seen_full.nbytes() + seen_train.nbytes() + (16 << 20)
+        rpc = ctx.rows_for(bytes_per_row=S * S * 90, resident=resident, lo=64, hi=1 << 15)
+        nxt_task, nxt_par, nxt_op, nxt_X, nxt_H, nxt_W = [], [], [], [], [], []
+        c0 = 0
+        while c0 < n_par:
+            c1_ = int(np.searchsorted(poff, poff[c0] + rpc, side="right")) - 1
+            c1_ = min(max(c1_, c0 + 1), n_par)
+            ctx.checkpoint()
+            r0, r1 = int(poff[c0]), int(poff[c1_])
+            PX, PH_, PW = FX[r0:r1], FH[r0:r1], FW[r0:r1]
+            ptask = f_task[c0:c1_]
+            nst = c1_ - c0
+            L = tk.layout(ctx, ptask)
+            V = torch.empty(nst, nops, dtype=torch.bool, device=dev)
+            HS = torch.empty(nst, nops, 4, dtype=torch.long, device=dev)
+            SO = torch.empty(nst, nops, dtype=torch.bool, device=dev)
+            for k, fn in enumerate(ops):
+                Xo, Ho, Wo, oko = fn(PX, PH_, PW)
+                V[:, k] = torch.zeros(nst, dtype=torch.long, device=dev).index_add_(0, L["sidx"], (~oko).long()) == 0
+                HS[:, k] = _hashes(Xo, Ho, Wo, L)
+                SO[:, k] = _check(tk, Xo, Ho, Wo, oko, L)
+            evals += (r1 - r0) * nops
+            ctx.occupancy((r1 - r0) * nops, (r1 - r0) * nops)
+            # duplicate detection in breadth-first order (row-major over [parent, op])
+            tt = ctx.t(np.repeat(ptask, nops))
+            a1, a2, b1, b2 = keys(HS.view(-1, 4), tt)
+            valid = V.view(-1) & ~ctx.t(np.repeat(done[ptask], nops))
+            newf = _first_new(a1, a2, valid, seen_full)
+            seen_full.add(a1[newf], a2[newf])
+            if train_equiv:
+                newt = _first_new(b1, b2, newf, seen_train)
+                seen_train.add(b1[newt], b2[newt])
+                expand = newt
+            else:
+                expand = newf
+            solk = newf & SO.view(-1)
+            sol_idx = ctx.np(torch.nonzero(solk).flatten())
+            exp_idx = ctx.np(torch.nonzero(expand).flatten()) if not last else np.zeros(0, np.int64)
+            # solutions (rare): recompute their op on their parent's rows and record them in order
+            if len(sol_idx):
+                sj, sk = sol_idx // nops, sol_idx % nops
+                Xs, Hs, Ws, tasks_s = [], [], [], []
+                for j, k in zip(sj, sk):
+                    rr = slice(int(poff[c0 + j] - r0), int(poff[c0 + j + 1] - r0))
+                    xo, ho, wo, _ = ops[k](PX[rr], PH_[rr], PW[rr])
+                    Xs.append(xo); Hs.append(ho); Ws.append(wo)
+                Ls = tk.layout(ctx, ptask[sj])
+                add_solutions(d, ptask[sj], f_ids[c0 + sj], sk, torch.cat(Xs), torch.cat(Hs), torch.cat(Ws), Ls)
+            # survivors for the next depth: recompute each op on just its surviving parents (pass 2)
+            if len(exp_idx):
+                ej, ek = exp_idx // nops, exp_idx % nops
+                order = np.argsort(ek, kind="stable")
+                pieces = {}
+                for k in np.unique(ek):
+                    js = ej[ek == k]
+                    rows = np.concatenate([np.arange(poff[c0 + j] - r0, poff[c0 + j + 1] - r0) for j in js])
+                    xo, ho, wo, _ = ops[k](PX[ctx.t(rows)], PH_[ctx.t(rows)], PW[ctx.t(rows)])
+                    pieces[k] = (js, xo, ho, wo)
+                # back to breadth-first order (parent, op): gather rows child by child
+                cat_X = torch.cat([pieces[k][1] for k in sorted(pieces)])
+                cat_H = torch.cat([pieces[k][2] for k in sorted(pieces)])
+                cat_W = torch.cat([pieces[k][3] for k in sorted(pieces)])
+                base, start = 0, {}
+                for k in sorted(pieces):
+                    js = pieces[k][0]
+                    n_r = prow[c0 + js]
+                    st = base + np.concatenate([[0], np.cumsum(n_r)[:-1]])
+                    for j, s_ in zip(js, st):
+                        start[(int(j), int(k))] = int(s_)
+                    base += int(n_r.sum())
+                rows = np.concatenate([np.arange(start[(int(j), int(k))], start[(int(j), int(k))] + prow[c0 + j])
+                                       for j, k in zip(ej, ek)])
+                rt = ctx.t(rows)
+                nxt_X.append(cat_X[rt]); nxt_H.append(cat_H[rt]); nxt_W.append(cat_W[rt])
+                nxt_task.append(ptask[ej]); nxt_par.append(f_ids[c0 + ej]); nxt_op.append(ek)
+            c0 = c1_
+        done |= np.array([len(s) > 0 for s in sols], bool)
+        if last:
+            break
+        if not nxt_task:
+            break
+        nt = np.concatenate(nxt_task); npar = np.concatenate(nxt_par); nop = np.concatenate(nxt_op)
+        NX, NH, NW = torch.cat(nxt_X), torch.cat(nxt_H), torch.cat(nxt_W)
+        hist.append((nt, npar, nop))
+        # drop finished tasks and cap each task's frontier (reported)
+        keep = ~done[nt]
+        rank = np.zeros(len(nt), np.int64)
+        for t in np.unique(nt):
+            m = nt == t
+            rank[m] = np.arange(m.sum())
+        over = rank >= max_front
+        if (over & keep).any():
+            truncated.update(int(t) for t in np.unique(nt[over & keep]))
+        keep &= ~over
+        roff = np.concatenate([[0], np.cumsum(tk.nrows[nt])]).astype(np.int64)
+        kr = np.flatnonzero(keep)
+        rows = np.concatenate([np.arange(roff[j], roff[j + 1]) for j in kr]) if len(kr) else np.zeros(0, np.int64)
+        rt = ctx.t(rows)
+        FX, FH, FW = NX[rt], NH[rt], NW[rt]
+        f_task, f_ids = nt[kr], kr
+        fronts.append(int(len(f_task)))
+        del NX, NH, NW
+    ctx.items += int(evals)
+    ctx.notes["grid_evals"] = int(evals)
+    ctx.notes["frontier"] = fronts
+    out = [s for t in range(T) for s in sols[t]]
+    gidx = {}
+    i = 0
+    for t in range(T):
+        for li in range(len(sols[t])):
+            gidx[(t, li)] = i
+            i += 1
+    P = np.zeros((len(preds), S, S), np.uint8)
+    PS = np.zeros((len(preds), 2), np.int64)
+    PI = np.zeros(len(preds), np.int64)
+    for q, (t, li, z, h, w) in enumerate(preds):
+        P[q], PS[q], PI[q] = z, (h, w), gidx[(t, li)]
+    return {"solutions": out, "frontier": fronts, "truncated": sorted(truncated), "ops": names,
+            "grid_evals": int(evals)}, [P, PS, PI]
+
+
+@kernel("grids.apply")
+def apply(ctx, p, X, H, W):
+    """Apply one op (params op) to many grids: inputs X uint8 [n, 30, 30] (15 outside the grid), H, W [n].
+    returns X', H', W', ok (ok False where the CPU transform returns None or a grid over 30 x 30)."""
+    fn = dict(OPS)[p["op"]]
+    n = len(X)
+    rows = ctx.rows_for(S * S * 64, lo=64, hi=1 << 16)
+    outs = []
+    for s in range(0, n, rows):
+        ctx.checkpoint()
+        outs.append(fn(ctx.t(X[s:s + rows]), ctx.t(H[s:s + rows]), ctx.t(W[s:s + rows])))
+    ctx.items += n
+    return {}, [ctx.np(torch.cat([o[i] for o in outs])) for i in range(4)]
