@@ -317,6 +317,16 @@ Run `r6b` reproduces the parser agent's clone: 307 / 21 / 81 on the 409 developm
 * Run `r6c` (before the last grid fixes): 330 / 37 / 162 on all 529 development questions incl. held-out 5
   (held-out 4 17 / 5 / 73, held-out 5 21 / 16 / 83).
 
+**Round-six numbers** (run `r6g`, HEAD, all 529 development questions incl. held-out 4 and 5, TD off):
+dev 53/2/0, probes 59/3/0, held-out 1 50/7/0, held-out 2 59/0/1, held-out 3 55/4/1, held-out 4 19/5/71,
+probes4 16/0/4, held-out 5 23/14/83; total 334 / 35 / 160 (after the merge alone, `r6b`: 314 / 33 / 182).
+Regression checks 27/28; golden PASS (157/168). Per piece, where it fired (runs `r6c`, `r6e`, `r6f`):
+grid layouts 12 / 3 / 17 vs 0 / 0 / 32; option knowledge 4 / 0 / 8 vs 0 / 1 / 11; consumed-word accounting
+20 / 4 / 30 vs 18 / 11 / 25; stated facts +1 right and +1 wrong before two fixes (a condition read as a
+fact; a wh-question retrieving a number), re-checked by hand after; structure rewording fired 5 times and
+changed nothing; QA fired 62 times and changed nothing (its server errors, see below). These are
+development numbers: held-out 4 and 5 were looked at while building round six.
+
 **Structure layer and QA pipeline** (wired Jan 1, both pinned by tag through read-only `git archive` exports
 in ws/ext/, made by `ws/pin_ext.sh`; untracked models, indexes and binaries are linked from the live repos,
 so those are not pinned):
