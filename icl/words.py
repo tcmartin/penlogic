@@ -236,18 +236,18 @@ class WordOps:
         cen = X.mean(0); cen /= np.linalg.norm(cen) + 1e-8
         gate = float(np.percentile(X @ cen, 10))
 
-        ogate = self._out_gate(pairs)
-
-        def f(w):
-            v = V.vec(sp, w)
-            if v is None or float(v @ cen) < gate:
+        def make(ogate):
+            def f(w):
+                v = V.vec(sp, w)
+                if v is None or float(v @ cen) < gate:
+                    return None
+                t = v + off
+                for b in V.nearest(sp, t / (np.linalg.norm(t) + 1e-8), exclude=[w], k=5):
+                    if ogate(b):
+                        return b
                 return None
-            t = v + off
-            for b in V.nearest(sp, t / (np.linalg.norm(t) + 1e-8), exclude=[w], k=5):
-                if ogate(b):
-                    return b
-            return None
-        return f
+            return f
+        return self._validated(make, dict(list(pairs.items())[:30]))
 
     @staticmethod
     def _out_gate(known):
@@ -263,9 +263,22 @@ class WordOps:
         thr = float(np.percentile(X @ cen, 10))
         return lambda b: (lambda v: v is not None and float(v @ cen) >= thr)(V.vec("q08", b))
 
+    @staticmethod
+    def _validated(make, known):
+        """Use the output gate only if it answers more of the relation's known pairs correctly (round 2)."""
+        if not known:
+            return make(lambda b: True)
+        items = list(known.items())[:60]
+        g = WordOps._out_gate(known)
+        f0, f1 = make(lambda b: True), make(g)
+        s0 = sum(f0(a) == b for a, b in items); s1 = sum(f1(a) == b for a, b in items)
+        return f1 if s1 > s0 else f0
+
     def _head_fn(self, h, rel, known=None):
+        return self._validated(lambda gate: self._head_fn_g(h, rel, gate), known)
+
+    def _head_fn_g(self, h, rel, gate):
         T = head_table(h)
-        gate = self._out_gate(known) if known else (lambda b: True)
 
         def f(w):
             c = T.get(w)
@@ -281,8 +294,9 @@ class WordOps:
         return f
 
     def _table_fn(self, table, rel, known=None):
-        gate = self._out_gate(known) if known else (lambda b: True)
+        return self._validated(lambda gate: self._table_fn_g(table, gate), known)
 
+    def _table_fn_g(self, table, gate):
         def f(w):
             for b, z in table.get(w, []):
                 if b.lower() != w.lower() and z >= 3.0 and gate(b):
@@ -494,16 +508,7 @@ def fit_embed_map(space, ridge=1.0, offset_only=False, restrict_outputs=False):
                 return None
             t = v + off + (W @ (v - xm) if W is not None else 0)
             ex_words = [q] + [x for x, _ in ex]
-            cands = V.nearest(space, t / (np.linalg.norm(t) + 1e-8), exclude=ex_words, k=5)
-            # round 2: prefer a candidate that looks like the example outputs (output-domain check)
-            for b in cands:
-                vb = V.vec(space, b)
-                if vb is not None and float(vb @ ocen) >= othr:
-                    return b
-            return cands[0] if cands else None
-        Ys_n = Ys / (np.linalg.norm(Ys, axis=1, keepdims=True) + 1e-8)
-        ocen = Ys_n.mean(0); ocen /= np.linalg.norm(ocen) + 1e-8
-        othr = float((Ys_n @ ocen).min()) - 0.05
+            return V.nearest(space, t / (np.linalg.norm(t) + 1e-8), exclude=ex_words, k=1)[0]
         return pred
     return fit
 

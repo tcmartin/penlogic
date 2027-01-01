@@ -1,4 +1,4 @@
-# API of the code-only in-context learner (version 1.0)
+# API of the code-only in-context learner (version 1.1)
 
 For the shared workspace and any other caller. Import from `icl.api` only; everything else is internal and may
 change. Compatible changes bump the minor version (`icl.api.API_VERSION`); a breaking change would bump the
@@ -7,7 +7,15 @@ major version and be announced in this file first.
 Python 3.9+, numpy. Word tasks also need `data/wordvec.npz` (rebuild: `python weights/extract_vectors.py`,
 weights only) and the Glimmer head tables in `nonneural-lm/mechanisms-deep/tables` (read-only).
 
-## `solve(examples, query, skill=None, depth=2) -> Answer`
+## `solve(examples, query, skill=None, depth=2, pool=True, ranker=False) -> Answer`
+
+v1.1 (Jan 1) added, backward-compatible: `pool` (default on) adds the round-2 operation pools: 174 operations
+mined from the Python standard library (one per distinct behaviour), 69 grid primitives (object crops, scaling,
+tiling, gravity, halves combined by and/or/xor, symmetry completion, lines, holes, ...) with costs learned from
+the public ARC training tasks (`data/arc_mined.json`); `ranker` (default off) ranks candidates with a learned
+prior (`data/ranker.json`) instead of leave-one-out + cost; `Answer.features` lists per-candidate features.
+The compose threshold is now 0.4 (tuned on generated training families).
+
 The first-class path for any request that carries examples.
 
 - `examples`: list of `(input, output)`; `query`: an input of the same kind.

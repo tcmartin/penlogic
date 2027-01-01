@@ -1,2 +1,13 @@
 626 tasks after dropping 12 leaked ones
-0 017c7c7b False fit:lookup . grid:halves_tb_xor 7.7
+0 c9e6f938 True grid:mirror_h 2.8
+25 bbc9ae5d False  2.5
+50 5bd6f4ac False  8.8
+75 9565186b True fit:grid_cells 22.1
+100 9f5f939b False  30.0
+125 d43fd935 False  30.0
+150 5c2c9af4 False  30.0
+175 beb8660c True grid:gravity_right . grid:sort_rows_by_count 9.7
+200 85c4e7cd False  17.5
+225 e26a3af2 False  30.0
+pool         mine : solved 14/124, timeouts 73
+pool         check: solved 13/116, timeouts 74

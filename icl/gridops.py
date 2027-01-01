@@ -21,12 +21,30 @@ def T(a):
 
 
 def bg_of(a):
+    """ARC convention: 0 is the background when present; otherwise the most common colour."""
+    if (a == 0).any():
+        return 0
     v, c = np.unique(a, return_counts=True)
     return int(v[np.argmax(c)])
 
 
+from functools import lru_cache
+
+
 def objects(a, bg=None, diag=True, by_color=True):
-    """Connected components of non-background cells. Returns list of (cells as (r, c) arrays, colors)."""
+    """Connected components of non-background cells: (list of cell arrays, background). Cached per grid."""
+    key = (a.tobytes(), a.shape, bg, diag, by_color)
+    return _objects_cached(key)
+
+
+@lru_cache(maxsize=4096)
+def _objects_cached(key):
+    buf, shape, bg, diag, by_color = key
+    a = np.frombuffer(buf, dtype=int).reshape(shape)
+    return _objects(a, bg, diag, by_color)
+
+
+def _objects(a, bg=None, diag=True, by_color=True):
     bg = bg_of(a) if bg is None else bg
     H, W = a.shape
     seen = np.zeros((H, W), bool)

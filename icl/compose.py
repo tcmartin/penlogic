@@ -280,7 +280,7 @@ def fit_numeric(xs, ys):
 
 
 FITTERS = {  # name -> (fit, cost, input kinds)
-    "lookup": (fit_lookup, 0.05, None),
+    "lookup": (fit_lookup, 0.05, ("int", "float", "str", "list")),
     "affine": (fit_affine, 0.03, ("int", "float")),
     "poly2": (fit_poly2, 0.06, ("int", "float")),
     "map_elements": (fit_map_elements, 0.05, ("list",)),
@@ -321,6 +321,8 @@ class ComposeSolver:
         self.threshold, self.max_states, self.depth_cost = threshold, max_states, depth_cost
         self.a, self.b = a, b
         self.ranker = None
+        self.grid_fit_top = 8
+        self.grid_beam = 20
 
     def learn_prior(self, programs, strength=0.02):
         """Library learning from solved tasks: operations and fitters that appear in programs that turned out
@@ -365,8 +367,23 @@ class ComposeSolver:
             out.append(r)
         return tuple(out)
 
-    def states(self, xs):
-        """DP over value tuples: returns {example-values key: (cost, path, values incl. query)}."""
+    @staticmethod
+    def _grid_score(key, ys):
+        """Heuristic closeness of a state to the targets for grids (beam pruning): equal shapes and equal cells,
+        else overlap of colour histograms."""
+        tot = 0.0
+        for a, b in zip(key, ys):
+            A_, B_ = G(a), G(b)
+            if A_.shape == B_.shape:
+                tot += 1.0 + (A_ == B_).mean()
+            else:
+                ha = np.bincount(A_.ravel(), minlength=10)[:10]; hb = np.bincount(B_.ravel(), minlength=10)[:10]
+                tot += 0.5 * float((ha > 0) @ (hb > 0)) / max(1, (hb > 0).sum())
+        return tot / len(ys)
+
+    def states(self, xs, ys=None):
+        """DP over value tuples: returns {example-values key: (cost, path, values incl. query)}.
+        For grids the layer expanded next is pruned to the `grid_beam` states closest to the targets."""
         layer = {xs[:-1]: (0.0, (), xs)}
         best = dict(layer)
         for depth in range(1, self.max_depth + 1):
@@ -386,6 +403,11 @@ class ComposeSolver:
                     if len(best) > self.max_states:
                         break
             layer = nxt
+            if ys is not None and tuple(ys) in best:
+                break  # the targets are reached at this depth; deeper paths cost more and cannot win
+            if ys is not None and self.grid_beam and len(layer) > self.grid_beam and all(kind(y) == "grid" for y in ys):
+                top = sorted(layer.items(), key=lambda kv: -self._grid_score(kv[0], ys))[:self.grid_beam]
+                layer = dict(top)
             if not layer:
                 break
         return best
@@ -410,12 +432,32 @@ class ComposeSolver:
         ys = tuple(y for _, y in ex)
         n = len(ex)
         cands = []
-        S = self.states(xs)
+        S = self.states(xs, ys)
         # a path of known ops that reproduces every example beats any fitted step after a path of the same length
         # (same leave-one-out, higher cost), so fitted steps after ops are skipped once such a path exists
         reached = any(key == ys for key in S)
+        # grids: fitted steps after known ops only on the states closest to the targets (share of equal cells),
+        # because a cell-rule fit per state is expensive (round 2)
+        fit_ok = None
+        if all(kind(y) == "grid" for y in ys):
+            sims = []
+            for key, (cost, path, vals) in S.items():
+                if len(path) == 0:
+                    continue
+                try:
+                    if all(G(a).shape == G(b).shape for a, b in zip(key, ys)):
+                        sims.append((float(np.mean([(G(a) == G(b)).mean() for a, b in zip(key, ys)])), key))
+                except Exception:
+                    pass
+            sims.sort(key=lambda t: -t[0])
+            fit_ok = {k for _, k in sims[:self.grid_fit_top]}
         for key, (cost, path, vals) in S.items():
             depth = len(path)
+            if fit_ok is not None and depth >= 1 and key not in fit_ok:
+                if key == ys:
+                    prog = " . ".join(reversed(path))
+                    cands.append((cost, prog, "recognize" if depth == 1 else "compose", (n, n), vals[-1]))
+                continue
             prog = " . ".join(reversed(path)) if path else "identity"
             # reach: the path itself produces the targets
             if key == ys:

@@ -80,8 +80,12 @@ def mined_ops(m):
     return out
 
 
+class Timeout(BaseException):
+    """Not an Exception, so the solver's own except clauses cannot swallow it."""
+
+
 def _alarm(*a):
-    raise TimeoutError
+    raise Timeout
 
 
 def work(args):
@@ -101,7 +105,7 @@ def work(args):
             progs.append(r.program)
         res = {"name": name, "solved": all(oks), "program": progs[0], "conf": r.confidence, "kind": r.kind,
                "cands": [c[0] for c in r.candidates[:5]]}
-    except TimeoutError:
+    except Timeout:
         res = {"name": name, "solved": False, "program": "", "timeout": True}
     except Exception as e:
         res = {"name": name, "solved": False, "program": "", "error": str(e)[:100]}
@@ -119,7 +123,10 @@ def solve(config, workers=3):
     done = set()
     if os.path.exists(out):
         done = {json.loads(l)["name"] for l in open(out)}
-    todo = [(n, t, config) for n, t in T.items() if n not in done]
+    names = sorted(T, key=lambda n: hashlib.md5(n.encode()).hexdigest())[:int(os.environ.get("ARC_N", "100000"))]
+    if os.environ.get("ARC_HALF"):
+        names = [n for n in names if half(n) == os.environ["ARC_HALF"]]
+    todo = [(n, T[n], config) for n in names if n not in done]
     with Pool(workers) as P, open(out, "a") as fo:
         for i, r in enumerate(P.imap_unordered(work, todo, chunksize=2)):
             fo.write(json.dumps(r) + "\n"); fo.flush()

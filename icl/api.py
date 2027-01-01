@@ -19,11 +19,12 @@ from . import sequences as _seq
 from . import grids as _grids
 from . import numeric as _num
 
-API_VERSION = "1.0"
+API_VERSION = "1.1"
 # thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
 T_RECOGNIZE = 0.0
 T_LEARN = 0.43
-T_COMPOSE = 0.6
+T_COMPOSE = 0.4   # round 2: tuned on the ranker's training families (bench/train_ranker.py, LOO+cost rule)
+T_RANKER = 0.74  # tuned on the ranker's training families (bench/train_ranker.py)
 
 _WORD = None
 _COMPOSE = {}
@@ -39,15 +40,53 @@ def word_solver():
     return _WORD
 
 
-def compose_solver(depth=2, words=True):
-    key = (depth, words)
+def compose_solver(depth=2, words=True, pool=True, ranker=False):
+    """v1.1: `pool` adds the round-2 operation pools (stdlib-mined ops, grid primitives, ARC-mined macros and
+    costs when data/arc_mined.json exists); `ranker` uses the learned small-k ranker when data/ranker.json
+    exists (its probability is then the confidence)."""
+    import os, json
+    key = (depth, words, pool, ranker)
     if key not in _COMPOSE:
         from . import compose as C
         S = ComposeSolver(max_depth=depth, fit_depth=max(0, depth - 1), prefit=depth >= 2, threshold=T_COMPOSE)
         if words:
             S.add_ops(C.word_relation_ops())
+        if pool:
+            from .stdops import mined_ops
+            from . import gridops as GO
+            S.add_ops(mined_ops())
+            mined = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "arc_mined.json")
+            if os.path.exists(mined):
+                m = json.load(open(mined))
+                S.add_ops(GO.as_ops(costs=m.get("costs", {})))
+                S.add_ops(_macros(m))
+            else:
+                S.add_ops(GO.as_ops())
+        if ranker:
+            from .ranker import Ranker, DEFAULT
+            if os.path.exists(DEFAULT):
+                S.ranker = Ranker.load(DEFAULT)
         _COMPOSE[key] = S
     return _COMPOSE[key]
+
+
+def _macros(m):
+    from . import compose as C, gridops as GO
+    allops = dict(C.base_ops()); allops.update(GO.as_ops())
+    out = {}
+    for prog in m.get("macros", []):
+        parts = [p.strip() for p in prog.split(" . ")]
+        if all(p in allops for p in parts):
+            fns = [allops[p][1] for p in reversed(parts)]
+
+            def f(g, fns=fns):
+                for fn in fns:
+                    g = fn(g)
+                    if g is None:
+                        return None
+                return g
+            out["macro:" + prog] = ("grid", f, 0.03)
+    return out
 
 
 def _from_result(r):
@@ -56,7 +95,7 @@ def _from_result(r):
                   refused=r.answer is None or r.confidence < t, candidates=r.ranking)
 
 
-def solve(examples, query, skill=None, depth=2):
+def solve(examples, query, skill=None, depth=2, pool=True, ranker=False):
     """Answer `query` from (input, output) `examples`, in any skill.
 
     Order of routes: (1) task recognition (one known operation explains every example), (2) composition of known
@@ -74,10 +113,14 @@ def solve(examples, query, skill=None, depth=2):
         return Answer(refused=True)
     xs = [freeze(x) for x, _ in ex]
     words_in = all(isinstance(x, str) for x in xs) and isinstance(query, str)
-    comp = compose_solver(depth, words=words_in).solve(ex, query)
+    S = compose_solver(depth, words=words_in, pool=pool, ranker=ranker)
+    comp = S.solve(ex, query)
     if comp.answer is not None:
-        t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_LEARN if comp.kind == "learn" else T_RECOGNIZE)
-        comp.refused = comp.confidence < t
+        if S.ranker is not None:
+            comp.refused = comp.confidence < T_RANKER
+        else:
+            t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_LEARN if comp.kind == "learn" else T_RECOGNIZE)
+            comp.refused = comp.confidence < t
     if words_in:
         w = _from_result(word_solver().solve(ex, query))
         # prefer the single-step word solver unless the composition explains the examples better

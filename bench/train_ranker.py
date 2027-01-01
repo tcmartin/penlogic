@@ -71,7 +71,7 @@ def compose_tasks(rng, n_per):
     out = []
     for t in B.templates():
         sp = "train" if B.split_of(t[1]) == "tune" else "eval"
-        for k in (2, 3, 4):
+        for k in (2, 3):
             for _ in range(n_per):
                 m = B.make(t, k, rng)
                 if m:
