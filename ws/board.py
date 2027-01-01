@@ -260,6 +260,7 @@ def _seed_image(ws, b):
                 if rel not in f:
                     raise Fail("no fact")
                 ws.trace.append(("knowledge", rel, f[rel]))
+                ws.stats["knowledge"] = ws.stats.get("knowledge", 0) + 1
                 return f[rel]
             return g
         b.post("the breed of dog shown in the image", fact("breed"), "word", "knowledge")
