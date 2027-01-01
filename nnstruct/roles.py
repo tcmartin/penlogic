@@ -791,6 +791,20 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         for r, k in list(slot_of.items()):
             if k in ("pp:about", "pp:on", "pp:regarding") and r in fill and "theme" not in fill:
                 fill["theme"] = fill.pop(r)
+    # VerbNet class groups where the class says more than the verb's WordNet file
+    if cid:
+        num = re.search(r"-(\d+)(?:\.(\d+))?", cid)
+        top = num.group(1) if num else ""
+        sub = top + "." + (num.group(2) or "") if num else ""
+        vnev = {"26": "create", "39": "consume", "13": "transfer", "11": "transfer", "9": "put", "10": "take",
+                "51": "move", "37": "communicate", "30": "perceive", "17": "throw"}.get(top)
+        if sub in ("45.3",):
+            vnev = "create"
+        if vnev and ev not in ("compete", "lose", "find", "help") and base not in EVENT_OVERRIDE:
+            ev = vnev
+    # caused motion: acting on something so it goes somewhere is a transfer of place
+    if coarse_event(ev) == "act_on" and any(r in fill for r in ("goal", "source", "recipient")):
+        ev = "move"
     # handing over a message, story or news is communication, whatever the verb
     if ev == "transfer" and "theme" in fill and fill["theme"].get("upos") == "NOUN" and \
             wn.lexname((fill["theme"].get("head") or "").lower(), "n") == "noun.communication":
