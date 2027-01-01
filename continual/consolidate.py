@@ -242,7 +242,8 @@ def lift(entry, lib, transfer):
             known_s = known_signatures(lib, tk)
             if sig in known_s:
                 continue  # behaves like an op the target domain already has: nothing new to add
-            known_s.add(sig)
+            # (freeze-2 also added the lifted op's own signature to this set, so after a gate rollback the same lift
+            # could never be proposed again; duplicates are now caught by Library.add_entry instead)
             src = ",".join(entry.get("origin", {}).get("domains", [])) or entry["home"]
             out.append({"parts": list(entry["parts"]), "fit": None, "home": entry["home"], "carrier": cname,
                         "template": None, "source": entry.get("id"),
