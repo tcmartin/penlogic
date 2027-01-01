@@ -5,10 +5,10 @@ agent = who, theme = X). A candidate is well supported when some sentence has a 
 predicate in which the candidate fills that same role and the other roles agree with the question.
 This checks that the sentence answers the asked relation rather than just sharing words with it.
 """
-import re, sys
+import os, re, sys
 from functools import lru_cache
 
-STRUCT = "/home/trevor/Projects/Research/nonneural-structure"
+STRUCT = os.environ.get("NNQA_STRUCT", "/media/trevor/ac1a2184-6372-4fc3-914c-df1aa95655bd/trevor/nonneural-qa/structure-freeze-2")
 _ok = None
 
 
