@@ -233,8 +233,10 @@ measured earlier at load 46; outputs identical.
 GPU is busy 1.4 s of 37.6 s (77,000 kernel launches); without it 4.2 s of 58.8 s (118,000 launches). So the
 search is launch- and host-bound, not bandwidth-bound: my round-2 explanation was wrong. The fused kernel cut
 GPU time 3x but the wall time only a little, because the ops themselves (~20 torch launches each) and the
-per-chunk host work (the last depth's per-op gathers) dominate. Next step: the graph path at every depth with
-the fused kernel inside it (one replay per chunk); identical on the CPU interpreter, timing pending a window.
+per-chunk host work (the last depth's per-op gathers) dominate. Next step, implemented but not yet qualified: the
+graph path at every depth with the fused kernel inside it (one replay per chunk, `graph=True`; the default
+path is still the qualified fused eager one). Its CPU-interpreter identity test was too slow to finish under
+this load; `tools/round3b_gpu.sh` measures it against the fused eager path in the next window.
 
 ### What gpud actually needs beside the teacher (evidence for Trevor's margin decision)
 
