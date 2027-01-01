@@ -43,17 +43,18 @@ the freeze-2 development levels (62 over seeds 0-4).
 
 ```sh
 cd /home/trevor/Projects/Research/penlogic/public
-git checkout arc3-freeze-2
+git checkout arc3-freeze-3
 cd arc3
 for s in 0 1 2; do
-  systemd-run --user --unit=arc3-heldout2-s$s --collect --wait -p MemoryMax=4G -p MemorySwapMax=1G \
+  systemd-run --user --unit=arc3-heldout3-s$s --collect --wait -p MemoryMax=4G -p MemorySwapMax=1G \
     -p OOMScoreAdjust=800 -p Nice=10 --working-directory=$PWD \
     -E ARC3_HELDOUT_RUN=frozen -E OPENBLAS_NUM_THREADS=1 -E OMP_NUM_THREADS=1 \
-    ../../blind/env/bin/python run.py ../../blind/arc3-heldout-freeze2-s$s --games held --seed $s
+    ../../blind/env/bin/python run.py ../../blind/arc3-heldout-freeze3-s$s --games held --seed $s
 done
-journalctl --user -u 'arc3-heldout2-*' --no-pager | grep -E "levels|SUMMARY|\.py|split"
+journalctl --user -u 'arc3-heldout3-*' --no-pager | grep -E "levels|SUMMARY|\.py|split"
 ```
 
-Each run prints the file hashes first (now including `patterns.py`), so the reviewer can check
+Each run prints the file hashes first (now including `patterns.py`, `priors.py` and
+`learned_targets.json`), so the reviewer can check
 they match the tag. `arc3-freeze-1` was run on the held-out games once (3, 5 and 4 levels over
 seeds 0-2); its command is the same with `arc3-freeze-1` and `freeze1` in the names.

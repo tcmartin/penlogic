@@ -11,7 +11,10 @@ here reads game source, and nothing is tuned on held-out games (`split.json`).
 - **arc3-candidate-2** (not frozen): shape-based motion, avatar re-learning, undo keys, a click
   memory and novelty-based credit. Re-measured on the current machine it clears 23 levels
   (sc25 4, tn36 4 added) but loses cn04 (2 -> 0) and lf52 (4 -> 0), so it failed the gate.
-- **arc3-freeze-2** (frozen for the next held-out run): candidate-2 with the two regressions
+- **arc3-freeze-3** (frozen for the next held-out run): see "Round 3" below. Development,
+  seeds 0-4: 67 levels, unseen-game levels 27 (freeze-2: 62 and 27). Synthetic games: 584 of
+  1080 levels (freeze-2 core: 233); held-out synthetic families 130 (freeze-2 core: 22).
+- **arc3-freeze-2** (held-out run done: 3, 4 and 3 levels): candidate-2 with the two regressions
   fixed, plus new mechanisms: docking with turns, scaled-picture constraints, slot filling,
   control selection, deadly colours and key/lock indicator matching. Development, seeds 0-4:
   62 levels (12-13 of 101 per seed), 7-8 of 14 games with a level, no wins, mean local score
@@ -43,7 +46,15 @@ Development levels (everything on) are secondary. `gate.py` still guards develop
 |---|---|---|
 | freeze-2 | 62 | 27 |
 | round-3 candidate 1 (strict volatile rows, reset economy, solution replay, RegionMatch) | 63 | 28 |
-| freeze-3 | see below | see below |
+| candidate 2 (+ shape coincidence) | 68 | 28 |
+| candidate 3 (+ timer deaths, area curiosity) | 68 | 28 |
+| candidate 7 (+ fixes found on synthetic games) | 67 | 27 |
+| **freeze-3** (+ learned walk targets, online effect model) | 67 | 27 |
+
+Honest reading: nothing added in round 3 raised unseen-game levels on the development games.
+The development gain over freeze-2 (62 -> 67) is ar25, which shape coincidence was designed on.
+The synthetic held-out families, by contrast, rose from 22 to 130 levels (20 games each) with
+the same changes; see below. Freeze-3 passes the gate against freeze-2 (no game lower).
 
 In freeze-2 every new mechanism counts for nothing: MiniMap (ft09), SlotFill (sb26) and docking
 (cn04) are the only sources of their levels, and the other freeze-2 mechanisms changed no result.
