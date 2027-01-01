@@ -15,7 +15,7 @@ Two checks, the first without labels:
 Curriculum: round r adds synthetic cases with r steps; the last round adds dev-train and train.
 Held-out families, dev-check and the held-out style are never read here.
 """
-import json, os, re, sys, time
+import difflib, json, os, re, sys, time
 from collections import Counter
 from pathlib import Path
 
@@ -27,7 +27,10 @@ import spot, dev_eval, learn_eval, mixed_train
 CANON = ["backwards", "in capitals", "the number of letters in", "the number of vowels in", "in words", "squared",
          "doubled", "half of", "plus", "minus", "times", "divided by", "the digit sum of", "the largest number in",
          "the smallest number in", "the sum of", "the first number in", "the last number in", "the weekday of",
-         "how many numbers are in", "the number of", "the total of", "add", "subtract", "multiply", "and", "of", ""]
+         "how many numbers are in", "the number of", "the total of", "add", "subtract", "multiply", "the top row of",
+         "the bottom row of", "the first column of", "the top-left cell of", "the bottom-right cell of", "the number of rows in",
+         "the number of columns in", "flipped horizontally", "flipped vertically", "rotated 90 degrees clockwise", "the transpose of",
+         "how many cells change", "the number of cells equal to 0 in", "the sum of all the cells in", "and", "of", ""]
 LEARNED = HERE / "learned_cues.json"
 STOP = set("the a an of in to is it that this what me please and then i you be for on with by as at".split())
 
@@ -93,44 +96,58 @@ def install(p, q):
     spot.REWRITE.insert(0, (r"\b" + re.escape(p) + r"\b", q))
 
 
+def tok(t):
+    return re.findall(r"\[\[.*?\]\]|\[[^\]]*\]|'[^']*'|[\w'-]+|[^\w\s]", t.lower())
+
+
+def aligned(c):
+    """Phrase pairs (wording in the request, plain wording in its twin) from a word alignment; blocks
+    separated by one shared word are merged, so 'days on' / 'days' stays one pair."""
+    a, b = tok(c["turns"][0]), tok(c["twin"][0])
+    ops = [o for o in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()]
+    out, cur = [], None
+    for k, (op, i1, i2, j1, j2) in enumerate(ops):
+        if op == "equal" and (i2 - i1 > 1 or cur is None or k == len(ops) - 1):
+            if cur:
+                out.append(cur)
+            cur = None
+            continue
+        cur = [cur[0], i2, cur[2], j2] if cur else [i1, i2, j1, j2]
+    if cur:
+        out.append(cur)
+    return [(" ".join(a[i1:i2]), " ".join(b[j1:j2])) for i1, i2, j1, j2 in out]
+
+
 def main():
-    rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 4
+    """Extract phrase pairs from failing synthetic cases and their twins, then keep the pairs that replay
+    well. Curriculum: round r uses cases with at most r steps."""
+    rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     learned = json.loads(LEARNED.read_text()) if LEARNED.exists() else []
     for p, q in learned:
         install(p, q)
+    fam = [c for c in json.load(open(HERE / "dev/families.json")) if not c["held"]]
+    real = evidence(0, True)[len([c for c in json.load(open(HERE / "dev/families.json")) if not c["held"]]):]
+    rng = __import__("random").Random(1)
     for r in range(1, rounds + 1):
         t0 = time.time()
-        cases = evidence(min(r, 3), r == rounds)
+        cases = [c for c in fam if c["steps"] <= r]
+        cases = rng.sample(cases, min(int(os.environ.get("SAMPLE", 1500)), len(cases)))
         res = [dev_eval.run_case(c)[0] for c in cases]
         failing = [c for c, x in zip(cases, res) if x != "pass"]
-        grams = Counter(g for c in failing for g in ngrams(c))
-        print(f"round {r}: {len(cases)} cases, {dict(Counter(res))}, {len(grams)} n-grams ({time.time() - t0:.0f}s)", flush=True)
-        tried = 0
-        for g, k in grams.most_common():
-            if k < 3 or tried >= 160:
-                break
-            if any(g == p or g in p or p in g for p, _ in learned):
-                continue
-            tried += 1
-            sample = [c for c in failing if g in ngrams(c)][:6]
-            best = None
-            for q in CANON:
-                if q == g:
-                    continue
-                ok = sum(agrees(swap(c, g, q)) for c in sample)
-                if ok >= max(2, (len(sample) + 1) // 2) and (best is None or ok > best[0]):
-                    best = (ok, q)
-            if not best:
-                continue
-            q = best[1]
-            touched = [c for c in cases if re.search(r"\b" + re.escape(g) + r"\b", text_of(c))]
+        pairs = Counter(p for c in failing for p in set(aligned(c)))
+        good = [(p, q) for (p, q), k in pairs.most_common() if k >= 2 and re.search(r"[a-z]{3}", p) and not re.search(r"[^a-z\s'-]", p + q)
+                and set(p.split()) - spot.NOISE and not any(p == x for x, _ in learned)]
+        print(f"round {r}: {len(cases)} cases, {dict(Counter(res))}, {len(good)} candidate pairs ({time.time() - t0:.0f}s)", flush=True)
+        for p, q in good[:80]:
+            rx = re.compile(r"\b" + re.escape(p) + r"\b")
+            touched = [c for c in cases if rx.search(text_of(c))][:40] + [c for c in real if rx.search(text_of(c))]
             before = score(touched)
-            install(g, q)
+            install(p, q)
             after = score(touched)
             keep = after["pass"] - before["pass"] >= 2 and after["wrong"] <= before["wrong"]
-            print(f"  {g!r} -> {q!r} ({best[0]}/{len(sample)} agree): {len(touched)} cases, pass {before['pass']}->{after['pass']}, wrong {before['wrong']}->{after['wrong']}: {'kept' if keep else 'rejected'}", flush=True)
+            print(f"  {p!r} -> {q!r} ({pairs[(p, q)]} pairs): {len(touched)} cases, pass {before['pass']}->{after['pass']}, wrong {before['wrong']}->{after['wrong']}: {'kept' if keep else 'rejected'}", flush=True)
             if keep:
-                learned.append([g, q])
+                learned.append([p, q])
                 LEARNED.write_text(json.dumps(learned, separators=(",", ":")))
             else:
                 spot.REWRITE.pop(0)

@@ -65,9 +65,6 @@ class Flow:
 		import spot
 		return spot.parse(self, raw, self.text, self.ctx)
 
-	def clause1(self, raw):
-		return (self.clause(raw) or [(None, False, None)])[-1]
-
 	def __init__(self, state, story, tool, demos, text):
 		self.c = Ctx(state, story, tool, demos, text)
 		self.facts = state.get("facts", {})

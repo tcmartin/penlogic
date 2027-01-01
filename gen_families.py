@@ -18,6 +18,8 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from pipeline import words
 
+PLURAL = {"city": "cities", "box": "boxes", "child": "children", "knife": "knives", "leaf": "leaves", "baby": "babies", "woman": "women", "tooth": "teeth", "bus": "buses", "story": "stories"}
+PAST = {"teach": "taught", "run": "ran", "swim": "swam", "buy": "bought", "carry": "carried", "jump": "jumped", "bring": "brought", "catch": "caught", "write": "wrote", "drive": "drove"}
 WORDS = "planet garden window candle rabbit kettle silver orange marble pencil lantern harbor meadow violin thunder".split()
 DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 
@@ -46,6 +48,12 @@ OPS = {
     "first": ("l", "n", lambda l: l[0], ["the first number in {x}", "the first entry of {x}", "the opening number of {x}", "the initial number in {x}"]),
     "last": ("l", "n", lambda l: l[-1], ["the last number in {x}", "the final number in {x}", "the last entry of {x}", "the closing number of {x}"]),
     "weekday": ("d", "w", lambda d: DAYS[d.weekday()], ["the day of the week of {x}", "the weekday of {x}", "which day of the week {x} falls on", "the weekday {x} lands on"]),
+    "cube": ("n", "n", lambda n: n ** 3, ["{x} cubed", "the cube of {x}", "{x} to the power of three", "{x} to the third power", "{x} raised to the power of 3"]),
+    "triple": ("n", "n", lambda n: 3 * n, ["{x} tripled", "three times {x}", "triple {x}", "{x} multiplied by three"]),
+    "firstl": ("w", "w", lambda w: w[0], ["the first letter of {x}", "the initial letter of {x}", "the letter {x} starts with", "the opening letter of {x}"]),
+    "lastl": ("w", "w", lambda w: w[-1], ["the last letter of {x}", "the final letter of {x}", "the letter {x} ends with"]),
+    "plural": ("p", "w", lambda w: PLURAL[w], ["the plural of {x}", "the plural form of {x}", "{x} in the plural", "more than one {x}"]),
+    "past": ("v", "w", lambda w: PAST[w], ["the past tense of {x}", "{x} in the past tense", "the past form of {x}", "what {x} becomes in the past tense"]),
     "toprow": ("g", "l", lambda g: g[0], ["the top row of {x}", "the first row of {x}", "the upper row of {x}", "the row at the top of {x}"]),
     "botrow": ("g", "l", lambda g: g[-1], ["the bottom row of {x}", "the last row of {x}", "the lowest row of {x}", "the row at the bottom of {x}"]),
     "col1": ("g", "l", lambda g: [r[0] for r in g], ["the first column of {x}", "the left column of {x}", "the leftmost column of {x}", "the column on the left of {x}"]),
@@ -76,8 +84,8 @@ FRAMES = ["What is {q}?", "Tell me {q}.", "Could you work out {q}?", "I need {q}
 
 
 def value(kind, rng):
-    if kind == "w":
-        return rng.choice(WORDS), None
+    if kind in "wpv":
+        return rng.choice({"w": WORDS, "p": list(PLURAL), "v": list(PAST)}[kind]), None
     if kind == "n":
         return rng.randint(11, 99), None
     if kind == "l":
@@ -91,7 +99,7 @@ def value(kind, rng):
 
 
 def show(v, kind):
-    if kind == "w":
+    if kind in "wpv":
         return f"'{v}'"
     if kind in "lg":
         return str(v)
@@ -102,7 +110,7 @@ def show(v, kind):
 
 def chain(rng, length):
     """A chain of operations whose types line up, applied to a starting value."""
-    start = rng.choice("wnldgg")
+    start = rng.choice("wnldggpv")
     ops, kind = [], start
     for _ in range(length):
         nxt = [k for k, o in OPS.items() if o[0] == kind and k not in ops]
