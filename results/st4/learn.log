@@ -1,0 +1,46 @@
+round 7 tasks 20 levels {1: 2, 2: 14, 3: 4}
+learned sketches 137
+round 0 tasks 20 levels {1: 8, 2: 8, 3: 4}
+harvest: 20/40 tasks have a verified program; 20 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 16, 'learned': 2, 'sketch-first': 1, 'retrieval': 1}
+learned sketches 145
+TD over 775 episodes; 24 operations with values
+  highest: [('Attribute', 0.063), ('add', 0.06), ('str', 0.052), ('div', 0.049), ('pow', 0.036), ('sqrt', 0.033), ('split', 0.027), ('len', 0.024), ('eq', 0.023), ('index', 0.022)]
+  lowest:  [('mod', 0.012), ('Slice', 0.009), ('list', 0.009), ('neg', 0.008), ('sorted', 0.007), ('max', 0.007), ('abs', 0.007), ('ne', 0.001)]
+  sketch families: {'run': 0.059, 'fold': 0.033, 'first': 0.015, 'next': 0.0, 'prev': 0.0}
+  cost changes: {'sorted': 2, 'max': 2, 'abs': 2, 'ne': 2}
+round 0 learned
+round 1 tasks 20 levels {1: 7, 2: 7, 3: 6}
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/learn.py", line 140, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/learn.py", line 134, in main
+    harvest(a.pools, a.out, a.exclude_families.split(","), only_synth=not a.all)
+  File "/home/trevor/Projects/Research/penlogic-code/learn.py", line 70, in harvest
+    good = [c for c in r["cands"] if c.get("passed")]
+                       ~^^^^^^^^^
+KeyError: 'cands'
+learned sketches 137
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/td.py", line 159, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/td.py", line 146, in main
+    V, N, F, n = learn(pools, exclude)
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/td.py", line 90, in learn
+    eps = list(episodes(pool_paths, exclude))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/penlogic-code/td.py", line 71, in episodes
+    for c in r["cands"]:
+             ~^^^^^^^^^
+KeyError: 'cands'
+round 1 learned
+redo round 1 learning from results/st4/train_cur_r0.jsonl,results/st4/train_cur_r1.jsonl,results/st4/train_mined_r0.jsonl,results/st4/train_mined_r1.jsonl
+harvest: 33/80 tasks have a verified program; 33 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 24, 'learned': 3, 'mined': 3, 'sketch-first': 1, 'retrieval': 1, 'sketch-prev': 1}
+learned sketches 151
+TD over 1367 episodes; 33 operations with values
+  highest: [('Name', 0.381), ('hof:map', 0.219), ('set', 0.076), ('Attribute', 0.067), ('add', 0.066), ('str', 0.045), ('div', 0.038), ('sqrt', 0.029), ('sorted', 0.028), ('pow', 0.026)]
+  lowest:  [('int', 0.012), ('max', 0.011), ('rangelist', 0.01), ('min', 0.009), ('mul', 0.009), ('abs', 0.006), ('ne', 0.0), ('le', 0.0)]
+  sketch families: {'run': 0.069, 'prev': 0.067, 'fold': 0.05, 'first': 0.007, 'next': 0.0}
+  cost changes: {'max': 2, 'neg': 2, 'int': 2, 'ne': 2, 'abs': 2, 'sum': 2, 'min': 2, 'median': 3, 'mul': 2, 'le': 2, 'list': 2, 'rangelist': 3}

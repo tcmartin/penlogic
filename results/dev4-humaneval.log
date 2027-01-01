@@ -1,0 +1,12 @@
+     HumanEval/0 fail search (threshold < 0.5)
+    HumanEval/16 fail retrieval-corpus mbpp-train/818
+    HumanEval/36 fail search (len(list(range(11, n))) % 13)
+    HumanEval/42 PASS search [(x + 1) for x in l]
+    HumanEval/47 fail search (l[0] % len(str(l)))
+    HumanEval/57 PASS retrieval-corpus mbpp/68
+    HumanEval/62 ----  
+    HumanEval/95 fail search (list(dict) == list(set(list(dict))))
+   HumanEval/131 ----  
+   HumanEval/141 ----  
+   HumanEval/151 fail search (lst[0] * sum((x + 1) for x in lst))
+humaneval dev: pass@1 2/11 = 0.182; abstained 3

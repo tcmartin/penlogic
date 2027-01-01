@@ -39,7 +39,7 @@ for r in $(seq 0 $ROUNDS); do
   python3.12 -W ignore pool.py file:$D/cur_train_r$r.jsonl $D/train_cur_r$r.jsonl $TRAIN >> $D/log 2>&1
   # learn from every verified program so far
   n=$((r + 1))
-  POOLS=$(ls $D/train_*_r*.jsonl | tr '\n' ',' | sed 's/,$//')
+  POOLS=$(ls $D/train_*_r*.jsonl | grep -v "\.beh\." | tr '\n' ',' | sed 's/,$//')
   PLC_EXTRA_TASKS=$EXTRA python3.12 learn.py harvest $POOLS $D/new_r$n.jsonl >> $D/learn.log 2>&1
   cat $D/docs_r0.jsonl $D/new_r$n.jsonl > $D/docs_r$n.jsonl
   python3.12 learned_sketch.py build $D/docs_r$n.jsonl $D/lib_r$n.jsonl >> $D/learn.log 2>&1

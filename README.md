@@ -2,11 +2,65 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Round 3 (tag `code-freeze-3`, below):** a description-to-code corpus mined from local Python (75,157 pairs) trained the search prior, a code n-gram model and phrase alignments; held-out MBPP rose to 40/109, HumanEval stayed at 11/74.
+**Round 4 (tag `code-freeze-4`, below):** memory fix, more mining (125,391 pairs), self-training on new tasks each round with a growing sketch library; held-out MBPP 36/109, HumanEval 13/74.
+
+**Round 3 (tag `code-freeze-3`):** a description-to-code corpus mined from local Python (75,157 pairs) trained the search prior, a code n-gram model and phrase alignments; held-out MBPP rose to 40/109, HumanEval stayed at 11/74.
 
 **Round 2 (tag `code-freeze-2`):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 4 (tag `code-freeze-4`)
+
+Round 4 fixed round 3's memory bug, finished more of the mining, and changed self-training so that every round trains on new and harder tasks and grows a library of sketches.
+
+| | MBPP held-out | HumanEval held-out | MemoryErrors that lost candidates (held-out) |
+|---|---:|---:|---:|
+| freeze-2 | 33/109 | 11/74 | — |
+| freeze-3 | 40/109 | 11/74 | 3 fatal on MBPP; 10 HumanEval tasks left with no candidates |
+| **freeze-4** | **36/109** | **13/74** | 0 (0 fatal; 61 search-limit stops on 25 tasks) |
+
+**Short answer:** the memory fix works: no MemoryError cost a candidate on held-out or on the dev check. HumanEval held-out is the best so far, **13/74** (17.6%), with abstentions down from 31 to 24. MBPP held-out is **36/109**: 4 below freeze-3's 40 and 3 above freeze-2's 33. Against freeze-3 it gained 2 and lost 6, all from changed search orders or ranking flips (for example `max(arg0) + min(arg0)` now loses to a longer program, and a stdlib `min` to a retrieved function). None came from memory. The rounds 2-4 MBPP numbers (33, 40, 36) span about the noise of a 109-task set, so freeze-3's 40 was probably partly luck. Self-training now keeps producing new verified programs and the sketch library keeps growing, but the fixed held-out evaluation sets again did not move.
+
+Held-out was scored once at tag `code-freeze-4` (`results/heldout4-*.jsonl`), with `run_eval2.py --round4`. Because freeze-3's memory bug suppressed HumanEval candidates, rescoring held-out at the new tag was agreed beforehand.
+
+### The memory fix
+
+- The worker now loads every table (prior with the mined counts, mined index, code n-gram model, alignments, spec model, ranker weights, learned-sketch library) before the address-space limit is set, and the limit is 1.5 GB instead of 850 MB. The loaded tables take about 634 MB, so the search has about 900 MB of headroom (freeze-2 had about 650 MB, freeze-3 about 450 MB).
+- The search now frees its term bank before retrieval, sketches and the checks run in the same process. In freeze-3 the bank was still alive during retrieval, which is where the fatal MemoryErrors came from.
+- Every caught MemoryError is counted per task, by place (`memwatch.py`; `mem_errors` and `mem_where` in the result files). "search" means the expression search reached the limit: it stops enumerating and keeps what it found. The limit has acted as the search's memory budget since freeze-1. Every other place (retrieval, sketches, mined retrieval, learned sketches, a fatal error for the whole task) loses candidates.
+- Held-out: 61 caught MemoryErrors on 25 of 183 tasks (25 on 10 MBPP tasks, 36 on 15 HumanEval tasks), all of them the search reaching its limit. There were none in retrieval, sketches, mined retrieval or learned sketches, and no fatal errors (freeze-3: 3 fatal on MBPP).
+- Dev: rerun of the 20 dev MBPP tasks that lost candidates or failed in freeze-3 (plus a few others) and of the 11 dev HumanEval tasks whose candidates shrank or vanished. There were 17 caught MemoryErrors, all search-limit stops, and none lost candidates. The five MBPP tasks that failed with a fatal MemoryError in freeze-3 now have 9, 42, 2, 0 and 0 candidates; one of them (flatten a nested list) now passes. HumanEval candidate counts recovered (for example 14 against 5, and 8 against 5). Three HumanEval tasks still have none: the search with the new prior finds nothing for them, and only one of the three ran into the limit. On these subsets freeze-4 passes 7 of 20 MBPP (freeze-3: 6) and 2 of 11 HumanEval (freeze-3: 2). We did not run the full dev set for freeze-4. At this load it would have taken about eight hours with one process.
+
+### Mining, continued
+
+The round-3 walk of ~/Projects had stopped early. We resumed it (files that had already produced pairs were skipped, and earlier bodies still deduplicate), and mined /srv/ai/projects completely (never /srv/ai/sealed). ~/Projects yielded 48,710 new pairs from 126,000 unique files (350,680 visited). We stopped it again after an hour, still inside ~/Projects (text-generation-webui's bundled environment); most of what remained was duplicate library copies. /srv/ai/projects gave 1,524 new pairs from 15,597 unique files. The contamination filter was the same as in round 3 (name, normalised body, shared 8-word phrase). Total: **125,391 unique pairs** (75,157 in round 3), 24,314 self-contained, 20,644 in the retrieval index.
+
+- Mined prior: dev op-ranking AUC 0.9013 at weight 0.02 (0.8987 with the round-3 corpus, 0.878 without). The gain over round 3 is small, so more of the same mining mostly saturates.
+- Code n-gram model retrained on 122,984 functions (3.02 bits per token on a new held-out sample of mined functions); alignments retrained on 124,116 pairs.
+
+### Self-training that keeps going (`selftrain4.sh`, `curriculum.py`, `learned_sketch.py`)
+
+- **New tasks every round.** A curriculum generator draws 20 new generated tasks per round with a new seed, and the share of harder levels grows each round. Level 1 is round 2's single-predicate families. Level 2 combines two predicates (and, or, and not) inside counts, sums of a map, first matches, next-number searches, longest runs, word filters and pair counts. Level 3 chains steps: filter, sort and take k; map then count; dictionaries of counts; the max-by-key among filtered words; increasing runs; digits with a property. Each round also adds a fresh slice of 20 mined-function tasks.
+- **Longer searches on fewer tasks:** training searches get 8 s plus 4 s of sketches (round 3 gave 2 s plus 1 s), on 40 tasks per round.
+- **A sketch library that grows.** Every verified program becomes a learned sketch: its code with predicate holes (the test of an `if`, `while`, conditional or comprehension filter that uses a loop variable) and integer-constant holes. For a new task, the nearest learned sketches by description are refilled from a predicate bank (even, odd, divisible by k, greater than k, prime, palindrome, square, power of two, uppercase, vowel, length ...) or with the task's numbers, and checked in the sandbox. Example: a verified "count the numbers that are even" program, refilled with the prime predicate, solved "count the numbers that are prime".
+- Evaluation after every round on fixed held-out sets: 20 mined-function tasks, 20 tasks of the 9 held-out generated families, and 20 held-out curriculum tasks (levels 1-3, drawn once with another seed).
+
+| after round | mined-function tasks (20): best possible / top-1 | held-out generated families (20) | held-out curriculum (20) |
+|---|---:|---:|---:|
+| 0 | 10 / 10 | 7 / 1 | 9 / 4 |
+| 1 | 10 / 10 | 7 / 1 | 8 / 3 |
+| 2 | 10 / 10 | 7 / 1 | 9 / 4 |
+
+The loop no longer stalls on the training side. Round 0 verified programs for 20 of its 40 new tasks, and the sketch library grew from 137 to 145. Round 1 verified 13 of its 40 new, harder tasks (3 of them through learned sketches, so the library now feeds itself), and the library grew to 151. In round 3 the training tasks were reused, so round 1 found nothing new; here every round brings new tasks. The fixed held-out sets did not move, though. The library grows by only 6-8 sketches a round, and the new sketches rarely match the held-out families. Top-1 in this table uses the freeze-1 score, which never picks a learned candidate, so the table understates what learned sketches add to the pool: on the held-out curriculum, 3 of the 9 best-possible tasks are solved only by learned sketches. A bug lost one learning step: round 1's learning first read behaviour-cache files as pools and failed. It was rerun before round 2's evaluation (`st4_fix.sh`), so round 2 used the correct state.
+
+### What went into freeze-4
+
+The larger mined tables (prior at weight 0.02, retrieval index, n-gram model, alignments), the memory fix, and the learned-sketch library as it stood after round 1 of the round-4 self-training (145 sketches, `data/learned_sketches.jsonl`). Learned-sketch candidates get a hand-set weight of -1. Fitting that weight on the 40 training tasks produced nonsense weights near +9 that made the training choice worse, so we did not use the fit. The prior documents and TD costs from self-training are not in freeze-4; they never showed a gain.
+
+### Round 4 files
+
+`memwatch.py` MemoryError accounting · `curriculum.py` harder generated tasks each round · `learned_sketch.py` learned sketch library · `selftrain4.sh` self-training rounds · `build4.sh` round-4 tables · `final4.sh` held-out run · `data/rank_weights4.json`, `data/learned_sketches.jsonl`. The round-4 corpus and tables are in `data/mined4/` (not committed; `mine.py` and `build4.sh` rebuild them).
 
 ## Round 3 (tag `code-freeze-3`)
 
