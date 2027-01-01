@@ -286,10 +286,21 @@ class ContinualSystem:
             if r.get("verified"):
                 used |= K.ops_in(r["program"])
         born = dict(cur.counts.get("born", {}))
+        # an entry earns its keep if a verified program used it; it is judged only once it had real chances:
+        # at least PRUNE_CHANCES stored episodes of its target kind since it was born (a list op lifted to grids is
+        # not pruned before any grid task has arrived)
+        from .engine import kind as vkind, freeze as vfreeze
+        chances = {}
+        for r in self.store:
+            if r.get("source") == "stream" and r.get("examples"):
+                k = vkind(vfreeze(r["examples"][0][0]))
+                chances.setdefault(k, []).append(r.get("stage") or 0)
         active = []
         for eid in cur.active:
-            age = stage - born.get(eid, stage)
-            if eid in used or age < 2:
+            e = lib.entries[eid]
+            b = born.get(eid, stage)
+            n_ch = sum(1 for st_ in chances.get(lib.target_kind(e), []) if st_ >= b)
+            if eid in used or n_ch < K.PRUNE_CHANCES:
                 active.append(eid)
         ranked = sorted(pool, key=lambda eid: -lib.entries[eid]["origin"].get("gain", 0))
         size = sum(len(lib.names(lib.entries[e])) for e in active)
