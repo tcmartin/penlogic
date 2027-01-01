@@ -136,6 +136,148 @@ Q48	(?:the )?(?:place|city|town) (?:where )?i (?:live|reside)(?: in)?(?: now)?|w
 Q49	(?:the )?(?:place|city|town|country) i'?m (?:originally )?from|where i'?m (?:originally )?from|where i come from|my (?:hometown|home town|birthplace)
 Q50	(?:that|the|this) (?:day|weekday|word|place|room|location|city|person)'s name|(?:that|this) (?:day|weekday|word|city)
 Q51	[,\s]+(?:now|right now|for me|please|then|again|instead|at the moment|currently|(?:at|in|by) the (?:very )?end)$
+Q52	,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+
+Q53	\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b
+Q54	\b\d{4}-\d\d-\d\d\b|\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?
+Q55	\[\s*\[[-\d,\s\[\]]*\]\s*\]
+Q56	\b(?:what|which|who|whose|where|how|when|why)\b
+Q57	\W*(?:so |and |okay |um |like )*(?:
+Q58	\bthe (input|output)(?: grid)?\b
+Q59	\b(input|output)(?: grid)?\s*(?:is|:|=)?\s*(
+Q60	(?:\W*(?:(?:the )?(?:input|output|example|test|grid)\s*\d*\s*(?:grid)?\s*(?:is|:|=|->)?)?\s*
+Q61	,?\s*\b(?:if|given that|assuming) i(?:'m| am) (\d+)(?: years old)?,?
+Q62	\s+(?:the|my|its|a|an|how|what|this|that|it)\b
+Q63	[\d'\"\[(-]|[b-hj-z](?:$|\()
+Q64	\b(?:then|and|so|now|also|please|next|finally)\b
+Q65	\d|\b(?:two|three|four|five)\b
+Q66	[\w'-]+|'[^']+'|\"[^\"]+\"|\[[^\]]*\]
+Q67	(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by|to the power of) (?=\d)
+Q68	\b(?:what|which|who|whose|where|how many|how much)\b
+Q69	^(?:(?:so|and|then|okay|ok|um|uh|like|also|now|next|finally|lol|right|well|oh|cool)\b[\s,]*)+
+Q70	\b(?:what|which|who|whose|where|how)\b
+Q71	how (?:many|much|long)|count|number of
+Q72	(?:'s(?: name)?)?|(?<!of )the(?= 
+Q73	divided by|divide|/(?= ?\d)|÷|quotient of
+Q74	times|multiplied by|multiply|x|×|\*|product of
+Q75	(?:raised )?to the power of|\^
+Q76	(?:the )?(?:difference|gap) (?:between|of)
+Q77	minus|less|subtract(?:ed)?|take away|taken away|take off|−|-(?= ?\d)
+Q78	plus|\+|added to|add|(?:more|greater) than
+Q79	(?: one| person| individual)?(?:'s name| name)?
+Q80	(?: people| ones| individuals| ppl| are there)?|
+Q81	(?:how many|the number of) (?:people|persons)(?: are)? (?:in|at)
+Q82	(?:how many |number of )?(?:things|items|objects)(?: is| does)?
+Q83	(\d+) days? (after|before|from)
+Q84	(?:in|after) (\d+) days?(?: time)?|(\d+) days? (?:later|after(?: that)?|from (?:now|then|today))
+Q85	(?:last|final)(?: number| entry| one| element| value| item)?
+Q86	first(?: number| entry| one| element| value| item)?
+Q87	(?:smallest|min(?:imum)?|lowest|least)(?: one| number| value)?
+Q88	(?:the )?(?:sum|total)(?: of)?|add(?:ed)? (?:up|together)|add up|added
+Q89	(?:the )?(plural|past tense)(?: form)?(?: of| for)?
+Q90	(?:opposite|antonym)(?: of)?
+Q91	(?:an? )?perfect (square|cube)
+Q92	(?:the )?middle (?:number|one|value|entry)(?: of| in)?
+Q93	(?:the )?(square|cube) root(?: of)?
+Q94	|last|final) letter|(initial)|(?:begins|starts) with|(ends) with
+Q95	(?:smaller|less|lower|fewer) than|under|below
+Q96	(?:greater|more|bigger|larger|higher) than|over|above
+Q97	divisible by|div by|(?:a )?multiple of|divides? evenly (?:by|into)|divide evenly by
+Q98	even or odd|odd or even|odd/even|even/odd|(even|odd)
+Q99	cubed|cube(?! root)(?: of)?
+Q100	squared|square(?! root)(?: of)?
+Q101	(?:number of |how many )?vowels|vowel ?count
+Q102	(?:the )?(?:sum|total) of (?:all )?(?:the )?(?:cells|values)
+Q103	|how many (empty|blank) cells
+Q104	(?:the )?(top|bottom|upper|lower)[ -](left|right)(?: corner)?(?: cell| number| value)?
+Q105	(?:the )?(?:(first|left(?:most)?)|last|right(?:most)?) column
+Q106	(?:the )?(?:(top|first|upper)|bottom|last|lowest) row
+Q107	(?: (?:are |does )?(?:there )?(?:in|of|have))?
+Q108	(?:the )?(?:number of|how many) 
+Q109	))+(?= (?:goes to|turns into|becomes)\b)
+Q110	(?:(?<=goes to )|(?<=turns into )|(?<=becomes ))(?:\d+|
+Q111	\s+(?:goes to|turns into|becomes|gives)\b
+Q112	\[[^\]]*\]|(?<![\d,])\b(?:\d+|
+Q113	(?:[\s-]+(?:(?<=hundred )and\s+|(?<=thousand )and\s+)?
+Q114	\b([A-Za-z][a-z]+):\s*['\"‘“]([^'\"’”]+)['\"’”]
+Q115	(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:to|into) (?!the )(?=\w+[.;])
+Q116	)(?: to| into)? (?!the |to )
+Q117	(?m)((?:^|[.;:] )[A-Za-z][a-z]+) (?:
+Q118	drops|puts down|sets down|discards
+Q119	takes|grabs|snags|picks up|gets
+Q120	goes|heads|walks|moves|runs|travels|over
+Q121	(?<!letter )\bu\b(?=\s+[a-z])
+Q122	\bhow much (?=[a-z]{3,}s\b|[a-z]'s\b)
+Q123	(?i)(?<![\w'])(?<!letter )(?:
+Q124	\W*(?:hi|hello|hey)?[,\s]*i'?m ([a-z]+)\W*
+Q125	\s+(?:originally|now|these days|currently|btw)$
+Q126	\b(?:two questions|answer both|one more)\b
+Q127	can't|cannot|haven't|^Got it
+Q128	\W*(?:and |ok,? |so )?what about (?:for )?([A-Z][a-z]+)\W*
+Q129	\b(?:new (?:total|answer|cost|result|price|number)|(?:and|what about) now)\b
+Q130	\b(?:the )?([a-z][a-z ]*?) (?:was|is|should be) actually (-?\d+(?:\.\d+)?)
+Q131	(?i)\b(?:wait,? no|no,? wait|no,? sorry|sorry,? no|i mean)\b
+Q132	\bts?\b.*\b(?:or|and)\b.*\bfs?\b|\bfs?\b.*\b(?:or|and)\b.*\bts?\b
+Q133	,\s*|\s+(?:and|but|while|whereas)\s+|:\s*
+Q134	\W*(?:can|could|would) you (?:tell|give|say|count|work|find|spell|write)
+Q135	\W*(?:can|could|would|will|do|are|ready|got|right|make sense|ok)\b
+Q136	\b(?:and|then|so|okay|ok|um|like|after that)\b|\W
+Q137	\bleft (the \w+) (?:on|in|at) the \w+
+Q138	\b(gave|handed|passed) (?!the\b)(\w+) (the \w+)
+Q139	\b(picked|put) (the \w+) (up|down)\b
+Q140	\b(\w+ed|went|came|ran)(?: (?:out|down|up|over|off|back|in|on|across))+ (to|into|onto|on)\b
+Q141	\b(?:made it|got|arrived|ended up)(?: back)? (?:to|at|in|into)\b
+Q142	(?i)\b(?:where|what|which|who|how|whether)\b
+Q143	\b\w+ (?:\w+ed|went|came|ran|got|took|put|left|gave)\b
+Q144	^(?:(?:after that|later|next|finally|also)\s+)+|\s+(?:there|too|as well|now)?[.!]*$
+Q145	[,;:]|\b(?:and then|and|then|so|okay|um|like|after that|afterwards|later|next|meanwhile)\b
+Q146	(?:after|that|later|then|next|afterwards|meanwhile|finally|so)[,:]?
+Q147	(?:is|does|do|am) ([a-z]+) (?:really )?(t|f)
+Q148	,\s*|\s+(?:and|but|while|whereas)\s+
+Q149	([a-z]+) (t|f)((?: [a-z']+){0,4})
+Q150	\b(?:her|him|he|she|herself|himself)\b
+Q151	(?<= )(?:(?:tells?|told) (?:us|me|you)|\w+s|\w+ed|said|say|claim|insist|swore|goes)(?: that)? 
+Q152	^(?:(?:and|but|also|then|so|finally|meanwhile|however|plus|while|whereas)\b,?\s*)+
+Q153	N and N are (?:different|not the same|of different) (?:kinds?|types?)
+Q154	N(?:,| and) N (?:are )?(?:the same|of the same|same) (?:kind|type)
+Q155	at least one of N and N (T|F)
+Q156	neither N nor N (?:is )?(T|F)
+Q157	(?:both )?N and N (?:are )?(?:both )?(T|F)
+Q158	exactly one of N and N (T|F)
+Q159	\b(?:always|consistently) (?=[tf]\b)
+Q160	\b(?:an? liar|an? knave|dishonest|untruthful)\b
+Q161	\b(?:honest|truthful|an? truth[- ]?teller|an? knight)\b
+Q162	\b(?:the |only )+(?:liar|knave|dishonest one)\b
+Q163	\b(?:the |only )+(?:honest (?:one|person)|truth[- ]?teller|knight|truthful one)\b
+Q164	\b(?:always )?(?:lies|lie|lying)\b
+Q165	\b(?:(?:is|are|am) )?(?:always )?(?:tells?|telling) (?:the )?truth\b
+Q166	\b(?:liars|knaves|people who (?:always )?lie|dishonest (?:people|ones)|ones who lie)\b
+Q167	\b(?:i (?:happen to |also )?know(?: that)?|we know(?: that)?|note that|remember that|you know) 
+Q168	\b(?:habitual|consistent|compulsive) 
+Q169	(?<=[a-z]) ?(?:&|\+|/) ?(?=[a-z])
+Q170	^\W*(?:\(?\d\)|\d\.|q\d?:|first(?:ly)?,|second(?:ly)?,|third(?:ly)?,|finally,)\s*
+Q171	(?i)\b(?:what|how|which|who|where|whether|count|multiply|add|subtract)\b
+Q172	(?i)^(?:is|does|do|are)\b|\b(?:what|where|who|which|how|whether)\b
+Q173	\b)|\s+(?:and then|then|and)\s+(?=
+Q174	(?:^|(?<=[.;?!] ))(\[[^\]]*\])\s*(?:->|→|=>)(?!\s*\[)
+Q175	:\s*([a-z-]+(?:,\s*[a-z-]+)+,?\s*(?:or|and)\s+[a-z-]+)
+Q176	\b(?:nights?|days?|long|length|stay|duration)\b
+Q177	\b(?:total|cost|price|bill|charge|owe|pay)\b
+Q178	\b(?:price|rate|fee)(?: (?:per|each) \w+)?$
+Q179	\b(?:quantity|items|count|qty|units|hours|days|nights|visits|sessions|kg|litres)$
+Q180	date|day|when|then|event|calendar|leave|depart|join|start|happen
+Q181	\b(?:date|day|when|then|event)\b
+Q182	(?:the )?(?:result|output) for (\[.*\])
+Q183	(?:what )?(\[.*\]) (?:becomes|would become|turns into)
+Q184	my birthday(?: in (\d{4}))?
+Q185	my (?:job|work|occupation|profession|career)
+Q186	my (?:current )?age|how old i am
+Q187	\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?
+Q188	(\w+(?:-\w+)?) (days?|weeks?) (after|before|from) (.+)
+Q189	(?:it|that(?: day| date)?|then|the same day|that birthday)
+Q190	(.+?) (?:(?:comes? (?:round|around|up)|falls|lands) )?in (\d{4})
+Q191	(?:the )?(?:word|name) ['\"‘“]?([A-Za-z]+)['\"’”]?
+Q192	^(?:the result of|the answer to|the value of|the outcome of)\s+(?=.*[\d\[])
+Q193	^(?:the value of|the answer to|exactly)\s+
 =W
 TOOLQ	a also an and are did do does i is it its me more my now of ok okay one please so the there was what where which who you
 ENDBAN	a an and are at be but by can could did do does for if in is me of on or please so the then to was we were will with would you
