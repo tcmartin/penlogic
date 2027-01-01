@@ -325,12 +325,12 @@ W = r"([A-Za-z][\w'-]*(?-i: [A-Z][\w'-]*)*)"
 D = r"((?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+|\w+ \d{1,2}(?:st|nd|rd|th)?)"
 A = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
 MEM = [(r"\b(?:i (?:currently |now )?live in|i'?m based in|home for me is|i'?m living in|i (?:just |recently )?moved to) " + W, "home"),
-	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in) " + W, "origin"),
+	   (r"\b(?:i grew up in|i was raised in|i'?m (?:originally )?from|i come from|i was born in|my home ?town is) " + W, "origin"),
 	   (r"\b(?:my birthday(?:'s| is)(?: on)?|i was born on) " + D, "birthday"),
 	   (r"\b(?:my age is|i just turned|i'?m|i am|i turned) (?:actually |in fact |now )?" + A + r"(?: years old| years of age)?(?=\s*(?:[,.!]|$|for context|now|today|btw|lol|and\b))", "age"),
 	   (r"\b(?:my name is|call me|the name'?s|i'?m called) ([A-Za-z][\w'-]+)|^\W*([A-Z][a-z]+) here\W*$|^\W*name\s*:\s*([A-Za-z]+)", "name"),
 	   (r"^\W*(?:home|city)\s*:\s*([A-Za-z]+)", "home"), (r"^\W*(?:me|age)\s*:\s*(\d{1,3})\b", "age"), (r"^\W*(?:bday|birthday)\s*:?\s*" + D, "birthday"),
-	   (r"\b(?:i work as|i'?m) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
+	   (r"\b(?:i work as|i'?m|i am) (?:an? )?([a-z]+)(?: by trade| by profession)|\bfor work,? i'?m (?:an? )?([a-z]+)|\bi'?m an? ([a-z]+(?:er|or|ist|ian|ant|ent|ic)|chef|pilot|nurse|cook)\b(?! of)|\bi work as (?:an? )?([a-z]+)", "work"),
 	   (r"(?:\bmy |^\W*)(?:favou?rite|fave|favroite|fav) (\w+)(?: of mine)?(?: is|:) (?:the |a |an )?['\"]?([\w-]+)", "fav"),
 	   (r"\bi (?:could eat|love|adore|like|enjoy) (?:the )?(?:\w+ )?['\"]?([\w-]+)['\"]?(?: every day)?, it'?s my (?:favou?rite|favroite|fave) (\w+)", "fav2"),
 	   (r"\bi (?:love|like) the (colou?r|word|animal|food|number) ['\"]?([\w-]+)['\"]? more than any other|\bi'?ve always (?:liked|loved) the (word|colou?r|animal|food) ['\"]?([\w-]+)", "fav"),

@@ -396,6 +396,26 @@ evidence case that contains the phrase, it adds at least two passes and no wrong
 curriculum (one-step cases, then two, then three, then dev-train and train). Kept mappings go to
 learned_cues.json, which spot.py applies as clause rewrites.
 
+**Automatic checks as the reward (checks.py, learn_reward.py).** A reading is what PenLogic reports for a
+request. spot.parse already type-checks every composition, executes it, and refuses when the cheap readings
+disagree. checks.py adds: every value written in the request is used (unless it was introduced with "take" or
+"start with"), and the answer's kind fits the question word ("what day" needs a weekday, "how many" a
+number), judged on the question as the user wrote it. learn_reward.py proposes phrase mappings (pairs aligned
+between a synthetic request and its plain twin, and n-gram swaps with canonical phrases ordered by model-weight
+neighbours) and keeps one only if, over every unlabeled request containing the phrase, it turns at least two
+failing readings into passing ones and no passing reading into a failing one. If several canonical phrases
+pass with different answers, nothing is learned for that phrase. Labels are used only to measure, after each
+round, pass / wrong / refused on 400 held-out-family cases and the precision of the check (right answers among
+readings that pass it).
+
+What the measurements showed (400 held-out-family cases):
+* With the weak check (answered + agreement only), round 1 learned "days on" -> "in words" and "what day is
+  it" -> "the number of letters in": 85 readings passed the check and were wrong; wrong 19 -> 20.
+* Adding the answer-kind check and the agreement-between-mappings rule stopped those, and the n-gram search
+  alone then learned nothing. With pair proposals: pass 233 -> 263 -> 273 over two rounds, wrong 15 -> 15,
+  check precision 0.941 -> 0.946. Round 3 learned "weekday will it" -> "the digit sum of" (wrong 15 -> 17,
+  precision 0.939) because the kind check read the rewritten question; it now reads the question as written.
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `chunks`: 'three eight one' -> [3, 8, 1]; 'twenty twenty eight' -> [2028].

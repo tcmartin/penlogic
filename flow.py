@@ -157,7 +157,9 @@ class Flow:
 
 	def memory(self, s, low):
 		f = self.facts
+		low = re.sub(r"'s name$| title$", "", low)
 		def need(k):
+			k = k if k in f else {"home": "origin", "origin": "home"}.get(k, k)
 			if k not in f:
 				raise Fail(f"no memory of {k}")
 			return f[k]

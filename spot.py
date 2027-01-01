@@ -261,7 +261,7 @@ REWRITE = [(r"^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same
 		   (r"\b(?:in )?how many (?:more )?years (?:until|till|before|will (?:it take for )?i|do i have (?:left )?(?:until|before)) (?:i )?(?:turn|be|reach|hit) (\d+)", r"\1 minus my age"),
 		   (r"\bwhere am i\b", "where is my name"), (r"\bthe name i (?:gave|told) you\b", "my name"),
 		   (r"\b(?:write|spell|say) (it|that|this|the result|the answer) out\b", r"\1 written out"),
-		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "), (r"\breverse the digits of\b", "reverse"), (r"\breverse its digits\b", "reverse it"), (r"\bto the (?:third|3rd) power\b", "cubed"), (r"\bto the (?:second|2nd) power\b", "squared"), (r"^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$", ""), (r"\b(?:the )?(?:sum|total) of ([^,;.]+?) and ", r"\1 plus "),
+		   (r"\badd (?:up )?(the results?|them|those|the numbers)(?: all)?(?: up| together)", r"the sum of \1"), (r"#\s*", "number of "), (r"(?<![\w.])(\d+) (times|multiplied by|plus|minus|divided by) (?=\d)", lambda m: m[1] + " " + {"plus": "+", "minus": "-", "divided by": "/"}.get(m[2], "*") + " "), (r"\badd (?:up )?its digits\b", "its digit sum"), (r"\breverse the digits of\b", "reverse"), (r"\breverse its digits\b", "reverse it"), (r"\bto the (?:third|3rd) power\b", "cubed"), (r"\bto the (?:second|2nd) power\b", "squared"), (r"^\W*(?:(?:(?:best|kind|warm)(?:est)? )?regards|yours (?:faithfully|sincerely|truly)|with (?:many )?thanks|many thanks|thanks again|cheers)\b[,\s]*\w*\W*$|^\W*(?:(?:here are|i have|got) )?(?:two|three|a few|a couple of) (?:things|questions)\b[^?]*$|^\W*(?:can|could) you (?:answer|do) (?:all|both)(?: (?:three|two|of them|of these))?\W*$", ""), (r"\b(?:the )?(?:sum|total) of ([^,;.]+?) and ", r"\1 plus "),
 		   (r"(?<=[a-z])\s+x\s+(?=\w)", " times "), (r"\b(?:fav|fave)\b", "favorite"), (r"\b(\d+) more\b", r"plus \1"),
 		   (r"(?<!my )\b(?:bday|birthday)\b", "my birthday")]
 
@@ -314,7 +314,7 @@ def tokens(f, s, text):
 		for m in filter(None, (p.match(low, q.start()) for q in re.finditer(r"(?<![\w'])\S", low))):
 			ops.append((m.start(), m.end(), (sig, (lambda g, fn: lambda f, *a: fn(f, *g, *a))(m.groups(), fn) if p.groups else fn)))
 	cues = [(x, y) for x, y, _ in ops if not re.fullmatch(r"(?:the |a )?(?:\w+)", low[x:y]) or y - x > 6]
-	cut = lambda a, b: any(x <= a and b <= y and y - x > b - a for x, y in cues) or any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
+	cut = lambda a, b: any(x <= a and b <= y and y - x > b - a and re.search(r"\d|\b(?:two|three|four|five)\b", low[x:y]) for x, y in cues) or any(a < y and x < b and (k == "r" or not (a <= x and y <= b)) for x, y, k, *_ in spans) or not f.strict and any(a < y and x < b and not (a <= x and y <= b) for x, y in cues)
 	i = 0
 	while i < len(wl):
 		a, got = wl[i][0], None
@@ -336,8 +336,8 @@ def tokens(f, s, text):
 			v = f.npc[key]
 			v = None if isinstance(v, str) and v.lower() in (NOISE | OSTOP) & set(low[a:b].split()) else v
 			if not kind(v) and f.strict:
-				ws = set(re.findall(r"[a-z]+", low[a:b])) - {"the", "of", "in", "my", "its", "from"}
-				v = next((x for k, x in flat(f.tool) if ws and ws == set(k[-len(ws):])), None)
+				ws = {w.rstrip("s") for w in re.findall(r"[a-z]+", low[a:b])} - {"the", "of", "in", "my", "it", "from", "count", "number", "value"}
+				v = next((x for k, x in flat(f.tool) if ws and ws == {w.rstrip("s") for w in k[-len(ws):]}), None)
 			if kind(v) and not (j == i + 1 and s[a:b][0] == "["):
 				got = (a, b, "v", v, "lit" if (re.fullmatch(r"[-\d.,\s]+|['\"].*['\"]", s[a:b]) or asks.wnum(s[a:b]) is not None) else "np")
 				break
@@ -365,7 +365,7 @@ def tokens(f, s, text):
 			spans.append((a, b, "c", w, ""))
 		elif w in people or w in things:
 			spans.append((a, b, "v", w.capitalize() if w in people else w, "ent"))
-		elif (w not in NOISE or re.search(r"\b(?:of|for) $", low[:a]) and w not in OSTOP) and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):
+		elif not re.search(r"\bmy $", low[:a]) and (w not in NOISE or re.search(r"\b(?:of|for) $", low[:a]) and w not in OSTOP) and re.fullmatch(r"[a-z][a-z-]+", w) and not (a == wl[0][0] and re.match(r"\s+(?:the|my|its|a|an|how|what|this|that|it)\b", low[b:])):
 			spans.append((a, b, "w", s[a:b].strip("'\"").removesuffix("'s"), ""))
 	return sorted(spans, key=lambda x: x[0])
 

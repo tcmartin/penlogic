@@ -162,5 +162,5 @@ class Ctx:
 		target = m.group(1).strip()
 		w = target.strip("'\" ").lower().split()[-1]
 		ns = neighbors().get(w, [])
-		good = [v for v in ns if not v.startswith(w[:4]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
+		good = [v for v in ns if not v.startswith(w[:3]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
 		return good[0] if good else None
