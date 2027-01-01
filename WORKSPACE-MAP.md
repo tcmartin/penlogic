@@ -254,6 +254,34 @@ workspace uses the merged parser.
   questions, verified against the answer key, stored as word bags.
 * `WS_PROBE_ALT=1`: measurement mode that records competing readings (the input a byte-LM ranker would need).
 
+**Round-five measurements** (all development splits incl. held-out 4 and probes4, TD off, run `r5c`, freeze-5
+code): dev 52/3/0, probes 59/3/0, held-out 1 50/7/0, held-out 2 59/0/1, held-out 3 55/4/1, held-out 4
+10/3/82, probes4 16/1/3; total 301 / 21 / 87 of 409 (freeze-4 code on the same: 299 / 24 / 86, from runs
+`full6` and the freeze-4 held-out 4 score). Regression checks 27/28. Golden PASS.
+
+| Piece | Fired in | With | Without | Effect |
+|---|---|---|---|---|
+| Consumed-word accounting | 15 | 3 / 0 / 12 | 2 / 2 / 11 | +1 right, -2 wrong |
+| New parser as a clause candidate (`spot`) | 0 | | | never produced a value the grammar had not |
+| Knowledge entries (Wikipedia lookup) | 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 |
+| Learned chart templates | 0 | | | 11 learned, none supported by two questions, so none used |
+
+* **Consumed-word accounting** found its own vocabulary gaps on the first run (it refused "How many cells
+  does it have in total", "light blue cells", "After applying the rule ..."); those were fixed by widening
+  the generic request words and stemming -ing/-ed forms. Net: fewer wrong answers, as intended.
+* **Template learning** (verified against the answer key): the candidates per refused clause ranged from 0
+  to 50 coincidental matches, and no word-bag template was found twice, so leave-one-out support was 0/3.
+  With a few hundred development questions, templates cannot be learned this way; it needs generated
+  paraphrase families (the maths agent's normaliser will supply pairs).
+* **Byte LM to rank readings**: measured first whether there is anything to rank. Over all 409
+  development questions only 7 phrases had two candidates that both read them with different values, and
+  in none of them would the other reading have turned a wrong or refused answer right. So there is nothing
+  for a ranker to gain here yet; not wired.
+* **World knowledge**: the local Wikipedia shards lack the main articles for most Imagenette classes
+  (no "Tench", "Golf ball", "Parachute" or "Chainsaw" page); facts come from voted definitional sentences
+  and are sparse (golf ball -> sport golf; church -> building; tench -> fishing). Wire nonneural-qa when
+  its adapter lands, and the ImageNet classifier when it freezes.
+
 ## 9. Gaps
 
 After round four (development data; held-out 4 result in section 7):
