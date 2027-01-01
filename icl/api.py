@@ -25,7 +25,7 @@ BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate a
 T_RECOGNIZE = 0.0
 T_LEARN = 0.43
 T_COMPOSE = 0.5   # round 5: tuned on the round 2-3 blind sets (dev), weighting wrong answers double (bench/dev_rounds.py)
-T_COMPOSE_LEARN = 0.3  # round 5: a single fitted step from the composition solver
+T_COMPOSE_LEARN = 0.43  # after round 5: back to the earlier value (0.3, tuned on rounds 2-3, let wrong cell rules through on round 5)
 # round 5 confidence rule (data/conf_rule.json): sigmoid((data bits - program bits in the explored space - margin) / scale)
 MDL_MARGIN, MDL_SCALE, AGREE_PENALTY = -6.0, 2.0, 1.0
 T_RANKER = 0.74  # tuned on the ranker's training families (bench/train_ranker.py)

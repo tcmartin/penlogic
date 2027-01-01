@@ -467,3 +467,30 @@ Margin, scale, agreement penalty and thresholds chosen on rounds 2-3, checked on
 | round 4 (check), tuned rule | 27.2% | 7.6% | 12.0 |
 
 Tuned values: margin -6 bits, scale 2, agreement penalty off, compose threshold 0.5, single fitted step 0.3.
+
+## R5.3 Fresh blind families, round 5, scored once; weighted score = right - 2 x wrong
+690 new tasks, 46 families, written by a separate agent; unchanged scorer. Three versions on the same tasks.
+The candidate scored is icl-cand-5b: icl-cand-5 plus a CPU-time guard on every operation call (added before any
+round-5 outcome was looked at, after its run showed list tasks taking 3-4 minutes: combinatorial library
+functions on long lists; the scorer's own 60 s alarm raises an `Exception` subclass that the solver's broad
+handlers swallowed).
+
+| Skill | freeze-3 right / wrong / weighted | freeze-4 | cand-5b |
+|---|---|---|---|
+| grids | 25.6 / 3.9 / 17.8 | 25.6 / 4.4 / 16.7 | 27.8 / **11.7** / 4.4 |
+| lists | 50.0 / 0.7 / 48.7 | 50.7 / 2.7 / 45.3 | 52.0 / 2.7 / 46.7 |
+| words | 29.2 / 3.3 / 22.5 | 29.2 / 3.3 / 22.5 | 32.5 / 3.3 / 25.8 |
+| numbers | 26.7 / 5.8 / 15.0 | 50.8 / 1.7 / 47.5 | 50.8 / **0.0** / 50.8 |
+| sequences | 48.3 / 9.2 / 30.0 | 48.3 / 9.2 / 30.0 | 48.3 / 9.2 / 30.0 |
+| **all** | **35.7 / 4.3 / 27.0** | **40.0 / 4.2 / 31.6** | **41.4 / 5.8 / 29.9** |
+
+**The candidate does not beat freeze-4 on the weighted score, so there is no icl-freeze-5.**
+- Gains: words +3.3 (verb -> agent noun 27 -> 53% through the WordNet derivation fitter), numbers wrong 1.7 -> 0,
+  lists +1.3 right (insert separator 0 -> 13%).
+- The loss is all in grids: wrong answers 4.4% -> 11.7%, 17 of 21 of them single cell-rule fits with confidence
+  0.4-0.6. The rule tuned on rounds 2-3 lowered the threshold for a single fitted step from 0.43 to 0.3; on those
+  older rounds my cell-rule learner had been developed against the families, so the tuning overrated it.
+- Post hoc only (this set is now dev and cannot validate it): with the old 0.43 threshold the same run would have
+  scored 40.9 / 3.9 / 33.0. The working tree now uses 0.43 again; the next fresh round has to decide.
+- The search-space description length and the WordNet sense selection did what they were meant to (no numbers
+  wrong; no WordNet wrong answers), but together gained less than the threshold change cost.
