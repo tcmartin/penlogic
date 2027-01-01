@@ -15,7 +15,7 @@ import numpy as np
 from collections import Counter, deque
 
 COPY_FEATS = ["c", "n", "s", "e", "w", "mir_lr", "mir_ud", "transp", "ray_l", "ray_r", "ray_u", "ray_d", "row_color", "col_color",
-              "maj8"]
+              "maj8", "ray_ul", "ray_ur", "ray_dl", "ray_dr", "between_h", "between_v", "nw", "ne", "sw", "se"]
 
 
 def _components(G, bg):
@@ -67,8 +67,10 @@ def features(G):
     F["mir_lr"] = G[:, ::-1]
     F["mir_ud"] = G[::-1, :]
     F["transp"] = G.T if H == W else np.full((H, W), -1)
-    # rays: colour of the nearest non-background cell in each direction
-    for name, (di, dj) in {"ray_l": (0, -1), "ray_r": (0, 1), "ray_u": (-1, 0), "ray_d": (1, 0)}.items():
+    F["nw"], F["ne"], F["sw"], F["se"] = P[:-2, :-2], P[:-2, 2:], P[2:, :-2], P[2:, 2:]
+    # rays: colour of the nearest non-background cell in each direction (straight and diagonal)
+    for name, (di, dj) in {"ray_l": (0, -1), "ray_r": (0, 1), "ray_u": (-1, 0), "ray_d": (1, 0),
+                           "ray_ul": (-1, -1), "ray_ur": (-1, 1), "ray_dl": (1, -1), "ray_dr": (1, 1)}.items():
         R = np.full((H, W), -1)
         for i in range(H):
             for j in range(W):
@@ -89,8 +91,15 @@ def features(G):
         if v:
             colc[:, j] = Counter(v).most_common(1)[0][0]
     F["row_color"], F["col_color"] = rowc, colc
+    # between two cells of the same colour on the same row / column (that colour, else -1)
+    F["between_h"] = np.where((F["ray_l"] == F["ray_r"]) & (F["ray_l"] >= 0), F["ray_l"], -1)
+    F["between_v"] = np.where((F["ray_u"] == F["ray_d"]) & (F["ray_u"] >= 0), F["ray_u"], -1)
     lab, sizes = _components(G, bg)
     F["obj_size"] = np.minimum(sizes[lab], 9)
+    fgs = sorted({int(sizes[k]) for k in np.unique(lab[G != bg])}) if (G != bg).any() else []
+    F["obj_largest"] = ((G != bg) & (sizes[lab] == (fgs[-1] if fgs else -1))).astype(int)
+    F["obj_smallest"] = ((G != bg) & (sizes[lab] == (fgs[0] if fgs else -1))).astype(int)
+    F["n_fg4"] = sum(((F[k] != bg) & (F[k] >= 0)).astype(int) for k in "nsew")
     # enclosed background: background components that do not touch the border
     touch = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1])
     F["enclosed"] = ((G == bg) & ~np.isin(lab, list(touch))).astype(int)

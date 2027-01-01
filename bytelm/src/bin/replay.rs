@@ -83,7 +83,7 @@ fn main() {
     }
     let ns = sides.len();
     let mut cfg = std::collections::HashMap::new();
-    for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0), ("fres", 0.0), ("doclr", 0.0), ("docm2", 1.0), ("lr2", 0.0), ("flr", 0.002)] {
+    for (k, v) in [("lr", 0.006), ("freeze", 1.0), ("fast", 0.0), ("fctx", 1.0), ("fdecay", 1.0), ("fl2", 0.0), ("dapm", 0.0), ("dapmw", 0.25), ("sa", 0.5), ("sb", 0.75), ("check", 0.0), ("fres", 0.0), ("doclr", 0.0), ("docm2", 1.0), ("lr2", 0.0), ("flr", 0.002), ("sidectx", 0.0)] {
         cfg.insert(k.to_string(), v);
     }
     for o in &a[2..] {
@@ -104,7 +104,10 @@ fn main() {
     let fctx = cfg["fctx"] as usize;
     let fdecay = cfg["fdecay"];
     let fl2 = cfg["fl2"];
-    let mut m1 = vec![w0(); 32 * 64 * 8 * 2 + 64];
+    // sidectx=1: separate weight sets for bytes where the first side input is active (the mixer can then
+    // learn how much to trust the side component when it speaks, instead of averaging over silent bytes)
+    let sidectx = cfg.get("sidectx").copied().unwrap_or(0.0) > 0.0;
+    let mut m1 = vec![w0(); (32 * 64 * 8 * 2 + 64) * 2];
     let mut m2 = vec![w0(); 8 * 256 + 8];
     let mut apm1 = Apm::new(256 * 8, 0.02);
     let mut apm2 = Apm::new(256 * 8, 0.02);
@@ -159,7 +162,8 @@ fn main() {
                 inp[NC + si] = if o2 + 4 <= sd.len() { f32::from_le_bytes([sd[o2], sd[o2 + 1], sd[o2 + 2], sd[o2 + 3]]) as f64 } else { 0.0 };
             }
             inp[NC + ns] = 0.3;
-            let ci = (mctx * 8 + (7 - bit_i)) * 2 + has_vocab;
+            let side_on = ns > 0 && inp[NC] != 0.0;
+            let ci = (mctx * 8 + (7 - bit_i)) * 2 + has_vocab + if sidectx && side_on { 32 * 64 * 8 * 2 + 64 } else { 0 };
             let c2 = kind * 256 + node;
             let fi = match fctx { 0 => 0, 1 => 7 - bit_i, 2 => (7 - bit_i) * 2 + has_vocab, 3 => ci, _ => (7 - bit_i) * 8 + kind };
             let (s1, s2): (f64, f64) = ((0..NIN).map(|k| m1[ci][k] * inp[k]).sum(), (0..NIN).map(|k| m2[c2][k] * inp[k]).sum());

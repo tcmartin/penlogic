@@ -142,6 +142,58 @@ def make(fam, rng):
         a, b = rng.sample(range(1, 10), 2)
         f = lambda G: np.where(G == a, b, np.where(G == b, a, G))
         gen = lambda: rand_grid(rng, H, W, 5, [a, b, rng.choice([c for c in range(1, 10) if c not in (a, b)])])
+    # ---- "blind 2" families, written after the round-2 feature set (diagonals, between, object rank) was frozen
+    elif fam == "color_ray_down":
+        c1, c2 = rng.sample(range(1, 10), 2)
+        def f(G):
+            O = G.copy()
+            for j in range(G.shape[1]):
+                col = None
+                for i in range(G.shape[0]):
+                    if G[i, j] == c1:
+                        col = c1
+                    elif G[i, j] != 0:
+                        col = None
+                    elif col is not None:
+                        O[i, j] = col
+            return O
+        gen = lambda: rand_grid(rng, H, W, density=0.06, colors=[c1, c2])
+    elif fam == "interior_fill":
+        def gen():
+            G = np.zeros((H, W), int)
+            for _ in range(2):
+                h, w = rng.randint(3, 5), rng.randint(3, 5)
+                i, j = rng.randint(0, H - h), rng.randint(0, W - w)
+                G[i:i + h, j:j + w] = rng.randint(1, 9)
+            return G
+        def f(G):
+            P = np.pad(G, 1)
+            inner = (G != 0) & (P[:-2, 1:-1] == G) & (P[2:, 1:-1] == G) & (P[1:-1, :-2] == G) & (P[1:-1, 2:] == G)
+            return np.where(inner, X, G)
+    elif fam == "row_count_fill":
+        def f(G):
+            O = G.copy()
+            for i in range(G.shape[0]):
+                if (G[i] != 0).sum() >= 2:
+                    O[i] = np.where(G[i] == 0, X, G[i])
+            return O
+        gen = lambda: rand_grid(rng, H, W, density=0.1, colors=[rng.randint(1, 9)])
+    elif fam == "voronoi_fill":
+        def f(G):
+            pts = np.argwhere(G != 0)
+            if len(pts) == 0:
+                return G
+            I, J = np.indices(G.shape)
+            d = np.abs(I[..., None] - pts[:, 0]) + np.abs(J[..., None] - pts[:, 1])
+            return G[pts[d.argmin(-1), 0], pts[d.argmin(-1), 1]]
+        gen = lambda: rand_grid(rng, H, W, density=0.03)
+    elif fam == "rotate90":
+        N = rng.randint(5, 9)
+        f = lambda G: np.rot90(G, -1)
+        gen = lambda: rand_grid(rng, N, N, 4)
+    elif fam == "thicken_right":
+        f = lambda G: np.where((G == 0) & (np.c_[np.zeros((G.shape[0], 1), int), G[:, :-1]] != 0), np.c_[np.zeros((G.shape[0], 1), int), G[:, :-1]], G)
+        gen = lambda: rand_grid(rng, H, W, density=0.1)
     else:
         raise KeyError(fam)
     pairs = []
@@ -158,13 +210,14 @@ def make(fam, rng):
 TUNE = ["color_map", "border", "checker_bg", "ray_right", "grow_same"]
 HELD = ["enclosed_fill", "mirror_lr", "remove_isolated", "ray_down", "size_recolor", "cross_lines", "outline"]
 BLIND = ["diag_ray", "largest_object", "fill_between", "shift_right", "corner_mark", "two_color_swap"]
+BLIND2 = ["color_ray_down", "interior_fill", "row_count_fill", "voronoi_fill", "rotate90", "thicken_right"]
 
 
 def run(n=40, seed=0):
     rng = random.Random(seed)
     rows = []
     t0 = time.time()
-    for split, fams in (("tune", TUNE), ("held", HELD), ("blind", BLIND)):
+    for split, fams in (("tune", TUNE), ("held", HELD), ("blind", BLIND), ("blind2", BLIND2)):
         for fam in fams:
             for _ in range(n):
                 train, (ti, to) = make(fam, rng)
@@ -175,14 +228,14 @@ def run(n=40, seed=0):
                 rows.append({"split": split, "family": fam, "ok": ok, "conf": (h + 1) / (t + 2) if f is not None else 0.0,
                              "identity_ok": bool(np.array_equal(ti, to)), "loo": [h, t]})
             print(split, fam, f"{time.time() - t0:.0f}s", flush=True)
-    out = os.path.join(ROOT, "results", "grid_rows.jsonl")
+    out = os.path.join(ROOT, "results", os.environ.get("GRID_OUT", "grid_rows.jsonl"))
     with open(out, "w") as fo:
         for r in rows:
             fo.write(json.dumps(r) + "\n")
     import bench.analyze as A
     tune = [(r["ok"], r["conf"]) for r in rows if r["split"] == "tune"]
     t = A.pick_threshold(tune)
-    for sp in ("tune", "held", "blind"):
+    for sp in ("tune", "held", "blind", "blind2"):
         print(sp, "threshold", round(t, 2), A.fmt(A.stats([(r["ok"], r["conf"]) for r in rows if r["split"] == sp], t)),
               "| no threshold", A.fmt(A.stats([(r["ok"], 1.0) for r in rows if r["split"] == sp], 0.0)))
     from collections import defaultdict
