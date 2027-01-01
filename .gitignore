@@ -1,0 +1,6 @@
+idx/target/
+idx/target2/
+__pycache__/
+*.pyc
+idx/*.log
+runs/

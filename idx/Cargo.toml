@@ -1,0 +1,13 @@
+[package]
+name = "qaidx"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+memmap2 = "0.9.12"
+rustc-hash = "2.1.5"
+
+[profile.release]
+opt-level = 3
+debug = false
+codegen-units = 4

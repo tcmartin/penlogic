@@ -1,0 +1,290 @@
+"""Factoid route: primary search → typed candidates → evidence features → merge.
+
+DeepQA shape in miniature. Each candidate keeps its best supporting sentence so the answer can cite it.
+"""
+import math, re
+from collections import defaultdict
+from . import search
+from .text import content, words, sentences, stem, soft, STOP, IDF
+from .analyze import PERSON_LATS, PLACE_LATS, ORG_LATS, WORK_LATS
+
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+RE_DATE = re.compile(r"\b(?:(\d{1,2}) (?:" + MONTHS + r"),? (\d{3,4})|(?:" + MONTHS + r") (\d{1,2}),? (\d{3,4})|(?:" + MONTHS + r") (\d{3,4}))\b")
+RE_YEAR = re.compile(r"\b(\d{1,4})\s?(BC|BCE|AD|CE)\b|\b(1\d{3}|20[0-2]\d)\b(?!\s*(?:km|m|kg|people|inhabitants|%))")
+RE_NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s?(million|billion|trillion|thousand|hundred))?(?:\s?(%|percent|per cent|[a-zA-Z]+))?")
+NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+        "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "hundred": 100}
+RE_NUMW = re.compile(r"\b(" + "|".join(NUMW) + r")\b", re.I)
+CAP = re.compile(r"(?:[A-Z][\w'’.\-]*[\w])(?:\s+(?:(?:of|the|de|la|le|von|van|der|del|da|du|al|bin|ibn|y|and|&)\s+)*(?:[A-Z][\w'’.\-]*[\w]|[IVX]+\b))*")
+BAD_CAP = set("""The A An In On At By For From With This That These Those It Its He She They His Her Their After Before During
+While When Where Which Who What Why How However Although Though Also But And Or If As Since Because Some Many Most Other
+Such There Here Both Each Every All According Later Early Several During Between Under Over Despite Following Then Today
+Although Thus Hence Meanwhile Furthermore Moreover January February March April May June July August September October
+November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday I II III""".split())
+PLACE_WORDS = set("city country town capital village state province region river lake mountain island located municipality county nation kingdom republic sea ocean continent desert commune district".split())
+PERSON_WORDS = set(w for w in PERSON_LATS) | {"born", "died", "was", "statesman", "scholar", "businessman", "saint", "lawyer", "soldier", "journalist", "historian", "theologian"}
+
+
+def lead_type(lead_text):
+    """Classify an article by its lead sentence (DeepQA-style taxonomic evidence from Wikipedia)."""
+    s = lead_text[:400]
+    first = s.split(". ")[0].lower()
+    if re.search(r"\(\s*(born|b\.|c\.\s*)?[^)]*\b\d{3,4}\s*[–-]\s*[^)]*\d{2,4}\s*\)|\(born\b|\(died\b", s[:300], re.I):
+        return "PERSON"
+    toks = set(words(first))
+    if toks & {"city", "country", "town", "capital", "village", "river", "lake", "mountain", "island", "municipality", "county", "province", "state", "region", "sea", "ocean", "continent", "desert", "commune", "district", "peninsula", "archipelago", "volcano"}:
+        return "PLACE"
+    if toks & {"company", "band", "corporation", "organization", "organisation", "university", "team", "club", "party", "agency", "airline", "newspaper", "school", "college"}:
+        return "ORG"
+    if toks & {"novel", "film", "song", "album", "play", "opera", "poem", "painting", "book", "series", "symphony", "sculpture"}:
+        return "WORK"
+    if toks & set(PERSON_LATS):
+        return "PERSON"
+    return "THING"
+
+
+class Cand:
+    __slots__ = ("key", "text", "occ", "feats", "best", "src")
+
+    def __init__(self, key, text):
+        self.key, self.text = key, text
+        self.occ = []          # (hit_index, sentence, prox, win, adj)
+        self.feats = {}
+        self.best = None       # (score, hit, sentence)
+
+
+def cand_key(s):
+    t = [w for w in words(s) if w not in ("the", "a", "an")]
+    return " ".join(t)
+
+
+def extract(sent, atype):
+    """Yield (surface, start, end) candidate spans of the wanted type from one sentence."""
+    out = []
+    if atype == "DATE":
+        for m in RE_DATE.finditer(sent):
+            y = m.group(2) or m.group(4) or m.group(5)
+            out.append((y, m.start(), m.end(), m.group(0)))
+        for m in RE_YEAR.finditer(sent):
+            if m.group(3):
+                out.append((m.group(3), m.start(), m.end(), m.group(0)))
+            else:
+                out.append((m.group(1) + " " + m.group(2).replace("BCE", "BC").replace("CE", "AD"), m.start(), m.end(), m.group(0)))
+    elif atype == "NUMBER":
+        for m in RE_NUM.finditer(sent):
+            unit = (m.group(3) or "")
+            mult = m.group(2) or ""
+            surf = m.group(1) + ((" " + mult) if mult else "")
+            out.append((surf, m.start(), m.end(), m.group(0) if unit.lower() not in STOP else surf))
+        for m in RE_NUMW.finditer(sent):
+            out.append((str(NUMW[m.group(1).lower()]), m.start(), m.end(), m.group(0)))
+    else:
+        for m in CAP.finditer(sent):
+            s = m.group(0)
+            parts = s.split()
+            while parts and parts[0] in BAD_CAP:
+                parts = parts[1:]
+            while parts and parts[-1].lower() in ("of", "the", "and", "de", "&", "von", "van"):
+                parts = parts[:-1]
+            if not parts:
+                continue
+            s2 = " ".join(parts)
+            st = m.start() + m.group(0).find(parts[0])
+            out.append((s2, st, st + len(s2), s2))
+            # also sub-spans for long names split by "of"/"and"
+        if atype == "THING":
+            # lowercase noun-ish words and bigrams (filtered later by title existence)
+            for m in re.finditer(r"\b([a-z][a-z\-]{2,}(?: [a-z][a-z\-]{2,})?)\b", sent):
+                w = m.group(1)
+                ws = w.split()
+                if ws[0] in STOP or ws[-1] in STOP:
+                    continue
+                out.append((w, m.start(), m.end(), w))
+                if len(ws) == 2:
+                    out.append((ws[0], m.start(), m.start() + len(ws[0]), ws[0]))
+                    out.append((ws[1], m.end() - len(ws[1]), m.end(), ws[1]))
+    return out
+
+
+def qweights(q, idf):
+    terms = [t for t in q.terms if t not in ("name", "call", "called", "known", "year", "first")]
+    w = idf(terms) if terms else {}
+    return w
+
+
+def match_frac(qw, toks):
+    """idf-weighted fraction of question terms matched (soft) in a token bag."""
+    if not qw:
+        return 0.0
+    tot = sum(qw.values())
+    got = 0.0
+    ts = set(toks)
+    for t, w in qw.items():
+        if t in ts:
+            got += w
+        else:
+            best = 0.0
+            for x in ts:
+                s = soft(t, x)
+                if s > best:
+                    best = s
+            got += w * best * 0.8
+    return got / tot
+
+
+def gather(q, k=40):
+    W = search.wiki()
+    ents = sorted(q.entities, key=len, reverse=True)
+    qs = " ".join(q.terms)
+    boost = " ".join(f"{w}^2" for e in ents for w in content(e))
+    hits = W.search(qs + " " + boost, k=k)
+    subj = []
+    for e in ents[:3]:
+        arts = W.title(e)
+        if arts:
+            a = max(arts, key=lambda x: x["end"] - x["first"])
+            sub = W.search(qs, k=6, lo=a["first"], hi=a["end"])
+            lead = W.article(a["aid"], 1)
+            subj.append(a["aid"])
+            seen = {h["pid"] for h in hits}
+            for h in lead + sub:
+                if h["pid"] not in seen:
+                    hits.append(h)
+                    seen.add(h["pid"])
+    return hits, subj
+
+
+def candidates(q, hits, subj, idf):
+    qw = qweights(q, idf)
+    qset = set(q.terms)
+    qwords_raw = set(words(q.stem))
+    top = max((h["s"] for h in hits), default=1.0) or 1.0
+    cands = {}
+    atype = q.atype
+    for hi, h in enumerate(hits):
+        text = h["x"]
+        for sent in sentences(text):
+            stoks = content(sent)
+            if not stoks:
+                continue
+            prox = match_frac(qw, stoks)
+            if prox < 0.15:
+                continue
+            for surf, a, b, disp in extract(sent, atype):
+                key = cand_key(surf)
+                if not key:
+                    continue
+                ktoks = content(surf)
+                if atype not in ("DATE", "NUMBER"):
+                    if not ktoks:
+                        continue
+                    inq = sum(1 for t in ktoks if t in qset) / len(ktoks)
+                    if inq >= 1.0:
+                        continue
+                else:
+                    if surf in q.stem:
+                        continue
+                    inq = 0.0
+                left = content(sent[max(0, a - 80):a])[-6:]
+                right = content(sent[b:b + 80])[:6]
+                win = match_frac(qw, left + right)
+                adj = match_frac(qw, left[-3:] + right[:3])
+                c = cands.get(key)
+                if c is None:
+                    c = cands[key] = Cand(key, disp if atype in ("DATE", "NUMBER") else surf)
+                c.occ.append((hi, sent, prox, win, adj, inq, h))
+                sc = prox + 0.5 * win + 0.02 * h["s"] / top
+                if c.best is None or sc > c.best[0]:
+                    c.best = (sc, h, sent)
+                if atype == "NUMBER" and len(disp) > len(c.text):
+                    c.text = disp
+    # merge: short name into a longer name containing it (Curie -> Marie Curie)
+    if atype in ("PERSON", "ORG", "PLACE", "WORK", "THING"):
+        keys = sorted(cands, key=lambda k: -len(k))
+        for k in keys:
+            if k not in cands:
+                continue
+            for k2 in list(cands):
+                if k2 != k and len(k2) < len(k) and (" " + k2 + " ") in (" " + k + " ") and len(cands[k2].occ) <= 3 * len(cands[k].occ) + 3:
+                    if atype == "PERSON" and not k.endswith(k2):
+                        continue
+                    cands[k].occ += cands[k2].occ
+                    if cands[k2].best and (cands[k].best is None or cands[k2].best[0] > cands[k].best[0]):
+                        cands[k].best = cands[k2].best
+                    del cands[k2]
+    return list(cands.values()), qw
+
+
+def featurize(q, cl, hits, subj, leads):
+    top = max((h["s"] for h in hits), default=1.0) or 1.0
+    titles = {cand_key(h["t"]) for h in hits}
+    lat = stem(q.lat) if q.lat else ""
+    maxocc = max((len(c.occ) for c in cl), default=1)
+    for c in cl:
+        pids = {o[6]["pid"] for o in c.occ}
+        arts = {o[6]["aid"] for o in c.occ}
+        f = {}
+        f["support"] = math.log1p(len(pids))
+        f["arts"] = math.log1p(len(arts))
+        f["rel_support"] = len(c.occ) / maxocc
+        f["prox"] = max(o[2] for o in c.occ)
+        f["win"] = max(o[3] for o in c.occ)
+        f["adj"] = max(o[4] for o in c.occ)
+        f["proxwin"] = max(o[2] + o[3] for o in c.occ) / 2
+        f["good_sents"] = math.log1p(sum(1 for o in c.occ if o[2] >= 0.6))
+        f["rank"] = max(1.0 / (1 + o[0]) for o in c.occ)
+        f["bm25"] = max(o[6]["s"] for o in c.occ) / top
+        f["inq"] = min(o[5] for o in c.occ)
+        f["lead"] = 1.0 if any(o[6].get("i", 1) == 0 for o in c.occ) else 0.0
+        f["subj"] = 1.0 if any(o[6]["aid"] in subj for o in c.occ) else 0.0
+        f["title"] = 1.0 if c.key in titles else 0.0
+        f["ntok"] = min(len(c.key.split()), 5) / 5
+        ld = leads.get(c.key)
+        f["has_article"] = 1.0 if ld else 0.0
+        tmatch = 0.0
+        if q.atype in ("DATE", "NUMBER"):
+            tmatch = 1.0
+            if q.atype == "NUMBER" and re.fullmatch(r"1\d{3}|20[0-2]\d", c.key):
+                tmatch = 0.3
+        elif ld:
+            lt = lead_type(ld["x"])
+            if lt == q.atype:
+                tmatch = 1.0
+            elif q.atype == "THING":
+                tmatch = 0.5
+            if lat and lat in content(ld["x"][:250]):
+                tmatch = max(tmatch, 1.0)
+        elif lat:
+            # LAT word right next to the candidate ("the river Tigris", "Mali, a country")
+            for o in c.occ:
+                sl = o[1].lower()
+                i = sl.find(c.key.split()[0])
+                if i >= 0 and lat[:5] in sl[max(0, i - 30):i + len(c.key) + 30]:
+                    tmatch = 0.7
+                    break
+        f["type"] = tmatch
+        f["lat_near"] = 0.0
+        if lat:
+            for o in c.occ:
+                sl = o[1].lower()
+                i = sl.find(c.key.split()[0])
+                if i >= 0 and lat[:5] in sl[max(0, i - 40):i + len(c.key) + 40]:
+                    f["lat_near"] = 1.0
+                    break
+        c.feats = f
+    return cl
+
+
+def lookup_leads(keys_surface):
+    """Batch lead lookup for candidate surfaces; returns key -> lead dict."""
+    W = search.wiki()
+    out = {}
+    items = list(keys_surface.items())
+    for i in range(0, len(items), 200):
+        chunk = items[i:i + 200]
+        r = W._ask("L\t" + "|".join(s.replace("|", " ").replace("\t", " ") for _, s in chunk))
+        for (k, _), ld in zip(chunk, r["leads"]):
+            if ld:
+                out[k] = ld
+    return out

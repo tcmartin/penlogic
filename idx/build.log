@@ -1,0 +1,35 @@
+shard 1 articles 200000 passages 1433573
+shard 0 articles 200000 passages 1688628
+shard 0 segment 0 written
+shard 1 segment 0 written
+shard 1 articles 400000 passages 2681929
+shard 0 articles 400000 passages 3137724
+shard 1 articles 600000 passages 3904651
+shard 0 segment 1 written
+shard 1 segment 1 written
+shard 0 segment 2 written
+shard 0 done: 511055 articles 3938066 passages 3 segments
+shard 1 segment 2 written
+shard 1 done: 673428 articles 4291259 passages 3 segments
+shard 2 articles 200000 passages 1183446
+shard 3 articles 200000 passages 1096275
+shard 2 segment 0 written
+shard 2 articles 400000 passages 2275796
+shard 3 segment 0 written
+shard 3 articles 400000 passages 2228632
+shard 2 segment 1 written
+shard 2 done: 534661 articles 3006430 passages 2 segments
+shard 3 articles 600000 passages 3320804
+shard 3 segment 1 written
+shard 3 segment 2 written
+shard 3 done: 788548 articles 4358780 passages 3 segments
+shard 4 articles 200000 passages 1858684
+shard 4 segment 0 written
+shard 5 articles 200000 passages 1093727
+shard 4 articles 400000 passages 2938588
+shard 5 segment 0 written
+shard 5 articles 400000 passages 2129885
+shard 4 articles 600000 passages 3942098
+shard 4 segment 1 written
+shard 4 segment 2 written
+shard 4 done: 625282 articles 4072493 passages 3 segments

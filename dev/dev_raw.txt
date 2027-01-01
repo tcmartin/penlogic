@@ -1,0 +1,137 @@
+factoid|Who wrote the novel Pride and Prejudice?|Jane Austen;Austen
+factoid|What is the capital of Australia?|Canberra
+factoid|In what year did the Berlin Wall fall?|1989
+factoid|Who painted the Mona Lisa?|Leonardo da Vinci;Leonardo
+factoid|What is the chemical symbol for gold?|Au
+factoid|Which planet is known as the Red Planet?|Mars
+factoid|Who was the first person to walk on the Moon?|Neil Armstrong;Armstrong
+factoid|What is the largest ocean on Earth?|Pacific Ocean;Pacific
+factoid|In which country is the city of Timbuktu?|Mali
+factoid|Who developed the theory of general relativity?|Albert Einstein;Einstein
+factoid|What language is spoken in Brazil?|Portuguese
+factoid|When was the Magna Carta sealed?|1215
+factoid|Who composed the Brandenburg Concertos?|Johann Sebastian Bach;Bach
+factoid|What is the longest river in Africa?|Nile
+factoid|Which element has atomic number 1?|Hydrogen
+factoid|Who founded the Mongol Empire?|Genghis Khan
+factoid|In what year did the Titanic sink?|1912
+factoid|What is the currency of Japan?|yen
+factoid|Who discovered penicillin?|Alexander Fleming;Fleming
+factoid|Which river flows through Baghdad?|Tigris
+factoid|What is the capital city of Canada?|Ottawa
+factoid|Who was the first President of the United States?|George Washington;Washington
+factoid|Which city hosted the 1992 Summer Olympics?|Barcelona
+factoid|Who directed the film Jaws?|Steven Spielberg;Spielberg
+factoid|What is the hardest natural substance?|diamond
+factoid|In which year did World War I begin?|1914
+factoid|Who is the author of One Hundred Years of Solitude?|Gabriel García Márquez;Garcia Marquez;Márquez
+factoid|Which gas do plants absorb from the atmosphere for photosynthesis?|carbon dioxide;CO2
+factoid|What is the smallest prime number?|2;two
+factoid|Who invented the telephone?|Alexander Graham Bell;Bell
+factoid|Which country has the largest population in South America?|Brazil
+factoid|What mountain range separates Europe and Asia?|Ural Mountains;Urals;Ural
+factoid|Who was the Greek god of the sea?|Poseidon
+factoid|In what year did Christopher Columbus first reach the Americas?|1492
+factoid|What is the capital of Kenya?|Nairobi
+factoid|Who wrote the opera The Magic Flute?|Wolfgang Amadeus Mozart;Mozart
+factoid|Which organ in the human body produces insulin?|pancreas
+factoid|Who was the 16th president of the United States?|Abraham Lincoln;Lincoln
+factoid|What is the name of the longest bone in the human body?|femur
+factoid|Which country did Napoleon Bonaparte rule as emperor?|France
+factoid|What year did the French Revolution begin?|1789
+factoid|Who led the Soviet Union during World War II?|Joseph Stalin;Stalin
+factoid|What is the official language of Iran?|Persian;Farsi
+factoid|Who wrote the Odyssey?|Homer
+factoid|Which university is located in Cambridge, Massachusetts and founded in 1636?|Harvard University;Harvard
+factoid|What is the largest desert in the world by area excluding polar deserts?|Sahara
+factoid|Who was the founder of the Ford Motor Company?|Henry Ford
+factoid|Where is the Taj Mahal located?|Agra;India
+factoid|Who painted The Starry Night?|Vincent van Gogh;van Gogh
+factoid|How many players are on a soccer team on the field?|11;eleven
+factoid|What is the boiling point of water in degrees Celsius at sea level?|100
+factoid|Which Roman emperor made Christianity legal with the Edict of Milan?|Constantine
+factoid|What is the capital of Peru?|Lima
+factoid|Who wrote the play Hamlet?|William Shakespeare;Shakespeare
+factoid|In which city is the Colosseum?|Rome
+factoid|Which scientist proposed the three laws of motion?|Isaac Newton;Newton
+factoid|What sea lies between Italy and the Balkans?|Adriatic Sea;Adriatic
+factoid|Who was the first woman to win a Nobel Prize?|Marie Curie;Curie
+factoid|What is the largest planet in the Solar System?|Jupiter
+factoid|In which year did the United States declare independence?|1776
+factoid|What is the primary language of Quebec?|French
+factoid|Which band released the album Abbey Road?|The Beatles;Beatles
+factoid|Who was the Egyptian queen allied with Mark Antony?|Cleopatra
+factoid|What is the capital of Mongolia?|Ulaanbaatar;Ulan Bator
+factoid|Who created the programming language Python?|Guido van Rossum;van Rossum
+factoid|Which company developed the Windows operating system?|Microsoft
+factoid|What is the name of the galaxy that contains the Solar System?|Milky Way
+factoid|Who was the Roman god of war?|Mars
+factoid|Which country is home to the kangaroo?|Australia
+factoid|What is the official currency of the United Kingdom?|pound sterling;pound
+definition|What is photosynthesis?|light;sugar|energy|carbon dioxide|glucose|chemical energy
+definition|What is a black hole?|gravity|spacetime;light|escape
+definition|What is an isotope?|neutrons;element|atom|protons
+definition|Who was Cleopatra?|Egypt|Ptolemaic;queen|ruler|pharaoh
+definition|What is democracy?|people;government|rule|power
+definition|What is a sonnet?|poem|poetry;fourteen|14
+definition|What does DNA stand for?|deoxyribonucleic acid
+definition|What is inflation?|price;increase|rise
+definition|What is a volcano?|rupture|opening|vent;magma|lava|ash
+definition|What is a prime number?|natural number|integer;divisor|divisible|factor
+definition|Who is Noam Chomsky?|linguist;philosopher|cognitive|activist
+definition|What is the mitochondrion?|organelle;energy|respiration|ATP
+definition|What is a haiku?|Japanese;poetry|poem
+definition|What is entropy?|disorder|thermodynamic;randomness|uncertainty|state
+definition|What is an algorithm?|instructions|sequence|procedure;problem|computation|calculation
+explanation|Why is the sky blue?|Rayleigh scattering|scatter;shorter wavelength|blue light
+explanation|How do vaccines work?|immune;antigen|antibod|pathogen
+explanation|Why do leaves change color in autumn?|chlorophyll;carotenoid|anthocyanin|pigment
+explanation|What causes the seasons on Earth?|axial tilt|tilt|axis;sunlight|orbit
+explanation|How does a rainbow form?|refraction|reflect|dispersion;water droplet|droplets|rain
+explanation|Why did the Roman Empire fall?|invasion|barbarian|economic|decline;western
+explanation|What causes earthquakes?|tectonic|fault;energy|plates|stress
+explanation|How does a refrigerator work?|refrigerant|heat pump|compressor;heat|evaporat
+explanation|Why do we have tides?|Moon|gravitational|gravity;Sun
+explanation|How do airplanes fly?|lift;wing|airfoil|pressure
+explanation|What causes inflation?|demand|money supply|supply;price
+explanation|How does the heart pump blood?|ventricle|atrium|atria;contract|valve
+howto|How do I list all files including hidden ones with ls?|-a;--all
+howto|How can I count lines in a file with wc?|-l;--lines
+howto|How do I extract a tar.gz archive?|tar;-x|xzf|-xz|extract
+howto|How do I search for a pattern ignoring case with grep?|-i;--ignore-case
+howto|How do I make a file executable?|chmod;+x
+howto|How do I show disk space usage of file systems?|df;-h|human
+howto|How to sort lines numerically with sort?|-n;--numeric-sort
+yesno|Is Canberra the capital of Australia?|yes
+yesno|Is Sydney the capital of Australia?|no
+yesno|Did Shakespeare write Hamlet?|yes
+yesno|Was Albert Einstein born in Germany?|yes
+yesno|Is the Pacific Ocean the largest ocean?|yes
+yesno|Did Charles Dickens write War and Peace?|no
+yesno|Is the Amazon River in Africa?|no
+yesno|Is Mercury the closest planet to the Sun?|yes
+yesno|Was the Eiffel Tower built in London?|no
+yesno|Is gold a chemical element?|yes
+compute|How many years apart were Isaac Newton and Albert Einstein born?|236
+compute|Who was born first, Charles Darwin or Abraham Lincoln?|Lincoln;both;same day
+compute|Was the University of Oxford founded before the University of Cambridge?|yes
+compute|Which was founded earlier, Harvard University or Yale University?|Harvard
+compute|How many years passed between the start of World War I and the start of World War II?|25
+compute|What is 17 times 23?|391
+compute|What is 2 to the power of 10?|1024
+compute|How old was Mozart when he died?|35
+compute|Who died first, Napoleon or Beethoven?|Napoleon
+compute|How many years after the signing of the Declaration of Independence was the Constitution of the United States signed?|11
+choice|Which of these is a mammal? A) shark B) dolphin C) trout D) octopus|B;dolphin
+choice|What is the largest planet? A) Earth B) Mars C) Jupiter D) Venus|C;Jupiter
+choice|Who wrote 1984? A) Aldous Huxley B) George Orwell C) Ray Bradbury D) H. G. Wells|B;Orwell
+choice|Which gas makes up most of Earth's atmosphere? A) oxygen B) carbon dioxide C) nitrogen D) argon|C;nitrogen
+choice|In which continent is Egypt? A) Asia B) Africa C) Europe D) South America|B;Africa
+unanswerable|When did Albert Einstein win his second Nobel Prize?|
+unanswerable|What is the phone number of my neighbour?|
+unanswerable|Who won the 2031 FIFA World Cup?|
+unanswerable|What is the name of the dragon that lives under the Eiffel Tower?|
+unanswerable|How many moons does the planet Vulcan have?|
+unanswerable|What color is the number seven's favourite hat?|
+unanswerable|Who was the fifth person to walk on Mars?|
+unanswerable|In which year did Napoleon conquer Australia?|
