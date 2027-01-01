@@ -37,7 +37,7 @@ def near(g):
     ns = neighbors()
     bag = lambda ws: {w for x in ws for w in [x] + ns.get(x, [])[:12]}
     a = bag(g.split())
-    return sorted((q for q in CANON if q), key=lambda q: -len(a & bag(q.split())))
+    return sorted((q for q in CANON if q and q not in ("and", "of")), key=lambda q: -len(a & bag(q.split())))  # never learn a deletion
 
 
 def status(c):
@@ -76,7 +76,7 @@ def main():
         print(f"round {r}: {len(cases)} requests, checks {dict(Counter(st))} ({time.time() - t0:.0f}s)", flush=True)
         tried = pos = neg = 0
         props = Counter(pq for c in bad if "twin" in c for pq in set(aligned(c)))
-        props = [(p, q) for (p, q), k in props.most_common() if k >= 2 and re.search(r"[a-z]{3}", p) and not re.search(r"[^a-z\s'-]", p + q)][:40]
+        props = [(p, q) for (p, q), k in props.most_common() if k >= 2 and q and re.search(r"[a-z]{3}", p) and not re.search(r"[^a-z\s'-]", p + q)][:40]
         for p, q in props:   # proposals from paraphrase pairs; the checks alone decide
             if any(p in x or x in p for x, _ in learned):
                 continue
