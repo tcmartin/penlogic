@@ -7,7 +7,7 @@ answer(text, image=..., audio=..., pre=[...]) -> (reply, trace)
 3. every clause and every nested noun phrase goes through the router, which ranks the PenLogic
    grammar ("flow") and the registered operations; the first candidate that returns a value wins.
 """
-import ast, re, sys
+import ast, os, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -283,6 +283,26 @@ class Workspace:
         self.depth = 0
         self.attempts, self.explore, self.explore_eps = [], None, 0.0
         self.consume_stack = []
+        self.probing, self.alt_log = False, []
+
+    def probe_alternatives(self, phrase, order, chosen, v, flow_fn):
+        """Measurement only (WS_PROBE_ALT=1): would another candidate also read this phrase, with a different
+        value? Those are the competing readings a byte-LM ranker could choose between."""
+        self.probing = True
+        n_trace, n_hist = len(self.trace), len(self.flow.hist)
+        try:
+            for _, o in order[order.index((next(sc for sc, oo in order if oo is chosen), chosen)) + 1:]:
+                try:
+                    w = flow_fn() if o.fn is None else o.fn(self, phrase.strip().rstrip("?.!").strip())
+                except Exception:
+                    continue
+                if w is not None and repr(w)[:60] != repr(v)[:60]:
+                    self.stats["alt_disagree"] = self.stats.get("alt_disagree", 0) + 1
+                    self.alt_log.append((phrase, chosen.name, repr(v)[:40], o.name, repr(w)[:40]))
+        finally:
+            del self.trace[n_trace:]
+            del self.flow.hist[n_hist:]
+            self.probing = False
 
     # ------------------------------------------------------------------ shared fallbacks (board, chart)
     def fallback_np(self, s):
@@ -418,6 +438,8 @@ class Workspace:
                 self.attempts.append((level, phrase, o.name, "ok"))
                 self.decisions[k][3] = o.name
                 self.trace.append((level, phrase, o.name))
+                if os.environ.get("WS_PROBE_ALT") and level == "np" and not self.probing:
+                    self.probe_alternatives(phrase, order, o, v, flow_fn)
                 return v
         finally:
             self.depth -= 1
