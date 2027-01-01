@@ -546,6 +546,10 @@ def slots(T, v):
             out["obj"] = fronted.i
         else:
             out["npadj"] = fronted.i
+    if "obj" not in out:
+        np_ = [c for c in kids if c.deprel == "compound:prt" and not c.form.isalpha() and c.upos == "NUM"]
+        if np_:
+            out["obj"] = np_[0].i          # "gave 5 to Leo" with the number parsed as a particle
     objs = [c for c in kids if c.deprel == "obj"]
     if len(objs) == 1 and "iobj" not in out and vn_takes_iobj(v.lemma.lower()):
         o = objs[0]
