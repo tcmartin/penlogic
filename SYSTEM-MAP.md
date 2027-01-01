@@ -869,6 +869,40 @@ exist for copular questions, operations and relations, with `asks` and `confiden
   A reader that maps frames straight to operations would need many more answered questions per frame
   key than the training sets have; not built.
 
+### Round three of the reader (Jan 1, evening): generated wordings, round-trip checks, realise()
+
+**Generator (gen_frames.py).** 397 canonical questions (question sentences in cases the grammar answers
+right, incl. dev-train passes) were each realised in new wordings: wrappers learned from dev wordings (the
+words before a wh-word that end in "tell me", "know", "work out" and similar, seen 3+ times), the embedded
+word order, every question template seen in the sets with the same asked role and other roles, and passive
+and cleft forms for verb questions (past participles from the EWT train treebank, 932 verbs). 15,800
+wordings got a frame. A wording is verified when its frame reads back to the canonical one (same asked
+role, answer word and role heads): 5,345 verified pairs (dev/frame_pairs.jsonl has all of them, verified
+or not, with confidence).
+
+**What the round trip showed.**
+* Confidence does not predict agreement on PenLogic wordings: the share of wordings that read back to the
+  canonical frame was 20% at confidence 0.1, 30-37% at 0.2-0.4, 43% at 0.5, 63% at 0.6-0.7, 6% at 0.8.
+  So the question reader no longer uses a confidence floor (FQ `conf` 0); instead `asks.fq` now reads its
+  canonical wording back through the structure layer and uses it only if the frame matches (same check,
+  at run time, per question). The story floor (0.5, calibrated on story sentences) stays.
+* Most verified wordings keep the canonical frame key: the structure layer already maps embedded, passive
+  and wrapped questions to the same key, so extra wordings add support but few new keys (9 new keys, and
+  none of them fires on dev-train).
+* Frames-first with the new table changed no dev-train reply (0 of 451). Kept grammar-first.
+* One new template ("Where do {agent} live?") answered half of "Where do I live, and is my age a prime
+  number?"; `fq` now skips questions with a comma, as the learner does.
+
+**realise(frame, answer=None) (realise.py, data realise.json).** Candidate wordings come from templates
+seen with the same frame key, learned wrappers and the treebank participles; each candidate is kept only if
+the structure layer reads it back to the same predicate, asked role, answer word and role heads. Example:
+"Who is holding the wallet?" gives "Who holds the wallet?", "Who's holding the wallet?", "Work out who is
+holding the wallet.". With `answer` it looks for statement templates of the same predicate; the sets have
+few statements outside stories, so most replies get no wording yet. realise.py and realise.json are not
+read by the chat path and are not in the byte budget; the workspace can import them.
+
+**Narrative values.** Left for the structure layer's passage-level state (round 4, not frozen yet).
+
 ### Function notes (moved out of the code to fit the byte budget, Dec 31)
 
 * `spot.py` `flat`: leaves of a tool record by key path; a list of records gives one column per field, and a record of numbers also gives the list of its numbers.

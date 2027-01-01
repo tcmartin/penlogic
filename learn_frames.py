@@ -90,7 +90,7 @@ def passed():
     R = os.environ.get("RESULTS", "/tmp/claude-1001/s/092890535642/scratchpad")
     ok = json.load(open(R + "/mine/tr_base.json"))
     turns = [t for k, v in ok.items() if v[0] == "pass" for t in mixed_train.CASES[int(k)][1]]
-    for p in glob.glob(R + "/pl/b[4-9]-f7.jsonl") + glob.glob(R + "/pl/b9-calc.jsonl") + glob.glob(R + "/mine/dev_story.jsonl"):
+    for p in glob.glob(R + "/pl/b[4-9]-f7.jsonl") + glob.glob(R + "/pl/b9-calc.jsonl") + glob.glob(R + "/mine/dev_story.jsonl") + glob.glob(R + "/mine/devtr_t2.jsonl"):
         turns += [t for l in open(p) for x in [json.loads(l)] if x["res"] == "pass" for t in x["turns"]]
     return [t for t in turns if isinstance(t, str) and not t.startswith("@tool")]
 
@@ -122,7 +122,7 @@ def questions():
         T, n = c.most_common(1)[0]
         if n >= 3 and n >= PURE * sum(c.values()) and "{" in T and re.match(WH + r"|(?:is|are|does|do|can)\b", T, re.I):
             out.append(f"{k}\t{T}")
-    out.append("conf\t0.5")
+    out.append("conf\t0")  # questions: confidence did not predict round-trip agreement (gen_frames.py), the read-back check in asks.fq verifies instead
     print("question templates:", out)
     return out
 

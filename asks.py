@@ -205,13 +205,19 @@ def qk(f):  # a question frame's key: predicate, the asked role with its answer 
 	return ("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"] + ":" + f["pred"]) + "|" + w[0] + ":" + str(a.get("lat")) + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])) if w else ""
 
 
-def fq(s):  # a question through the template its frame key learned (learn_frames.py), else unchanged
-	f = s.endswith("?") and __import__("pipeline").st(s)
+def sg(f):  # what a frame says, whatever the wording: asked role and answer word, the other roles' heads
+	return f and (str((f.get("asks") or {}).get("role")), str((f.get("asks") or {}).get("lat")), sorted((r, v["head"].lower()) for r, v in f["roles"].items() if not v.get("wh")))
+
+
+def fq(s):  # a question through the template its frame key learned, kept only if it reads back to the same frame
+	st = __import__("pipeline").st
+	f = s.endswith("?") and "," not in s and st(s)
 	T = f and f.get("confidence", 1) >= float(FQ.get("conf", 0)) and FQ.get(qk(f))
 	try:
-		return T.format(**{r: v["text"] for r, v in f["roles"].items()}) if T else s
+		c = T.format(**{r: v["text"] for r, v in f["roles"].items()}) if T else s
 	except KeyError:
 		return s
+	return c if c == s or sg(st(c)) == sg(f) else s
 
 
 def events(s):

@@ -350,8 +350,10 @@ conf	0.5
 become-109.1|theme:weekday|agent,time	Which weekday does {agent} fall on in {time}?
 carry-11.4|theme:None|agent	What is {agent} carrying?
 deduce-97.2|theme:None|agent	What do {agent} conclude?
+e:be:be|attribute:answer|theme	What's {theme}?
 e:be:be|attribute:apple|theme	Where is {theme}?
-e:be:be|attribute:number|theme	What {theme} is that?
+e:be:be|attribute:julie|theme	Where is {theme}?
+e:be:be|attribute:kite|theme	Where's {theme}?
 e:operation:root|value:root|operand1	What's the square root of {operand1}?
 get-13.5.1|yn:None|agent,beneficiary,theme	Can {agent} get {beneficiary} {theme} ASAP?
 illustrate-25.3|time:weekday|agent,goal	Which weekday does {agent} date {goal} on?
@@ -361,6 +363,17 @@ keep-15.2|theme:thing|agent	How many things is {agent} holding?
 other_cos-45.4|theme:None|agent	What's {agent} doubled?
 own-100.1|theme:vowel|agent	How many vowels does {agent} have?
 pocket-9.10|goal:weekday|agent,time	Which weekday does it land on in {time}?
+pronounce-29.3.1|recipient:None|agent	What did {agent} say my name was?
 run-51.3.2|goal:None|amount,theme	Where does {theme} fly {amount}?
 transfer_mesg-37.1.1|agent:many|theme	How many of them tell {theme}?
-conf	0.5
+conf	0
+become-109.1|location:None|theme	Where did {theme} end up?
+conduct-111.1|theme:day|agent	What day of the week is {agent} the calendar gave?
+e:be:be|attribute:job|theme	What's {theme}?
+e:be:be|attribute:status|theme	What's {theme}?
+e:be:be|theme:warehouse|attribute	Which warehouse is it?
+exist-47.1|location:None|agent	Where do {agent} live?
+mix-22.1|theme:day|agent	What day of the week is {agent} the calendar gave?
+own-100.1|theme:day|agent	What day of the week is {agent} the calendar gave?
+representation-110.1|theme:one|	Which one of them lies?
+spatial_configuration-47.6|theme:one|	Which one of them lies?
