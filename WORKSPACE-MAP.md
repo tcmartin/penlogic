@@ -333,7 +333,7 @@ so those are not pinned):
 * `structure` (ws/worker_struct.py, nonneural-structure at structure-freeze-1): a clause nothing reads is
   reworded canonically from its frames and read once more; a word problem the strict solver refuses is
   retried on its canonical wording. Routing on predicate plus role set is not built yet.
-* `qa` (ws/worker_qa.py, the adapter in nnqa/workspace_adapter.py, qa-freeze-2): op `qa.answer` for
+* `qa` (ws/worker_qa.py, the adapter in nnqa/workspace_adapter.py, qa-freeze-4, 51c3267; was qa-freeze-2.1): op `qa.answer` for
   knowledge questions no other reader takes (the photo's label is put into the question), and option
   questions go to its `choice` before the co-occurrence chooser. Answers carry the pipeline's citations in
   the reply ("(Source: Wikipedia: ...)"). On Jan 1 every call returned an error from the index server

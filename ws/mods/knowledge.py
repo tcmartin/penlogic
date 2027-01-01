@@ -110,5 +110,8 @@ def qa_answer(ws, phrase):
         return None
     if not re.match(r"(?:what|which|who|where|when)\b", phrase.strip(), re.I):
         return None                                  # factoid questions only (the pipeline answers one fact)
+    if getattr(ws.flow, "tool", None) or re.search(r"\b(?:sum|total|minus|plus|difference|product|average|times|divided|"
+                                                   r"add|subtract|multiply|more than|less than)\b", phrase, re.I):
+        return None                                  # a sum over a tool result or the conversation is not a fact to look up
     r = qa(ws, "answer", question=_ground_question(ws, phrase.strip().rstrip("?") + "?"))
     return re.sub(r"\s*\[[^\]]*\]\s*$", "", r["answer"]) if r else None   # the source is shown once, at the end

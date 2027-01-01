@@ -1,4 +1,4 @@
-"""QA worker: nonneural-qa's retrieve, score and cite pipeline (tag qa-freeze-2.1, pinned in ws/ext/qa by
+"""QA worker: nonneural-qa's retrieve, score and cite pipeline (tag qa-freeze-4 (51c3267), pinned in ws/ext/qa by
 ws/pin_ext.sh), through its own workspace adapter. Every answer carries a citation; refused = "I don't know"."""
 import os, runpy, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ext", "qa")
