@@ -10,7 +10,7 @@ U, T = NUMW, TENS[2:]
 O = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 NW = r"\b(?:" + "|".join(U[1:] + T + ["hundred", "thousand"]) + r")\b"
 re._MAXCACHE = max(re._MAXCACHE, 4096)
-COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5}
+COST = {"imp": 1.0, "ctx": 2.0, "piece": 0.8, "lit": 3.0, "weak": 0.3, "qtype": 1.0, "max": 2.5, "drop": 0.3, "scope": 0.6, "skipref": 0.7, "ref": 0.6, "side": 0.2, "margin": 0.5, "uncov": 1.2}
 P = pathlib.Path(__file__).parent / "learned_spot.json"
 COST.update(json.loads(P.read_text()) if P.exists() else {})
 OPB = {int(k): v for k, v in COST.get("op", {}).items()}  # learned value of each operation (learn_td.py)
@@ -509,8 +509,8 @@ def parse(f, cl, text, ctx=()):
 		wop = [k for k, t in enumerate(toks) if t[2] == "op" and any("w" in e[0].split(":")[0] for e in t[3])]
 		dt = dropped(toks, wop)
 		dw, drop = [t[0] for t in dt], len(dt)
-		if IGNORE is not None and any(t[3].lower() not in IGNORE for t in dt):
-			raise F.Fail("a word not covered")  # coverage: unexplained words must be learned ignorable
+		if IGNORE is not None:  # coverage: an unexplained word not learned ignorable costs COST["uncov"]
+			drop += COST["uncov"] / COST["drop"] * sum(t[3].lower() not in IGNORE for t in dt)
 		if any(t[2] == "w" and t[3].lower() in BLOCK for t in toks):
 			raise F.Fail("an operation we do not know")
 		toks = [t for k, t in enumerate(toks) if t[2] != "w" or any(abs(k - q) == 1 for q in wop)]
