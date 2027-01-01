@@ -287,7 +287,8 @@ def mention(T, i, antecedents=None):
         hd = hw.lemma.lower()
         if low in ("$", "£", "€"):
             hd = "dollar" if low == "$" else ("pound" if low == "£" else "euro")
-    wh = low in ("who", "whom", "what", "which", "whose", "where", "when") or any(
+    wh = low in ("who", "whom", "what", "which", "whose", "where", "when") or (
+        low in ("much", "many") and any(g.form.lower() == "how" for g in T.children(head))) or any(
         c.form.lower() in ("which", "what", "whose") and c.deprel == "det" for c in T.children(head)) or any(
         c.form.lower() == "many" or c.form.lower() == "much" for c in T.children(head)
         if any(g.form.lower() == "how" for g in T.children(c.i)))
@@ -981,6 +982,14 @@ def make_frame(T, v, antecedents, lemma_override=None, extra_slots=None, exclude
         if f and f.get("i") and f.get("sent") == T.w[0].sent and any(
                 d.form.lower() == "whose" for d in T.children(f["i"])):
             f["wh"] = True; f["asks"] = "owner"
+    # "How much did the pen cost?": a bare 'how much' asks for an amount
+    for r, f in list(fill.items()):
+        if f and f.get("wh") and (f.get("head") or "").lower() == "much" and r != "amount" and "amount" not in fill:
+            fill["amount"] = fill.pop(r)
+            if base == "cost" and "agent" not in fill and "theme" not in fill:
+                pass
+    if base == "cost" and "amount" in fill and fill["amount"].get("wh") and "agent" in fill and "theme" not in fill:
+        fill["theme"] = fill.pop("agent")
     # wh-words in prepositional slots take the preposition's plain role
     for r, f in list(fill.items()):
         if f and f.get("wh") and f.get("head") in ("what", "who", "whom", "which"):

@@ -49,7 +49,8 @@ def verbless_repair(forms, tags, on=True):
         d = max(k for k, l in enumerate(low) if l in ("do", "does", "did"))
         for i in range(d + 2, len(forms)):
             lw = low[i]
-            if up[i] in ("NOUN", "ADJ", "PROPN", "ADV") and lw.isalpha() and wn.morphy(lw, "v"):
+            if up[i] in ("NOUN", "ADJ", "PROPN", "ADV") and lw.isalpha() and wn.morphy(lw, "v") and (
+                    up[i - 1] in ("NOUN", "PROPN", "PRON") or low[i - 1] in ("he", "she", "they", "it", "we", "you", "i")):
                 up[i], xp[i] = "VERB", "VB"
                 up[d], xp[d] = "AUX", xp[d]
                 return up, xp
