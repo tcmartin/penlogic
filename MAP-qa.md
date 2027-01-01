@@ -227,3 +227,15 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   refused**. By type: factoid 39/45, definition 37/39, explanation 1/5, how-to 2/6, yes/no 5/5, compute
   10/13, multiple choice 3/3. Astra's reader on set 2: 89/146 (0.610), accuracy 0.287, 3 unanswerable
   answered.
+- 11:10 — Baseline on set 2 for an honest comparison: **qa-freeze-2.1 (no frames) scored 94/105
+  (precision 0.895), accuracy 0.303**, 30 of 32 unanswerable refused. So round 3 bought +3 correct answers
+  for +9 wrong ones. Where the extra errors came from (set-2 aggregates plus the blind author's review):
+  factoid 37/41 → 39/45 (frames add answers, about half wrong: country/continent where a person or river
+  was asked); explanation 0/0 → 1/5 (the frame route's dev precision did not carry over; 2 of 5 right by
+  hand); how-to 2/4 → 2/6 and compute 10/11 → 10/13, both through fallbacks (how-to falls back to the
+  Wikipedia explanation route, which now answers; a refused compute question falls back to the factoid
+  ranker and returns a date fragment). Manual precision of freeze-3: about 0.83.
+  Lessons for the next round (not applied, since they come from set-2 results): no fallback from how-to
+  to Wikipedia or from compute to factoid; keep explanation answers off until a larger dev set shows
+  precision; the answer-type check must use the specific type word ("river", "state", "person") against
+  the candidate's own lead, as a filter rather than a weak feature.
