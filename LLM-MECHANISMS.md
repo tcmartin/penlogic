@@ -268,6 +268,11 @@ piece fired can change; those are rerun with the piece switched off. Pass / wron
 
 The gains overlap (a case can need the board and the chart), so they do not add up to the +25 total.
 
+**Blind held-out set 4** (95 harder cases, scored once): freeze-4 8 / 6 / 81, freeze-3 2 / 5 / 88 on the same
+questions, main chat 0 / 66 / 29. All six new passes use the new core (board, chart, grounding or ICL). The
+core removes the one-unread-phrase failure, but most of set 4 needs wording, formats and world knowledge
+the system does not have, so the absolute score is low.
+
 **ICL first or program search first.** With the ICL library at `icl-freeze-1`, asking it before penlogic-code's
 search gave the same result on all 59 cases with examples (57/1/0 either way). Search stays first.
 

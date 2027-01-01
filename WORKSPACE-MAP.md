@@ -165,6 +165,18 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | Held-out 1 (57), written before the build | once, at `workspace-freeze-1` | 42 / 8 / 7 | 42 / 8 / 7 | 1 / 33 / 23 |
 | Held-out 2 (60), written by the same author after round one | once, at `workspace-freeze-2b` | 53 / 2 / 5 | 55 / 0 / 5 | 3 / 35 / 22 |
 | Held-out 3 (60), written blind by a separate agent | once, at `workspace-freeze-3` | 30 / 7 / 23 | 31 / 6 / 23 | 4 / 33 / 23 |
+| Held-out 4 (95), written blind by a separate agent, asked for harder cases | once, at `workspace-freeze-4` | 8 / 6 / 81 | 8 / 6 / 81 | 0 / 66 / 29 |
+| Held-out 4, same questions, freeze-3 code (baseline) | once | 2 / 5 / 88 | 2 / 5 / 88 | |
+
+Held-out 4 (scored Jan 1, 2027): freeze-4 8/95 against freeze-3 2/95 on the same questions (+6 right,
++1 wrong, -7 refused). New passes: 6, each using the new core (board and chart: u23, u88; board and
+grounding: u56; ICL: u66; chart and ICL: u79, u82). New wrong answers: 2 (u42: a weekday count; u57:
+retrieval matched "the kind of building shown in the photo" to "the kind of shape", fixed after the
+freeze by dropping unknown words only in count queries), and one freeze-3 wrong answer became a
+refusal (u43). The set is much harder than set 3: 81 refusals, most of them wording and formats no
+rule reads ("Pair 1, before:", "Price list: every square costs...", "a secret code", "Pretend one of the
+things ...") or world knowledge the system lacks ("What breed of dog is this?", "which sport is it for",
+"the sides of every shape"). The learned router table changes nothing here (plain = learned).
 
 Round four (shared core, section 8), all development splits, TD off, run `full6` at the freeze code:
 dev 52/3/0, probes 59/3/0, held-out 1 50/7/0, held-out 2 59/0/1, held-out 3 55/4/1; total 275 / 17 / 2
