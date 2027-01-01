@@ -283,3 +283,43 @@ TOOLQ	a also an and are did do does i is it its me more my now of ok okay one pl
 ENDBAN	a an and are at be but by can could did do does for if in is me of on or please so the then to was we were will with would you
 QW	are can could did do does find give how is ok okay please q so tell um was what whats when where which who whose will would
 NOISE	about advise among answer appear appears been between calculate check cheers choose come comes compute confirm contain contains cool count day determine ended er establish fall falls figure finally get got great haha has have hello here hey hi hmm it's just kindly know land lands leave leaves let letters like list lol make makes many much name need next ngl nice number oh out pick place pls plus provide question quick result right rn room say select show sorry state sum take takes tbh thank thanks that this together total uh us value want well whichever word work write yeah yes
+=FR
+assessment-34.1:goal	move
+become-109.1:goal	move
+become-109.1:theme	take
+bring-11.3:theme	take
+discover-84:theme	take
+e:move:goal,theme	move
+e:transfer:recipient,theme	give
+escape-51.1:goal	move
+escape-51.1:goal,theme	move
+escape-51.1:recipient	move
+escape-51.1:theme	drop
+get-13.5.1:theme	take
+give-13.1:recipient,theme	give
+hold-15.1:theme	take
+obtain-13.5.2:theme	take
+put-9.1:	drop
+put-9.1:theme	drop
+roll-51.3.1:goal	move
+roll-51.3.1:goal,theme	move
+roll-51.3.1:theme	drop
+run-51.3.2:goal	move
+run-51.3.2:goal,theme	move
+send-11.1:goal,recipient	give
+send-11.1:recipient,theme	give
+steal-10.5:theme	take
+subjugate-42.3:goal	move
+throw-17.1:theme	drop
+events	transfer move throw take put
+=FQ
+become-109.1|location|theme	Where did {theme} end up?
+become-109.1|theme|agent,time	Which weekday does {agent} fall on in {time}?
+deduce-97.2|theme|agent	What do {agent} conclude?
+illustrate-25.3|time|agent,goal	Which weekday does {agent} date {goal} on?
+keep-15.2|agent|theme	Who is holding {theme}?
+other_cos-45.4|theme|agent	What's {agent} doubled?
+own-100.1|agent|theme	Who has {theme}?
+pocket-9.10|goal|agent,time	Which weekday does it land on in {time}?
+run-51.3.2|goal|amount,theme	Where does {theme} fly {amount}?
+transfer_mesg-37.1.1|agent|theme	How many of them tell {theme}?

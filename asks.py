@@ -154,12 +154,49 @@ def event(s):
 	i += 3 if i + 2 < len(w) and w[i + 1] == "and" else 1
 	if i >= len(w) or w[i].lower() in known or i + 1 < len(w) and w[i + 1].lower() in ("to", "into", "back", "up", "down"):
 		return s
+	v = not __import__("os").environ.get("NOE1") and fr(s)
+	if v and len(v) == 1 and "UNKNOWN" not in v[0]:
+		return v[0]
 	from pipeline import neighbors
 	v = w[i].lower()
 	ns = neighbors().get(v) or neighbors().get(re.sub(r"(\w)\1?e?d$", r"\1", v), [])
 	cls = dict.fromkeys("grab take get seize steal catch collect pick".split(), "took") | dict.fromkeys("drop discard abandon throw".split(), "dropped") | dict.fromkeys("walk move go run travel wander hike roam".split(), "went") | dict.fromkeys("give hand pass".split(), "gave")
 	w[i] = next((n for n in ns if n in known), None) or next((cls[n] for n in ns if n in cls), "UNKNOWN")
 	return " ".join(w)
+
+
+FR = dict(TAB.get("FR", []))
+DO = {"move": "{a} went to the {goal}", "take": "{a} took the {theme}", "drop": "{a} dropped the {theme}", "give": "{a} gave the {theme} to {recipient}"}
+
+
+def fr(s):  # story events read from frames (learn_frames.py): None if no person acts, UNKNOWN where no learned key fits
+	out = []
+	for f in [__import__("pipeline").st(s)] if s.count(" ") < 20 else []:
+		if not f:
+			continue
+		R = {r: re.sub(r"(?i)^(?:the|a|an|his|her|their|some) ", "", v["text"]) for r, v in f["roles"].items()}
+		a = R.get("agent", "")
+		if re.fullmatch(r"[A-Z][a-z]+", a) and a.lower() not in STOPN and not any(v.get("wh") for v in f["roles"].values()):
+			r = ":" + ",".join(sorted(r for r in R if r in ("theme", "goal", "recipient")))
+			k = FR.get("-".join((f["vn"] or "").split("-")[:2]) + r) or FR.get("e:" + f["event"] + r)
+			try:
+				out.append(DO[k].format(a=a, **R))
+			except (KeyError, IndexError):
+				out += [a + " UNKNOWN the " + R.get("theme", "thing")] if f["event"] in FR.get("events", "").split() else []
+	return out or None
+
+
+FQ = dict(TAB.get("FQ", []))
+
+
+def fq(s):  # a question through the template its frame key learned (learn_frames.py), else unchanged
+	f = s.endswith("?") and __import__("pipeline").st(s)
+	w = f and [r for r, v in f["roles"].items() if v.get("wh")]
+	T = w and FQ.get(("-".join((f["vn"] or "").split("-")[:2]) or "e:" + f["event"]) + "|" + w[0] + "|" + ",".join(sorted(r for r in f["roles"] if r != w[0])))
+	try:
+		return T.format(**{r: v["text"] for r, v in f["roles"].items()}) if T else s
+	except KeyError:
+		return s
 
 
 def events(s):
@@ -183,6 +220,9 @@ def events(s):
 			subj, verb = p.split()[0], (re.match(r"\w+ (\w+(?: up)?)", p) or [0, 0])[1]
 		else:
 			keep.append((i, b[b.index(j) + 1] if j < len(s) else j))
+	v = not ev and not re.search(r"\?|\b(?:I|you|my|me|we)\b", s) and context(s) is None and fr(s)
+	if v:
+		return v, ""
 	rest = " ".join(s[i:j] for i, j in keep) if ev else s
 	return ev, rest if re.search(r"\w", re.sub(S["Q136"], "", rest, flags=re.I)) else ""
 
@@ -302,12 +342,18 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 	keep = [r for r in (events(s)[1] for s in sentences(text)) if r and not context(r)]
 	if not keep:
 		return None
-	try:
-		flow.LAST_VALUES[:] = []
-		flow.MODE["multi"] = len(users) > 1 or tool is not None
-		args = (canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
-		out = flow.run(*args)
-	except Exception:
+	out, tried = None, []
+	for ks in (keep, [fq(r) for r in keep]):  # then questions reworded through their frames
+		if out or ks in tried:
+			continue
+		tried.append(ks)
+		try:
+			flow.LAST_VALUES[:] = []
+			flow.MODE["multi"] = len(users) > 1 or tool is not None
+			out = flow.run(canon_memory(spell(" ".join(ks), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
+		except Exception:
+			pass
+	if not out:
 		return None
 	req = " ".join(keep)
 	want = max(len(re.findall(r"\(?\b\d\)", req)), 2 * bool(re.search(S["Q126"], req, re.I)))

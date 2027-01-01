@@ -177,3 +177,21 @@ class Ctx:
 		ns = neighbors().get(w, [])
 		good = [v for v in ns if not v.startswith(w[:3]) and not re.match(r"(?:un|in|im|dis|non)" + re.escape(w[:4]), v) and not anto(w, v)]
 		return good[0] if good else None
+
+
+SC, SP = {}, {}
+
+
+def st(t, op="main"):  # the structure layer's frames (nnstruct, a separate process; its models are data outside the budget)
+	import os, subprocess, sys
+	if (op, t) not in SC:
+		try:
+			if os.getpid() not in SP:  # one server per process (the evaluators fork)
+				SP[os.getpid()] = (subprocess.Popen([sys.executable, "-B", "-m", "nnstruct", "serve"], cwd=os.environ.get("NNSTRUCT", str(HERE.parent.parent / "penlogic-data/nnstruct-freeze2")), stdin=-1, stdout=-1, stderr=-3, text=True))
+			p = SP[os.getpid()]
+			p.stdin.write(json.dumps({"op": op, "text": t}) + "\n")
+			p.stdin.flush()
+			SC[op, t] = json.loads(p.stdout.readline())["result"]
+		except Exception:
+			SC[op, t] = None
+	return SC[op, t]
