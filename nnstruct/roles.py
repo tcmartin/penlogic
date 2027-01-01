@@ -895,6 +895,12 @@ def frames_from_trees(trees):
                 fr = make_frame(T, v, ants)
             covered.update(fr.get("covers", []))
             res.append((v.i, fr))
+        if not res:
+            root = [w for w in T.w if w.deprel == "root"]
+            if root:
+                nf = nominal_frame(T, root[0], ants)
+                if nf is not None:
+                    res.append((root[0].i, nf))
         out.extend(fr for i, fr in res if i not in covered or fr.get("via"))
     return out
 
@@ -932,6 +938,47 @@ def light_verb_frame(T, v, ants):
         if src is not None and fill_is_person(T, src) and "agent" in ro:
             ro["recipient"] = ro.pop("agent"); ro["agent"] = ro.pop("source")
     fr["light"] = v.lemma.lower()
+    return fr
+
+
+def nominal_frame(T, r, ants):
+    """Copular sentences about an event noun: "Tim's payment for the car was $300",
+    "The cost of the pen was $2" -> a frame for the noun's verb."""
+    if T.child(r.i, "cop") is None:
+        return None
+    sj = T.child(r.i, "nsubj")
+    if sj is None or sj.upos != "NOUN":
+        return None
+    verbs = nominal_verbs(sj.lemma.lower()) or (["cost"] if sj.lemma.lower() in ("cost", "price") else [])
+    if not verbs:
+        return None
+    extra = {}
+    for c in T.children(sj.i):
+        if c.deprel == "nmod:poss":
+            extra["subj"] = c.i
+        elif c.deprel.startswith("nmod"):
+            p = prep_of(T, c)
+            if p == "of":
+                extra["obj"] = c.i
+            elif p:
+                extra["pp:" + p] = c.i
+    if is_money(T, r.i) or r.upos == "NUM":
+        extra["money"] = r.i
+    if not extra:
+        return None
+    fr = make_frame(T, r, ants, lemma_override=verbs[0], extra_slots=extra, exclude=tuple(
+        c.i for c in T.children(r.i)))
+    if verbs[0] == "cost" and "obj" in extra:
+        fr["roles"] = {"theme": mention(T, extra["obj"], ants)}
+        if "money" in extra:
+            a = dict(mention(T, r.i, ants))
+            if a.get("num") is not None:
+                a["head"] = str(a["num"])
+            fr["roles"]["amount"] = a
+        if "subj" in extra:
+            fr["roles"]["agent"] = mention(T, extra["subj"], ants)
+        fr["numbers"] = {}
+    fr["nominal"] = sj.lemma.lower()
     return fr
 
 
