@@ -286,6 +286,7 @@ def cross(messages, state, text, flow, EVENT, FACTS, depth=0):
 		return None
 	try:
 		flow.LAST_VALUES[:] = []
+		flow.MODE["multi"] = len(users) > 1 or tool is not None
 		args = (canon_memory(spell(" ".join(keep), "\n".join(users))), state, story_, tool, demos or None, "\n".join(users), EVENT, FACTS, prev)
 		out = flow.run(*args)
 	except Exception:

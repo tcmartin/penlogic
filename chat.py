@@ -498,7 +498,7 @@ def _old_respond(messages, tools_spec=None):
 
 def respond(messages, tools_spec=None, state=None):
     text, calls = _respond_new(messages, tools_spec, state)
-    if not calls and re.match(r"I can't answer", text or "") and (HERE / "freeze6.xz").exists() and not os.environ.get("NO_FALLBACK"):
+    if not calls and re.match(r"I can't answer|None of the tools", text or "") and (HERE / "freeze6.xz").exists() and not os.environ.get("NO_FALLBACK"):
         t2, c2 = _old_respond(messages, tools_spec)
         if not c2 and not re.match(r"I can't answer|None of the tools", t2 or ""):
             return t2, c2
