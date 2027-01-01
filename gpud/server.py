@@ -1,0 +1,449 @@
+"""gpud: one persistent process holding one CUDA context, serving batched array jobs to every agent.
+
+Launch only through the reservation launcher (it waits for room beside Glimmer and reserves NEED_MB):
+
+    nonneural-lm/jobs/gpu_run.sh 700 /srv/ai/venvs/pytorch/bin/python -m gpud.server
+
+(`python -m gpud.client start` does exactly this in the background.) Stops by itself after
+--idle-exit seconds without work, on SIGTERM/SIGINT, or on a "shutdown" request; in-flight jobs stop at
+their next chunk boundary and queued ones are answered with status "shutdown" (clients resend them).
+
+Requests (see protocol.py for framing): {"op": "ping" | "stats" | "kernels" | "put" | "drop" | "run" |
+"shutdown", ...}. A "run" names a kernel, its params and its inputs: each input is an index into the
+frame's arrays or {"ref": key} for an array stored earlier with "put" (kept on the GPU, evicted first
+when memory runs low; a missing ref is answered with status "missing_ref" and the client re-sends it).
+"""
+import argparse
+import collections
+import fcntl
+import json
+import os
+import signal
+import socket
+import sys
+import threading
+import time
+import traceback
+
+import numpy as np
+import torch
+
+from . import protocol
+from .memory import Governor, MB
+from .registry import KERNELS, Ctx, Cancelled
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VAR = os.path.join(HERE, "var")
+
+
+def default_socket():
+    base = os.environ.get("XDG_RUNTIME_DIR") or VAR
+    return os.path.join(base, "nonneural-gpu", "gpud.sock")
+
+
+class Log:
+    def __init__(self, path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.f = open(path, "a", buffering=1)
+        self.lock = threading.Lock()
+
+    def __call__(self, kind, **kw):
+        rec = {"t": round(time.time(), 3), "ev": kind}
+        rec.update(kw)
+        with self.lock:
+            self.f.write(json.dumps(rec, default=str) + "\n")
+
+
+class Job:
+    __slots__ = ("id", "kernel", "params", "inputs", "client", "nbytes", "t_submit", "t_start", "done", "reply",
+                 "priority")
+
+    def __init__(self, jid, kernel, params, inputs, client, nbytes, priority=0):
+        self.id, self.kernel, self.params, self.inputs, self.client = jid, kernel, params, inputs, client
+        self.nbytes, self.priority = nbytes, priority
+        self.t_submit = time.time()
+        self.t_start = None
+        self.done = threading.Event()
+        self.reply = None
+
+
+class JobQueue:
+    """Bounded by job count and by bytes held; `put` blocks (backpressure) up to a timeout."""
+
+    def __init__(self, max_jobs, max_bytes):
+        self.max_jobs, self.max_bytes = max_jobs, max_bytes
+        self.q = collections.deque()
+        self.bytes = 0
+        self.cv = threading.Condition()
+        self.closed = False
+
+    def put(self, job, timeout):
+        with self.cv:
+            end = time.time() + timeout
+            while not self.closed and self.q and (len(self.q) >= self.max_jobs or
+                                                  self.bytes + job.nbytes > self.max_bytes):
+                left = end - time.time()
+                if left <= 0:
+                    return False
+                self.cv.wait(left)
+            if self.closed:
+                return False
+            self.q.append(job)
+            self.bytes += job.nbytes
+            self.cv.notify_all()
+            return True
+
+    def get(self, timeout):
+        with self.cv:
+            end = time.time() + timeout
+            while not self.q and not self.closed:
+                left = end - time.time()
+                if left <= 0:
+                    return None
+                self.cv.wait(left)
+            if not self.q:
+                return None
+            # highest priority first, FIFO within a priority
+            best = max(range(len(self.q)), key=lambda i: (self.q[i].priority, -i))
+            job = self.q[best]
+            del self.q[best]
+            self.bytes -= job.nbytes
+            self.cv.notify_all()
+            return job
+
+    def take_matching(self, pred, limit):
+        with self.cv:
+            out, keep = [], collections.deque()
+            while self.q:
+                j = self.q.popleft()
+                if len(out) < limit and pred(j):
+                    out.append(j)
+                    self.bytes -= j.nbytes
+                else:
+                    keep.append(j)
+            self.q = keep
+            self.cv.notify_all()
+            return out
+
+    def close(self):
+        with self.cv:
+            self.closed = True
+            rest = list(self.q)
+            self.q.clear()
+            self.bytes = 0
+            self.cv.notify_all()
+            return rest
+
+    def __len__(self):
+        return len(self.q)
+
+
+class Server:
+    def __init__(self, args):
+        self.args = args
+        self.log = Log(os.path.join(VAR, "events.jsonl"))
+        self.jobs_log = Log(os.path.join(VAR, "jobs.jsonl"))
+        self.device = torch.device(args.device)
+        torch.set_num_threads(1)
+        torch.backends.cuda.matmul.allow_tf32 = False     # exact fp32 unless a job asks otherwise
+        torch.backends.cudnn.allow_tf32 = False
+        self.stopping = threading.Event()
+        self.last_activity = time.time()
+        self.active = 0
+        self.n_jobs = 0
+        self.n_fail = 0
+        self.cache = collections.OrderedDict()   # key -> tensor (resident inputs)
+        self.cache_lock = threading.Lock()
+        self.queue = JobQueue(args.max_jobs, args.max_queue_mb * MB)
+        self.jid = 0
+        self.jid_lock = threading.Lock()
+
+    # ---------------------------------------------------------------- start / stop
+    def start(self):
+        t0 = time.time()
+        free0 = torch.cuda.mem_get_info(self.device)[0] if self.device.type == "cuda" else 0
+        if self.device.type == "cuda":
+            torch.zeros(1, device=self.device)
+            a = torch.randn(64, 64, device=self.device)
+            torch.linalg.solve(a @ a.T + 64 * torch.eye(64, device=self.device), a)   # load cuBLAS/cuSOLVER now
+            torch.cuda.synchronize()
+            self.context_mb = (free0 - torch.cuda.mem_get_info(self.device)[0]) // MB
+        else:
+            self.context_mb = 0
+        pool_mb = max(32, self.args.budget_mb - max(self.context_mb, 0))
+        self.gov = Governor(self.device, pool_mb, self.args.floor_mb, log=self.log)
+        self.gov.start()
+        from . import kernels  # noqa: F401  (registers every kernel)
+        if os.path.exists(self.args.socket):
+            os.unlink(self.args.socket)
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.bind(self.args.socket)
+        os.chmod(self.args.socket, 0o600)
+        self.sock.listen(64)
+        self.sock.settimeout(0.5)
+        self.status("ready", context_mb=self.context_mb, pool_mb=pool_mb)
+        self.log("start", pid=os.getpid(), device=str(self.device), socket=self.args.socket,
+                 context_mb=self.context_mb, pool_mb=pool_mb, floor_mb=self.args.floor_mb,
+                 budget_mb=self.args.budget_mb, startup_s=round(time.time() - t0, 2), kernels=sorted(KERNELS))
+        print(f"gpud ready: pid {os.getpid()} socket {self.args.socket} context {self.context_mb} MB "
+              f"pool {pool_mb} MB floor {self.args.floor_mb} MB", flush=True)
+
+    def status(self, state, **kw):
+        rec = {"state": state, "pid": os.getpid(), "t": time.time(), "socket": self.args.socket}
+        rec.update(kw)
+        tmp = os.path.join(VAR, "status.json.tmp")
+        with open(tmp, "w") as f:
+            json.dump(rec, f)
+        os.replace(tmp, os.path.join(VAR, "status.json"))
+
+    def shutdown(self, reason):
+        if self.stopping.is_set():
+            return
+        self.stopping.set()
+        self.log("stopping", reason=reason)
+        for j in self.queue.close():
+            j.reply = ({"status": "shutdown", "error": "service stopping; resend"}, [])
+            j.done.set()
+
+    # ---------------------------------------------------------------- connections
+    def serve(self):
+        threading.Thread(target=self.worker, name="gpud-worker", daemon=True).start()
+        while not self.stopping.is_set():
+            try:
+                conn, _ = self.sock.accept()
+            except socket.timeout:
+                if (self.args.idle_exit and self.active == 0 and len(self.queue) == 0 and
+                        time.time() - self.last_activity > self.args.idle_exit):
+                    self.shutdown("idle")
+                continue
+            except OSError:
+                break
+            self.last_activity = time.time()
+            threading.Thread(target=self.handle, args=(conn,), daemon=True).start()
+
+    def handle(self, conn):
+        self.active += 1
+        try:
+            while not self.stopping.is_set():
+                try:
+                    hdr, arrays = protocol.recv(conn)
+                except (ConnectionError, OSError):
+                    return
+                self.last_activity = time.time()
+                try:
+                    out_h, out_a = self.dispatch(hdr, arrays)
+                except Exception as e:
+                    out_h, out_a = {"status": "error", "error": repr(e)}, []
+                out_h.setdefault("status", "ok")
+                try:
+                    protocol.send(conn, out_h, out_a)
+                except (ConnectionError, OSError):
+                    return
+                self.last_activity = time.time()
+        finally:
+            self.active -= 1
+            conn.close()
+
+    def dispatch(self, hdr, arrays):
+        op = hdr.get("op")
+        if op == "ping":
+            return {"pid": os.getpid(), "device": str(self.device)}, []
+        if op == "stats":
+            return self.stats(), []
+        if op == "kernels":
+            return {"kernels": {k: v.doc.split("\n")[0] for k, v in sorted(KERNELS.items())}}, []
+        if op == "put":
+            return self.put(hdr, arrays)
+        if op == "drop":
+            with self.cache_lock:
+                for k in hdr.get("keys", []):
+                    self.cache.pop(k, None)
+            return {}, []
+        if op == "shutdown":
+            self.shutdown(hdr.get("reason", "requested"))
+            return {}, []
+        if op == "run":
+            return self.run(hdr, arrays)
+        return {"status": "error", "error": f"unknown op {op!r}"}, []
+
+    def stats(self):
+        g = self.gov
+        return {"pid": os.getpid(), "jobs": self.n_jobs, "failed": self.n_fail, "queued": len(self.queue),
+                "connections": self.active, "free_mb": g.free // MB, "free_min_mb": g.free_min // MB,
+                "reserved_mb": g.reserved() // MB, "allowance_mb": g.allowance() // MB, "scale": g.scale,
+                "paused": g.paused, "shrinks": g.shrinks, "context_mb": self.context_mb,
+                "cache_keys": len(self.cache), "cache_mb": sum(t.numel() * t.element_size()
+                                                              for t in self.cache.values()) // MB}
+
+    def put(self, hdr, arrays):
+        keys = hdr.get("keys", [])
+        if len(keys) != len(arrays):
+            return {"status": "error", "error": "keys and arrays differ in length"}, []
+        with self.cache_lock:
+            for k, a in zip(keys, arrays):
+                need = a.nbytes
+                while self.cache and self.cache_bytes() + need > self.gov.allowance() // 2:
+                    self.cache.popitem(last=False)
+                if self.cache_bytes() + need > self.gov.allowance() // 2:
+                    return {"status": "error", "error": "no room to keep this array resident"}, []
+                self.cache[k] = torch.from_numpy(np.array(a)).to(self.device)
+        return {"stored": len(keys)}, []
+
+    def cache_bytes(self):
+        return sum(t.numel() * t.element_size() for t in self.cache.values())
+
+    def run(self, hdr, arrays):
+        name = hdr.get("kernel")
+        if name not in KERNELS:
+            return {"status": "error", "error": f"unknown kernel {name!r}"}, []
+        inputs, missing = [], []
+        with self.cache_lock:
+            for spec in hdr.get("inputs", list(range(len(arrays)))):
+                if isinstance(spec, dict):
+                    t = self.cache.get(spec["ref"])
+                    if t is None:
+                        missing.append(spec["ref"])
+                    else:
+                        self.cache.move_to_end(spec["ref"])
+                    inputs.append(t)
+                elif spec is None:
+                    inputs.append(None)
+                else:
+                    inputs.append(arrays[int(spec)])
+        if missing:
+            return {"status": "missing_ref", "missing": missing}, []
+        with self.jid_lock:
+            self.jid += 1
+            jid = self.jid
+        job = Job(jid, name, hdr.get("params", {}), inputs, hdr.get("client", "?"),
+                  sum(a.nbytes for a in arrays), int(hdr.get("priority", 0)))
+        if not self.queue.put(job, timeout=float(hdr.get("queue_timeout", 60))):
+            return {"status": "busy", "error": "queue full; retry later"}, []
+        job.done.wait()
+        return job.reply
+
+    # ---------------------------------------------------------------- the GPU worker
+    def worker(self):
+        while True:
+            job = self.queue.get(timeout=1.0)
+            if job is None:
+                if self.stopping.is_set():
+                    return
+                if (self.device.type == "cuda" and time.time() - self.last_activity > 5 and
+                        self.gov.reserved() > 0):
+                    self.gov.release()   # idle: give cached memory back
+                continue
+            k = KERNELS[job.kernel]
+            group = [job]
+            if k.run_batch is not None and k.batch_key is not None:
+                key = k.batch_key(job.params, job.inputs)
+                if key is not None:
+                    group += self.queue.take_matching(
+                        lambda j: j.kernel == job.kernel and k.batch_key(j.params, j.inputs) == key,
+                        int(job.params.get("max_batch", 256)) - 1)
+            self.execute(k, group)
+            self.last_activity = time.time()
+
+    def execute(self, k, group):
+        g = self.gov
+        ctx = Ctx(self.device, g, cancelled=self.stopping.is_set)
+        t_start = time.time()
+        if self.device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(self.device)
+        free_before = g.free
+        try:
+            if not g.wait_ok(self.stopping.is_set):
+                raise Cancelled("service shutting down")
+            if len(group) == 1:
+                results = [k.fn(ctx, group[0].params, *group[0].inputs)]
+            else:
+                results = k.run_batch(ctx, [(j.params, j.inputs) for j in group])
+            ctx.sync()
+            status, err = "ok", None
+        except Cancelled as e:
+            results, status, err = None, "shutdown", str(e)
+        except torch.OutOfMemoryError as e:
+            results, status, err = None, "oom", str(e).split("\n")[0]
+            g.release()
+        except Exception as e:
+            results, status, err = None, "error", repr(e)
+            self.log("job_error", kernel=k.name, error=repr(e), trace=traceback.format_exc()[-2000:])
+        t_end = time.time()
+        run_s = t_end - t_start
+        peak = torch.cuda.max_memory_allocated(self.device) // MB if self.device.type == "cuda" else 0
+        occ = ctx.used_slots / ctx.slots if ctx.slots else None
+        metrics = {"run_s": round(run_s, 6), "items": ctx.items, "items_per_s": round(ctx.items / run_s, 1) if run_s else None,
+                   "occupancy": None if occ is None else round(occ, 4), "chunks": ctx.chunks, "peak_mb": peak,
+                   "reserved_mb": g.reserved() // MB, "free_mb": g.free // MB, "free_min_mb": g.free_min // MB,
+                   "scale": g.scale, "batched_jobs": len(group)}
+        metrics.update(ctx.notes)
+        for i, j in enumerate(group):
+            self.n_jobs += 1
+            m = dict(metrics, queue_s=round(t_start - j.t_submit, 6))
+            if results is not None:
+                h, arrs = results[i]
+                h = dict(h)
+                h["status"] = "ok"
+                h["metrics"] = m
+                j.reply = (h, [np.ascontiguousarray(a) for a in arrs])
+            else:
+                self.n_fail += 1
+                j.reply = ({"status": status, "error": err, "metrics": m}, [])
+            self.jobs_log("job", id=j.id, client=j.client, kernel=k.name, status=status if results is None else "ok",
+                          in_mb=round(j.nbytes / MB, 3), free_before_mb=free_before // MB, **m)
+            j.done.set()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--socket", default=default_socket())
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--budget-mb", type=int, default=int(os.environ.get("GPUD_BUDGET_MB", 700)),
+                    help="total for this process including the CUDA context (give the same number to gpu_run.sh)")
+    ap.add_argument("--floor-mb", type=int, default=600, help="never let the card's free memory fall below this")
+    ap.add_argument("--idle-exit", type=float, default=600, help="exit after this many idle seconds (0 = never)")
+    ap.add_argument("--max-jobs", type=int, default=64)
+    ap.add_argument("--max-queue-mb", type=int, default=1024)
+    args = ap.parse_args()
+    srv = Server(args)
+    os.makedirs(os.path.dirname(args.socket), mode=0o700, exist_ok=True)
+    srv.lockf = open(args.socket + ".lock", "w")
+    try:
+        fcntl.flock(srv.lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("gpud: another instance is running (lock held); exiting", file=sys.stderr)
+        sys.exit(3)
+    code = 0
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, lambda *_: srv.shutdown(f"signal"))
+    try:
+        srv.start()
+        srv.serve()
+        # let in-flight jobs reach a chunk boundary and their replies go out
+        t = time.time()
+        while srv.active and time.time() - t < 30:
+            time.sleep(0.1)
+        reason = "stopped"
+    except SystemExit:
+        raise
+    except BaseException as e:
+        code = 1
+        reason = f"crashed: {e!r}"
+        srv.log("crash", error=repr(e), trace=traceback.format_exc()[-4000:])
+    finally:
+        try:
+            srv.gov.stop()
+        except Exception:
+            pass
+        try:
+            srv.sock.close()
+            os.unlink(args.socket)
+        except Exception:
+            pass
+        srv.status("stopped" if code == 0 else "crashed", reason=reason, jobs=srv.n_jobs, failed=srv.n_fail)
+        srv.log("exit", code=code, reason=reason, jobs=srv.n_jobs, failed=srv.n_fail)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()
