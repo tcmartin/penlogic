@@ -6,7 +6,8 @@ Reward (checks.py): a reading counts as good when PenLogic answers (so it type-c
 with the other cheap readings) and every value in the request was used. Each round:
 1. Check every unlabeled request: paraphrase-family requests from the training part (their answers and twins
    are not read) and the real dev-train and train requests (labels not read).
-2. For word n-grams that recur in requests whose reading fails the checks, try canonical phrases in their
+2. Proposals: phrase pairs aligned between a synthetic request and its plain twin (the twin's answer is not
+   used), and, for word n-grams that recur in requests whose reading fails the checks, try canonical phrases in their
    place, the ones whose words are closest in the model-weight neighbour table first. A swap that makes at
    least two sampled readings pass is a candidate; if several canonical phrases pass with different answers,
    the readings disagree and nothing is learned for that n-gram.
@@ -25,7 +26,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 os.environ.setdefault("PYTHONHASHSEED", "0")
 import spot, dev_eval, learn_eval, mixed_train, checks
-from learn_cues import CANON, ngrams, swap, install, text_of, LEARNED
+from learn_cues import CANON, ngrams, swap, install, text_of, LEARNED, aligned
 from pipeline import neighbors
 
 N = int(os.environ.get("N", 900))
@@ -59,7 +60,7 @@ def main():
     rng = random.Random(11)
     fam = json.load(open(HERE / "dev/families.json"))
     held = rng.sample([c for c in fam if c["held"]], min(400, sum(c["held"] for c in fam)))
-    pool = [{"turns": c["turns"]} for c in fam if not c["held"]]
+    pool = [{"turns": c["turns"], "twin": c["twin"]} for c in fam if not c["held"]]
     pool += [{"turns": c["turns"]} for c in json.load(open(HERE / "dev/dev_cases.json")) if c["split"] == "train"]
     pool += [{"turns": c[1]} for c in mixed_train.CASES if learn_eval.split_of(c) == "train"]
     learned = json.loads(LEARNED.read_text()) if LEARNED.exists() else []
@@ -74,6 +75,26 @@ def main():
         grams = Counter(g for c in bad for g in ngrams(c))
         print(f"round {r}: {len(cases)} requests, checks {dict(Counter(st))} ({time.time() - t0:.0f}s)", flush=True)
         tried = pos = neg = 0
+        props = Counter(pq for c in bad if "twin" in c for pq in set(aligned(c)))
+        props = [(p, q) for (p, q), k in props.most_common() if k >= 2 and re.search(r"[a-z]{3}", p) and not re.search(r"[^a-z\s'-]", p + q)][:40]
+        for p, q in props:   # proposals from paraphrase pairs; the checks alone decide
+            if any(p in x or x in p for x, _ in learned):
+                continue
+            rx = re.compile(r"\b" + re.escape(p) + r"\b")
+            touched = [(c, s) for c, s in zip(cases, st) if rx.search(text_of(c))]
+            install(p, q)
+            after = [status(c) for c, _ in touched]
+            gain = sum(a == "ok" and s != "ok" for (c, s), a in zip(touched, after))
+            loss = sum(a != "ok" and s == "ok" for (c, s), a in zip(touched, after))
+            keep = gain >= 2 and loss == 0
+            print(f"  pair {p!r} -> {q!r}: {len(touched)} requests, {gain} readings now pass, {loss} now fail: {'kept' if keep else 'rejected'}", flush=True)
+            if keep:
+                learned.append([p, q])
+                pos += gain
+                LEARNED.write_text(json.dumps(learned, separators=(",", ":")))
+            else:
+                neg += loss
+                spot.REWRITE.pop(0)
         for g, k in grams.most_common():
             if k < 3 or tried >= 40:
                 break

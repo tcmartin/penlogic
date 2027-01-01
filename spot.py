@@ -169,7 +169,7 @@ OPS = [
 	(r"divisible by|div by|(?:a )?multiple of|divides? evenly (?:by|into)|divide evenly by", "nn:y", lambda f, a, b: yes(num(a), num(a) % num(b) == 0, f"{F.show(num(a))} is {'a' if num(a) % num(b) == 0 else 'not a'} multiple of {F.show(num(b))}")),
 	(r"(?:greater|more|bigger|larger|higher) than|over|above", "nn:y", lambda f, a, b: yes(num(a), num(a) > num(b), F.show(num(a)))),
 	(r"(?:smaller|less|lower|fewer) than|under|below", "nn:y", lambda f, a, b: yes(num(a), num(a) < num(b), F.show(num(a)))),
-	(r"(" + "|".join(O[:5]) + r"|last|final) letter|(initial)|(?:begins?|starts) with|(ends?) with", "w:w", lambda f, k, i, e, w: wd(w)[-1 if e or k in ("last", "final") else O.index(k) if k else 0]),
+	(r"(" + "|".join(O[:5]) + r"|last|final) letter|(initial)|(?:begins|starts) with|(ends) with", "w:w", lambda f, k, i, e, w: wd(w)[-1 if e or k in ("last", "final") else O.index(k) if k else 0]),
 	(r"(?:the )?square root(?: of)?", "n:n", lambda f, n: num(n) ** .5),
 	(SYN, "wo:w",
 	 lambda f, w, o: f.pick_synonym(wd(w), [x for x in o if x.lower() != w.lower()])),
@@ -197,6 +197,7 @@ OPS = [
 ] + [x for W, t in ((TW, "t"), (FW, "f")) for x in (  # the truth-teller puzzle, for each kind
 	(CNT + W + r"(?: people| ones| individuals| ppl| are there)?|" + W, ":n", lambda f, t=t: puz(f, "how many " + t)),
 	(r"(?:the )?(?:name of the )?(?:one |only one |person |only person |individual )?(?:who |that |whoever )?(?:is |always )?" + W + r"(?: one| person| individual)?(?:'s name| name)?", ":w", lambda f, t=t: puz(f, f"the {t} one")),
+	(r"(?:how many )?(?:of )?" + W, "o:n", lambda f, o, t=t: puz(f, f"how many of {', '.join(o)} are {t}")),
 	(r"(?:an? |the )?" + W, "w:y", lambda f, w, t=t: Y(puz(f, f"is {wd(w).lower()} {t}"))))] + [
 	(r"plus|\+|added to|add|(?:more|greater) than", "nn:n", lambda f, a, b: num(a) + num(b)),
 	(r"(?:less|fewer) than", "nn:n", lambda f, a, b: num(b) - num(a)),
@@ -250,7 +251,7 @@ def marked(cl):
 
 # --- tokens
 REWRITE = [(r"^\W*\+\s*(?!\d)|^\W*(?:and |also,? )?(?:use |using )?(?:the )?same rule\W*$", ""), (r",?\s*\(?(?:ignor\w*|not counting|excluding|without(?: counting)?|no) (?:any |the )?(?:spaces?|hyphens?|punctuation)(?:,? (?:and|or) (?:any |the )?(?:spaces?|hyphens?|punctuation))*\)?|,?\s*\b(?:y/n|yes or no|or not|or nah|lol|tbh|rn|pls|plz)\b|\s*\(a, e, i, o,? (?:and )?u\)", ""),
-		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"),
+		   (r"\b(what|where|who|that|it|there|here|how)'s\b", r"\1 is"), (r"\bwhat (?:do|does|would) (.+?) add up to\b", r"what is the sum of \1"),
 		   (r"\btake (.+?) (?:away|off) from\b|\btake (\d+|[a-z]+(?:-[a-z]+)?) from\b(?=.*\d|.*\bmy\b)", r"subtract \1\2 from"),
 		   (r"\bwhat (?:do|would|will|did) (?:you|we|i) get (?:if|when) (?:you |we |i )?", ""), (r"\b(?:the )?(?:sum|total) of (its|their|the) digits(?: (?:of|in))?", r"\1 digit sum of"), (r"^\W*words?\W*$", "in words"),
 		   (r"\bhow old will i be in (\d+) years|\bmy age in (\d+) years", r"my age plus \1\2"),
@@ -502,7 +503,7 @@ def parse(f, cl, text, ctx=()):
 		s = s.rsplit(":", 1)[1].strip()  # a preamble
 	ctx = list(ctx) + [date(*map(int, v.split("-"))) for _, v in flat(f.tool) if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v)]
 	f.npc, f.asked, f.cur, f.ctx, f.chatter = getattr(f, "npc", {}), "?" in cl, s, ctx, False
-	f.start = re.match(r"\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
+	f.start = re.search(r"(?:^|[,:;]\s)\W*(?:(?:ok|okay|so|now|then|and|first)\W+)*(?:take|start with|begin with|use|the word|the number|think of)\b", s, re.I)
 	low = re.sub(asks.FRAME, "", s.lower())
 	f.qt = qt = next((t for p, t in QTYPE if re.match(r"\W*(?:so |and |okay |um |like )*(?:" + p + r")\b", low)), None)
 	for f.strict in (1, 0):  # tool fields by name, then by neighbours

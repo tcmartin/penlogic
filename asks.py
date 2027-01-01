@@ -421,7 +421,7 @@ def spell(text, full=""):
 	def fix(m):
 		w = m.group(0)
 		lw = w.lower()
-		if lw in v or lw in known or len(w) < 3 or len(re.findall(r"\b" + lw + r"\b", (full or text).lower())) > 1:
+		if lw in v or lw in known or len(w) < 3 or lw in ("oct", "sept", "nov", "dec", "feb", "jan", "aug") or len(re.findall(r"\b" + lw + r"\b", (full or text).lower())) > 1:
 			return w
 		c = edits(lw, set(re.findall(r"[a-z]+", OPV)) | {"please"} if w[0].isupper() else v)
 		if not c and w.islower():  # otherwise a swapped pair of letters in any known word or a word used elsewhere
