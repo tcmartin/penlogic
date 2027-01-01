@@ -227,6 +227,8 @@ def learned_templates():
         if p.exists():
             from ws.learn_templates import BIN_OPS, UN_OPS
             for r in json.loads(p.read_text()):
+                if len(r["from"]) < 2:
+                    continue                  # one question can fit a template by coincidence; two agreeing cannot easily
                 key = (r["kind"], frozenset(r["prefix"]), frozenset(r["sep"]), frozenset(r["suffix"]))
                 _LT.setdefault(key, set()).add(r["op"])
             _LT = {k: (BIN_OPS if k[0] == "bin" else UN_OPS)[next(iter(v))] for k, v in _LT.items() if len(v) == 1}
