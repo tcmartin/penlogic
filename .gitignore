@@ -1,5 +1,5 @@
-idx/target/
-idx/target2/
+idx/target
+idx/target2
 __pycache__/
 *.pyc
 idx/*.log
