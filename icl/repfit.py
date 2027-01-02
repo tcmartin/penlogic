@@ -144,8 +144,16 @@ def route(ex):
     return None
 
 
+USE_LEARNED = True  # round 7: grid cells use the features learned across tasks (icl.learnfeat) when available
+
+
 def _fit(r, ex):
     if r == "grid":
+        if USE_LEARNED:
+            from .learnfeat import selected_ops, fit_grid_learned
+            if selected_ops():
+                m, dof = fit_grid_learned(ex)
+                return m.predict, dof
         return _fit_grid(ex)
     if r == "list":
         return _fit_list(ex)

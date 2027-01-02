@@ -19,7 +19,7 @@ from . import sequences as _seq
 from . import grids as _grids
 from . import numeric as _num
 
-API_VERSION = "1.5"
+API_VERSION = "1.6"
 BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate after about this many seconds
 # thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
 T_RECOGNIZE = 0.0
@@ -74,9 +74,9 @@ def compose_solver(depth=3, words=True, pool=True, ranker=False):
         if words:
             S.add_ops(C.word_relation_ops())
         if pool:
-            from .stdops import mined_ops_r4
+            from .stdops import mined_ops_r7
             from . import gridops as GO
-            S.add_ops(mined_ops_r4())  # v1.3: + regex/string, int/binary, more_itertools pools
+            S.add_ops(mined_ops_r7())  # v1.6: + the list grammar (round 7)
             mined = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "arc_mined.json")
             if os.path.exists(mined):
                 m = json.load(open(mined))
@@ -247,3 +247,18 @@ def _combine_rep(comp, ex, query):
         return Answer(answer=thaw(ans), confidence=rc, program=f"rep:{info.get('route')}", kind="rep", loo=info.get("loo", (0, 0)),
                       refused=False, candidates=comp.candidates, features=comp.features, routes=comp.routes)
     return comp
+
+
+def fit_representation(examples, learned=True):
+    """v1.6: the representation fit as an exportable map. For same-shape grid examples with learned features
+    (data/learned_feats.json) returns (RepMap, info): RepMap.predict(grid), RepMap.export() ->
+    {"feature_ids", "weights", "xtx", "xty", "lambda", "ops"}. Other value kinds: (None, info) for now."""
+    from .repfit import route
+    from .compose import freeze
+    ex = [(freeze(x), freeze(y)) for x, y in examples]
+    r = route(ex)
+    if r != "grid":
+        return None, {"route": r}
+    from .learnfeat import fit_grid_learned, selected_ops
+    m, dof = fit_grid_learned(ex, op_names=(None if learned else []))
+    return m, {"route": "grid", "dof": dof, "learned_ops": len(m.op_names)}

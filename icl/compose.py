@@ -421,7 +421,7 @@ def mdl_factor(prog, ys, scale=3.0):
     return 1.0 / (1.0 + math.exp(-(db - pb) / scale))
 
 
-MINED_PREFIXES = ("std:", "gram:", "mit:", "re:", "intfmt:", "gnp:", "ndi:", "macro:")
+MINED_PREFIXES = ("std:", "gram:", "mit:", "re:", "intfmt:", "gnp:", "ndi:", "macro:", "lg:", "arc:")
 
 
 @dataclass

@@ -110,8 +110,9 @@ def select(K=40, n_rearc=2, n_barc=1200, log=None):
         log(f"{len(tasks)} training tasks, {len(ops)} candidate ops")
     U = op_usefulness(tasks, ops, log)
     ranked = sorted(U.items(), key=lambda kv: -kv[1][0])
+    json.dump({k: [float(g), int(w)] for k, (g, w) in ranked}, open(SEL.replace(".json", "_all_scores.json"), "w"))
     chosen = [k for k, (g, w) in ranked[:K] if g > 0]
-    json.dump({"ops": chosen, "scores": {k: U[k] for k in chosen}, "n_tasks": len(tasks),
+    json.dump({"ops": chosen, "scores": {k: [float(U[k][0]), int(U[k][1])] for k in chosen}, "n_tasks": len(tasks),
                "sources": sorted({t[0].split(":")[0] for t in tasks})}, open(SEL, "w"), indent=1)
     return chosen
 
