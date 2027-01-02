@@ -2,7 +2,9 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Round 6 (tag `code-freeze-6`, below):** downloaded corpora (CoNaLa, CodeSearchNet, APPS, CodeContests, Python docs), mutated self-training tasks, recalibrated refusal. Blind set 2 (200 tasks): freeze-5 31 right / 6 wrong / 163 refused (+19), freeze-6 30 / 4 / 166 (+22).
+**Round 7 (tag `code-freeze-7`, below):** retrieve-and-adapt candidates from all corpora. Dev MBPP best possible 86 -> 91, but top-1 and the weighted score did not move. Blind set 3 (208 tasks): freeze-6 14 right / 4 wrong / 190 refused (+6), freeze-7 22 / 10 / 176 (+2).
+
+**Round 6 (tag `code-freeze-6`):** downloaded corpora (CoNaLa, CodeSearchNet, APPS, CodeContests, Python docs), mutated self-training tasks, recalibrated refusal. Blind set 2 (200 tasks): freeze-5 31 right / 6 wrong / 163 refused (+19), freeze-6 30 / 4 / 166 (+22).
 
 **Round 5 (tag `code-freeze-5`):** scored on a fresh blind set of 175 MBPP-style tasks written by a separate agent: 24 right, 8 wrong, 143 refused (score +8 with a wrong answer at -2), thanks to calibrated refusal.
 
@@ -13,6 +15,62 @@ PenLogic-Code writes Python functions from a task description. It uses no neural
 **Round 2 (tag `code-freeze-2`):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 7 (tag `code-freeze-7`)
+
+Round 7 turned near-miss functions into candidates: retrieve functions that almost fit from all corpora, then adapt them with small edits. A separate agent wrote blind set 3: 208 MBPP-style tasks in `../penlogic-code-blind3/`, sha256 `a7219878…b4f2def`, never read here. It was scored once with freeze-6 and once with freeze-7.
+
+| blind set 3 (208 tasks) | right | wrong | refused | score (right - 2 x wrong) |
+|---|---:|---:|---:|---:|
+| freeze-6 | 14 | 4 | 190 | +6 |
+| freeze-7 | 22 | 10 | 176 | **+2** |
+
+**Freeze-7 scored lower than freeze-6.**
+- **Task by task:** both right on 14. Freeze-7 answered 14 tasks that freeze-6 refused: 8 right, 6 wrong. The 4 that both got wrong stayed wrong. No answer came from an adapted candidate: all were search or retrieval programs, so the extra answers come from the refusal model.
+- **Refusal model:** freeze-7's, fitted on training pools only without Platt, answers more: 32 answers at 69% right, against a predicted 84%. Freeze-6's answered 18 at 78%. Leaving Platt out, chosen because the separate-split Platt looked worse on dev, was the wrong call on this set. Freeze-6's recalibration shrank confidence and protected the score.
+- **Blind set 3 is harder than set 2:** freeze-6 scored +6 here against +22 on set 2. 25 tasks had no fitting candidate with either version, and retrieve-and-adapt added a fitting candidate for none of them.
+- **Memory:** no fatal errors; 29 and 30 caught MemoryErrors, all search-limit stops.
+- **One slip:** one line of freeze-6's run log was read during the run (a refused task's candidate expression). The blind-set answer files were deleted after scoring.
+
+### Retrieve and adapt (`adapt7.py`)
+
+- **Corpus:** 82,943 functions. These are 41,367 from the local mined corpus plus CodeSearchNet (stdlib-only functions), 41,204 CoNaLa one-expression snippets (free variables become parameters), and 372 of the system's own verified programs. APPS and CodeContests are stdin/stdout programs, so they only feed the word prior; the library docs were already covered by the stdlib-callable index.
+- **Retrieval:** BM25 over descriptions gives 300 hits, re-ranked by BM25 plus how well the function's operations fit the word-to-operation prior for the task; the best 30 are adapted.
+- **Edit operators** (chains of at most two, fewer first, each chain recorded on the candidate):
+  - align the signature: reorder, pack several arguments into a list, unpack a list argument, drop a trailing extra argument;
+  - adapt the return value to the example's output type: list, tuple, bool, int or len, str, set;
+  - swap an operation for the one the description names;
+  - change a literal to a number the description mentions;
+  - compose with one known operation after (sorted, len, sum, max, min, set, reverse, abs) or before (sorted, list, str, split, reverse), ordered by the prior.
+- **Checking:** every candidate runs on the task's example in the sandbox; only passing ones are kept. The ranker and the refusal model then see them with the hard property checks, plus new features for the edit chain: the number of edits and each edit kind.
+
+**Dev (measured before freezing):**
+
+| dev | best possible before | with adapted candidates |
+|---|---:|---:|
+| MBPP (137 with candidates) | 86 | **91** |
+| HumanEval (55) | 22 | **23** |
+| MBPP training sample (200) | 110 | 117 |
+
+- **What the new MBPP dev answers came from:**
+  - "maximum difference between pairs": a `min_difference` function with min swapped for max;
+  - "does a list contain a sublist": `contains_sublist` as found;
+  - "number of divisors": a divisor-listing function wrapped in `len`;
+  - "next perfect square" and "highest power of 2": verified generated-task programs, one with a constant changed.
+- **Top-1 did not move:** 54 of 137 MBPP and 19 of 55 HumanEval, with either the round-6 ranker or the round-7 ranker. The ranker's edit weights were fitted with the round-6 score as a fixed offset on the 200 training pools. They came out positive for adapted candidates and for every edit kind, including the number of edits, so "fewer edits, more trust" was not borne out by the data.
+- **Weighted score on dev MBPP at the 2/3 threshold** (refusal model fitted on training pools only): +13 before adaptation (29 right, 8 wrong) and +12 after (30 right, 9 wrong). The adapted candidates widen the pool but do not raise the score.
+
+### Calibration on a separate split
+
+The refusal model's logistic part was fitted on the training pools only (MBPP training tasks, 200 of them with adapted candidates). The Platt step was then fitted on dev, a split the logistic never saw, and checked by swapping halves of dev. It lowered the dev score: +9 (23 right, 7 wrong) against +16 (44 right, 14 wrong) without it, over 192 dev tasks with candidates. The Platt fits on the two halves were far apart (a = 0.60, b = -0.84 against a = 0.68, b = -0.06), because a 96-task split is too small to fit it reliably. Freeze-7 therefore uses the logistic fitted on training pools only, without Platt. Its dev numbers are fully out of sample.
+
+### Self-training with adapted programs (`selftrain7.sh`)
+
+Adapted candidates that passed the hidden checks became documents: on the 200 MBPP training tasks (only if they also agree with the reference on generated inputs) and on the 90 mutated tasks of round 6. That gave 89 new documents (14 MBPP adapted programs passed the asserts but disagreed with the reference), and the learned sketches grew from 252 to 285. On the fixed held-out curriculum (20 tasks) the best possible went from **10 before to 9 after**. So, judged by held-out tasks and not by pool size, the adapted documents do not help. Freeze-7 leaves them out and keeps round 6's documents, sketches and adaptation corpus.
+
+### What freeze-7 is
+
+Freeze-6 plus the retrieve-and-adapt candidates (82,943-function corpus built from round-6 documents), the edit-chain ranker weights (`data/rank_weights7.json`), and the refusal model fitted on training pools only (`data/abstain7.json`, no Platt).
 
 ## Round 6 (tag `code-freeze-6`)
 
