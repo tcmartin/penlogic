@@ -17,9 +17,11 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+# round 3 (continual-freeze-5): icl-freeze-6 (API v1.6). On the matched items of stream 3 (158) its outcomes equal
+# freeze-5's; on stream 2 (73) it solves 20 that freeze-5 refused and loses none; it is also faster (14 vs 19 s).
 # round 2 (freeze-4 of this repo): icl-freeze-5 (API v1.5: cost-ordered DP, representation-fit route, thresholds
 # per route, 0.25 s CPU guard per op). continual-freeze-1..3b used b541d14 (= icl-freeze-4 + hooks).
-ICL_COMMIT = os.environ.get("ICL_COMMIT", "freeze-5")
+ICL_COMMIT = os.environ.get("ICL_COMMIT", "freeze-6")
 ICL_PATH = os.environ.get("ICL_PATH", os.path.join(ROOT, "vendor", "icl-" + ICL_COMMIT))
 if ICL_PATH not in sys.path:
     sys.path.insert(0, ICL_PATH)

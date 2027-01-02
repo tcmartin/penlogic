@@ -388,7 +388,7 @@ class Version:
     def to_json(self):
         return {"vid": self.vid, "parent": self.parent, "active": self.active, "costs": self.costs, "bits": self.bits,
                 "counts": self.counts, "weights": self.weights, "gate": self.gate, "note": self.note,
-                "rep": self.rep, "icl_commit": os.environ.get("ICL_COMMIT", "freeze-5")}
+                "rep": self.rep, "icl_commit": os.environ.get("ICL_COMMIT", "freeze-6")}
 
     @classmethod
     def from_json(cls, lib, d):
