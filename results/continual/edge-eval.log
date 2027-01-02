@@ -1,0 +1,11 @@
+recall 1 0.9560546875 1024
+recall 8 0.8851318359375 1024
+recall 24 0.7984212239583333 1024
+wide [318, 263, 989, 765]
+neighbors 0 hits [294, 235, 873, 656] match wide 2669 3994
+neighbors 8 hits [294, 238, 873, 658] match wide 2700 3994
+neighbors 16 hits [294, 240, 874, 660] match wide 2714 3994
+neighbors 24 hits [294, 240, 877, 661] match wide 2729 3994
+neighbors 32 hits [294, 240, 877, 662] match wide 2734 3994
+neighbors 48 hits [294, 241, 877, 663] match wide 2740 3994
+neighbors 64 hits [294, 241, 878, 662] match wide 2743 3994

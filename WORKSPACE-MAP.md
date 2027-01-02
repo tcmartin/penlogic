@@ -517,3 +517,13 @@ Set PENLOGIC_FOLD to the packed chat.plc path for compact category, lesson
 and answer scoring. The default keeps the wide tables. The /pushsim command
 uses the local CPU planner with simulator state and optionally a learned
 label. See [FOLD.md](FOLD.md) for the portable build and source row index.
+
+## Continual learning and compact chat
+
+Run chat.py with --compact for the graph and word table in ../fold-v2.
+Use --history with a local journal path to reload lessons in terminal chat.
+The chat API reconstructs procedures from the supplied user turns. Before
+the regular router, procedures.py handles Teach, Apply, /skills, /probe,
+follow-ups and matching numeric sentence frames. quantity.py fits exact
+formulas. sense_memory.py ranks WordNet definitions for contextual questions.
+See [CONTINUAL.md](CONTINUAL.md) for examples, evaluation and limits.

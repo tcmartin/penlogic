@@ -1,6 +1,6 @@
 """Small read-only word codes for offline chat. Decoding uses only Python's standard library."""
 
-import json, math, mmap, os, struct, sys, time
+import hashlib, json, math, mmap, os, struct, sys, time
 from functools import lru_cache
 from pathlib import Path
 from weight_space import dot, split, ROOT
@@ -50,6 +50,55 @@ class Folded:
             self.offset = file.tell()
             self.data = mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ)
             self.width = w
+        self.links = self.metric = None
+        edges = Path(path).with_suffix(".neighbors")
+        if edges.is_file():
+            data = edges.read_bytes()
+            magic, k, digest = struct.unpack_from("<4sI32s", data)
+            if (
+                magic != b"PLN1"
+                or digest != hashlib.sha256("\n".join(self.index).encode()).digest()
+                or not 1 <= k <= 64
+                or len(data) != 40 + n * 2 * k
+            ):
+                raise ValueError("Invalid neighbor table")
+            self.links = data
+            self.row = struct.Struct("<%dH" % k)
+
+            metric = edges.with_suffix(".metric")
+            if metric.exists():
+                w = json.loads(metric.read_text())
+                if len(w) != 5 or not all(math.isfinite(t) and t >= 0 for t in w):
+                    raise ValueError("Invalid graph metric")
+                self.metric = w
+
+    @lru_cache(1024)
+    def adjacent(self, word):
+        return {
+            i: 1 / math.sqrt(rank + 1) for rank, i in enumerate(self.neighbors(word))
+        }
+
+    def score(self, a, b):
+        i, j = self.index[a], self.index[b]
+        sim = dot(self.vector(i), self.vector(j))
+        if not self.metric:
+            return sim
+        left, right = self.adjacent(a), self.adjacent(b)
+        return dot(
+            self.metric,
+            (
+                sim,
+                left.get(j, 0.0),
+                right.get(i, 0.0),
+                math.sqrt(len(left.keys() & right.keys())),
+                sum(w * right.get(k, 0.0) for k, w in left.items()),
+            ),
+        )
+
+    def neighbors(self, term):
+        if self.links is None or term not in self.index:
+            return ()
+        return self.row.unpack_from(self.links, 40 + self.index[term] * self.row.size)
 
     def ids(self, terms):
         return [self.index[t] for t in terms if t in self.index]
@@ -76,8 +125,12 @@ class Folded:
             t not in self.index for t in [child, *parents]
         ):
             return
-        v = self.vector(self.index[child])
-        options = sorted((dot(v, self.vector(self.index[p])), p) for p in parents)
+        if self.links and not self.metric:
+            candidates = {self.index[p]: p for p in parents}
+            for i in self.neighbors(child):
+                if i in candidates:
+                    return candidates[i]
+        options = sorted((self.score(child, p), p) for p in parents)
         if options[-1][0] > options[-2][0]:
             return options[-1][1]
 

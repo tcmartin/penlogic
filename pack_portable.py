@@ -10,6 +10,9 @@ def pack(model, dest):
     (dest / "src").mkdir()
     for name in (
         "mini",
+        "procedures",
+        "quantity",
+        "sense_memory",
         "reader",
         "category_transfer",
         "weight_space",
@@ -18,6 +21,14 @@ def pack(model, dest):
     ):
         shutil.copyfile(src / (name + ".py"), dest / "src" / (name + ".py"))
     shutil.copyfile(model, dest / "chat.plc")
+    for suffix in (".neighbors", ".metric", ".senses"):
+        source = model.with_suffix(suffix)
+        if source.exists():
+            shutil.copyfile(source, dest / ("chat" + suffix))
+            if suffix == ".senses":
+                shutil.copyfile(
+                    model.with_name("WordNet-LICENSE"), dest / "WordNet-LICENSE"
+                )
     subprocess.run(
         [
             "g++",

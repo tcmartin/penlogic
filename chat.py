@@ -505,7 +505,9 @@ def serve(port):
 
 
 def repl():
-    history, state = [], new_state()
+    from procedures import load, save
+    path = sys.argv[sys.argv.index("--history")+1] if "--history" in sys.argv else None
+    history, state = load(path), new_state()
     print("PenLogic chat. Ctrl-D to quit.")
     while True:
         try:
@@ -517,11 +519,17 @@ def repl():
             continue
         history.append({"role": "user", "content": line})
         text, calls = respond(history, None, state)
+        save(path, line, text)
         history.append({"role": "assistant", "content": text})
         print("penlogic>", text)
 
 
 if __name__ == "__main__":
+    if "--compact" in sys.argv:
+        table = HERE.resolve().parent / "fold-v2" / "chat.plc"
+        if not table.is_file():
+            sys.exit("Missing compact table at " + str(table))
+        os.environ["PENLOGIC_FOLD"] = str(table)
     if "--serve" in sys.argv:
         serve(int(sys.argv[sys.argv.index("--serve") + 1]))
     else:

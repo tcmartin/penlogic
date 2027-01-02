@@ -1,7 +1,6 @@
 """Tiny local interpreter for lessons, category rules and simulated pushing."""
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
@@ -12,7 +11,7 @@ def main():
     parser.add_argument(
         "--history",
         type=Path,
-        help="Save lessons and rules as local plaintext and restore them on startup.",
+        help="Save procedures, lessons and rules as local plaintext and restore them on startup.",
     )
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
@@ -21,11 +20,9 @@ def main():
     from category_transfer import handle
     from push_control import command
 
-    history = []
-    if args.history and args.history.exists():
-        with args.history.open() as f:
-            for line in f:
-                history.append(dict(role="user", content=json.loads(line)))
+    import procedures, sense_memory
+
+    history = procedures.load(args.history)
     for line in sys.stdin:
         text = line.strip()
         if not text:
@@ -35,16 +32,17 @@ def main():
         if text.startswith("/pushsim "):
             answer = command(messages, text)
         else:
-            answer = lesson(messages) or handle(messages) or prompt(text)
-        if text.lower().startswith(
-            ("learn labels:", "add labels:", "rules:", "links:")
-        ):
-            if args.history:
-                with args.history.open("a") as f:
-                    f.write(json.dumps(text) + "\n")
-            history.append(message)
+            answer = (
+                procedures.process(messages)
+                or sense_memory.handle(messages)
+                or lesson(messages)
+                or handle(messages)
+                or prompt(text)
+            )
+        procedures.save(args.history, text, answer)
+        history.append(message)
         print(
-            answer or "Try a label lesson, a category question, rules or /pushsim.",
+            answer or "Try Teach, Apply, /sense, a label lesson, rules or /pushsim.",
             flush=True,
         )
 
