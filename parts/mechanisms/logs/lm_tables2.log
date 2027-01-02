@@ -1,0 +1,14 @@
+[     0s] baseline components ready
+[     2s] baseline: held-out 1.3676 bits/byte (5.871 bits/token), tune 1.1650; weights [[0.464, 0.07, 0.419, 0.047]]
+[     2s] held-out bytes 274204, tokens 63872
+[     8s] bag:glimmer_ov_early                         held-out 1.3676 bpb (delta -0.0000) coverage 1.00 hit 0.033 size 1505976
+[     9s] cur:glimmer_ov_early                         held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.001 size 1505976
+[    16s] bag:glimmer_ov_middle                        held-out 1.3676 bpb (delta +0.0000) coverage 1.00 hit 0.039 size 1507648
+[    17s] cur:glimmer_ov_middle                        held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.001 size 1507648
+[    23s] bag:glimmer_ov_late                          held-out 1.3669 bpb (delta -0.0007) coverage 1.00 hit 0.135 size 1536063
+[    25s] cur:glimmer_ov_late                          held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.002 size 1536063
+[    32s] bag:glimmer_ov_all                           held-out 1.3672 bpb (delta -0.0003) coverage 1.00 hit 0.097 size 1535419
+[    35s] cur:glimmer_ov_all                           held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.002 size 1535419
+[    45s] bag:corpus_cooc_pmi                          held-out 1.3662 bpb (delta -0.0014) coverage 1.00 hit 0.391 size 1453621
+[    49s] cur:corpus_cooc_pmi                          held-out 1.3671 bpb (delta -0.0005) coverage 0.81 hit 0.043 size 1453621
+[    49s] done

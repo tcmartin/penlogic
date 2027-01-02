@@ -1,0 +1,21 @@
+# glimmer_late_ov: summed OV circuits of the late token-reading layers (ov_select.py), row z-scored, diagonal removed
+' France' -> ' fr':0.08, ' French':0.07, ' Fr':0.06, ' Frances':0.05, ' Fl':0.04, ' fl':0.04, ' £':0.04, ' Britain':0.04, ' jersey':0.03, ' Fran':0.03, ' March':0.03, ' Spain':0.03
+' Paris' -> ' par':0.37, ' Par':0.07, ' French':0.05, 'par':0.05, ' ar':0.03, ' Friday':0.03, ' Conrad':0.02, ' bar':0.02, ' Arctic':0.02, ' Tokyo':0.02, ' France':0.02, ' Urban':0.02
+' king' -> ' King':0.56, ' kings':0.08, ' Kings':0.06, 'king':0.05, ' kingdom':0.04, ' queen':0.02, ' Queen':0.01, ' Kong':0.01, ' royal':0.01, ' Kingston':0.01, 'ring':0.01, ' Kingdom':0.01
+' river' -> ' rivers':0.20, ' River':0.20, ' Rio':0.14, ' Rivers':0.10, ' Raven':0.02, 'ī':0.02, ' Basil':0.02, ' garden':0.02, ' Railway':0.02, ' Rain':0.02, ' ₹':0.01, ' Basin':0.01
+' January' -> 'jan':0.11, ' February':0.10, ' Jan':0.06, ' ban':0.04, ' ib':0.04, ' seventeen':0.04, ' Janet':0.03, ' °':0.03, ' fifteen':0.03, ' Juan':0.03, ' thirteen':0.03, ' sixteen':0.03
+' (' -> ' −':0.06, ' Dream':0.06, ' said':0.05, 'off':0.05, ' dream':0.04, ' Ko':0.03, ' Kay':0.03, 'inn':0.03, ' Drake':0.03, 'kins':0.03, 'wick':0.03, ' ×':0.03
+' def' -> ' DE':0.11, ' defence':0.08, ' defensive':0.06, ' Deb':0.05, ' ref':0.04, ' defended':0.04, ' ro':0.03, ' De':0.03, ' Def':0.03, ' Ref':0.03, ' hydro':0.03, 'ade':0.03
+' the' -> ' The':0.23, 'the':0.05, ' traded':0.04, ' stem':0.04, ' teeth':0.03, 'ör':0.03, ' Simpson':0.03, ' sin':0.03, ' Tamil':0.03, ' bl':0.03, ' Somerset':0.03, ' kilomet':0.03
+' computer' -> ' com':0.16, ' im':0.07, '.com':0.06, ' redd':0.05, 'com':0.04, ' BBC':0.04, ' four':0.03, ' rer':0.03, ' pit':0.03, ' ge':0.03, 'uter':0.03, 'iber':0.03
+' war' -> ' wars':0.38, 'war':0.15, ' War':0.13, ' warfare':0.05, ' Wars':0.05, ' warriors':0.03, ' Warsaw':0.02, ' Warren':0.02, ' Warwick':0.02, ' Warriors':0.02, ' Warner':0.01, ' var':0.01
+' music' -> ' musician':0.19, ' musical':0.15, ' Music':0.07, ' musicians':0.06, 'music':0.04, ' Mus':0.04, ' muscle':0.04, ' *':0.03, ' Ruth':0.02, ' melodies':0.02, ' mus':0.02, ' song':0.02
+' German' -> ' Germans':0.29, ' DE':0.08, ' don':0.06, ' Germany':0.04, ' diesel':0.04, 'gh':0.03, ' deck':0.03, 'hn':0.03, ' de':0.02, 'don':0.02, ' dem':0.02, 'olia':0.02
+' three' -> ' nine':0.27, ' seven':0.07, ' III':0.05, ' th':0.05, ' six':0.05, ' Three':0.05, ' thirteen':0.04, ' four':0.03, ' eight':0.03, ' five':0.03, ' Th':0.03, ' eleven':0.03
+' born' -> ' birth':0.37, ' Born':0.27, 'born':0.09, ' birthday':0.05, ' eighteen':0.02, ' sixteen':0.01, ' fourteen':0.01, ' twelve':0.01, ' nine':0.01, '�':0.01, 'borne':0.01, ' °':0.01
+' University' -> ' U':0.12, ' university':0.12, ' u':0.10, ' uranium':0.08, 'U':0.06, 'du':0.06, ' AU':0.05, 'uv':0.04, ' universities':0.04, 'u':0.04, ' UB':0.03, 'bury':0.02
+' film' -> ' filmed':0.29, ' films':0.16, ' filming':0.09, ' FM':0.06, ' Films':0.06, ' cinemat':0.03, ' Film':0.02, ' Fil':0.02, ' contempor':0.02, ' fifteen':0.02, ' novel':0.01, ' filmmakers':0.01
+' he' -> ' He':0.47, 'he':0.21, ' his':0.07, ' him':0.04, ' *':0.03, ' helium':0.03, ' she':0.02, ' His':0.01, ' ge':0.01, ' le':0.01, 'HS':0.01, ' heated':0.01
+' ran' -> ' runs':0.29, ' run':0.24, ' running':0.09, ' runway':0.03, ' Run':0.03, ' Ran':0.02, 'ran':0.02, 'uan':0.02, ' Uran':0.02, ' rer':0.01, ' burned':0.01, ' runners':0.01
+' water' -> ' Water':0.23, ' waters':0.22, ' w':0.10, ' WW':0.07, 'water':0.05, ' Waters':0.04, ' war':0.04, ' underwater':0.02, ' ward':0.02, ' watershed':0.02, ' Wat':0.01, ' wh':0.01
+' church' -> ' parish':0.12, ' sheep':0.07, 'ech':0.06, ' clergy':0.06, ' priest':0.05, ' churches':0.04, ' Cherry':0.04, ' charter':0.04, 'č':0.03, ' eighth':0.03, ' charity':0.03, ' chess':0.03

@@ -1,0 +1,1130 @@
+{
+ "summary": {
+  "0": {
+   "best_copy_z": 0.08568589389324188,
+   "most_negative_copy_z": -0.11081857234239578,
+   "best_relation": [
+    "antonym",
+    0.015625
+   ]
+  },
+  "1": {
+   "best_copy_z": 0.25932130217552185,
+   "most_negative_copy_z": -0.3019804358482361,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "2": {
+   "best_copy_z": 0.23661063611507416,
+   "most_negative_copy_z": -0.34968066215515137,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "3": {
+   "best_copy_z": 0.14608348906040192,
+   "most_negative_copy_z": -0.2790282368659973,
+   "best_relation": [
+    "digit_next",
+    0.1111111111111111
+   ]
+  },
+  "4": {
+   "best_copy_z": 0.5750848650932312,
+   "most_negative_copy_z": -0.6369273066520691,
+   "best_relation": [
+    "plural",
+    0.12333333333333334
+   ]
+  },
+  "5": {
+   "best_copy_z": 0.2945321798324585,
+   "most_negative_copy_z": -0.1348397433757782,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "6": {
+   "best_copy_z": 1.0951801538467407,
+   "most_negative_copy_z": -1.212441086769104,
+   "best_relation": [
+    "plural",
+    0.23
+   ]
+  },
+  "7": {
+   "best_copy_z": 0.28664273023605347,
+   "most_negative_copy_z": -0.2301272600889206,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "8": {
+   "best_copy_z": 0.4647328555583954,
+   "most_negative_copy_z": -0.2722633183002472,
+   "best_relation": [
+    "antonym",
+    0.03125
+   ]
+  },
+  "9": {
+   "best_copy_z": 0.12319400161504745,
+   "most_negative_copy_z": -0.07018376141786575,
+   "best_relation": [
+    "capital_country",
+    0.041666666666666664
+   ]
+  },
+  "10": {
+   "best_copy_z": 0.29924246668815613,
+   "most_negative_copy_z": -0.3837069571018219,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "11": {
+   "best_copy_z": 0.18299153447151184,
+   "most_negative_copy_z": -0.10667981207370758,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "12": {
+   "best_copy_z": 0.29037782549858093,
+   "most_negative_copy_z": -0.17660604417324066,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "13": {
+   "best_copy_z": 0.1102701723575592,
+   "most_negative_copy_z": -0.08715098351240158,
+   "best_relation": [
+    "month_next",
+    0.09090909090909091
+   ]
+  },
+  "14": {
+   "best_copy_z": 0.0998372733592987,
+   "most_negative_copy_z": -0.08352738618850708,
+   "best_relation": [
+    "country_capital",
+    0.041666666666666664
+   ]
+  },
+  "15": {
+   "best_copy_z": 0.13188882172107697,
+   "most_negative_copy_z": -0.11462289094924927,
+   "best_relation": [
+    "digit_next",
+    0.1111111111111111
+   ]
+  },
+  "16": {
+   "best_copy_z": 0.07273979485034943,
+   "most_negative_copy_z": -0.07135172188282013,
+   "best_relation": [
+    "numword_next",
+    0.09090909090909091
+   ]
+  },
+  "17": {
+   "best_copy_z": 0.1636267900466919,
+   "most_negative_copy_z": -0.1348632127046585,
+   "best_relation": [
+    "adj_country",
+    0.0196078431372549
+   ]
+  },
+  "18": {
+   "best_copy_z": 0.3745952248573303,
+   "most_negative_copy_z": -0.36337289214134216,
+   "best_relation": [
+    "numword_next",
+    0.09090909090909091
+   ]
+  },
+  "19": {
+   "best_copy_z": 0.34951627254486084,
+   "most_negative_copy_z": -0.4633030295372009,
+   "best_relation": [
+    "country_adj",
+    0.17647058823529413
+   ]
+  },
+  "20": {
+   "best_copy_z": 0.27267470955848694,
+   "most_negative_copy_z": -0.24286915361881256,
+   "best_relation": [
+    "country_adj",
+    0.0196078431372549
+   ]
+  },
+  "21": {
+   "best_copy_z": 0.6079927682876587,
+   "most_negative_copy_z": -0.8842686414718628,
+   "best_relation": [
+    "ing",
+    0.055299539170506916
+   ]
+  },
+  "22": {
+   "best_copy_z": 0.5164142847061157,
+   "most_negative_copy_z": -0.6556227207183838,
+   "best_relation": [
+    "country_adj",
+    0.27450980392156865
+   ]
+  },
+  "23": {
+   "best_copy_z": 0.30892646312713623,
+   "most_negative_copy_z": -0.2585051953792572,
+   "best_relation": [
+    "numword_next",
+    0.09090909090909091
+   ]
+  },
+  "24": {
+   "best_copy_z": 0.1765899658203125,
+   "most_negative_copy_z": -0.2356042116880417,
+   "best_relation": [
+    "country_capital",
+    0.041666666666666664
+   ]
+  },
+  "25": {
+   "best_copy_z": 0.20361222326755524,
+   "most_negative_copy_z": -0.3069812059402466,
+   "best_relation": [
+    "country_capital",
+    0.041666666666666664
+   ]
+  },
+  "26": {
+   "best_copy_z": 0.33129340410232544,
+   "most_negative_copy_z": -0.33645349740982056,
+   "best_relation": [
+    "country_capital",
+    0.041666666666666664
+   ]
+  },
+  "27": {
+   "best_copy_z": 0.228122279047966,
+   "most_negative_copy_z": -0.28781479597091675,
+   "best_relation": [
+    "country_capital",
+    0.041666666666666664
+   ]
+  },
+  "28": {
+   "best_copy_z": 0.16040615737438202,
+   "most_negative_copy_z": -0.22301115095615387,
+   "best_relation": [
+    "country_capital",
+    0.041666666666666664
+   ]
+  },
+  "29": {
+   "best_copy_z": 0.2303638756275177,
+   "most_negative_copy_z": -0.3527151644229889,
+   "best_relation": [
+    "digit_next",
+    0.1111111111111111
+   ]
+  },
+  "30": {
+   "best_copy_z": 0.6520065665245056,
+   "most_negative_copy_z": -0.6843101382255554,
+   "best_relation": [
+    "capitalize",
+    0.06
+   ]
+  },
+  "31": {
+   "best_copy_z": 0.15053710341453552,
+   "most_negative_copy_z": -0.18580187857151031,
+   "best_relation": [
+    "ordinal_next",
+    0.1111111111111111
+   ]
+  },
+  "32": {
+   "best_copy_z": 0.09686744958162308,
+   "most_negative_copy_z": -0.08362913876771927,
+   "best_relation": [
+    "adj_country",
+    0.0196078431372549
+   ]
+  },
+  "33": {
+   "best_copy_z": 0.29621124267578125,
+   "most_negative_copy_z": -0.2642653286457062,
+   "best_relation": [
+    "antonym",
+    0.03125
+   ]
+  },
+  "34": {
+   "best_copy_z": 0.5424041748046875,
+   "most_negative_copy_z": -0.6699003577232361,
+   "best_relation": [
+    "ing",
+    0.03686635944700461
+   ]
+  },
+  "35": {
+   "best_copy_z": 0.7860379815101624,
+   "most_negative_copy_z": -0.9788230657577515,
+   "best_relation": [
+    "country_adj",
+    0.8235294117647058
+   ]
+  },
+  "36": {
+   "best_copy_z": 0.10926181823015213,
+   "most_negative_copy_z": -0.07461114227771759,
+   "best_relation": [
+    "capital_country",
+    0.041666666666666664
+   ]
+  },
+  "37": {
+   "best_copy_z": 1.4766966104507446,
+   "most_negative_copy_z": -2.070709705352783,
+   "best_relation": [
+    "ordinal_next",
+    0.5555555555555556
+   ]
+  },
+  "38": {
+   "best_copy_z": 1.5787274837493896,
+   "most_negative_copy_z": -2.202484130859375,
+   "best_relation": [
+    "ordinal_next",
+    0.6666666666666666
+   ]
+  },
+  "39": {
+   "best_copy_z": 1.1606674194335938,
+   "most_negative_copy_z": -1.320953130722046,
+   "best_relation": [
+    "lowercase",
+    0.14333333333333334
+   ]
+  },
+  "40": {
+   "best_copy_z": 1.3667200803756714,
+   "most_negative_copy_z": -2.086188554763794,
+   "best_relation": [
+    "country_adj",
+    1.0
+   ]
+  },
+  "41": {
+   "best_copy_z": 0.30800074338912964,
+   "most_negative_copy_z": -0.41181308031082153,
+   "best_relation": [
+    "digit_next",
+    0.1111111111111111
+   ]
+  },
+  "42": {
+   "best_copy_z": 0.44416919350624084,
+   "most_negative_copy_z": -0.40170931816101074,
+   "best_relation": [
+    "month_next",
+    0.18181818181818182
+   ]
+  },
+  "43": {
+   "best_copy_z": 4.996155261993408,
+   "most_negative_copy_z": -5.195809364318848,
+   "best_relation": [
+    "ordinal_next",
+    1.0
+   ]
+  },
+  "44": {
+   "best_copy_z": 3.5683951377868652,
+   "most_negative_copy_z": -4.259233474731445,
+   "best_relation": [
+    "month_next",
+    1.0
+   ]
+  },
+  "45": {
+   "best_copy_z": 0.3513125479221344,
+   "most_negative_copy_z": -0.33319059014320374,
+   "best_relation": [
+    "numword_next",
+    0.09090909090909091
+   ]
+  },
+  "46": {
+   "best_copy_z": 0.3409297466278076,
+   "most_negative_copy_z": -0.34241342544555664,
+   "best_relation": [
+    "ordinal_next",
+    0.4444444444444444
+   ]
+  },
+  "47": {
+   "best_copy_z": 2.30539608001709,
+   "most_negative_copy_z": -4.744328498840332,
+   "best_relation": [
+    "ordinal_next",
+    1.0
+   ]
+  },
+  "48": {
+   "best_copy_z": 0.9509617686271667,
+   "most_negative_copy_z": -0.9315022826194763,
+   "best_relation": [
+    "digit_next",
+    0.1111111111111111
+   ]
+  },
+  "49": {
+   "best_copy_z": 1.5964688062667847,
+   "most_negative_copy_z": -1.4905405044555664,
+   "best_relation": [
+    "numword_next",
+    0.6363636363636364
+   ]
+  },
+  "50": {
+   "best_copy_z": 4.779407978057861,
+   "most_negative_copy_z": -4.117380142211914,
+   "best_relation": [
+    "adj_country",
+    1.0
+   ]
+  },
+  "51": {
+   "best_copy_z": 2.288416624069214,
+   "most_negative_copy_z": -7.279735565185547,
+   "best_relation": [
+    "month_next",
+    1.0
+   ]
+  }
+ },
+ "specific": [
+  [
+   0.9808230452674898,
+   44,
+   16,
+   1.0,
+   0.019176954732510288
+  ],
+  [
+   0.9777777777777777,
+   50,
+   14,
+   1.0,
+   0.022222222222222223
+  ],
+  [
+   0.9576543209876544,
+   40,
+   27,
+   1.0,
+   0.04234567901234568
+  ],
+  [
+   0.9329218106995885,
+   47,
+   20,
+   1.0,
+   0.06707818930041153
+  ],
+  [
+   0.8870370370370371,
+   43,
+   13,
+   1.0,
+   0.11296296296296297
+  ],
+  [
+   0.8822222222222221,
+   43,
+   15,
+   0.8888888888888888,
+   0.006666666666666667
+  ],
+  [
+   0.881275720164609,
+   51,
+   9,
+   0.8888888888888888,
+   0.007613168724279835
+  ],
+  [
+   0.8642798353909465,
+   51,
+   17,
+   1.0,
+   0.13572016460905348
+  ],
+  [
+   0.8170273541515372,
+   35,
+   22,
+   0.8235294117647058,
+   0.006502057613168725
+  ],
+  [
+   0.7635947712418301,
+   40,
+   22,
+   0.7647058823529411,
+   0.0011111111111111111
+  ],
+  [
+   0.7414742193173566,
+   40,
+   21,
+   0.7843137254901961,
+   0.04283950617283951
+  ],
+  [
+   0.7260227547809247,
+   40,
+   31,
+   0.7647058823529411,
+   0.03868312757201646
+  ],
+  [
+   0.7235511982570806,
+   51,
+   20,
+   0.803921568627451,
+   0.08037037037037037
+  ],
+  [
+   0.6915807310578552,
+   47,
+   9,
+   0.7254901960784313,
+   0.03390946502057613
+  ],
+  [
+   0.6880271120793997,
+   44,
+   27,
+   0.9607843137254902,
+   0.2727572016460906
+  ],
+  [
+   0.6711111111111111,
+   50,
+   12,
+   1.0,
+   0.3288888888888889
+  ],
+  [
+   0.6655555555555556,
+   38,
+   3,
+   0.6666666666666666,
+   0.0011111111111111111
+  ],
+  [
+   0.6644444444444444,
+   38,
+   1,
+   0.6666666666666666,
+   0.0022222222222222222
+  ],
+  [
+   0.5863636363636363,
+   51,
+   7,
+   0.6363636363636364,
+   0.049999999999999996
+  ],
+  [
+   0.5849019607843138,
+   40,
+   18,
+   0.5882352941176471,
+   0.0033333333333333335
+  ],
+  [
+   0.5846763935652824,
+   49,
+   25,
+   0.6363636363636364,
+   0.051687242798353905
+  ],
+  [
+   0.5723868312757202,
+   49,
+   28,
+   0.5833333333333334,
+   0.01094650205761317
+  ],
+  [
+   0.5544444444444445,
+   37,
+   3,
+   0.5555555555555556,
+   0.0011111111111111111
+  ],
+  [
+   0.5395884773662551,
+   51,
+   30,
+   0.6666666666666666,
+   0.1270781893004115
+  ],
+  [
+   0.47738320019365765,
+   51,
+   16,
+   0.7254901960784313,
+   0.24810699588477367
+  ],
+  [
+   0.4666517022072577,
+   43,
+   19,
+   0.6363636363636364,
+   0.1697119341563786
+  ],
+  [
+   0.45994916485112564,
+   51,
+   25,
+   0.49019607843137253,
+   0.03024691358024691
+  ],
+  [
+   0.4265165819414185,
+   43,
+   9,
+   0.7647058823529411,
+   0.3381893004115226
+  ],
+  [
+   0.41450738320019365,
+   43,
+   5,
+   0.9803921568627451,
+   0.5658847736625514
+  ],
+  [
+   0.41288065843621397,
+   46,
+   7,
+   0.4444444444444444,
+   0.031563786008230454
+  ]
+ ],
+ "examples": {
+  " France": {
+   "43": [
+    " France",
+    " French",
+    " Spain",
+    " mph",
+    " jersey",
+    " England",
+    " '",
+    " Netherlands"
+   ],
+   "44": [
+    " somewhat",
+    " finally",
+    " October",
+    " A",
+    " eventual",
+    " recorded",
+    " behind",
+    " wait"
+   ],
+   "47": [
+    " hydro",
+    " reports",
+    "ices",
+    "url",
+    " report",
+    " march",
+    " Horse",
+    " horses"
+   ],
+   "49": [
+    " ed",
+    " Gothic",
+    " fatal",
+    " Boulevard",
+    " Township",
+    " Description",
+    " :",
+    " Manager"
+   ],
+   "50": [
+    " Đ",
+    " France",
+    " Fran",
+    "FR",
+    " Je",
+    " Grey",
+    "fer",
+    " Blue"
+   ],
+   "51": [
+    " nine",
+    " thirty",
+    " Fantasy",
+    " forty",
+    " “",
+    " crazy",
+    " ”",
+    " fifty"
+   ]
+  },
+  " king": {
+   "43": [
+    " royal",
+    " king",
+    " kingdom",
+    " King",
+    " queen",
+    " crown",
+    " Royal",
+    " emperor"
+   ],
+   "44": [
+    " …",
+    " /",
+    " Nag",
+    " Now",
+    " Hull",
+    " Roberts",
+    " Sab",
+    "med"
+   ],
+   "47": [
+    " hang",
+    " rings",
+    " keys",
+    " Cow",
+    " key",
+    " crown",
+    " ring",
+    "key"
+   ],
+   "49": [
+    "-",
+    " Abu",
+    " Cass",
+    " Folk",
+    " escapes",
+    " asking",
+    " cooler",
+    " Los"
+   ],
+   "50": [
+    " king",
+    " King",
+    " queen",
+    " kingdom",
+    " kings",
+    " kg",
+    " throne",
+    " Queen"
+   ],
+   "51": [
+    "ī",
+    "ō",
+    " '",
+    "č",
+    " Porter",
+    " Kid",
+    " &",
+    " and"
+   ]
+  },
+  " January": {
+   "43": [
+    " January",
+    " April",
+    " month",
+    " July",
+    " February",
+    " Jan",
+    " June",
+    " December"
+   ],
+   "44": [
+    "oncé",
+    "Q",
+    " Q",
+    "ears",
+    " particular",
+    " said",
+    " Maurice",
+    " enacted"
+   ],
+   "47": [
+    " requests",
+    " request",
+    " hip",
+    " vessel",
+    " incidents",
+    " requested",
+    " Leader",
+    " Hip"
+   ],
+   "49": [
+    ">",
+    " Cox",
+    "�",
+    " Mich",
+    " Phillips",
+    " Chamber",
+    "å",
+    " Ron"
+   ],
+   "50": [
+    " Jan",
+    " January",
+    " Je",
+    "jan",
+    " fifteen",
+    " February",
+    "2",
+    " Janet"
+   ],
+   "51": [
+    " –",
+    " −",
+    " ×",
+    " ₹",
+    " /",
+    " £",
+    " approximately",
+    " thirteen"
+   ]
+  },
+  " (": {
+   "43": [
+    " (",
+    " first",
+    " fourth",
+    " fifth",
+    " screen",
+    " screens",
+    " screening",
+    " DVD"
+   ],
+   "44": [
+    " Riley",
+    " dog",
+    "sters",
+    " interviewed",
+    "emen",
+    "ora",
+    " wished",
+    " rejo"
+   ],
+   "47": [
+    " head",
+    " earth",
+    " Earth",
+    " Head",
+    " instrument",
+    " planet",
+    "head",
+    " instrumentation"
+   ],
+   "49": [
+    " Snow",
+    " Abd",
+    " Bry",
+    " Green",
+    " English",
+    " September",
+    " Rud",
+    " As"
+   ],
+   "50": [
+    " Pi",
+    " Dav",
+    " Dr",
+    " Drum",
+    " liver",
+    " Ve",
+    " Bass",
+    " Video"
+   ],
+   "51": [
+    " (",
+    " −",
+    " –",
+    " μ",
+    " Jr",
+    " &",
+    " �",
+    " µ"
+   ]
+  },
+  " river": {
+   "43": [
+    " river",
+    " rivers",
+    " River",
+    " drink",
+    " Rivers",
+    " Newton",
+    " water",
+    " lake"
+   ],
+   "44": [
+    " forcing",
+    " elections",
+    " communist",
+    " afterward",
+    " Holmes",
+    " Tucker",
+    " Hob",
+    "ting"
+   ],
+   "47": [
+    " rivers",
+    " river",
+    " channel",
+    " channels",
+    " River",
+    " Rivers",
+    " Channel",
+    " inherited"
+   ],
+   "49": [
+    " Zag",
+    " fat",
+    " hotel",
+    " combining",
+    " said",
+    " percentage",
+    "oo",
+    " Sang"
+   ],
+   "50": [
+    " river",
+    " River",
+    " rivers",
+    " religion",
+    " die",
+    " Die",
+    " Rivers",
+    " Peter"
+   ],
+   "51": [
+    " &",
+    " lord",
+    " funny",
+    " lake",
+    " numbered",
+    " houses",
+    " lem",
+    " �"
+   ]
+  },
+  " three": {
+   "43": [
+    " three",
+    " triple",
+    " third",
+    "3",
+    " Three",
+    " trio",
+    " trilogy",
+    " through"
+   ],
+   "44": [
+    " dog",
+    " wished",
+    "asa",
+    "est",
+    " sm",
+    "ond",
+    " donated",
+    "au"
+   ],
+   "47": [
+    " mixed",
+    " attracted",
+    " criticism",
+    " drawn",
+    " Hubbard",
+    " assembled",
+    " critic",
+    " collected"
+   ],
+   "49": [
+    " Snow",
+    " Hudson",
+    " Amazon",
+    " Diamond",
+    " Allen",
+    " Dennis",
+    " Paul",
+    " Griffin"
+   ],
+   "50": [
+    " three",
+    "3",
+    " triple",
+    " Three",
+    " tri",
+    " Tri",
+    " trio",
+    " th"
+   ],
+   "51": [
+    " seven",
+    " six",
+    " four",
+    " £",
+    " three",
+    " five",
+    " ₹",
+    " nine"
+   ]
+  },
+  " Paris": {
+   "43": [
+    " Paris",
+    " parking",
+    " parliament",
+    " parade",
+    " Arabic",
+    " par",
+    " arrival",
+    " forest"
+   ],
+   "44": [
+    "ope",
+    "zac",
+    "imer",
+    " Bel",
+    " tenth",
+    " etc",
+    "stown",
+    " fifth"
+   ],
+   "47": [
+    " anonymous",
+    " bars",
+    " carry",
+    " dispatched",
+    " reception",
+    " har",
+    " Reception",
+    " dispersed"
+   ],
+   "49": [
+    " Wilson",
+    " Edwin",
+    "@",
+    " Jones",
+    " Bj",
+    " Baker",
+    " Sam",
+    " Har"
+   ],
+   "50": [
+    " park",
+    " Paris",
+    " par",
+    "pi",
+    " parish",
+    " union",
+    " pet",
+    " p"
+   ],
+   "51": [
+    " —",
+    " :",
+    " –",
+    " <",
+    " °",
+    " /",
+    " &",
+    " €"
+   ]
+  },
+  " computer": {
+   "43": [
+    " computer",
+    " computers",
+    " machine",
+    " tennis",
+    " PC",
+    "4",
+    " receiver",
+    " machines"
+   ],
+   "44": [
+    " +",
+    " =",
+    ">",
+    " )",
+    " thrown",
+    "aid",
+    "posed",
+    " isot"
+   ],
+   "47": [
+    " hard",
+    " input",
+    " Hard",
+    "hard",
+    " inferior",
+    " Rivers",
+    " rivers",
+    " harder"
+   ],
+   "49": [
+    " mand",
+    " sword",
+    " he",
+    " days",
+    " witch",
+    " little",
+    " scenes",
+    " homage"
+   ],
+   "50": [
+    " ten",
+    " Tom",
+    " tenth",
+    " die",
+    " Kate",
+    " Kang",
+    " Kom",
+    " Cob"
+   ],
+   "51": [
+    "b",
+    "j",
+    "1",
+    "erry",
+    " ib",
+    " lb",
+    "IA",
+    "C"
+   ]
+  }
+ }
+}

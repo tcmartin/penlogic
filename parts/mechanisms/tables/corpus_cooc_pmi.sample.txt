@@ -1,0 +1,21 @@
+# corpus_cooc_pmi: PMI of co-occurrence in 64-token windows, 20M enwiki tokens, count>=10 (control)
+' France' -> ' Belgium':0.05, ' Spain':0.05, ' Switzerland':0.05, ' Brittany':0.05, ' Netherlands':0.04, ' Italy':0.04, ' Napoleon':0.04, ' Paris':0.04, ' Coll':0.04, 'hin':0.03, ' alliance':0.03, ' Germany':0.03
+' Paris' -> ' suburban':0.05, 'ée':0.05, 'amps':0.05, ' É':0.04, ' Les':0.04, ' Coll':0.04, ' du':0.04, 'ique':0.04, ' Henri':0.04, ' des':0.04, ' Jacques':0.03, ' Treaty':0.03
+' king' -> ' queen':0.07, ' kings':0.05, ' kingdom':0.04, ' throne':0.04, ' prince':0.04, ' Jud':0.04, ' Maced':0.04, '�':0.04, ' �':0.03, ' Sig':0.03, ' coron':0.03, ' reign':0.03
+' river' -> ' tribut':0.07, ' flows':0.06, ' drainage':0.05, ' flowing':0.05, ' basin':0.05, ' Amazon':0.04, ' dam':0.04, ' mouth':0.04, ' flooding':0.03, ' watershed':0.03, ' valley':0.03, ' rivers':0.03
+' January' -> ' overs':0.07, 'dest':0.04, ' Australians':0.04, ' col':0.04, ' FA':0.04, ' announcement':0.04, ' snow':0.04, ' Liverpool':0.03, ' announced':0.03, ' monthly':0.03, ' February':0.03, ' tunnels':0.03
+' (' -> 'born':0.04, ' )':0.04, ' politician':0.04, ' !':0.03, '.g':0.03, 'music':0.03, ' Remix':0.03, '�':0.03, ' painter':0.03, 'd':0.03, 'RT':0.03, ' businessman':0.03
+' def' -> 'ences':0.21, 'lected':0.14, ' herb':0.08, 'ying':0.06, 'enc':0.05, 'oli':0.04, ' crops':0.03, ' warfare':0.03, ' Vietnam':0.03, ' forest':0.03, ' environmental':0.03, 'ied':0.02
+' the' -> ' ’':0.03, ' SMS':0.03, ' installment':0.03, ' puzzles':0.03, ' sounded':0.03, ' weakening':0.03, ' meantime':0.03, ' detached':0.03, ' ditch':0.03, ' weaken':0.03, ' lava':0.03, ' verdict':0.03
+' computer' -> ' Computer':0.06, ' computers':0.06, ' scientist':0.05, ' Commod':0.05, ' hardware':0.04, ' software':0.04, ' graphics':0.04, ' console':0.04, ' instructions':0.03, ' programming':0.03, ' science':0.03, ' keyboard':0.03
+' war' -> 'ships':0.06, 'heads':0.05, ' blockade':0.04, ' crimes':0.04, ' declare':0.04, 'lord':0.04, ' Confederate':0.04, ' outbreak':0.04, ' mobil':0.03, ' Powers':0.03, ' declaration':0.03, ' prisoners':0.03
+' music' -> ' funk':0.06, ' genres':0.05, ' dance':0.04, ' blues':0.04, ' disco':0.04, ' jazz':0.04, ' folk':0.04, ' melodies':0.04, ' videos':0.04, ' composing':0.03, 'Music':0.03, ' pop':0.03
+' German' -> ' Wilhelm':0.05, ' Germans':0.04, ' Reich':0.04, ' Luft':0.04, ' Nazi':0.04, ' Kaiser':0.04, ' Hitler':0.04, 'icus':0.04, 'affe':0.04, ' Adolf':0.04, 'isers':0.04, ' Johann':0.03
+' three' -> ' dimensions':0.04, 'fold':0.04, ' Sunderland':0.04, ' Sheffield':0.03, ' daughters':0.03, ' medals':0.03, ' seasons':0.03, 'wich':0.03, ' consecutive':0.03, ' touchdowns':0.03, ' innings':0.03, ' jersey':0.03
+' born' -> ' parents':0.05, ' graduated':0.05, ' grandfather':0.05, ' youngest':0.04, ' siblings':0.04, ' pregnant':0.04, ' raised':0.04, ' child':0.04, ' life':0.03, ' grandmother':0.03, ' educated':0.03, ' son':0.03
+' University' -> ' Cornell':0.05, ' Princeton':0.05, ' Harvard':0.05, ' Yale':0.05, ' Press':0.04, ' Johns':0.04, ' Stanford':0.04, ' Cambridge':0.04, ' Professor':0.04, ' professor':0.04, ' graduated':0.03, ' graduating':0.03
+' film' -> ' cinemat':0.05, ' filmmakers':0.05, ' starring':0.04, ' Variety':0.04, ' soundtrack':0.03, ' horror':0.03, ' cinema':0.03, ' screened':0.03, ' Films':0.03, ' theatrical':0.03, ' thriller':0.03, ' Film':0.03
+' he' -> ' replied':0.04, ' realizes':0.04, ' thinks':0.04, ' Returning':0.04, ' admits':0.03, ' girlfriend':0.03, ' informs':0.03, ' afraid':0.03, ' tired':0.03, ' regret':0.03, ' pleased':0.03, ' learns':0.03
+' ran' -> ' trains':0.10, ' Republican':0.07, ' ag':0.06, ' candidate':0.06, ' Railway':0.05, ' Senate':0.05, ' Democratic':0.04, ' performances':0.03, ' election':0.03, ' away':0.03, ' Theatre':0.03, ' Governor':0.03
+' water' -> ' boiler':0.06, ' reservoir':0.05, ' fresh':0.04, ' rains':0.04, ' drinking':0.04, ' submerged':0.04, ' sink':0.04, ' flowing':0.03, ' shallow':0.03, ' streams':0.03, ' salt':0.03, ' drainage':0.03
+' church' -> ' parish':0.06, ' churches':0.04, ' Chapel':0.04, ' choir':0.04, ' cathedral':0.04, ' Baptist':0.04, ' congregation':0.04, ' Grade':0.04, 'yard':0.04, ' chapel':0.04, ' Church':0.04, ' Methodist':0.03

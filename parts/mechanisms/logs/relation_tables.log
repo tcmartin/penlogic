@@ -1,0 +1,44 @@
+[    12s] layer 35
+[    22s] layer 36
+[    33s] layer 37
+[    44s] layer 38
+[    55s] layer 39
+[    67s] layer 40
+[    78s] layer 41
+[    89s] layer 42
+[   100s] layer 43
+[   111s] layer 44
+[   123s] layer 45
+[   134s] layer 46
+[   145s] layer 47
+[   156s] layer 48
+[   168s] layer 49
+[   179s] layer 50
+[   190s] layer 51
+[   190s] country_capital {'head_chosen_on_even': 'L40H27', 'odd_pairs': 12, 'odd_hit@1': 0.0, 'odd_hit@10': 0.8333333333333334, 'head_chosen_on_all': 'L40H27', 'all_hit@10': 0.8333333333333334}
+[   190s] capital_country {'head_chosen_on_even': 'L40H27', 'odd_pairs': 12, 'odd_hit@1': 0.0, 'odd_hit@10': 0.9166666666666666, 'head_chosen_on_all': 'L40H27', 'all_hit@10': 0.9583333333333334}
+[   190s] country_adj {'head_chosen_on_even': 'L40H27', 'odd_pairs': 25, 'odd_hit@1': 0.64, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L40H27', 'all_hit@10': 1.0}
+[   190s] adj_country {'head_chosen_on_even': 'L50H12', 'odd_pairs': 25, 'odd_hit@1': 0.2, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L50H12', 'all_hit@10': 1.0}
+[   190s] month_next {'head_chosen_on_even': 'L44H16', 'odd_pairs': 5, 'odd_hit@1': 0.2, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L44H16', 'all_hit@10': 1.0}
+[   190s] numword_next {'head_chosen_on_even': 'L44H16', 'odd_pairs': 5, 'odd_hit@1': 0.2, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L44H16', 'all_hit@10': 0.9090909090909091}
+[   190s] ordinal_next {'head_chosen_on_even': 'L44H16', 'odd_pairs': 4, 'odd_hit@1': 1.0, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L43H13', 'all_hit@10': 1.0}
+[   190s] digit_next {'head_chosen_on_even': 'L44H16', 'odd_pairs': 4, 'odd_hit@1': 0.0, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L44H16', 'all_hit@10': 1.0}
+[   190s] antonym {'head_chosen_on_even': 'L44H16', 'odd_pairs': 32, 'odd_hit@1': 0.65625, 'odd_hit@10': 0.90625, 'head_chosen_on_all': 'L44H16', 'all_hit@10': 0.921875}
+[   190s] plural {'head_chosen_on_even': 'L51H27', 'odd_pairs': 150, 'odd_hit@1': 0.94, 'odd_hit@10': 0.9933333333333333, 'head_chosen_on_all': 'L51H27', 'all_hit@10': 0.9966666666666667}
+[   190s] singular {'head_chosen_on_even': 'L43H14', 'odd_pairs': 150, 'odd_hit@1': 0.6, 'odd_hit@10': 0.9133333333333333, 'head_chosen_on_all': 'L50H11', 'all_hit@10': 0.93}
+[   191s] past_ed {'head_chosen_on_even': 'L47H9', 'odd_pairs': 130, 'odd_hit@1': 0.9384615384615385, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L47H9', 'all_hit@10': 0.9961538461538462}
+[   191s] ing {'head_chosen_on_even': 'L51H19', 'odd_pairs': 108, 'odd_hit@1': 0.8518518518518519, 'odd_hit@10': 0.9814814814814815, 'head_chosen_on_all': 'L51H19', 'all_hit@10': 0.9815668202764977}
+[   191s] capitalize {'head_chosen_on_even': 'L51H18', 'odd_pairs': 150, 'odd_hit@1': 0.9133333333333333, 'odd_hit@10': 0.9933333333333333, 'head_chosen_on_all': 'L51H18', 'all_hit@10': 0.9966666666666667}
+[   191s] lowercase {'head_chosen_on_even': 'L50H11', 'odd_pairs': 150, 'odd_hit@1': 0.3333333333333333, 'odd_hit@10': 0.7733333333333333, 'head_chosen_on_all': 'L50H11', 'all_hit@10': 0.8}
+[   191s] nospace {'head_chosen_on_even': 'L51H21', 'odd_pairs': 81, 'odd_hit@1': 0.8271604938271605, 'odd_hit@10': 1.0, 'head_chosen_on_all': 'L51H21', 'all_hit@10': 1.0}
+[   195s] table L40H27 ['country_capital', 'capital_country', 'country_adj'] rows 10689 bytes 286658
+[   200s] table L50H12 ['adj_country'] rows 11974 bytes 352375
+[   203s] table L44H16 ['month_next', 'numword_next', 'digit_next', 'antonym'] rows 7528 bytes 205210
+[   206s] table L43H13 ['ordinal_next'] rows 11843 bytes 313686
+[   210s] table L51H27 ['plural'] rows 11901 bytes 344976
+[   213s] table L50H11 ['singular', 'lowercase'] rows 8475 bytes 254138
+[   216s] table L47H9 ['past_ed'] rows 11866 bytes 334756
+[   218s] table L51H19 ['ing'] rows 11999 bytes 330712
+[   220s] table L51H18 ['capitalize'] rows 11995 bytes 348473
+[   223s] table L51H21 ['nospace'] rows 11937 bytes 344554
+[   223s] done

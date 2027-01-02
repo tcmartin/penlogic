@@ -1,0 +1,6 @@
+[     0s] baseline components ready
+[     2s] baseline: held-out 1.3676 bits/byte (5.871 bits/token), tune 1.1650; weights [[0.464, 0.07, 0.419, 0.047]]
+[     2s] held-out bytes 274204, tokens 63872
+[     7s] bag:glimmer_neuron_facts                     held-out 1.3674 bpb (delta -0.0001) coverage 1.00 hit 0.010 size 69111
+[     9s] cur:glimmer_neuron_facts                     held-out 1.3674 bpb (delta -0.0002) coverage 0.17 hit 0.000 size 69111
+[     9s] done

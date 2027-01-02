@@ -1,0 +1,10 @@
+[     4s] E (12000, 6656) s_out mean -0.011184025555849075
+[    32s] L0 value side done, F=19968, median top1 z 3.85
+[    86s] L0 key side done
+[   119s] L1 value side done, F=19968, median top1 z 3.87
+[   177s] L1 key side done
+[   206s] L2 value side done, F=19968, median top1 z 3.86
+[   259s] L2 key side done
+[   288s] L3 value side done, F=19968, median top1 z 3.88
+[   335s] L3 key side done
+[   335s] done

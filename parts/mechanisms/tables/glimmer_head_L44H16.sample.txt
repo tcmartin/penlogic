@@ -1,0 +1,20 @@
+# Glimmer head L44H16, best head for ['month_next', 'numword_next', 'digit_next', 'antonym']; rows kept: 7528 of 12000
+' France' -> ' fourth':7.2, ' Fourth':5.5, ' fifth':5.5, ' yellow':4.7, ' April':4.7
+' Japan' -> ' Today':5.5, ' worse':5.1, ' worst':4.7, ' today':4.7, ' green':4.7
+' Paris' -> ' negative':4.3, ' beta':4.3, ' chore':3.9, ' slow':3.8, ' secondary':3.8
+' January' -> ' February':9.6, ' decrease':6.7, ' decreased':6.2, '2':5.9, ' exit':5.2
+' Monday' -> ' Thursday':6.3, ' Friday':4.8, ' night':4.3, ' nights':4.2, ' third':4.1
+' three' -> ' fourth':19.2, ' Fourth':15.6, '4':11.1, ' four':10.4, ' Four':10.1
+' first' -> ' second':25.1, ' Second':23.0, ' secondary':7.9, ' third':7.8, ' seconds':7.3
+' good' -> ' bad':16.8, ' Bad':13.1, ' badly':7.8, ' evil':7.2, ' worse':6.8
+' king' -> ' queen':7.4, ' Queen':5.6, ' summer':4.8, ' fourth':4.2, ' yellow':4.2
+' river' -> ' decrease':4.4, ' upper':4.1, ' nephew':3.9, '5':3.8, ' east':3.7
+' walk' -> ' height':4.6, ' East':4.6, ' east':4.2, ' talks':4.2, ' ceiling':4.2
+' run' -> ' twelve':7.4, ' eleven':6.6, ' thirteen':6.3, ' XI':4.8, ' thirty':4.7
+' city' -> ' county':6.3, ' counties':5.6, ' village':5.2, ' County':5.2, ' town':5.0
+' dog' -> ' second':6.3, ' Second':5.2, ' cat':5.2, ' cats':4.9, ' thirteen':3.9
+' big' -> ' smaller':9.5, ' Small':9.5, ' small':8.7, ' smallest':8.1, ' medium':6.4
+'5' -> ' sixth':17.3, ' Sixth':14.2, '6':10.3, ' six':9.2, ' June':8.2
+' north' -> ' south':13.4, ' South':10.8, ' west':7.4, ' east':7.4, ' southern':7.3
+' he' -> ' seventh':5.8, ' she':5.3, ' Right':5.0, ' sixth':5.0, ' July':4.7
+' war' -> ' east':7.2, ' East':5.9, ' eastern':5.3, ' mother':4.6, ' northeast':4.5

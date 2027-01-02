@@ -1,0 +1,20 @@
+# Glimmer head L51H21, best head for ['nospace']; rows kept: 11937 of 12000
+' France' -> 'fr':7.2, 'FR':7.1, 'ance':6.7, 'ence':6.3, 'formation':6.0
+' Japan' -> 'J':11.4, 'j':7.7, 'jan':7.0, 'ju':6.9, 'ja':6.9
+' Paris' -> 'P':6.9, 'par':6.9, 'ville':6.9, ' Perry':6.3, ' Harrison':6.0
+' January' -> 'J':8.8, 'jan':8.5, 'I':6.4, 'ji':6.3, 'ja':6.1
+' Monday' -> 'mond':7.4, 'M':6.6, ' Perry':5.7, 'mon':5.4, 'day':5.1
+' three' -> 'th':8.8, 'ths':7.4, 'oth':6.8, ' threat':6.7, 'tr':6.7
+' first' -> 'last':7.6, 'aster':6.2, 'F':5.8, 'ast':5.7, 'FR':5.3
+' good' -> 'ood':8.3, ' Chad':6.5, 'ged':5.8, 'ad':5.8, 'oud':5.6
+' king' -> 'king':12.7, 'ting':9.2, 'ling':8.4, 'wing':8.1, 'ding':8.0
+' river' -> 'R':6.4, 'ether':6.2, 'isle':6.1, ' Ruth':6.0, 'aven':5.6
+' walk' -> 'alk':6.9, 'work':6.7, 'W':6.6, ' Walt':6.6, ' Wald':6.0
+' run' -> ' Dun':9.5, 'un':8.8, 'ran':8.8, 'rum':7.3, 'rit':6.9
+' city' -> 'ity':7.1, 'cy':6.4, 'C':5.8, 'uy':5.6, 'ury':5.6
+' dog' -> 'og':9.1, 'rog':8.6, 'ding':7.7, ' Sag':7.5, 'D':6.7
+' big' -> 'ig':9.3, 'igs':7.4, 'iga':7.1, 'burg':7.0, 'igg':6.7
+'5' -> 'ves':7.1, 'ives':6.4, 'aves':6.4, 'vest':6.2, 'play':5.8
+' north' -> 'N':9.1, 'ith':7.6, ' Heath':7.5, 'orth':7.0, ' Nash':6.6
+' he' -> 'he':14.1, 'hu':7.0, 'heads':6.5, 'H':6.4, 'heim':6.4
+' war' -> 'war':12.0, 'wan':7.9, ' Warren':7.1, ' fear':6.7, 'ar':6.4

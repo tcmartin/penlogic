@@ -1,0 +1,20 @@
+# Glimmer head L50H11, best head for ['singular', 'lowercase']; rows kept: 8475 of 12000
+' France' -> ' France':6.3, ' Frances':4.7, ' translated':4.1, ' chance':3.8, ' translation':3.7
+' Japan' -> ' Japan':7.4, ' Japanese':5.6, ' judgment':5.1, ' jurisdiction':4.8, ' Jews':4.8
+' Paris' -> ' Paris':6.6, ' price':4.0, ' parking':3.7, ' philosophy':3.7, ' formats':3.6
+' January' -> ' January':6.4, ' journal':4.6, ' annual':4.1, ' inaugural':3.9, ' anniversary':3.8
+' Monday' -> ' episodes':3.7, ' molecules':3.6, ' numbered':3.5, ' Montana':3.4, ' mutual':3.2
+' three' -> ' thickness':6.9, ' thick':5.3, ' three':5.1, ' themes':4.9, ' thriller':4.6
+' first' -> ' first':5.7, ' selection':5.2, ' finger':4.5, ' freshman':4.4, ' primary':4.4
+' good' -> ' goods':6.9, ' good':6.4, ' production':5.0, ' produce':4.4, ' boyfriend':4.1
+' king' -> ' kingdom':5.0, ' von':4.9, ' Kings':4.6, ' und':4.6, ' governed':4.4
+' river' -> ' river':6.8, ' rivers':5.0, ' und':4.8, ' divine':4.7, ' revenue':4.4
+' walk' -> ' walked':7.7, ' walking':7.2, ' walks':7.0, ' walk':6.5, ' width':4.3
+' run' -> ' runs':9.5, ' running':9.0, ' runner':7.9, ' runners':7.6, ' run':7.3
+' city' -> ' cities':5.4, ' city':5.0, ' statute':4.7, ' City':4.1, ' story':4.1
+' dog' -> ' dogs':6.0, ' diagnosis':4.6, ' signature':4.4, ' background':4.3, ' dog':4.1
+' big' -> ' biggest':7.5, ' big':6.9, ' bigger':6.5, ' size':5.4, ' sizes':4.6
+'5' -> ' examples':4.2, ' sales':4.0, ' views':3.8, ' swimming':3.8, ' samples':3.8
+' north' -> ' nitrogen':6.1, ' navigation':5.7, ' northern':5.5, ' Northern':5.3, ' north':4.7
+' he' -> ' headquarters':4.6, ' heat':4.4, ' height':4.4, ' heated':4.3, ' Holocaust':4.3
+' war' -> ' wars':6.2, ' warfare':5.9, ' Wars':4.9, ' war':4.8, ' warriors':4.7

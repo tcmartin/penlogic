@@ -1,0 +1,21 @@
+# glimmer_selector_bigram: Glimmer dflash drafter selector, score(a->b) = pred[a].succ[b], softmax at T=1 over top-32
+' France' -> ' Guy':0.05, ' Arm':0.05, ' Norm':0.04, ' Fork':0.04, ' Island':0.04, ' Cup':0.04, ' Officer':0.04, ' Days':0.04, ' Area':0.04, ' Organization':0.03, ' Corner':0.03, ' Judge':0.03
+' Paris' -> ' −':0.06, ' <':0.06, ' shr':0.05, ' about':0.04, ' %':0.04, ' exactly':0.04, ' up':0.04, ' acc':0.03, ' incorporated':0.03, ' indicating':0.03, ' predominantly':0.03, ' alone':0.03
+' king' -> ' shr':0.07, ' appeared':0.05, ' sits':0.05, ' islands':0.04, ' came':0.04, ' comes':0.04, ' receives':0.03, ' emerge':0.03, ' refers':0.03, ' attacks':0.03, ' icon':0.03, ' triggered':0.03
+' river' -> '0':0.06, ' curves':0.05, ' triggered':0.05, ' islands':0.04, ' sketches':0.04, ' rose':0.04, ' ranks':0.04, ' dropping':0.03, ' acres':0.03, ' drops':0.03, ' churches':0.03, ' flags':0.03
+' January' -> ' Mills':0.06, 'ths':0.05, ' AIDS':0.04, 'Cl':0.04, ' Es':0.04, ' Haz':0.04, ',@':0.04, 'lord':0.03, 'kes':0.03, ' Ltd':0.03, ' rushing':0.03, 'avers':0.03
+' (' -> ' indicates':0.07, ' receives':0.05, ' is':0.04, ' arrives':0.04, ' asks':0.04, ' like':0.04, ' looks':0.04, ' calls':0.03, ' appears':0.03, ' could':0.03, ' sees':0.03, ' was':0.03
+' def' -> ' enc':0.04, ' measurements':0.04, ' icon':0.04, ' according':0.04, ' alone':0.04, ' rather':0.04, ' cooperation':0.04, ' tier':0.03, ' ranks':0.03, ' shr':0.03, ' factories':0.03, ' uniforms':0.03
+' the' -> ' retire':0.04, ' expedition':0.04, ' withdraw':0.04, ' burning':0.04, ' recovering':0.04, ' aliens':0.04, ' hurricane':0.03, ' plum':0.03, ' parks':0.03, ' featuring':0.03, ' musicians':0.03, ' boyfriend':0.03
+' computer' -> 'Cl':0.06, 'inals':0.06, 'HC':0.05, 'craft':0.04, 'eur':0.04, 'sw':0.04, 'kes':0.04, 'boat':0.04, '�':0.03, 'lake':0.03, '�':0.03, 'lands':0.03
+' war' -> ' Fork':0.05, ' park':0.05, ' rail':0.04, ' Wheel':0.04, ' ranks':0.04, ' islands':0.04, ' Drive':0.04, ' arm':0.04, ' icon':0.03, ' Ride':0.03, ' Area':0.03, ' Days':0.03
+' music' -> ' stretched':0.05, ' triggered':0.05, ' carriers':0.04, ' visits':0.04, ' assault':0.04, ' repairs':0.04, ' sketches':0.03, ' resistance':0.03, ' achieved':0.03, ' islands':0.03, ' rock':0.03, ' ranks':0.03
+' German' -> ' shr':0.08, ' Up':0.08, ' rh':0.05, ' Down':0.04, ' Ag':0.04, ' El':0.04, ' reaches':0.03, ' grows':0.03, ' conducted':0.03, ' develops':0.03, ' acc':0.03, ' up':0.03
+' three' -> ' disabled':0.04, ' absent':0.04, ' ecc':0.04, ' declining':0.04, ' rebuilt':0.04, ' detached':0.04, ' ended':0.04, ' losing':0.03, ' helped':0.03, ' throws':0.03, ' increasing':0.03, ' according':0.03
+' born' -> ' sits':0.07, ' becomes':0.06, ' comes':0.05, ' came':0.05, ' lies':0.05, ' develops':0.04, ' receives':0.04, ' contain':0.04, ' crosses':0.03, ' grows':0.03, ' remains':0.03, ' sends':0.03
+' University' -> 'ickets':0.06, 'reg':0.05, 'ucc':0.04, 'ced':0.04, 'aut':0.04, 'cl':0.04, 'cope':0.03, 'unda':0.03, 'icon':0.03, 'stan':0.03, 'cc':0.03, 'cor':0.03
+' film' -> 'inder':0.06, 'agg':0.05, 'organ':0.04, '�':0.04, 'craft':0.04, 'boat':0.04, 'lord':0.03, 'isans':0.03, 'storm':0.03, 'lee':0.03, '�':0.03, 'arr':0.03
+' he' -> ' sugar':0.06, ' rock':0.05, ' plum':0.05, ' air':0.04, ' IX':0.04, ' radio':0.04, ' Rail':0.04, ' debris':0.04, ' rad':0.03, ' green':0.03, ' ice':0.03, ' rib':0.03
+' ran' -> ' sits':0.05, ' attacks':0.05, ' rounded':0.04, ' catches':0.04, ' continues':0.04, ' matches':0.04, ' falls':0.04, ' positioned':0.04, ' receives':0.03, ' returns':0.03, ' meets':0.03, ' stops':0.03
+' water' -> ' islands':0.05, ' shr':0.05, '�':0.05, ' Fork':0.04, ' rays':0.04, ' beds':0.04, ' Wheel':0.04, ' Press':0.03, ' curves':0.03, ' churches':0.03, ' µ':0.03, ' Club':0.03
+' church' -> 'sw':0.05, 'Cl':0.05, 'esc':0.04, '�':0.04, 'lee':0.04, 'agg':0.04, 'craft':0.04, 'col':0.04, 'wyn':0.04, 'lake':0.03, '�':0.03, 'isan':0.03

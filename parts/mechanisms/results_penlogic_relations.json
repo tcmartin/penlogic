@@ -1,0 +1,92 @@
+{
+ "capital": {
+  "new": [
+   0,
+   2
+  ],
+  "used_for_selection": [
+   0,
+   38
+  ],
+  "top5_any": [
+   12,
+   40
+  ],
+  "penlogic_best_offset_top1": [
+   20,
+   36
+  ]
+ },
+ "language": {
+  "new": [
+   1,
+   5
+  ],
+  "used_for_selection": [
+   19,
+   21
+  ],
+  "top5_any": [
+   24,
+   26
+  ],
+  "penlogic_best_offset_top1": [
+   21,
+   26
+  ]
+ },
+ "plural": {
+  "new": [
+   13,
+   20
+  ],
+  "used_for_selection": [
+   0,
+   0
+  ],
+  "top5_any": [
+   13,
+   20
+  ],
+  "penlogic_best_offset_top1": [
+   14,
+   19
+  ]
+ },
+ "past": {
+  "new": [
+   8,
+   24
+  ],
+  "used_for_selection": [
+   0,
+   0
+  ],
+  "top5_any": [
+   19,
+   24
+  ],
+  "penlogic_best_offset_top1": [
+   12,
+   23
+  ]
+ },
+ "opposite": {
+  "new": [
+   4,
+   9
+  ],
+  "used_for_selection": [
+   10,
+   15
+  ],
+  "top5_any": [
+   19,
+   24
+  ],
+  "penlogic_best_offset_top1": [
+   0,
+   24
+  ]
+ }
+}

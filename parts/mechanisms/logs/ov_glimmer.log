@@ -1,0 +1,108 @@
+glimmer relations: {'country_capital': 24, 'capital_country': 24, 'country_adj': 51, 'adj_country': 51, 'month_next': 11, 'numword_next': 11, 'ordinal_next': 9, 'digit_next': 9, 'antonym': 64, 'plural': 300, 'singular': 300, 'past_ed': 260, 'ing': 217, 'capitalize': 300, 'lowercase': 300, 'nospace': 162}
+[     0s] out_scale (-0.011184025555849075, 3.043642044067383)
+[     7s] E (12000, 6656) U (12000, 6656)
+[     8s] L0 attn_norm mean 0.946 Wv (256, 6656) Wo (6656, 4096) post 0.527
+[    71s] L0 best copy head H19 z=0.09
+[    72s] L1 attn_norm mean 0.789 Wv (256, 6656) Wo (6656, 4096) post 0.573
+[   142s] L1 best copy head H30 z=0.26
+[   143s] L2 attn_norm mean 0.880 Wv (256, 6656) Wo (6656, 4096) post 0.636
+[   205s] L2 best copy head H23 z=0.24
+[   205s] L3 attn_norm mean 1.389 Wv (256, 6656) Wo (6656, 4096) post 0.695
+[   272s] L3 best copy head H15 z=0.15
+[   272s] L4 attn_norm mean 1.214 Wv (256, 6656) Wo (6656, 4096) post 0.677
+[   335s] L4 best copy head H14 z=0.58
+[   335s] L5 attn_norm mean 0.866 Wv (256, 6656) Wo (6656, 4096) post 0.587
+[   400s] L5 best copy head H21 z=0.29
+[   400s] L6 attn_norm mean 1.027 Wv (256, 6656) Wo (6656, 4096) post 0.688
+[   466s] L6 best copy head H5 z=1.10
+[   467s] L7 attn_norm mean 0.984 Wv (256, 6656) Wo (6656, 4096) post 0.715
+[   534s] L7 best copy head H29 z=0.29
+[   534s] L8 attn_norm mean 0.887 Wv (256, 6656) Wo (6656, 4096) post 0.697
+[   607s] L8 best copy head H25 z=0.46
+[   607s] L9 attn_norm mean 0.890 Wv (256, 6656) Wo (6656, 4096) post 0.701
+[   667s] L9 best copy head H20 z=0.12
+[   667s] L10 attn_norm mean 1.056 Wv (256, 6656) Wo (6656, 4096) post 0.806
+[   734s] L10 best copy head H4 z=0.30
+[   734s] L11 attn_norm mean 0.979 Wv (256, 6656) Wo (6656, 4096) post 0.768
+[   795s] L11 best copy head H3 z=0.18
+[   796s] L12 attn_norm mean 1.054 Wv (256, 6656) Wo (6656, 4096) post 0.73
+[   840s] L12 best copy head H19 z=0.29
+[   840s] L13 attn_norm mean 1.067 Wv (256, 6656) Wo (6656, 4096) post 0.78
+[   886s] L13 best copy head H13 z=0.11
+[   886s] L14 attn_norm mean 1.029 Wv (256, 6656) Wo (6656, 4096) post 0.783
+[   927s] L14 best copy head H14 z=0.10
+[   927s] L15 attn_norm mean 0.876 Wv (256, 6656) Wo (6656, 4096) post 0.816
+[   971s] L15 best copy head H18 z=0.13
+[   971s] L16 attn_norm mean 0.943 Wv (256, 6656) Wo (6656, 4096) post 0.782
+[  1016s] L16 best copy head H15 z=0.07
+[  1016s] L17 attn_norm mean 0.983 Wv (256, 6656) Wo (6656, 4096) post 0.84
+[  1058s] L17 best copy head H19 z=0.16
+[  1058s] L18 attn_norm mean 0.933 Wv (256, 6656) Wo (6656, 4096) post 0.917
+[  1104s] L18 best copy head H25 z=0.37
+[  1104s] L19 attn_norm mean 0.906 Wv (256, 6656) Wo (6656, 4096) post 1.013
+[  1151s] L19 best copy head H10 z=0.35
+[  1151s] L20 attn_norm mean 0.948 Wv (256, 6656) Wo (6656, 4096) post 0.968
+[  1193s] L20 best copy head H27 z=0.27
+[  1193s] L21 attn_norm mean 1.034 Wv (256, 6656) Wo (6656, 4096) post 1.065
+[  1234s] L21 best copy head H10 z=0.61
+[  1234s] L22 attn_norm mean 1.317 Wv (256, 6656) Wo (6656, 4096) post 0.961
+[  1280s] L22 best copy head H29 z=0.52
+[  1280s] L23 attn_norm mean 1.148 Wv (256, 6656) Wo (6656, 4096) post 0.992
+[  1325s] L23 best copy head H23 z=0.31
+[  1326s] L24 attn_norm mean 1.119 Wv (256, 6656) Wo (6656, 4096) post 0.933
+[  1372s] L24 best copy head H12 z=0.18
+[  1372s] L25 attn_norm mean 1.176 Wv (256, 6656) Wo (6656, 4096) post 0.929
+[  1417s] L25 best copy head H15 z=0.20
+[  1417s] L26 attn_norm mean 1.113 Wv (256, 6656) Wo (6656, 4096) post 0.942
+[  1463s] L26 best copy head H6 z=0.33
+[  1463s] L27 attn_norm mean 1.029 Wv (256, 6656) Wo (6656, 4096) post 1.087
+[  1508s] L27 best copy head H6 z=0.23
+[  1508s] L28 attn_norm mean 1.126 Wv (256, 6656) Wo (6656, 4096) post 0.962
+[  1533s] L28 best copy head H19 z=0.16
+[  1533s] L29 attn_norm mean 1.129 Wv (256, 6656) Wo (6656, 4096) post 1.012
+[  1558s] L29 best copy head H26 z=0.23
+[  1558s] L30 attn_norm mean 1.117 Wv (256, 6656) Wo (6656, 4096) post 1.026
+[  1591s] L30 best copy head H10 z=0.65
+[  1591s] L31 attn_norm mean 1.030 Wv (256, 6656) Wo (6656, 4096) post 1.196
+[  1631s] L31 best copy head H9 z=0.15
+[  1631s] L32 attn_norm mean 1.178 Wv (256, 6656) Wo (6656, 4096) post 1.009
+[  1676s] L32 best copy head H8 z=0.10
+[  1676s] L33 attn_norm mean 1.255 Wv (256, 6656) Wo (6656, 4096) post 1.056
+[  1720s] L33 best copy head H5 z=0.30
+[  1720s] L34 attn_norm mean 1.102 Wv (256, 6656) Wo (6656, 4096) post 1.053
+[  1763s] L34 best copy head H1 z=0.54
+[  1763s] L35 attn_norm mean 1.189 Wv (256, 6656) Wo (6656, 4096) post 1.149
+[  1812s] L35 best copy head H22 z=0.79
+[  1812s] L36 attn_norm mean 1.305 Wv (256, 6656) Wo (6656, 4096) post 1.07
+[  1857s] L36 best copy head H24 z=0.11
+[  1857s] L37 attn_norm mean 1.225 Wv (256, 6656) Wo (6656, 4096) post 0.996
+[  1901s] L37 best copy head H30 z=1.48
+[  1901s] L38 attn_norm mean 1.376 Wv (256, 6656) Wo (6656, 4096) post 1.125
+[  1948s] L38 best copy head H16 z=1.58
+[  1948s] L39 attn_norm mean 1.210 Wv (256, 6656) Wo (6656, 4096) post 1.063
+[  1994s] L39 best copy head H11 z=1.16
+[  1994s] L40 attn_norm mean 1.334 Wv (256, 6656) Wo (6656, 4096) post 1.023
+[  2024s] L40 best copy head H20 z=1.37
+[  2024s] L41 attn_norm mean 1.452 Wv (256, 6656) Wo (6656, 4096) post 0.942
+[  2051s] L41 best copy head H18 z=0.31
+[  2051s] L42 attn_norm mean 1.348 Wv (256, 6656) Wo (6656, 4096) post 0.938
+[  2078s] L42 best copy head H19 z=0.44
+[  2078s] L43 attn_norm mean 1.079 Wv (256, 6656) Wo (6656, 4096) post 1.133
+[  2107s] L43 best copy head H14 z=5.00
+[  2107s] L44 attn_norm mean 1.383 Wv (256, 6656) Wo (6656, 4096) post 1.163
+[  2135s] L44 best copy head H27 z=3.57
+[  2135s] L45 attn_norm mean 1.509 Wv (256, 6656) Wo (6656, 4096) post 1.212
+[  2160s] L45 best copy head H20 z=0.35
+[  2160s] L46 attn_norm mean 1.474 Wv (256, 6656) Wo (6656, 4096) post 1.241
+[  2186s] L46 best copy head H28 z=0.34
+[  2186s] L47 attn_norm mean 0.835 Wv (256, 6656) Wo (6656, 4096) post 1.575
+[  2225s] L47 best copy head H5 z=2.31
+[  2225s] L48 attn_norm mean 1.513 Wv (256, 6656) Wo (6656, 4096) post 1.563
+[  2271s] L48 best copy head H1 z=0.95
+[  2271s] L49 attn_norm mean 1.541 Wv (256, 6656) Wo (6656, 4096) post 1.608
+[  2314s] L49 best copy head H25 z=1.60
+[  2314s] L50 attn_norm mean 1.100 Wv (256, 6656) Wo (6656, 4096) post 1.754
+[  2359s] L50 best copy head H11 z=4.78
+[  2359s] L51 attn_norm mean 0.907 Wv (256, 6656) Wo (6656, 4096) post 1.93
+[  2405s] L51 best copy head H20 z=2.29
+[  2408s] done

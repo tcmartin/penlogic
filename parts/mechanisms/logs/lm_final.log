@@ -1,0 +1,52 @@
+baseline (4 context buckets): 1.3665 bits/byte on 274204 held-out bytes
+
+| component | size (bytes) | held-out bpb | change vs same-bucket baseline | positions with mass |
+|---|---:|---:|---:|---:|
+| bag:corpus_cooc_pmi | 1,453,621 | 1.3651 | -0.0014 | 1.00 |
+| cur:corpus_cooc_pmi | 1,453,621 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_embed_neighbours | 1,524,685 | 1.3649 | -0.0015 | 1.00 |
+| cur:glimmer_embed_neighbours | 1,524,685 | 1.3663 | -0.0000 | 0.81 |
+| bag:glimmer_head_L40H27 | 286,658 | 1.3665 | +0.0000 | 1.00 |
+| cur:glimmer_head_L40H27 | 286,658 | 1.3664 | +0.0000 | 0.76 |
+| bag:glimmer_head_L43H13 | 313,686 | 1.3664 | -0.0000 | 1.00 |
+| cur:glimmer_head_L43H13 | 313,686 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_head_L44H16 | 205,210 | 1.3664 | -0.0000 | 1.00 |
+| cur:glimmer_head_L44H16 | 205,210 | 1.3660 | -0.0000 | 0.57 |
+| bag:glimmer_head_L47H9 | 334,756 | 1.3664 | -0.0000 | 1.00 |
+| cur:glimmer_head_L47H9 | 334,756 | 1.3663 | -0.0000 | 0.81 |
+| bag:glimmer_head_L50H11 | 254,138 | 1.3653 | -0.0011 | 1.00 |
+| cur:glimmer_head_L50H11 | 254,138 | 1.3661 | +0.0000 | 0.45 |
+| bag:glimmer_head_L50H12 | 352,375 | 1.3663 | -0.0001 | 1.00 |
+| cur:glimmer_head_L50H12 | 352,375 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_head_L51H18 | 348,473 | 1.3663 | -0.0001 | 1.00 |
+| cur:glimmer_head_L51H18 | 348,473 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_head_L51H19 | 330,712 | 1.3664 | -0.0000 | 1.00 |
+| cur:glimmer_head_L51H19 | 330,712 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_head_L51H21 | 344,554 | 1.3665 | +0.0000 | 1.00 |
+| cur:glimmer_head_L51H21 | 344,554 | 1.3657 | -0.0000 | 0.75 |
+| bag:glimmer_head_L51H27 | 344,976 | 1.3661 | -0.0004 | 1.00 |
+| cur:glimmer_head_L51H27 | 344,976 | 1.3664 | +0.0000 | 0.78 |
+| bag:glimmer_late_ov | 1,523,221 | 1.3659 | -0.0006 | 1.00 |
+| cur:glimmer_late_ov | 1,523,221 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_late_ov_k8 | 411,225 | 1.3659 | -0.0006 | 1.00 |
+| cur:glimmer_late_ov_k8 | 411,225 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_neuron_facts | 69,111 | 1.3663 | -0.0002 | 1.00 |
+| cur:glimmer_neuron_facts | 69,111 | 1.3663 | +0.0000 | 0.17 |
+| bag:glimmer_ov_all | 1,535,419 | 1.3661 | -0.0003 | 1.00 |
+| cur:glimmer_ov_all | 1,535,419 | 1.3663 | -0.0000 | 0.81 |
+| bag:glimmer_ov_early | 1,505,976 | 1.3665 | -0.0000 | 1.00 |
+| cur:glimmer_ov_early | 1,505,976 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_ov_late | 1,536,063 | 1.3658 | -0.0007 | 1.00 |
+| cur:glimmer_ov_late | 1,536,063 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_ov_middle | 1,507,648 | 1.3665 | +0.0000 | 1.00 |
+| cur:glimmer_ov_middle | 1,507,648 | 1.3663 | +0.0000 | 0.81 |
+| bag:glimmer_selector_bigram | 1,310,181 | 1.3664 | -0.0000 | 1.00 |
+| cur:glimmer_selector_bigram | 1,310,181 | 1.3663 | -0.0000 | 0.81 |
+| bag:glimmer_selector_bigram_k8 | 342,222 | 1.3664 | -0.0000 | 1.00 |
+| cur:glimmer_selector_bigram_k8 | 342,222 | 1.3663 | -0.0000 | 0.81 |
+| smooth:embed | 2,874,716 | 1.3662 | -0.0002 | 1.00 |
+| smooth:engram | 2,874,716 | 1.3665 | +0.0000 | 1.00 |
+| smooth:glimmer_embed | 2,874,716 | 1.3664 | -0.0001 | 1.00 |
+| smooth:glimmer_out | 2,874,716 | 1.3663 | -0.0002 | 1.00 |
+| smooth:glimmer_pred | 2,874,716 | 1.3662 | -0.0002 | 1.00 |
+| smooth:q08_embed | 2,874,716 | 1.3664 | -0.0001 | 1.00 |

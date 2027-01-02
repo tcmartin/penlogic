@@ -1,0 +1,26 @@
+06:55:09 start map_glimmer
+07:16:14 end map_glimmer rc=0
+07:16:14 start map_qwen4
+07:26:42 end map_qwen4 rc=0
+07:26:42 start tables_selector
+07:27:16 end tables_selector rc=0
+07:27:16 start tables_embnn
+07:27:58 end tables_embnn rc=0
+07:27:58 start lm_tables1
+07:29:03 end lm_tables1 rc=0
+07:29:03 start comp_q08
+07:31:15 end comp_q08 rc=0
+07:31:15 start comp_qwen4
+Terminated
+07:33:07 end comp_qwen4 rc=0
+07:33:07 start ov_glimmer
+08:13:16 end ov_glimmer rc=0
+08:13:16 start tables_ov
+08:13:32 end tables_ov rc=0
+08:13:32 start tables_cooc
+08:13:40 end tables_cooc rc=0
+08:13:40 start lm_tables2
+08:14:29 end lm_tables2 rc=0
+08:14:29 start comp_glimmer
+08:29:21 end comp_glimmer rc=0
+queue2 done

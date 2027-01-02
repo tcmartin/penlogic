@@ -1,0 +1,21 @@
+# glimmer_neuron_facts: Glimmer layers [0, 1, 2, 3] neuron facts: trigger -> promoted, sharp neurons only
+' France' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' Paris' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' king' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' river' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' January' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' (' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' def' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' the' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' computer' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' war' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' music' -> ' piano':0.80, ' musical':0.11, ' soundtrack':0.09, ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00
+' German' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' three' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' born' -> ' birth':0.80, 'irth':0.11, ' collapsed':0.09, ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00
+' University' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' film' -> ' temperatures':0.55, ' temperature':0.33, ' heat':0.07, 'illes':0.05, ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00
+' he' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00
+' ran' -> ' random':0.66, 'ically':0.09, ' Actor':0.07, ' MTV':0.06, ' execution':0.05, ' executed':0.04, ' dances':0.02, ' dancing':0.02, ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00
+' water' -> ' Water':0.68, 'water':0.26, ' waters':0.06, ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00
+' church' -> ' Moor':0.00, ' rept':0.00, ' Webb':0.00, ' Christina':0.00, ' imm':0.00, ' binary':0.00, ' Sharp':0.00, ' committees':0.00, ' Clear':0.00, ' Fighting':0.00, ' differently':0.00, ' dancer':0.00

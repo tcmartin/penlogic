@@ -1,0 +1,21 @@
+# glimmer_ov_late: summed OV circuit of all attention heads in the late third of layers, row z-scored, diagonal removed
+' France' -> ' England':0.07, ' Hampshire':0.06, ' French':0.05, ' £':0.05, ' Grand':0.05, ' Paris':0.04, ' March':0.04, '.J':0.04, ' Britain':0.04, ' Spain':0.03, ' Netherlands':0.03, ' Fraser':0.03
+' Paris' -> ' Tokyo':0.09, ' France':0.07, ' Glasgow':0.05, ' par':0.05, ' Leeds':0.04, ' Madrid':0.04, ' Harper':0.03, ' Holland':0.03, ' Vancouver':0.03, ' RAF':0.03, ' French':0.03, ' Arctic':0.03
+' king' -> ' King':0.27, ' queen':0.07, ' kings':0.07, '�':0.05, ' kingdom':0.05, ' Kong':0.04, ' Kings':0.04, 'king':0.03, ' lord':0.03, ' Queen':0.03, ' throne':0.03, ' crown':0.02
+' river' -> ' rivers':0.31, ' Rivers':0.08, ' River':0.07, ' Rio':0.06, ' diamond':0.02, ' gravel':0.02, ' reservoir':0.02, ' quoted':0.02, ' naval':0.02, ' dive':0.02, ' south':0.02, ' rice':0.02
+' January' -> ' –':0.07, ' February':0.07, ' ’':0.05, 'jan':0.04, ' cinemat':0.04, 'án':0.04, 'icles':0.04, 'ano':0.04, ' downloadable':0.04, ' Carn':0.03, 'iman':0.03, ' °':0.03
+' (' -> ' )':0.07, ' −':0.07, 'inn':0.06, 'rett':0.05, ' Spanish':0.04, 'ico':0.03, ' Boys':0.03, ' Boston':0.03, ' Player':0.03, 'olo':0.03, 'é':0.03, 'kins':0.03
+' def' -> ' defensive':0.09, ' purpose':0.08, ' DE':0.05, ' ref':0.04, ' calls':0.04, ' double':0.04, ' du':0.04, ' defence':0.04, ' calling':0.03, ' function':0.03, ' intense':0.03, ' Deb':0.03
+' the' -> 'é':0.11, ' HMS':0.05, ' Thames':0.05, 'aki':0.04, 'ots':0.04, ' sang':0.04, ' Intelligence':0.03, 'he':0.03, ' mus':0.03, 'ent':0.03, 'ko':0.03, 'iko':0.03
+' computer' -> ' .':0.10, ' disabled':0.05, ' computers':0.05, ' BBC':0.04, ' Computer':0.04, ' im':0.04, '.com':0.03, ' rer':0.03, 'mill':0.03, ' redd':0.03, ' ge':0.03, ' Pearson':0.03
+' war' -> ' wars':0.22, 'war':0.17, ' War':0.13, ' warfare':0.07, ' Wars':0.05, ' Warwick':0.04, ' Warner':0.03, ' Warren':0.02, ' Warriors':0.02, ' WW':0.02, ' west':0.02, 'ł':0.02
+' music' -> ' musical':0.19, ' musician':0.16, ' Music':0.11, 'music':0.10, ' musicians':0.06, 'Music':0.06, ' audio':0.03, ' melodies':0.03, ' Mus':0.02, ' lyrics':0.02, ' Musical':0.02, ' dance':0.02
+' German' -> ' Germans':0.28, ' Germany':0.05, ' diesel':0.04, ' dem':0.04, ' Georg':0.04, ' don':0.03, ' DE':0.03, ' den':0.03, ' Gang':0.03, ' department':0.03, ' de':0.02, ' der':0.02
+' three' -> ' seven':0.12, ' nine':0.11, ' thirteen':0.10, ' six':0.08, ' five':0.06, ' eleven':0.05, ' four':0.04, ' twelve':0.04, ' thirty':0.03, ' Three':0.03, ' third':0.03, ' thrown':0.02
+' born' -> ' birth':0.29, 'born':0.07, '�':0.06, ' Born':0.05, ' :':0.05, ' birthday':0.04, ' .':0.04, ' Dean':0.03, ' fort':0.02, ' Montana':0.02, ' Carn':0.02, ' fourteen':0.02
+' University' -> ' U':0.10, ' university':0.10, ' u':0.09, ' universities':0.08, ' graduate':0.06, ' AU':0.05, ' undergraduate':0.05, 'uv':0.04, ' UB':0.04, ' uncle':0.03, ' degree':0.03, ' @':0.02
+' film' -> ' filmed':0.21, ' films':0.21, ' filming':0.13, ' Film':0.09, ' cinemat':0.06, ' FM':0.05, ' Films':0.04, ' Cinema':0.02, ' latter':0.01, ' filmmakers':0.01, ' cinema':0.01, 'F':0.01
+' he' -> ' He':0.19, ' him':0.17, 'he':0.17, ' his':0.06, ' *':0.06, 'HS':0.03, ' she':0.03, ' His':0.03, ' himself':0.02, 'hs':0.02, ' SH':0.02, 'de':0.01
+' ran' -> ' runs':0.14, ' run':0.10, ' couldn':0.05, ' didn':0.05, 'uan':0.04, ' ranch':0.04, 'uj':0.04, 'ran':0.04, ' running':0.03, 'uber':0.03, ' Uran':0.03, ' uranium':0.03
+' water' -> ' Water':0.46, 'water':0.19, ' waters':0.13, ' Waters':0.03, ' underwater':0.03, ' Wat':0.02, ' wet':0.02, ' watershed':0.01, ' Aqu':0.01, ' war':0.01, ' w':0.01, ' WW':0.01
+' church' -> ' churches':0.11, ' parish':0.10, ' Church':0.08, ' clergy':0.07, ' sheep':0.05, ' priest':0.04, ' Baptist':0.04, ' Priest':0.03, ' priests':0.03, ' eighth':0.03, ' *':0.03, ' gospel':0.03

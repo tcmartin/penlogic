@@ -1,0 +1,6 @@
+# large intermediate data; regenerate with the scripts
+cache/*.npz
+cache/*.npy
+cache/*.u32
+cache/vocab_*.json
+__pycache__/

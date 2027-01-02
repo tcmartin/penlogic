@@ -1,0 +1,21 @@
+# glimmer_ov_early: summed OV circuit of all attention heads in the early third of layers, row z-scored, diagonal removed
+' France' -> ' displays':0.05, ' dimensional':0.05, ' Upon':0.04, ' Abdul':0.04, ' Presidential':0.04, ' dimensions':0.04, ' Min':0.04, ' Without':0.04, ' chances':0.03, ' Nik':0.03, ' Class':0.03, ' Association':0.03
+' Paris' -> ' mentions':0.06, ' names':0.05, ' link':0.05, ' metropolitan':0.05, ' beats':0.05, ' matches':0.05, ' instrument':0.04, ' poor':0.03, ' lists':0.03, ' options':0.03, ' refers':0.03, ' dimensional':0.03
+' king' -> ' att':0.08, ' shoots':0.07, ' sexual':0.06, ' Sean':0.04, ' perform':0.04, ' Arg':0.04, ' performance':0.03, ' formation':0.03, ' rely':0.03, ' Shawn':0.03, ' itself':0.03, ' cash':0.03
+' river' -> ' upper':0.06, ' judgment':0.05, ' dig':0.05, ' festivals':0.05, ' �':0.04, ' Pand':0.04, ' Warriors':0.04, ' str':0.04, ' Bou':0.04, ' Sara':0.03, ' Wonder':0.03, 'etta':0.03
+' January' -> ' assessment':0.06, 'tered':0.05, ' autumn':0.05, 'ison':0.04, ' admission':0.04, ' dream':0.04, ' Krist':0.04, ' Madison':0.04, 'ston':0.04, ' monarch':0.04, ' Brock':0.04, ' Dream':0.03
+' (' -> ' Hamilton':0.06, ' history':0.05, ' Pul':0.05, 'án':0.04, ' Gra':0.04, ' Graham':0.04, ' evolved':0.03, 'ez':0.03, ' Esc':0.03, ' Hop':0.03, ' whale':0.03, 'HS':0.03
+' def' -> ' Lynch':0.07, 'ward':0.06, ' Creek':0.06, 'cor':0.04, ' kingdom':0.04, 'án':0.04, ' exchanged':0.03, ' custody':0.03, ' hyper':0.03, 'urs':0.03, ' disco':0.03, 'idd':0.03
+' the' -> 'get':0.06, ' Fall':0.05, ' typically':0.04, ' chest':0.04, 'kan':0.04, ' boy':0.04, ' dance':0.04, ' tag':0.04, ' Ca':0.03, 'board':0.03, 'fire':0.03, ' cl':0.03
+' computer' -> ' strictly':0.05, ' entity':0.05, ' collapse':0.04, ' declaration':0.04, ' arose':0.04, ' Monroe':0.04, ' Whitney':0.04, ' invested':0.04, ' archae':0.04, 'izes':0.04, ' Technical':0.04, ' Finnish':0.03
+' war' -> ' ends':0.09, 'board':0.05, ' Cl':0.04, ' Effects':0.04, ' chicken':0.04, ' ally':0.03, ' defence':0.03, ' Railway':0.03, ' Hughes':0.03, ' party':0.03, ' Urban':0.03, ' UK':0.03
+' music' -> 'illo':0.05, 'anton':0.05, ' door':0.05, ' pound':0.04, 'ando':0.04, 'ib':0.04, 'ula':0.04, 'eros':0.03, ' reflection':0.03, 'ich':0.03, ' ne':0.03, 'ond':0.03
+' German' -> ' death':0.13, ' assass':0.04, ' dimensions':0.04, 'back':0.04, ' election':0.04, ' unrest':0.04, ' climate':0.03, ' knee':0.03, ' promotion':0.03, ' political':0.03, 'gar':0.03, ' revival':0.03
+' three' -> ' Money':0.09, ' Winchester':0.07, ' Steam':0.06, ' Stanford':0.04, ' Emmy':0.04, ' Clarke':0.04, ' ash':0.04, 'iform':0.03, ' Literary':0.03, ' Canterbury':0.03, 'wine':0.03, 'ines':0.03
+' born' -> 'sk':0.11, 'illo':0.05, ' Racing':0.04, 'ovic':0.04, ' chess':0.04, ' closest':0.04, ' jet':0.03, ' bills':0.03, ' immigration':0.03, ' rugby':0.03, ' Crazy':0.03, 'vers':0.03
+' University' -> ' Leslie':0.05, 'mi':0.05, ' lyrics':0.05, 'ii':0.04, 'AF':0.04, 'ds':0.04, ' himself':0.04, ' lyric':0.04, ' Alan':0.03, ' Jason':0.03, 'like':0.03, 'arg':0.03
+' film' -> 'asy':0.06, ' oriented':0.06, ' Veronica':0.05, ' Great':0.04, ' Gust':0.04, 'adar':0.04, ' See':0.04, ' unlike':0.03, ' objects':0.03, ' symbols':0.03, 'ok':0.03, ' Squad':0.03
+' he' -> 'jo':0.06, 'zer':0.05, ' addition':0.05, 'hy':0.04, ' hunt':0.04, ' Emily':0.03, 'ense':0.03, 'aders':0.03, 'ati':0.03, 'ong':0.03, 'kin':0.03, 'vel':0.03
+' ran' -> ' Visual':0.06, ' German':0.06, ' publicity':0.05, ' humour':0.04, ' Jack':0.04, ' visual':0.04, ' previous':0.04, ' skull':0.04, ' Model':0.04, ' Glass':0.04, ' ass':0.03, ' mine':0.03
+' water' -> ' Delta':0.06, ' Harold':0.05, ' infection':0.05, ' cycle':0.05, 'alled':0.05, ' thunder':0.04, ' controller':0.04, ' client':0.04, ' sexuality':0.03, ' Cav':0.03, ' franchise':0.03, 'ó':0.03
+' church' -> 'elled':0.08, ' Games':0.05, 'asts':0.05, ' Hammer':0.04, ' Hem':0.04, ' Romania':0.04, 'kas':0.04, ' featuring':0.03, 'krit':0.03, ' desert':0.03, ' Comic':0.03, ' depiction':0.03

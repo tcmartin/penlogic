@@ -1,0 +1,5 @@
+capital {'offset': 10, 'head': 0, 'fused': 2, 'n': 18, 'n_all': 40}
+language {'offset': 20, 'head': 20, 'fused': 20, 'n': 24, 'n_all': 26}
+plural {'offset': 1, 'head': 13, 'fused': 13, 'n': 15, 'n_all': 20}
+past {'offset': 11, 'head': 8, 'fused': 15, 'n': 20, 'n_all': 24}
+opposite {'offset': 1, 'head': 14, 'fused': 12, 'n': 24, 'n_all': 24}

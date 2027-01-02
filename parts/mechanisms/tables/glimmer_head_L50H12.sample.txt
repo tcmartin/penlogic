@@ -1,0 +1,20 @@
+# Glimmer head L50H12, best head for ['adj_country']; rows kept: 11974 of 12000
+' France' -> ' France':9.8, ' Frances':8.0, 'FR':7.6, ' Fran':7.5, ' Franz':7.2
+' Japan' -> ' Japan':10.8, ' Jason':9.0, '.J':8.2, ' Japanese':7.3, ' Tokyo':6.9
+' Paris' -> ' Paris':12.5, ' AR':8.0, ' Louis':6.9, ' France':6.8, ' Par':6.8
+' January' -> ' Jan':12.3, ' January':8.3, ' Janet':7.8, ' Ian':7.5, ' Juan':7.4
+' Monday' -> ' Monday':7.4, ' One':6.5, ' Week':6.4, ' Weekly':6.1, ' Mon':6.1
+' three' -> ' Three':18.7, ' Four':11.3, ' Third':11.0, ' Two':11.0, ' Triple':10.4
+' first' -> ' First':16.8, ' Second':10.9, ' Last':8.2, ' Third':7.7, ' Next':6.9
+' good' -> ' Good':16.3, ' AD':6.2, ' Better':6.0, ' Bu':5.9, ' Best':5.5
+' king' -> ' King':12.7, ' Kings':10.9, ' Kingdom':8.5, '.K':7.4, ' Wang':7.4
+' river' -> ' River':12.7, ' Rivers':8.4, ' Rio':7.7, ' IV':7.0, ' Rice':6.1
+' walk' -> ' Walk':13.7, ' Wal':9.8, ' Walker':9.7, ' Work':6.8, ' Walter':5.9
+' run' -> ' Run':16.3, ' Ran':10.5, ' Ron':7.7, '.R':5.8, ' Ryan':5.7
+' city' -> ' City':9.5, ' Big':7.6, ' Little':5.4, ' New':5.2, ' Great':5.1
+' dog' -> ' Dog':14.1, ' Bag':7.4, ' Bog':7.1, ' Big':6.3, ' Bull':5.8
+' big' -> ' Big':22.8, ' Little':10.0, ' Great':9.7, ' Large':9.1, ' Small':8.8
+'5' -> ' Five':9.3, ' PS':8.0, ' Fifth':8.0, ' SMS':6.3, ' HMS':6.0
+' north' -> ' North':11.0, ' Nord':8.9, ' Nor':7.4, ' Northern':6.9, ' Northwest':6.9
+' he' -> ' He':11.0, ' Him':9.2, '.H':8.5, 'HS':7.6, ' Hep':7.6
+' war' -> ' War':11.7, ' Wars':10.0, ' WW':8.6, ' Warriors':8.2, ' Warren':8.2

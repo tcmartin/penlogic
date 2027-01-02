@@ -1,0 +1,8 @@
+[     4s] train 97649337 eval 319360
+[   231s] trigrams with eval context 42419704
+[   256s] trigram types 7289275 contexts 81928
+[   273s] distinct trigram types (all) 36799851
+[   281s] bigram types 9846886
+[   283s] tune tokens 255486 bits/token 7.7714 bits/byte 1.7285 | bigram-only bits/byte 1.9666
+[   283s] heldout tokens 63872 bits/token 7.7146 bits/byte 1.797 | bigram-only bits/byte 2.0365
+[   284s] done

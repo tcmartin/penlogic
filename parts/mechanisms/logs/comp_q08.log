@@ -1,0 +1,25 @@
+[     5s] L0: 2 writers, 3 readers so far
+[    11s] L1: 4 writers, 6 readers so far
+[    16s] L2: 6 writers, 9 readers so far
+[    19s] L3: 8 writers, 14 readers so far
+[    23s] L4: 10 writers, 17 readers so far
+[    26s] L5: 12 writers, 20 readers so far
+[    29s] L6: 14 writers, 23 readers so far
+[    33s] L7: 16 writers, 28 readers so far
+[    36s] L8: 18 writers, 31 readers so far
+[    39s] L9: 20 writers, 34 readers so far
+[    41s] L10: 22 writers, 37 readers so far
+[    44s] L11: 24 writers, 42 readers so far
+[    49s] L12: 26 writers, 45 readers so far
+[    51s] L13: 28 writers, 48 readers so far
+[    55s] L14: 30 writers, 51 readers so far
+[    60s] L15: 32 writers, 56 readers so far
+[    66s] L16: 34 writers, 59 readers so far
+[    70s] L17: 36 writers, 62 readers so far
+[    74s] L18: 38 writers, 65 readers so far
+[    81s] L19: 40 writers, 70 readers so far
+[    86s] L20: 42 writers, 73 readers so far
+[    90s] L21: 44 writers, 76 readers so far
+[    93s] L22: 46 writers, 79 readers so far
+[    99s] L23: 48 writers, 84 readers so far
+[   131s] done (48, 84)

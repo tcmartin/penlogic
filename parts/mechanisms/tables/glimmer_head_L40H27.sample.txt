@@ -1,0 +1,20 @@
+# Glimmer head L40H27, best head for ['country_capital', 'capital_country', 'country_adj']; rows kept: 10689 of 12000
+' France' -> ' France':13.7, ' French':13.5, ' Paris':9.2, ' European':8.0, ' Europe':7.3
+' Japan' -> ' Japan':16.8, ' Japanese':16.3, ' Tokyo':14.2, ' Hiro':9.2, ' Asian':8.0
+' Paris' -> ' France':11.9, ' French':11.9, ' Paris':11.8, ' Tokyo':6.6, ' Madrid':6.0
+' January' -> ' Irish':5.7, ' Saudi':5.6, ' Iran':5.4, ' Ireland':5.2, ' Texas':4.5
+' Monday' -> ' Kenneth':4.6, ' Yorkshire':4.1, ' Alabama':3.9, ' Toronto':3.9, ' Nashville':3.9
+' three' -> ' Quebec':7.3, ' Swiss':6.0, ' Switzerland':6.0, ' French':5.7, ' Danish':5.4
+' first' -> ' Belarus':6.2, ' Quebec':6.0, ' Armenian':5.9, ' Belgian':5.9, ' Korean':5.7
+' good' -> ' Belgian':5.7, ' German':5.4, ' Belgium':5.3, ' Maryland':5.2, ' British':4.8
+' king' -> ' royal':6.7, ' Amazon':6.1, ' palace':5.7, ' Royal':5.4, ' judicial':5.1
+' river' -> ' river':9.3, ' rivers':7.5, ' River':7.0, ' boat':5.3, ' Rivers':5.2
+' walk' -> ' corporate':4.9, ' Malaysia':4.8, ' Philadelphia':4.8, ' Minneapolis':4.3, ' England':4.2
+' run' -> ' Russian':6.2, ' Russia':6.1, ' Moscow':6.0, ' Toronto':5.7, ' Berlin':5.6
+' city' -> ' city':12.3, ' urban':9.7, ' City':9.5, ' cities':8.7, ' Urban':7.9
+' dog' -> ' Germany':8.9, ' German':8.3, ' Germans':7.1, ' Berlin':6.9, ' Munich':5.3
+' big' -> ' Swiss':5.6, ' Boston':5.1, ' Stockholm':4.5, ' Switzerland':4.3, ' Dutch':4.3
+'5' -> ' Russian':6.0, ' Spanish':6.0, ' African':5.7, ' Africa':5.4, ' Windows':5.3
+' north' -> ' Canadian':8.0, ' Canada':6.8, ' Alberta':6.3, ' Australian':6.2, ' Danish':5.8
+' he' -> ' Lebanon':5.5, ' Arabic':4.2, ' Senate':4.2, ' England':4.2, ' London':4.2
+' war' -> ' Foreign':6.5, ' diplomatic':5.9, ' foreign':5.9, ' military':5.9, ' Egyptian':5.8

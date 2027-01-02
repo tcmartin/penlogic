@@ -1,0 +1,20 @@
+# Glimmer head L51H18, best head for ['capitalize']; rows kept: 11995 of 12000
+' France' -> ' Force':7.9, ' Centre':6.7, ' Culture':6.6, ' Defence':6.3, ' Fr':6.2
+' Japan' -> ' Journal':8.3, ' Just':7.5, ' Hop':7.3, ' Je':7.0, ' Jud':6.5
+' Paris' -> ' Park':8.6, ' Par':7.9, ' Char':6.5, ' Var':6.5, ' Classic':6.3
+' January' -> ' Jan':7.2, ' Ban':6.4, ' Initial':6.4, ' Jo':6.3, ' Joint':6.1
+' Monday' -> ' Mon':10.9, ' Monument':7.1, ' Conference':5.8, ' Board':5.7, ' Week':5.6
+' three' -> ' Three':17.2, ' Third':10.6, ' Four':9.5, ' Thirty':9.3, ' Five':9.2
+' first' -> ' First':18.9, ' Second':11.4, ' Last':9.5, ' Primary':8.4, ' Third':8.3
+' good' -> ' Good':19.8, ' Bad':7.8, ' Food':6.8, ' Sad':6.5, ' Strong':6.2
+' king' -> ' King':13.4, ' Reg':8.1, ' Sing':7.4, ' Ring':7.4, ' Ever':6.9
+' river' -> ' River':16.6, ' Rivers':7.7, ' Service':6.9, ' Div':6.4, ' Never':6.3
+' walk' -> ' Walk':22.6, ' Work':10.1, ' Walker':8.5, ' Wal':8.0, ' Talk':7.9
+' run' -> ' Run':27.1, ' Ran':11.5, ' Burn':9.3, ' Gun':7.7, ' Ride':7.4
+' city' -> ' City':17.9, ' Community':7.1, ' Ship':7.0, ' Urban':6.5, ' Town':6.3
+' dog' -> ' Dog':21.5, ' Bag':9.8, ' Tag':8.9, ' Bog':7.9, ' Ag':7.4
+' big' -> ' Big':17.8, ' Sig':8.8, ' Bag':7.9, ' Meg':7.7, ' Large':7.3
+'5' -> ' Five':10.1, ' Play':7.7, ' Sales':7.1, ' Side':7.0, ' Fifth':6.6
+' north' -> ' North':14.8, ' Nord':7.7, ' Nor':7.4, ' South':7.2, ' Light':7.0
+' he' -> ' He':13.2, ' Hel':8.1, ' Heavy':7.4, ' Him':7.3, ' House':7.2
+' war' -> ' War':18.0, ' Wars':9.9, ' Var':8.8, ' Star':7.1, ' Gun':6.8
