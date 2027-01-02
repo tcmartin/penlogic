@@ -30,6 +30,18 @@ def main():
             m = req.pop("method")
             if m == "frames":
                 out = {"frames": _plain(_frames(req["text"], main_only=req.get("main_only", False)))}
+            elif m == "passage":
+                try:
+                    from nnstruct import passage_state
+                except ImportError:
+                    out = {"error": "no passage_state in this structure freeze"}
+                else:
+                    st = passage_state(req["text"])
+                    q = st.get("question") or {}
+                    a = q.get("answer")
+                    out = {"answer": _plain(a) if a is not None else None, "asks": q.get("asks"),
+                           "numbers_unused": (q.get("check") or {}).get("numbers_unused"),
+                           "confidence": _plain(q.get("confidence")), "n_events": len(st.get("events") or [])}
             elif m == "canonical":
                 r = _canonical(req["text"])
                 out = {"text": r if isinstance(r, str) else (r[0] if r else None)}

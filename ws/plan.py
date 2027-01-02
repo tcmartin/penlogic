@@ -484,6 +484,37 @@ class Workspace:
         raise last_err or Fail(f"no operation for: {phrase}")
 
 
+def passage_reading(ws, pending, outs):
+    """Statements nothing read and a quantity question nothing read are replayed together by the structure layer's
+    passage state (who has what after each sentence); if it answers the question with every stated number used,
+    the statements become facts of the discourse and the question gets that answer. Marked 'passage' for the arbiter."""
+    import chat as _chat
+    qs = [(cl, slot) for cl, slot in pending if re.match(r"\s*how (?:many|much)\b", cl, re.I) and cl.rstrip().endswith("?")]
+    st = [(cl, slot) for cl, slot in pending if not cl.rstrip().endswith("?")]
+    if len(qs) != 1 or not st:
+        return
+    from ws import workers
+    q = qs[0][0].strip()
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", ws.flow.text or ws.rest) if x.strip()]
+    story = [x for x in sents[:next((i for i, x in enumerate(sents) if x.rstrip("?.! ") == q.rstrip("?.! ")), len(sents))]
+             if not x.endswith("?")]
+    text = " ".join(story) + " " + q                   # the whole story before the question, not only unread parts
+    r = workers.get("struct").call("passage", timeout=60, text=text)
+    ws.trace.append(("passage", text[:80], {k: r.get(k) for k in ("answer", "asks", "numbers_unused", "error")}))
+    if r.get("error") or r.get("answer") is None or r.get("numbers_unused"):
+        return
+    from flow import clean as _clean
+    v = r["answer"]
+    if isinstance(v, str) and re.fullmatch(r"-?\d+(?:\.\d+)?", v):
+        v = float(v) if "." in v else int(v)
+    qs[0][1][:] = [v, True, None]
+    ws.flow.hist.append(v)
+    for _, slot in st:
+        outs[:] = [o for o in outs if o is not slot]
+        slot[:] = [None, True, "__fact__"]
+    ws.stats["passage"] = ws.stats.get("passage", 0) + 1
+
+
 def show(v):
     if isinstance(v, (Grid, Program)):
         return str(v)
@@ -623,6 +654,9 @@ def run(ws):
         if len(left) == len(pending):
             break
         pending = left
+    if pending and on("passage"):
+        passage_reading(ws, pending, outs)
+        pending = [(cl, slot) for cl, slot in pending if slot[0] is None and slot[2] is None and slot[1] is not True]
     if pending:
         raise Fail("unresolved: " + pending[0][0])
     if formats:

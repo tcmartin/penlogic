@@ -18,6 +18,7 @@ WS_OFF is a comma-separated list of pieces to turn off:
     imagenet  the ImageNet-1k classifier (imagenet-freeze-1) fused with Imagenette; uncertain labels are refused
     arbiter central arbitration: refuse unless the calibrated P(right) > 2/3 (ws/arbiter.py, ws/arbiter.json)
     framereader  unread clauses read through their structure frame and the operation lexicon (ws/framereader.py)
+    passage unread statements and a quantity question replayed by the structure layer's passage state (freeze-4)
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
