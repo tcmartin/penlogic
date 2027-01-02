@@ -467,3 +467,4 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   lookups whose answer is the supplement article (Tim Berners-Lee, Oxygen, George Washington…): the
   supplement's long opening paragraphs lose the merged BM25 top-k to shorter main-index passages. Fix:
   each index keeps its own best hits (all 25 lead hits from each; k/2 passage hits from the supplement).
+  With the fix (main+v2): **supplement-only recall 0.85 (lead hits 0.75), old-shard 0.88 (lead hits 0.59)**.
