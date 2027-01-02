@@ -1,0 +1,13 @@
+training 1428 held out 427 final True
+shorter word broader 161 ties 56
+earlier token broader 274
+aligned input direction 300 parent 189 hard 159
+aligned old direction 337 parent 256 hard 211
+aligned all direction 338 parent 283 hard 237
+gains and losses [(42, 15), (45, 19)]
+without matched products 284 237
+shuffled input direction 197 parent 106 hard 93
+shuffled old direction 206 parent 83 hard 90
+shuffled all direction 202 parent 78 hard 84
+gains and losses [(41, 46), (48, 54)]
+without matched products 91 95
