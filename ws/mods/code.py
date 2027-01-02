@@ -29,7 +29,10 @@ def icl_examples(ws):
 def icl(ws, x, examples=None):
     """nonneural-icl's answer for x from the request's examples: dict with answer/confidence/refused/kind."""
     ex = examples if examples is not None else icl_examples(ws)
-    r = workers.get("icl").call("solve", timeout=420, examples=ex, query=x)
+    w = workers.get("icl")
+    limit = 90 if getattr(w, "warm", False) else 420       # the first word task builds tables; later searches get 90 s
+    r = w.call("solve", timeout=limit, examples=ex, query=x)
+    w.warm = r.get("error") != "timeout"
     ws.trace.append(("icl", "solve", {k: r.get(k) for k in ("answer", "confidence", "refused", "kind", "program", "error")}))
     if r.get("confidence") is not None and not r.get("error"):
         ws.stats["icl_lowconf"] = ws.stats.get("icl_lowconf", 0) + (1 if r["confidence"] < 0.8 else 0)
