@@ -4,7 +4,9 @@ classify(path) -> top-5 classes with softmax probabilities and the top-1 margin.
 import json, os, sys, warnings
 warnings.filterwarnings("ignore")
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "ext", "imagenet", "imagenet")
+sys.path.insert(0, HERE)
+import partdirs as _parts  # noqa: E402  (ws/partdirs.py: live part folders in the unified tree)
+ROOT = os.path.join(_parts.path("visual"), "imagenet")   # parts/visual/imagenet (live nonneural-visual)
 sys.path.insert(0, ROOT)
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -47,7 +49,7 @@ def classify(path=None, b64=None):
 
 
 def main():
-    commit = open(os.path.join(HERE, "ext", "imagenet", "COMMIT")).read().strip()[:7]
+    commit = _parts.version("visual")
     print(json.dumps({"ready": True, "commit": commit}), flush=True)
     for line in sys.stdin:
         try:

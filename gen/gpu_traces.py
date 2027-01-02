@@ -6,7 +6,7 @@ run file in the self-training format, so gen/learn_cond.py can learn from the ve
 """
 import json, sys, time
 from pathlib import Path
-sys.path.insert(0, "/home/trevor/Projects/Research/nonneural-gpu")
+sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))), "parts", "gpu"))
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 from gpud.adapters import arc as gpu_arc

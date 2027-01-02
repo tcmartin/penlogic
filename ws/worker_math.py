@@ -1,12 +1,14 @@
-"""Maths worker: penlogic-math (frozen at 011a4e7) plus a small plain-English expression reader.
+"""Maths worker: penlogic-math (parts/math, live) plus a small plain-English expression reader.
 
 Methods: word_problem(text) -> GSM8K-style solver; expression(text) -> MATH handlers, then SymPy on
 the expression read from plain English (linear equations, powers, percentages, words for operators).
 """
 import json, re, subprocess, sys, warnings
 warnings.filterwarnings("ignore")
-MATH = "/home/trevor/Projects/Research/penlogic-math"
-FREEZE = "011a4e7"
+import os  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import partdirs as _parts  # noqa: E402  (ws/partdirs.py: live part folders in the unified tree)
+MATH = _parts.path("math")          # parts/math (live penlogic-math)
 FILES = ["mathsolve.py", "latexmath.py", "gsm_solver.py", "gsm_weights.json"]
 sys.path.insert(0, MATH)
 
@@ -14,7 +16,7 @@ import sympy as sp  # noqa: E402
 import mathsolve, gsm_solver  # noqa: E402
 
 MODEL, THR = gsm_solver.load_model()
-frozen = subprocess.run(["git", "-C", MATH, "diff", "--quiet", FREEZE, "--"] + FILES).returncode == 0
+frozen = _parts.version("math")
 
 NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
 

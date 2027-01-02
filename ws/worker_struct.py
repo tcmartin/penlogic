@@ -4,9 +4,9 @@ one quantity one frame captures, reworded canonically ("Kim was handed 3 apples 
 Its own process: the models take ~420 MB."""
 import json, os, sys, warnings
 warnings.filterwarnings("ignore")
-ROOT = os.environ.get("WS_STRUCT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "ext", "structure")
-if not os.path.exists(os.path.join(ROOT, "COMMIT")):
-    ROOT = "/home/trevor/Projects/Research/nonneural-structure"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import partdirs as _parts  # noqa: E402  (ws/partdirs.py: live part folders in the unified tree)
+ROOT = _parts.path("structure", "WS_STRUCT_DIR")   # parts/structure (live nonneural-structure)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "downstream"))
 from nnstruct import frames as _frames  # noqa: E402
@@ -22,7 +22,7 @@ def _plain(x):
 
 
 def main():
-    commit = open(os.path.join(ROOT, "COMMIT")).read().strip()[:7] if os.path.exists(os.path.join(ROOT, "COMMIT")) else "live"
+    commit = _parts.version("structure")
     print(json.dumps({"ready": True, "commit": commit}), flush=True)
     for line in sys.stdin:
         try:

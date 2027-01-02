@@ -4,7 +4,7 @@ Prints top-1 precision and coverage by softmax-probability threshold and by top-
 import json, os, sys
 import numpy as np, torch
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "ext", "imagenet", "imagenet")
+ROOT = os.path.join(os.path.dirname(HERE), "parts", "visual", "imagenet")
 sys.path.insert(0, ROOT)
 import pipeline  # noqa: E402
 FD = "/srv/ai/projects/nonneural-visual/imagenet/feat"

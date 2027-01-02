@@ -6,7 +6,9 @@ A separate process because penlogic-math's module names clash with PenLogic's.
 """
 import json, os, sys, warnings
 warnings.filterwarnings("ignore")
-ROOT = "/home/trevor/Projects/Research/penlogic-math"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import partdirs as _parts  # noqa: E402  (ws/partdirs.py: live part folders in the unified tree)
+ROOT = _parts.path("math")
 sys.path.insert(0, ROOT)
 try:
     os.chdir(ROOT)

@@ -7,7 +7,7 @@ so the workspace can classify one photo without the training set.
 import numpy as np
 from pathlib import Path
 
-U = Path("/home/trevor/Projects/Research/nonneural-visual/understand")
+U = Path(__file__).resolve().parent.parent / "parts" / "visual" / "understand"
 d = np.load(U / "features_kmeans1600.npz")
 Xtr, ytr, Xva, yva = d["Xtr"].astype(np.float64), d["ytr"], d["Xva"], d["yva"]
 mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6

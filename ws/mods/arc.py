@@ -17,7 +17,7 @@ def solved(ws):
         ws.cache["arc"] = MEMO[key]
     if "arc" not in ws.cache:
         import os, sys
-        pin = os.environ.get("WS_ARC_DIR") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ext", "arc4")
+        pin = os.environ.get("WS_ARC_DIR") or "-"   # default: the unified tree's own arcsolve/ (live arc branch)
         if os.path.exists(os.path.join(pin, "arcsolve")) and pin not in sys.path:
             sys.path.insert(0, pin)        # arc-freeze-4's arcsolve/ (pinned export, ws/pin_ext.sh); else the in-tree copy
         from arcsolve.main import solve

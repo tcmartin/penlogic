@@ -648,6 +648,9 @@ def arc_ops(cost=0.035):
     the pools on the probe grids."""
     import sys, os
     vend = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "vendor")
+    uni = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+    if os.path.isdir(os.path.join(uni, "arcsolve")) and os.path.isdir(os.path.join(uni, "parts")):
+        vend = uni      # unified tree: the live ARC part (arcsolve/ at the repo root), not a vendored export
     if not os.path.isdir(os.path.join(vend, "arcsolve")):
         return {}
     if vend not in sys.path:

@@ -1,17 +1,17 @@
-"""Code worker: penlogic-code (frozen at 177248f) writes a function from examples; run() executes it
+"""Code worker: penlogic-code (parts/code, live) writes a function from examples; run() executes it
 in the same sandbox style (isolated interpreter, no network, CPU and memory limits)."""
 import ast, json, os, subprocess, sys, tempfile, warnings
 warnings.filterwarnings("ignore")
-_PIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ext", "code6")   # code-freeze-6 (846b198), ws/pin_ext.sh
-CODE = os.environ.get("WS_CODE_DIR") or (_PIN if os.path.exists(os.path.join(_PIN, "COMMIT")) else "/home/trevor/Projects/Research/penlogic-code")
-FREEZE = "846b198" if CODE == _PIN else "177248f"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import partdirs as _parts  # noqa: E402  (ws/partdirs.py: live part folders in the unified tree)
+CODE = _parts.path("code")          # parts/code (live penlogic-code)
 FILES = ["solve.py", "synth.py", "tasks.py", "retrieve.py", "prior.py", "recur.py", "sandbox.py", "checks.py"]
 sys.path.insert(0, CODE)
 os.chdir(CODE)
 
 import solve, prior, retrieve, tasks, sandbox  # noqa: E402
 
-frozen = subprocess.run(["git", "-C", CODE, "diff", "--quiet", FREEZE, "--"] + FILES).returncode == 0
+frozen = _parts.version("code")   # unified commit of parts/code
 PRIOR = prior.Prior.load()
 RETR = retrieve.Retriever.load()
 

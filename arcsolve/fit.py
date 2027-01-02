@@ -649,7 +649,9 @@ def _icl_solver():
     global _ICL_S
     if _ICL_S is None:
         import os, sys
-        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", ICL_ROOT)
+        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "parts", "icl")
+        if not os.path.isdir(root):       # outside the unified tree: the vendored copy
+            root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", ICL_ROOT)
         if root not in sys.path:
             sys.path.insert(0, root)
         if _numpy() is None:

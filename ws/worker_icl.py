@@ -7,18 +7,15 @@ first word task) and so a slow search can be killed.
 """
 import json, os, subprocess, sys, warnings
 warnings.filterwarnings("ignore")
-LIVE = "/home/trevor/Projects/Research/nonneural-icl"
-PINNED = os.environ.get("WS_ICL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "icl-pinned")   # ws/pin_icl.sh
-ICL = PINNED if os.path.exists(os.path.join(PINNED, "COMMIT")) else LIVE
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import partdirs as _parts  # noqa: E402  (ws/partdirs.py: live part folders in the unified tree)
+ICL = _parts.path("icl")            # parts/icl (live nonneural-icl)
 sys.path.insert(0, ICL)
 os.chdir(ICL)
 
 from icl import api  # noqa: E402
 
-if ICL == PINNED:
-    COMMIT = open(os.path.join(PINNED, "COMMIT")).read().strip()[:7]
-else:
-    COMMIT = subprocess.run(["git", "-C", ICL, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+COMMIT = _parts.version("icl")
 
 
 def _plain(v):
