@@ -264,9 +264,47 @@ def fit_pool_cut(tag, cuts=(0.67, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95)):
 
 
 
+def choose_list(tag, candidates):
+    """Pick a veto list among named candidates by leave-one-set-out on the calibration pool; writes arbiter.json."""
+    rows = pool_rows(tag)
+    sets = sorted({r["split"] for r in rows})
+
+    def util(veto, rs):
+        g = []
+        for r in rs:
+            if r["g"] == "refuse":
+                g.append("refuse")
+                continue
+            pres = {k for k, v in r.get("stats", {}).items() if v}
+            g.append("refuse" if pres & set(veto) else r["g"])
+        return utility(g)
+    for n, v in candidates.items():
+        print(f"  {n:34s}", {s: util(v, [r for r in rows if r["split"] == s]) for s in sets})
+    tot = 0
+    for held in sets:
+        tr = [r for r in rows if r["split"] != held]
+        best = max(candidates, key=lambda n: (util(candidates[n], tr), -len(candidates[n])))
+        u = util(candidates[best], [r for r in rows if r["split"] == held])
+        tot += u
+        print(f"  leave out {held}: choose {best} -> {u}")
+    best = max(candidates, key=lambda n: (util(candidates[n], rows), -len(candidates[n])))
+    print(f"  leave-one-set-out total {tot}; chosen on the whole pool: {best}")
+    m = json.loads((HERE / "arbiter.json").read_text())
+    m.update({"veto": {k: [0, 0] for k in candidates[best]}, "mode": "veto list chosen by leave-one-set-out on the pool",
+              "pool": sets, "fitted_on": tag, "choice": best, "loso_total": tot})
+    (HERE / "arbiter.json").write_text(json.dumps(m, indent=1))
+
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "fit":
         main(sys.argv[2])
+    elif sys.argv[1] == "choose":
+        cur = set(json.loads((HERE / "arbiter.json").read_text())["veto"])
+        nos = cur - {"settle"}
+        choose_list(sys.argv[2], {"current": cur, "current-settle": nos, "current-settle+frame": nos | {"frame_reader"},
+                                  "current-settle+passage": nos | {"passage"}, "current+frame": cur | {"frame_reader"},
+                                  "current+frame+passage": cur | {"frame_reader", "passage"}})
     elif sys.argv[1] == "poolcut":
         fit_pool_cut(sys.argv[2])
     elif sys.argv[1] == "pool":
