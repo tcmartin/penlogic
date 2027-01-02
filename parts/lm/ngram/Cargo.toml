@@ -1,0 +1,15 @@
+[package]
+name = "ngram"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cdivsufsort = "2.0.0"
+memmap2 = "0.9.12"
+rustc-hash = "2.1.5"
+
+[profile.release]
+opt-level = 3
+debug = false
+lto = "thin"
+codegen-units = 1
