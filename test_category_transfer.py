@@ -57,3 +57,15 @@ class Links(TestCase):
             "can't infer",
             ask("Rules: bird -> amber; fish -> cobalt. Question: Route a qxyzzword."),
         )
+
+    @skipUnless((ROOT / "wide/label-kernel.json").exists(), "local weights required")
+    def test_labels_into_rules(self):
+        history = [
+            turn("Learn labels: piano -> L; trumpet -> L; red -> Q; blue -> Q"),
+            turn("Rules: L -> west; Q -> east; east -> gate 3; west -> gate 9"),
+        ]
+        result = chat.respond(history + [turn("Route green using my labels.")])[0]
+        self.assertIn("green → q → east → gate 3", result)
+        self.assertIn(
+            "can't match", handle([history[-1], turn("Route green using my labels.")])
+        )

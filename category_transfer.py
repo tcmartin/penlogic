@@ -122,13 +122,19 @@ def question(text):
         )
 
 
-def rules(body, query):
+def rules(body, query, history=()):
+    suffix = re.search(r"(?i) using (?:my |the )?labels[.?!]*$", query)
+    if suffix:
+        query = query[: suffix.start()]
     lines = [x.strip() for x in re.split(r"[.;\n]", body.lower()) if x.strip()]
     if not 1 <= len(lines) <= 48:
         return
     graph = {}
     for line in lines:
         m = re.fullmatch(
+            r"([a-z][a-z0-9_-]{0,31}) *-> *([a-z0-9][a-z0-9 _-]{0,50})", line
+        )
+        m = m or re.fullmatch(
             r"(?:every |each |a |an |the )?("
             + WORD
             + r") (?:is (?:a|an) |-> )("
@@ -178,7 +184,15 @@ def rules(body, query):
         if term in graph.values():
             return "The rules stop at " + term + "."
         roots = sorted(set(graph) - set(graph.values()))
-        inferred = categories().choose(term, roots)
+        if suffix:
+            from weight_space import lesson
+
+            label = lesson([*history, dict(role="user", content="Classify: " + term)])
+            if not label or label.lower() not in graph:
+                return "I can't match a learned label to these rules."
+            inferred = label.lower()
+        else:
+            inferred = categories().choose(term, roots)
         if not inferred:
             return "I can't infer a starting category from those rules."
         path.append(inferred)
@@ -221,11 +235,13 @@ def handle(messages):
             ):
                 return
             return rules(
-                re.split(r"(?i)\s+question:\s*", prior.split(":", 1)[1])[0], text
+                re.split(r"(?i)\s+question:\s*", prior.split(":", 1)[1])[0],
+                text,
+                messages[:-1],
             )
         parts = re.split(r"(?i)\s+question:\s*", text.split(":", 1)[1], maxsplit=1)
         if len(parts) == 2:
-            return rules(*parts)
+            return rules(*parts, history=messages[:-1])
         if "->" in text or re.search(r"(?i)\bevery\b", text):
             return "Give me a starting word, for example “Route an eagle”."
     except (OSError, ValueError):
