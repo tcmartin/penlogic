@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/trevor/Projects/Research/nonneural-gpu/tests/test_grids.py", line 95, in <module>
+    res, header = g.call("grids.search", *pack_tasks(tasks), depth=depth, max_solutions=1000, info=True, **extra)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trevor/Projects/Research/nonneural-gpu/gpud/client.py", line 278, in call
+    raise KernelError(f"{kernel}: {h.get('error')}")
+gpud.client.KernelError: grids.search: AcceleratorError("CUDA error: an illegal memory access was encountered\nSearch for `cudaErrorIllegalAddress' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\n")
+== exit 1 : env PHASE=gpu FUSED=1 GRAPH=1 nice -n 10 /srv/ai/venvs/pytorch/bin/python -m tests.test_grids search /run/user/1001/nonneural-gpu/gpud.sock 400 2 train
+tasks 60 depth 3: identical 60, different 0; cpu 44.6 CPU-s (wall 256.5 s), service run 18.557686 s, wall 18.60 s, metrics {'oom_retries': 0, 'run_s': 18.557686, 'items': 1800332, 'items_per_s': 97012
+tasks 200 depth 3: identical 200, different 0; cpu 78.4 CPU-s (wall 395.8 s), service run 34.132104 s, wall 34.32 s, metrics {'oom_retries': 0, 'run_s': 34.132104, 'items': 3880560, 'items_per_s': 113
+{"t": "2027-01-01T18:18:33", "load1": 26.8, "kernel": "grids.icl_apply", "op": "arc:symbest_lr", "grids": 330, "identical": "330/330", "cpu_process_s": 0.403, "gpu_run_s": 0.773087, "speedup_run": 0.52, "peak_mb": 138, "chunks": 34}
+{"t": "2027-01-01T18:18:42", "load1": 26.9, "kernel": "grids.icl_apply", "op": "arc:symbest_4", "grids": 330, "identical": "330/330", "cpu_process_s": 0.626, "gpu_run_s": 1.080374, "speedup_run": 0.58, "peak_mb": 137, "chunks": 37}
+{"t": "2027-01-01T18:18:53", "load1": 26.6, "kernel": "grids.icl_apply", "op": "arc:symbest_8", "grids": 330, "identical": "330/330", "cpu_process_s": 0.907, "gpu_run_s": 1.789367, "speedup_run": 0.51, "peak_mb": 137, "chunks": 37}
+{"t": "2027-01-01T18:18:57", "load1": 26.8, "kernel": "grids.icl_apply", "op": "arc:symbest_rot", "grids": 330, "identical": "330/330", "cpu_process_s": 0.539, "gpu_run_s": 1.289989, "speedup_run": 0.42, "peak_mb": 137, "chunks": 37}
+{"t": "2027-01-01T18:19:01", "load1": 26.8, "kernel": "grids.icl_apply", "op": "arc:maj3", "grids": 330, "identical": "330/330", "cpu_process_s": 0.227, "gpu_run_s": 0.448596, "speedup_run": 0.51, "peak_mb": 15, "chunks": 6}
