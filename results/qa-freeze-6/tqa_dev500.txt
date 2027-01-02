@@ -1,0 +1,1 @@
+runs/tqa_dev500.jsonl: n=500 answered=62 EM-right=45 precision=0.726 accuracy(refusal=wrong)=0.090

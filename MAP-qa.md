@@ -390,3 +390,17 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
 - Cirrus stream: after 2 h 50 min, 1.39 M of ~7 M documents read, 120 k articles kept (8.6% of pages are
   missing from the HF dump; the share falls with page id). At this rate it finishes in ~11 h; supplement v2
   (all of it) is left for the next round. qa-freeze-6 stays pinned to v1.
+- Public numbers at qa-freeze-6 (held out until the tag; random 500-question samples because each question
+  costs ~10 s here):
+  - **TriviaQA** (rc.nocontext validation, 500 random of 9,960 unique questions; not the 11,313 "unfiltered"
+    dev set, which we don't have): answered 62, exact match 45 → **EM precision 0.726, EM accuracy 0.090**
+    (refusal = wrong).
+  - **NQ-open test** (the 3,610-question validation split used as test in open-domain QA; 500 random):
+    answered 35, exact match 5 → **EM precision 0.143, EM accuracy 0.010**. NQ's questions (lower case,
+    pop culture, "who played X in Y") are far from our calibration data: most answered ones are wrong
+    (an actor's character instead of the actor, a related singer). The confidence model is miscalibrated
+    there; the thresholds were chosen on our own sets.
+  - Published, for scale (Karpukhin et al. 2020, DPR, Table 4, test EM, neural readers): BM25 + BERT reader
+    NQ 32.6 / TriviaQA 52.4; ORQA 33.3 / 45.0; DPR 41.5 / 56.8. BM25 top-20 retrieval contains the answer
+    for 59.1% (NQ) / 66.9% (TriviaQA) of questions.
+- Common list (116) at qa-freeze-6: **50 answered, 49 right (0.98)**, refusal 0.57 (round 5: 42 / 41).
