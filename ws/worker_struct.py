@@ -1,4 +1,4 @@
-"""Structure worker: nonneural-structure (tag structure-freeze-1, pinned in ws/ext/structure by ws/pin_ext.sh).
+"""Structure worker: nonneural-structure (tag structure-freeze-4, pinned in ws/ext/structure by ws/pin_ext.sh).
 frames(text, main_only) -> predicate-argument frames with roles; canonical(text) -> each narrative sentence whose
 one quantity one frame captures, reworded canonically ("Kim was handed 3 apples by Jo" -> "Jo gave 3 apples to Kim.").
 Its own process: the models take ~420 MB."""
