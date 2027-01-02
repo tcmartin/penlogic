@@ -131,7 +131,9 @@ def qa_answer(ws, phrase):
         ws.stats["qa_not_factoid"] = ws.stats.get("qa_not_factoid", 0) + 1
         return None
     r = qa(ws, "answer", question=q)
-    return re.sub(r"\s*\[[^\]]*\]\s*$", "", r["answer"]) if r else None   # the source is shown once, at the end
+    if not r:
+        return None
+    return r.get("short") or re.sub(r"\s*\[[^\]]*\]\s*$", "", r["answer"])   # the source is shown once, at the end
 
 
 CONTEXT_REF = re.compile(r"\b(?:it|its|it's|that|this|these|those|them|they|the (?:result|answer|output|input|grid|list|number|"
