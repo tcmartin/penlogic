@@ -79,7 +79,7 @@ class Visual(unittest.TestCase):
         )
         answer = chat.respond([hybrid])[0]
         self.assertIn("berry", answer)
-        self.assertIn("features", answer)
+        self.assertIn("I used", answer)
 
     @unittest.skipUnless(FILE, "NumPy required")
     def test_select_without_query(self):

@@ -62,16 +62,16 @@ def classify(images, labels, mode):
     order = np.argsort(-scores)
     if not np.isfinite(scores).all() or scores[order[0]] - scores[order[1]] < 1.0e-5:
         return "I can't distinguish these examples."
-    return (
-        "My best guess is "
-        + names[order[0]]
-        + "."
-        + (
-            " I used the " + winner + " features."
-            if mode in ("hybrid", "spatial")
-            else ""
-        )
-    )
+    answer = "My best guess is " + names[order[0]] + "."
+    if mode in ("hybrid", "spatial"):
+        method = {
+            "moments": "the distribution of colors",
+            "RGB": "a 14 by 14 color grid",
+            "coarse": "a 4 by 4 color grid",
+            "JEPA": "the JEPA encoder",
+        }[winner]
+        answer += " I used " + method + "."
+    return answer
 
 
 def handle(parts):

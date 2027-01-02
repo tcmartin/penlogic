@@ -1,0 +1,11 @@
+673 0 moments
+673 1 coarse
+814 0 moments
+814 1 moments
+911 0 moments
+911 1 moments
+1242 0 JEPA
+1242 1 coarse
+pusher {'RGB': 93, 'coarse': 118, 'moments': 283, 'JEPA': 229, 'hybrid': 269} of 384 selected {'moments': 3, 'JEPA': 1}
+block {'RGB': 310, 'coarse': 329, 'moments': 294, 'JEPA': 175, 'hybrid': 311} of 384 selected {'coarse': 2, 'moments': 2}
+wall seconds 55.4
