@@ -1,0 +1,90 @@
+{
+ "n_targets": 65472,
+ "loss_nats": 3.0120632648468018,
+ "ppl": 20.329301834106445,
+ "top1_acc": 0.4298631476050831,
+ "mean_entropy": 2.6189308166503906,
+ "by_position": [
+  {
+   "pos_from": 1,
+   "pos_to": 2,
+   "loss": 7.062402725219727,
+   "acc": 0.078125
+  },
+  {
+   "pos_from": 2,
+   "pos_to": 4,
+   "loss": 5.851562023162842,
+   "acc": 0.171875
+  },
+  {
+   "pos_from": 4,
+   "pos_to": 8,
+   "loss": 5.272744178771973,
+   "acc": 0.19140625
+  },
+  {
+   "pos_from": 8,
+   "pos_to": 16,
+   "loss": 4.44729471206665,
+   "acc": 0.28515625
+  },
+  {
+   "pos_from": 16,
+   "pos_to": 32,
+   "loss": 3.9483203887939453,
+   "acc": 0.322265625
+  },
+  {
+   "pos_from": 32,
+   "pos_to": 64,
+   "loss": 3.395298480987549,
+   "acc": 0.36376953125
+  },
+  {
+   "pos_from": 64,
+   "pos_to": 128,
+   "loss": 3.1549808979034424,
+   "acc": 0.41357421875
+  },
+  {
+   "pos_from": 128,
+   "pos_to": 256,
+   "loss": 3.0954160690307617,
+   "acc": 0.4249267578125
+  },
+  {
+   "pos_from": 256,
+   "pos_to": 512,
+   "loss": 3.0511398315429688,
+   "acc": 0.42633056640625
+  },
+  {
+   "pos_from": 512,
+   "pos_to": 1024,
+   "loss": 2.841522216796875,
+   "acc": 0.448211669921875
+  }
+ ],
+ "uni_repeat_frac": 0.6122159090909091,
+ "uni_repeat_loss": 2.9125077724456787,
+ "uni_nonrepeat_loss": 3.1692373752593994,
+ "uni_repeat_acc": 0.44619913679115836,
+ "uni_nonrepeat_acc": 0.4040726298790815,
+ "big_repeat_frac": 0.2510386119257087,
+ "big_repeat_loss": 2.4407434463500977,
+ "big_nonrepeat_loss": 3.203559637069702,
+ "big_repeat_acc": 0.5164881966415186,
+ "big_nonrepeat_acc": 0.4008279631291296,
+ "tri_repeat_frac": 0.11175769794721407,
+ "tri_repeat_loss": 2.0547077655792236,
+ "tri_nonrepeat_loss": 3.132516622543335,
+ "tri_repeat_acc": 0.5667623342900096,
+ "tri_nonrepeat_acc": 0.4126386381222595,
+ "big_copy_correct_frac": 0.3491725480652227,
+ "big_copy_correct_loss": 0.30505821108818054,
+ "big_copy_wrong_loss": 3.586550235748291,
+ "big_copy_correct_acc": 0.927165011326015,
+ "big_copy_wrong_acc": 0.29615780125268765,
+ "big_model_argmax_equals_copy": 0.4601484546118277
+}
