@@ -157,6 +157,31 @@ st["question"]   # {"asks": "quantity", "owner": "e1", "thing": "e2", "after_sen
   number stated in the story was not used by any event, or when a count comes out negative or not
   whole. On my 42 development passages this keeps 40 answers, all right; see the README for the
   blind numbers, which are much lower.
+- **Several readings (since freeze-5).** `passage_state(text, beam=8, max_changes=3)` keeps more
+  than one reading. A sentence can be read with the parser's runner-up tree, and a pronoun can
+  point to its second or third candidate antecedent (a subject pronoun continuing the previous
+  subject is cheap). Each combination of changes is replayed exactly and scored by the cost of its
+  changes plus penalties for broken constraints: a stated number left unused (ages, years, clock
+  times, dates, page and room numbers are not counted as stated numbers), a negative or
+  fractional count, contradictory totals, an object given by someone who doesn't hold it, an event
+  about a time or an occasion instead of an object, and a question left unanswered. The best
+  reading is returned; `st["beam"]` summarises the others (how many, how many break no
+  constraint, the margin to the best reading with a different answer, the weighted share of
+  readings that agree with the answer, whether the runner-up agrees), and `st["reading"]` says
+  which changes the chosen reading made. `beam=1` gives the single greedy reading.
+- **Confidence and refusals.** `st["confidence"]` (also `question["confidence"]`) is the
+  probability that the answer is right, from a logistic model over the beam summary and simple
+  signs of a poor reading (unused numbers, sentences with no event, unknown amounts, pronoun-named
+  entities, number of entities and numbers), fitted by `scripts/train_passage_conf.py`. The answer
+  is given only when it is above 2/3, the break-even point when a right answer scores +1 and a
+  wrong one -2; otherwise `answer` is None, the value is in `unchecked_answer` and
+  `question["refused"]` says why.
+  Two fitted models ship. The default (`models/passage_conf.json`) is fitted on blind-style
+  passages only (blind sets 4 and 5 dev), where our readings are usually wrong; it almost never
+  reaches 2/3, so in practice it refuses. `NNSTRUCT_PCONF=nnstruct/models/passage_conf_mixed.json`
+  selects a model also fitted on plainer passages (my 51 and a visible 120-passage set written by
+  another agent); it answers about a third of plain passages at 90% precision but loses on
+  blind-style ones. Read `unchecked_answer` if you check answers yourself.
 - **Licence.** With the default model set, pronouns and descriptions are linked by a model
   trained on GUM's coreference annotation (non-commercial). With `NNSTRUCT_MODELS=ewt` the same
   function runs on the rule-based pronoun resolver plus the passage rules (same noun, "the rest",

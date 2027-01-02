@@ -844,8 +844,16 @@ def _reading(trees, frames, chains, question, qframe):
             bad = True
         if bad and a is not None:
             q["unchecked_answer"], q["answer"] = a, None
+    covered = {ev["sent"] for ev in events}
+    qpair = [st for st in states if q is not None and st["owner"] == q.get("owner") and st["thing"] == q.get("thing")]
+    stats = {"sent_cover": len(covered) / max(1, len(trees)),
+             "none_amounts": sum(1 for ev in events if ev.get("amount_value", ev.get("amount")) is None) / max(1, len(events)),
+             "pron_entities": float(any(_low(e["name"]) in ODD_NAMES for e in E.list)),
+             "q_pair_states": min(len(qpair), 3) / 3.0,
+             "nonnum": float(nonnum), "n_numbers": min(len(stated), 6) / 6.0,
+             "n_entities": min(len(E.list), 10) / 10.0}
     return {"entities": E.list, "events": events, "states": states, "question": q, "sentences": len(trees),
-            "penalty": pen}
+            "penalty": pen, "stats": stats}
 
 
 DISTRACT_AFTER = {"years", "year", "o'clock", "pm", "am", "a.m.", "p.m.", "th", "st", "nd", "rd"}
@@ -887,6 +895,8 @@ def stated_numbers(trees):
     return out
 
 
+ODD_NAMES = {"it", "they", "them", "he", "she", "her", "him", "rest", "more", "some", "all", "each", "many", "what", "both",
+             "half", "one", "ones", "other", "others", "that", "this", "those", "these", "few", "none"}
 ODD_THINGS = {"party", "evening", "morning", "afternoon", "night", "day", "week", "lunch", "breakfast", "dinner", "game",
               "trip", "school", "time", "turn", "it", "them", "way", "hike", "walk", "break", "recess", "practice"}
 PENALTY_W = {"odd_thing": 1.0, "unused": 1.5, "negative": 3.0, "fraction": 2.0, "contradiction": 4.0, "unanswered": 2.0}
@@ -1084,6 +1094,8 @@ def passage_features(r):
          "asks=" + str(q.get("asks")): 1.0,
          "has_answer": float(q.get("answer") is not None or q.get("unchecked_answer") is not None),
          "n_events": min(len(r.get("events") or []), 12) / 12.0}
+    for k, v in (r.get("stats") or {}).items():
+        f["st_" + k] = float(v)
     return f
 
 
@@ -1093,7 +1105,7 @@ def passage_confidence(r):
     import json, math, os
     from .config import SHARED
     if _PCONF[0] is None:
-        p = os.path.join(SHARED, "passage_conf.json")
+        p = os.environ.get("NNSTRUCT_PCONF") or os.path.join(SHARED, "passage_conf.json")
         _PCONF[0] = json.load(open(p)) if os.path.exists(p) else {}
     W = _PCONF[0]
     q = r.get("question") or {}

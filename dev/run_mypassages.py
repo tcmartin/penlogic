@@ -15,7 +15,17 @@ P = [x for x in P if x[1] is not None]
 ok = ans = 0
 for t, g in P:
     st = passage_state(t)
+    names = {e["id"]: e["name"] for e in st["entities"]}
     a = st["question"]["answer"]
+    if a is None and "-c" not in sys.argv:
+        a = st["question"].get("unchecked_answer")       # reading check; -c applies the confidence check
+    if os.environ.get("DUMP"):
+        from nnstruct.passage import passage_features
+        import json
+        cand = st["question"]["answer"] if st["question"]["answer"] is not None else st["question"].get("unchecked_answer")
+        cn = names.get(cand, cand) if isinstance(cand, str) else cand
+        if cand is not None:
+            open(os.environ["DUMP"], "a").write(json.dumps({"f": passage_features(st), "right": int(cn == g)}) + "\n")
     names = {e["id"]: e["name"] for e in st["entities"]}
     if isinstance(a, str):
         a = names.get(a)

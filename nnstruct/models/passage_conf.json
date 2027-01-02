@@ -1,0 +1,22 @@
+{
+"agree": -0.60971,
+"asks=amount": -0.42449,
+"asks=location": 0.1518,
+"asks=owner": 0.90809,
+"asks=quantity": -0.63983,
+"best_penalty": -0.48486,
+"bias": -0.56039,
+"consistent_share": 0.0632,
+"has_answer": -0.00442,
+"margin": -0.33236,
+"n_events": 0.41579,
+"runner_same": 1.37202,
+"st_n_entities": -0.7719,
+"st_n_numbers": -0.50107,
+"st_none_amounts": 0.04607,
+"st_nonnum": 0.34705,
+"st_pron_entities": -0.4121,
+"st_q_pair_states": 0.23209,
+"st_sent_cover": -0.88571,
+"unused": -1.12899
+}
