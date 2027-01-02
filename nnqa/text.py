@@ -56,7 +56,13 @@ _sent = re.compile(r"(?<=[.!?])[\"')\]]?\s+(?=[A-Z0-9\"'(])")
 _abbr = re.compile(r"\b(?:[A-Z]|Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|No|vs|Co|Inc|Ltd|Gen|Col|Lt|Sgt|Capt|Rev|Prof|Fr|c|ca|approx|U\.S|e\.g|i\.e|etc|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.$")
 
 
+BOILER = re.compile(r"^(Wikifunctions has a function|Unsolved problem in|Wikimedia Commons has media|Wikiquote has quotations|"
+                    r"Wikisource has original|Wiktionary|This article is about|For other uses|Not to be confused with|"
+                    r"Listen to this article|This audio file was created)", re.I)
+
+
 def sentences(text):
+    text = text.replace("[update]", "").replace("[citation needed]", "")
     out = []
     for para in text.split("\n"):
         para = para.strip()
@@ -72,7 +78,7 @@ def sentences(text):
             buf = ""
         if buf:
             out.append(buf)
-    return out
+    return [x for x in out if not BOILER.match(x)]
 
 
 class IDF:
