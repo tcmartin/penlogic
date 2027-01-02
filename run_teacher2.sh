@@ -11,7 +11,7 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   [ "$CH" = 1 ] && B=1
   if [ "$free" -lt $((NEED + 1024)) ]; then sleep 30; continue; fi
   echo "job $(basename $OUT) config NEED=$NEED B=$B GROUP=$GROUP free=$free $(date -Is)"
-  MAXMB=$NEED GROUP=$GROUP timeout $(( DEADLINE - $(date +%s) )) /home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh $NEED --distill "collect Qwen3.5-0.8B top-16 next-token probs on training text $(basename $TOK) (windows ${WINLIST:+from $(basename $WINLIST)}) for soft-target byte n-gram tables" /srv/ai/venvs/pytorch/bin/python /home/trevor/Projects/Research/nonneural-lm/distill/teacher.py $TOK $SUBSET $OUT ${MAXWIN:-0} $B
+  MAXMB=$NEED GROUP=$GROUP timeout $(( DEADLINE - $(date +%s) )) /home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh $NEED --self-guarded distill-teacher --distill "collect Qwen3.5-0.8B top-16 next-token probs on training text $(basename $TOK) (windows ${WINLIST:+from $(basename $WINLIST)}) for soft-target byte n-gram tables" /srv/ai/venvs/pytorch/bin/python /home/trevor/Projects/Research/nonneural-lm/distill/teacher.py $TOK $SUBSET $OUT ${MAXWIN:-0} $B
   rc=$?
   echo "job $(basename $OUT) exit=$rc $(date -Is)"
   if [ $rc = 3 ] && [ $B = 2 ]; then big_ok=0; continue; fi
