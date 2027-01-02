@@ -62,6 +62,9 @@ class Categories:
 
 @lru_cache(1)
 def categories():
+    if os.environ.get("PENLOGIC_FOLD"):
+        from folded_space import tiny
+        return tiny()
     return Categories(Path(os.environ.get("PENLOGIC_WEIGHTS", ROOT)))
 
 

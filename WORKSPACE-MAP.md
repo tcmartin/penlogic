@@ -510,3 +510,10 @@ image is the query. Ordinary requests go to the existing media paths.
 `JEPA images` and `Hybrid images` load a local CPU neural encoder. All four
 fit a kernel ridge classifier from the other images in the same message.
 See `VISUAL-LESSONS.md`.
+
+## Compact weights and simulated control
+
+Set PENLOGIC_FOLD to the packed chat.plc path for compact category, lesson
+and answer scoring. The default keeps the wide tables. The /pushsim command
+uses the local CPU planner with simulator state and optionally a learned
+label. See [FOLD.md](FOLD.md) for the portable build and source row index.

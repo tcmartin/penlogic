@@ -1,0 +1,16 @@
+step max error 4.440892098500626e-16
+chase step 100 reached 0
+chase step 200 reached 0
+chase step 300 reached 0
+chase step 400 reached 0
+result chase 0 of 32 median and p95 wall ms None seconds 5.78
+independent step 100 reached 17
+independent step 200 reached 28
+independent step 300 reached 29
+independent step 400 reached 30
+result independent 30 of 32 median and p95 wall ms [15.068868  34.0201402] seconds 13.27
+jepa step 100 reached 15
+jepa step 200 reached 26
+jepa step 300 reached 28
+jepa step 400 reached 28
+result jepa 28 of 32 median and p95 wall ms [12.13975099 26.93744532] seconds 11.31

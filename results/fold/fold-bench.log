@@ -1,0 +1,10 @@
+mode Folded import + open ms 62.146
+five alternatives first wall p50 p95 ms 0.3041 8.6175 cpu median 0.3026
+five alternatives repeat wall p50 p95 ms 0.0434 0.0646 cpu median 0.0422
+ten examples first wall p50 p95 ms 8.1427 14.5752 cpu median 1.5439
+ten examples repeat wall p50 p95 ms 9.5461 16.5788 cpu median 1.2888
+mode Categories import + open ms 101.355
+five alternatives first wall p50 p95 ms 78.4925 127.3564 cpu median 15.2426
+five alternatives repeat wall p50 p95 ms 79.7302 112.1211 cpu median 15.1532
+ten examples first wall p50 p95 ms 519.1037 646.9968 cpu median 90.1861
+ten examples repeat wall p50 p95 ms 508.2449 760.5064 cpu median 91.5916
