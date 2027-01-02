@@ -1,0 +1,63 @@
+# Hand-written development passages (visible). (passage with question, expected answer)
+P = [
+ ("Nadia had 18 pencils. She gave 4 pencils to each of her 2 cousins. How many pencils does Nadia have now?", 10),
+ ("A baker made 40 rolls. He sold 25 of them in the morning. The rest were given to a shelter. How many rolls did the shelter get?", 15),
+ ("Priya and her brother Karan had 30 stickers altogether. Priya had 12 of them. How many stickers did Karan have?", 18),
+ ("Omar bought 3 boxes of crayons. Each box held 8 crayons. He lost 5 crayons on the bus. How many crayons does Omar have?", 19),
+ ("Lena picked 24 strawberries. Her sister ate a quarter of them. Lena then picked 6 more. How many strawberries does Lena have now?", 24),
+ ("The teacher had 50 stickers. She gave 2 stickers to each of her 20 students. How many stickers does the teacher have left?", 10),
+ ("Jamal had $45. He spent $12 on a hat and $8 on socks. How much money does Jamal have left?", 25),
+ ("Rosa had some marbles. After she gave 7 marbles to Tim, she had 13 marbles left. How many marbles did Rosa have at first?", 20),
+ ("Mia put her book on the desk. Then Leo took the book to the kitchen. Mia later carried it to her bedroom. Where is the book now?", "bedroom"),
+ ("Ben had 16 apples and Sara had 9 apples. Ben gave Sara 5 apples. How many apples does Sara have now?", 14),
+ ("Kofi had 60 dollars. He gave half of his money to his brother. His brother then spent 10 dollars. How much money does the brother have?", 20),
+ ("The farm had 35 chickens. The farmer sold 12 chickens and bought 8 more. How many chickens does the farm have now?", 31),
+]
+P2 = [
+ ("Ella had 20 beads. She used 8 beads to make a bracelet and gave the rest to her friend Zoe. How many beads did Zoe get?", 12),
+ ("Sam and Leo each had 10 cards. Sam gave 4 cards to Leo. How many cards does Leo have now?", 14),
+ ("Grace had 30 balloons. She gave away 12 of them. Then 5 balloons popped. How many balloons does Grace have?", 13),
+ ("Noah received 15 stamps from his uncle. He already had 9 stamps. How many stamps does Noah have now?", 24),
+ ("Amy had 24 cupcakes. She shared them equally among her 4 friends. How many cupcakes did each friend get?", 6),
+ ("Ivy baked 36 cookies. She gave 3 of her neighbours 5 cookies each. How many cookies does Ivy have left?", 21),
+ ("Carlos had 50 dollars. His mother gave him 20 more dollars. He then bought a game for 35 dollars. How much money does Carlos have now?", 35),
+ ("Hana and Rita went shopping. Hana bought 6 pens and Rita bought twice as many. How many pens did Rita buy?", 12),
+ ("There were 40 fish in a tank. Then 12 fish were moved to a pond. How many fish are in the tank now?", 28),
+ ("Paul had 18 toy cars. He lost a third of them at school. How many toy cars does Paul have now?", 12),
+ ("Maria had 25 apples. She ate 2 apples and then gave 10 apples to her brother. Her brother ate 3 of them. How many apples does her brother have?", 7),
+ ("Jack put his hat on the chair. His sister moved the hat to the closet. Then Jack took it to the car. Where is the hat now?", "car"),
+ ("Olivia had a kite. She gave it to Ben. Ben gave the kite to Chloe. Who has the kite now?", "Chloe"),
+ ("A school had 120 students. 45 of them went on a trip. How many students stayed at school?", 75),
+ ("Tina had 14 marbles and Lucy had 6 marbles. Tina gave Lucy some marbles, and now they both have the same number. How many marbles does Lucy have now?", 10),
+ ("Dan collected 32 shells. He kept 12 shells and put the rest in a box. How many shells are in the box?", 20),
+ ("Kim earned $40 on Monday and $25 on Tuesday. She spent $30 on a jacket. How much money does Kim have left?", 35),
+ ("Leah had 9 pencils. Her teacher gave her 6 more. She lost 2 pencils on the way home. How many pencils does Leah have?", 13),
+]
+P3 = [
+ ("Rina had 15 stickers and her sister Mai had 8. Rina gave Mai 5 stickers. Then Mai gave 2 of hers to a friend. How many stickers does Mai have now?", 11),
+ ("Leon bought 3 packs of gum. Each pack had 5 pieces. He chewed 4 pieces. How many pieces of gum does Leon have left?", 11),
+ ("Bea had 12 eggs. She used half of them for a cake. Later she bought 6 more eggs. How many eggs does Bea have?", 12),
+ ("Theo and his friend Max collected 50 cans. Theo collected 28 of the cans. How many cans did Max collect?", 22),
+ ("Yara had 40 dollars. She spent 15 dollars on lunch. Her dad then gave her 10 dollars. How much money does Yara have?", 35),
+ ("There were 30 cookies in a jar. The kids ate 12 of them. Mom added 8 more cookies to the jar. How many cookies are in the jar now?", 26),
+ ("Sofia has 6 red pens and 4 blue pens. She gives 3 red pens to Ali. How many red pens does Sofia have now?", 3),
+ ("Omar had 20 marbles. He lost 5. Then he won 7 marbles in a game. How many marbles does he have now?", 22),
+ ("Jen baked 48 muffins. She sold 30 of them at the market. She gave the remaining muffins to her neighbours. How many muffins did the neighbours get?", 18),
+ ("Ava had 10 books. Her friend Nora had 7 books. Ava gave 3 books to Nora, and Nora gave 1 book back. How many books does Ava have now?", 8),
+ ("Tom picked 25 apples. His brother picked 10 more apples than Tom. How many apples did his brother pick?", 35),
+ ("Luis had 60 stamps. He gave a quarter of his stamps to his cousin. How many stamps does Luis have left?", 45),
+]
+P4 = [  # object and location tracking
+ ("The key was in the drawer. Omar took the key and walked to the garage. He left it on the workbench. Where is the key?", "workbench"),
+ ("Lena put her scarf in the basket. Her brother moved the basket to the hallway. Then Lena took the scarf out and hung it on the hook. Where is the scarf?", "hook"),
+ ("Sara had a red ball. She gave it to Ravi. Ravi threw the ball into the pool. Where is the ball?", "pool"),
+ ("The book was on the shelf. Ada picked it up and carried it to the kitchen. She put the book on the table. Where is the book?", "table"),
+ ("Nina and Ola were in the kitchen. Nina had a cup. She gave the cup to Ola, and Ola put it in the sink. Who had the cup before it went in the sink?", "Ola"),
+ ("Tom hid the coin under the rug. Later, Jay found the coin and put it in his pocket. Who has the coin?", "Jay"),
+ ("The apple was in the bowl. Kim ate the apple. Mia put a pear in the bowl. What is in the bowl?", None),
+ ("Ben carried the lamp to the bedroom. He set it on the desk. Then he moved the lamp to the floor. Where is the lamp?", "floor"),
+]
+P4 += [
+ ("Iris picked up the torch in the shed. She walked to the porch and put the torch down next to the door. Where is the torch?", "door"),
+ ("Kofi was in the study with a mug. He carried the mug to the kitchen. Then he went to the garden. Where is the mug?", "garden"),
+]

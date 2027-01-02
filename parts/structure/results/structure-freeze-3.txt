@@ -1,0 +1,173 @@
+tag structure-freeze-3  commit ba15841  Fri Jan  1 02:01:00 PM CST 2027
+== default model set (EWT+GUM, CC BY-NC-SA)
+ewt test gold tokens (25094 words, 3185 words/s CPU): UPOS 95.84 XPOS 95.10 Lemma 96.91 UAS 87.21 LAS 84.49 LAS-full-labels 84.33
+gum test gold tokens (28397 words, 3139 words/s CPU): UPOS 97.03 XPOS 96.71 Lemma 98.41 UAS 87.27 LAS 84.58 LAS-full-labels 84.42
+ewt test raw text: Tokens 98.05 Sentences 78.43 Words 97.86 UPOS 93.74 XPOS 92.95 Lemmas 94.83 UAS 82.47 LAS 79.88
+gum test raw text: Tokens 99.33 Sentences 93.65 Words 99.33 UPOS 96.42 XPOS 96.12 Lemmas 97.81 UAS 85.97 LAS 83.35
+== EWT-only model set (CC BY-SA)
+ewt test gold tokens (25094 words, 3253 words/s CPU): UPOS 95.88 XPOS 95.21 Lemma 97.05 UAS 86.48 LAS 83.64 LAS-full-labels 83.53
+ewt test raw text: Tokens 98.03 Sentences 78.35 Words 97.84 UPOS 93.79 XPOS 93.08 Lemmas 95.02 UAS 81.70 LAS 78.95
+== blind set 3, roles, test half
+split test: 200 groups, 785 wordings, 223 distractors
+invariance: all wordings same frame 48/200 (24.0%); with fine event names 29 (14.5%); ignoring event name 50 (25.0%); pairs 45.3%
+invariant AND every wording exactly right: 39/200 (19.5%)
+per wording: exact frame 53.0%, all gold roles right 63.3%, numbers right 96.1%, no frame 0, extra roles 205
+distractors told apart from their group: 220/223 (98.7%); distractor gold roles right 57.4%
+   roles swapped     52/52
+   different event   72/74
+   different number  66/67
+   negated           30/30
+frame confidence (label: every gold role right): AUC 0.737; mean confidence 0.681 vs share right 0.610
+   confidence 0.00-0.30:    9 wordings, 0.0% right
+   confidence 0.30-0.50:   92 wordings, 22.8% right
+   confidence 0.50-0.70:  257 wordings, 54.9% right
+   confidence 0.70-0.85:  407 wordings, 74.2% right
+   confidence 0.85-1.00:   20 wordings, 75.0% right
+   confidence >= 0.5: 684 of 785 kept, 67.0% right
+   confidence >= 0.7: 427 of 785 kept, 74.2% right
+missing core roles by voice of the main frame: {'miss_agent_passive': 16, 'miss_agent_active': 8, 'miss_theme_active': 32, 'miss_theme_passive': 8}
+missing filler token positions:
+     31 goal:obl<PRED
+     20 time:absent
+     15 recipient:nsubj<PRED
+     14 time:obl<PRED
+     10 location:obl<PRED
+     10 beneficiary:nmod<obj<PRED
+      9 recipient:obj<PRED
+      9 theme:obj<PRED
+      8 agent:nmod<nmod<...
+      8 goal:nmod<obl<PRED
+      7 recipient:obl<PRED
+      7 amount:absent
+      6 theme:obl<PRED
+      6 instrument:obl<PRED
+      5 theme:nsubj:pass<PRED
+      5 beneficiary:obl<PRED
+      5 agent:nsubj<PRED
+      5 goal:nmod<obj<PRED
+      5 agent:obl:agent<PRED
+      4 location:nmod<obl:agent<PRED
+      3 theme:iobj<PRED
+      3 source:nmod<obj<PRED
+      3 amount:nummod<obl<PRED
+      3 recipient:nmod<obj<PRED
+      3 goal:obl<advmod<PRED
+      3 location:nmod<nmod<...
+      3 theme:nmod:unmarked<obl<PRED
+      2 theme:root<root<...
+      2 source:nmod<obl<PRED
+      2 location:obl<root<...
+      2 instrument:nmod<obj<PRED
+      2 recipient:obl<advmod<...
+      2 location:nmod<obj<PRED
+      2 location:nmod<obl<PRED
+      2 theme:amod<obj<PRED
+      2 source:obj<PRED
+      2 amount:nummod<nmod<...
+      2 theme:nmod<obj<PRED
+      1 goal:nmod<nmod<...
+      1 agent:nmod:unmarked<root<...
+wrong fillers (ours vs gold position):
+     16 theme ours=NOUN gold=parent-of-ours:nmod
+     14 amount ours=NOUN gold=absent
+      4 agent ours=PROPN gold=absent
+      4 agent ours=NOUN gold=elsewhere:nsubj
+      3 theme ours=NOUN gold=elsewhere:obj
+      2 theme ours=NOUN gold=elsewhere:nsubj:pass
+      2 theme ours=NOUN gold=elsewhere:nmod
+      2 theme ours=NOUN gold=elsewhere:obl
+      2 amount ours=NOUN gold=elsewhere:nummod
+      2 agent ours=PROPN/pron gold=absent
+      2 theme ours=PROPN gold=elsewhere:nsubj:pass
+      2 location ours=NOUN gold=elsewhere:obl
+      2 location ours=NOUN gold=elsewhere:nmod
+      1 location ours=PROPN gold=child:compound/None
+      1 recipient ours=SYM gold=elsewhere:obl
+      1 theme ours=PROPN gold=child:flat/ours-deverbal/noun.act
+      1 theme ours=SYM gold=child:nmod/for/ours-NUM/None
+      1 location ours=NOUN gold=child:compound/noun.location
+      1 goal ours=NOUN gold=elsewhere:obl
+      1 agent ours=NOUN gold=elsewhere:nmod
+      1 theme ours=NOUN gold=child:nmod/of/noun.communication
+      1 agent ours=NOUN gold=child:nmod/by/noun.artifact
+      1 agent ours=PROPN gold=elsewhere:nmod
+      1 theme ours=NOUN gold=elsewhere:obl:unmarked
+      1 location ours=NOUN/pron gold=elsewhere:obl
+what happened to missed fillers attached to the predicate:
+     15 goal slot=pp vn=Destination -> goal
+     15 recipient slot=subj vn=Agent -> agent
+     10 theme slot=obj vn=Destination -> goal
+     10 recipient slot=obj vn=Theme -> theme
+     10 time slot=pp vn=None -> location
+      7 agent slot=subj vn=Theme -> theme
+      7 location slot=pp vn=None -> location
+      5 location slot=pp vn=Destination -> goal
+      5 goal slot=pp vn=None -> goal
+      5 goal slot=pp vn=None -> location
+      5 goal slot=pp vn=Destination -> location
+      4 beneficiary slot=pp vn=None -> beneficiary
+      4 recipient slot=pp vn=Destination -> goal
+      4 beneficiary slot=pp vn=Beneficiary -> beneficiary
+      3 theme slot=iobj vn=None -> recipient
+      3 goal slot=pp vn=Co-Patient -> theme
+      3 agent slot=subj vn=Patient -> theme
+      3 recipient slot=pp vn=Recipient -> recipient
+      3 instrument slot=pp vn=Destination -> collision:location
+      3 goal slot=pp vn=Co-Patient -> collision:theme
+      2 theme slot=pp vn=None -> location
+      2 source slot=pp vn=None -> source
+      2 instrument slot=pp vn=Instrument -> instrument
+      2 goal slot=pp vn=Result -> goal
+      2 source slot=obj vn=Initial_Location -> source
+      2 time slot=pp vn=None -> time
+      2 instrument slot=pp vn=None -> collision:location
+      2 goal slot=pp vn=Trajectory -> location
+      1 recipient slot=pp vn=Result -> goal
+      1 source slot=pp vn=Initial_Location -> source
+VerbNet classes (numbers only) where an object mapped to Recipient was gold theme: []
+where missing fillers sit: [('other:root main:root', 2), ('other:root main:xcomp', 1), ('other:advcl main:root', 1)]
+event-name conflicts within groups: [('act_on|transfer', 10), ('communicate|transfer', 8), ('create|transfer', 5), ('act_on|create', 5), ('act_on|be', 1), ('compete|create', 1), ('communicate|create|transfer', 1), ('act_on|perceive', 1), ('communicate|create', 1), ('<other>|transfer', 1), ('communicate|perceive', 1), ('perceive|transfer', 1), ('be|transfer', 1), ('compete|transfer', 1), ('be|create', 1), ('consume|transfer', 1), ('act_on|be|transfer', 1), ('<other>|communicate', 1)]
+extra roles by name: [('location', 73), ('source', 35), ('goal', 32), ('theme', 19), ('instrument', 12), ('recipient', 11), ('time', 10), ('amount', 8), ('beneficiary', 5)]
+extra roles, and the gold role of the same filler: [('location=gold - slot=pp', 27), ('source=gold - slot=pp', 23), ('location=gold - slot=?', 13), ('instrument=gold - slot=pp', 12), ('goal=gold theme slot=obj', 11), ('source=gold agent slot=pp', 11), ('location=gold goal slot=pp', 11), ('location=gold - slot=advloc', 10), ('theme=gold - slot=obj', 8), ('location=gold time slot=pp', 6), ('goal=gold location slot=pp', 5), ('goal=gold recipient slot=pp', 5), ('goal=gold - slot=pp', 5), ('theme=gold agent slot=subj', 4), ('time=gold location slot=?', 4), ('amount=gold - slot=?', 4), ('location=gold theme slot=pp', 3), ('recipient=gold theme slot=iobj', 3), ('recipient=gold time slot=iobj', 3), ('time=gold - slot=?', 3)]
+frames per wording 1.18
+role            gold  recall  precision  missing (in another frame) wrong_role wrong_filler
+  agent          781   92.6%    95.5%       24 (   1)    14    20
+  theme          682   87.2%    90.0%       40 (   1)     9    38
+  recipient      177   72.3%    90.1%       46 (   2)     2     1
+  beneficiary     32   43.8%    73.7%       18 (   0)     0     0
+  source          56   87.5%    58.3%        7 (   0)     0     0
+  goal           171   71.3%    78.7%       48 (   0)     0     1
+  instrument      36   72.2%    65.0%        8 (   0)     0     2
+  location       179   82.1%    64.5%       24 (   0)     0     8
+  time           185   80.0%    92.5%       35 (   0)     0     2
+  amount         148   79.7%    82.5%       13 (   0)     0    17
+by tag            groups invariant all-exact
+  passive          155   27.1%   21.9%
+  general          132   28.8%   23.5%
+  synonym           99   27.3%   24.2%
+  order             91   23.1%   18.7%
+  noun_pp           90   16.7%   11.1%
+  quantity          68   14.7%   13.2%
+  number_words      65   13.8%   12.3%
+  time              47   19.1%   14.9%
+  goal              46   34.8%   21.7%
+  location          45   26.7%   22.2%
+  dative            35   17.1%   17.1%
+  converse          31   19.4%   19.4%
+  cleft             26   34.6%   30.8%
+  particle          25   24.0%   20.0%
+  pronoun           21   28.6%   23.8%
+  nominal           18   22.2%   16.7%
+  relative          14   42.9%   42.9%
+== blind set 3, quantity relations, test half
+split test: 100 items, 305 wordings
+wordings with the gold relation exactly: 246/305 (80.7%); no relation of the right type: 16
+items where all wordings give one relation: 58 (58.0%); and it is exactly right: 57 (57.0%)
+type      items wordings found exact  inv-exact   field accuracy (of found)
+  fraction   13   40    40    39    12     value 100% thing 98% owner 98%
+  more       18   54    53    45    12     value 91% subject 100% than 98% thing 96%
+  percent    21   64    64    41     5     value 91% kind 97% subject 86% of 77%
+  rate       20   61    57    49    11     value 96% thing 91% unit 100% per 95%
+  rest       12   38    36    36    10     value 100% thing 100%
+  times      16   48    39    36     7     value 100% subject 92% than 100% thing 100%
+done

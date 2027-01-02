@@ -1,0 +1,12 @@
+__pycache__/
+*.so
+*.tmp
+logs/
+nnstruct/models/train_tags.json
+nnstruct/models/*_gold.*
+nnstruct/models/tagger1.*
+nnstruct/models/gclusters.json
+downstream/results_*.json
+nnstruct/models/**/train_tags.json
+nnstruct/models/**/train_top3.json
+nnstruct/models/train_top3.json

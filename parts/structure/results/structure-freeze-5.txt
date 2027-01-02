@@ -1,0 +1,195 @@
+tag structure-freeze-5  commit c393c5e  Fri Jan  1 08:03:38 PM CST 2027
+== blind set 5, passages, test half, beam 8 (default model set: GUM-trained coreference)
+split test: 160 passages (160 with the same sentence count as gold)
+coreference, anaphoric mentions linked to an earlier mention of the same entity:
+   pronoun            571/ 722 (79.1%)
+   definite           114/ 134 (85.1%)
+   name               328/ 343 (95.6%)
+   rest/each/subset    40/ 138 (29.0%)
+   other               98/ 117 (83.8%)
+   all               1151/1454 (79.2%)
+states with a known quantity: 1194; reproduced exactly 431 (36.1%), wrong 237, missing 363, entity not found 163
+events: 826; found in the right sentence for the right thing 539 (65.3%), with the right type 436
+questions 160: kind right 156, owner right 150, thing right 145, time right 113
+answers (beam 8): right 0, wrong 1, refused 159 of 160 questions; score +1/-2/0 = -2 (-0.013 per question)
+   before the confidence check: 103 candidate answers, 29 right
+   quantity   76 questions,   0 answered,   0 right
+   amount     27 questions,   0 answered,   0 right
+   location   29 questions,   0 answered,   0 right
+   owner      28 questions,   1 answered,   0 right
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type ? 1
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type gives 7
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type loses 4
+     noevent: our events in sentence 0; with this owner 0; with this thing 0; gold type moves 5
+     noevent: our events in sentence 1; with this owner 0; with this thing 0; gold type ? 3
+     noevent: our events in sentence 1; with this owner 0; with this thing 0; gold type gives 2
+     noevent: our events in sentence 1; with this owner 0; with this thing 0; gold type moves 2
+     noevent: our events in sentence 1; with this owner 0; with this thing 1; gold type ? 1
+     noevent: our events in sentence 1; with this owner 0; with this thing 1; gold type gives 8
+     noevent: our events in sentence 1; with this owner 0; with this thing 1; gold type loses 1
+     noevent: our events in sentence 1; with this owner 0; with this thing 1; gold type moves 1
+     noevent: our events in sentence 1; with this owner 1; with this thing 0; gold type gains 1
+     noevent: our events in sentence 1; with this owner 1; with this thing 0; gold type gives 4
+     noevent: our events in sentence 1; with this owner 1; with this thing 0; gold type loses 6
+     noevent: our events in sentence 1; with this owner 1; with this thing 0; gold type moves 4
+     noevent: our events in sentence 2; with this owner 0; with this thing 0; gold type ? 3
+     noevent: our events in sentence 2; with this owner 0; with this thing 0; gold type loses 1
+     noevent: our events in sentence 2; with this owner 0; with this thing 2; gold type ? 1
+     noevent: our events in sentence 2; with this owner 0; with this thing 2; gold type gives 2
+     noevent: our events in sentence 2; with this owner 0; with this thing 2; gold type moves 2
+     noevent: our events in sentence 2; with this owner 1; with this thing 0; gold type gives 3
+     noevent: our events in sentence 2; with this owner 1; with this thing 0; gold type moves 4
+     noevent: our events in sentence 2; with this owner 1; with this thing 1; gold type gains 1
+     noevent: our events in sentence 2; with this owner 2; with this thing 0; gold type gives 4
+     noevent: our events in sentence 2; with this owner 2; with this thing 0; gold type moves 2
+     other-thing: gold thing mapped; our event thing a person/place of ours 51
+     other-thing: gold thing mapped; our event thing different name (gold thing is also one of ours) 113
+     other-thing: gold thing mapped; our event thing different name (gold thing not ours) 23
+     other-thing: gold thing mapped; our event thing same name as gold 5
+     other-thing: gold thing mapped; our event thing shares last word 5
+     other-thing: gold thing unmapped; our event thing a person/place of ours 12
+     other-thing: gold thing unmapped; our event thing different name (gold thing not ours) 28
+   agent right False                                  130
+   agent right True                                   409
+   amount gains gold=num ours=number+val              66
+   amount gains gold=num ours=relative                2
+   amount gains gold=num ours=relative+val            4
+   amount gives gold=num ours=item                    23
+   amount gives gold=num ours=number                  4
+   amount gives gold=num ours=number+val              56
+   amount gives gold=num ours=proportion              5
+   amount gives gold=num ours=proportion+val          17
+   amount gives gold=num ours=rest+val                7
+   amount gives gold=num ours=unknown                 1
+   amount has gold=num ours=item                      3
+   amount has gold=num ours=number                    69
+   amount has gold=num ours=number+val                9
+   amount has gold=num ours=relative+val              14
+   amount loses gold=num ours=item                    6
+   amount loses gold=num ours=number                  5
+   amount loses gold=num ours=number+val              42
+   amount loses gold=num ours=proportion              1
+   amount loses gold=num ours=proportion+val          5
+   amount loses gold=num ours=rest                    1
+   amount loses gold=num ours=rest+val                3
+   amount moves gold=num ours=item                    1
+   amount moves gold=num ours=number                  150
+   amount moves gold=num ours=number+val              45
+   answered wrong: min event confidence none          1
+   ev gains    -> gains                               68
+   ev gains    -> gives                               2
+   ev gains    -> loses                               2
+   ev gains    -> nothing                             3
+   ev gains    -> other thing:gains                   13
+   ev gains    -> other thing:gives                   1
+   ev gains    -> other thing:has                     3
+   ev gains    -> other thing:loses                   8
+   ev gives    -> gains                               11
+   ev gives    -> gives                               73
+   ev gives    -> has                                 5
+   ev gives    -> loses                               22
+   ev gives    -> moves                               2
+   ev gives    -> nothing                             18
+   ev gives    -> other thing:gains                   1
+   ev gives    -> other thing:gives                   26
+   ev gives    -> other thing:has                     5
+   ev gives    -> other thing:loses                   7
+   ev gives    -> other thing:moves                   2
+   ev has      -> gains                               7
+   ev has      -> gives                               1
+   ev has      -> has                                 79
+   ev has      -> loses                               2
+   ev has      -> moves                               6
+   ev has      -> nothing                             11
+   ev has      -> other thing:gains                   1
+   ev has      -> other thing:gives                   6
+   ev has      -> other thing:has                     21
+   ev has      -> other thing:loses                   1
+   ev has      -> other thing:moves                   30
+   ev loses    -> gains                               7
+   ev loses    -> gives                               1
+   ev loses    -> has                                 4
+   ev loses    -> loses                               50
+   ev loses    -> moves                               1
+   ev loses    -> nothing                             7
+   ev loses    -> other thing:gains                   11
+   ev loses    -> other thing:gives                   2
+   ev loses    -> other thing:has                     1
+   ev loses    -> other thing:loses                   27
+   ev moves    -> gains                               2
+   ev moves    -> gives                               38
+   ev moves    -> has                                 6
+   ev moves    -> loses                               6
+   ev moves    -> moves                               144
+   ev moves    -> nothing                             11
+   ev moves    -> other thing:gives                   17
+   ev moves    -> other thing:has                     6
+   ev moves    -> other thing:loses                   1
+   ev moves    -> other thing:moves                   47
+   missing num: neither                               5
+   missing num: null value                            86
+   missing num: null value (gold at -1)               5
+   missing num: owner has other things                148
+   missing num: owner has other things (gold at -1)   5
+   missing num: pair has later states only            44
+   missing num: pair has later states only (gold at -1) 22
+   missing num: thing has other owners                48
+   state first num missing                            193
+   state first num right                              271
+   state first num wrong                              50
+   state later num missing                            170
+   state later num right                              160
+   state later num wrong                              187
+   unmapped  thing                                    49
+   unmapped owner                                     109
+   unmapped owner thing                               5
+   wrong later num: amount differs (ours number)      1
+   wrong later num: amount differs (ours rest)        2
+   wrong later num: earlier state already wrong/missing 98
+   wrong later num: event type differs (gives vs ours gains) 2
+   wrong later num: event type differs (gives vs ours loses) 1
+   wrong later num: event type differs (gives vs ours moves) 1
+   wrong later num: event type differs (loses vs ours gains) 1
+   wrong later num: event type differs (moves vs ours gives) 2
+   wrong later num: extra event of ours               5
+   wrong later num: no event of ours for this pair in that sentence 73
+   wrong later num: other                             1
+== the same candidate answers under the other confidence model (fitted with my own and the visible passages too: models/passage_conf_mixed.json)
+passage_conf_mixed.json: right 4, wrong 5, refused 151 of 160; score -6
+== blind set 5, passages, test half, greedy single reading (beam 1), same model set
+split test: 160 passages (160 with the same sentence count as gold)
+coreference, anaphoric mentions linked to an earlier mention of the same entity:
+   pronoun            570/ 722 (78.9%)
+   definite           114/ 134 (85.1%)
+   name               328/ 343 (95.6%)
+   rest/each/subset    41/ 138 (29.7%)
+   other               98/ 117 (83.8%)
+   all               1151/1454 (79.2%)
+states with a known quantity: 1194; reproduced exactly 427 (35.8%), wrong 227, missing 368, entity not found 172
+events: 826; found in the right sentence for the right thing 541 (65.5%), with the right type 437
+questions 160: kind right 156, owner right 150, thing right 144, time right 113
+answers (beam 1): right 0, wrong 0, refused 160 of 160 questions; score +1/-2/0 = 0 (0.000 per question)
+   before the confidence check: 92 candidate answers, 30 right
+   quantity   76 questions,   0 answered,   0 right
+   amount     27 questions,   0 answered,   0 right
+   location   29 questions,   0 answered,   0 right
+   owner      28 questions,   0 answered,   0 right
+== blind set 5, passages, test half, beam 8, EWT-only model set (rule coreference)
+split test: 160 passages (160 with the same sentence count as gold)
+coreference, anaphoric mentions linked to an earlier mention of the same entity:
+   pronoun            540/ 723 (74.7%)
+   definite           115/ 134 (85.8%)
+   name               272/ 343 (79.3%)
+   rest/each/subset    45/ 138 (32.6%)
+   other               97/ 117 (82.9%)
+   all               1069/1455 (73.5%)
+states with a known quantity: 1194; reproduced exactly 393 (32.9%), wrong 219, missing 382, entity not found 200
+events: 826; found in the right sentence for the right thing 530 (64.2%), with the right type 408
+questions 160: kind right 155, owner right 153, thing right 142, time right 112
+answers (beam 8): right 0, wrong 0, refused 160 of 160 questions; score +1/-2/0 = 0 (0.000 per question)
+   before the confidence check: 92 candidate answers, 28 right
+   quantity   76 questions,   0 answered,   0 right
+   amount     27 questions,   0 answered,   0 right
+   location   29 questions,   0 answered,   0 right
+   owner      28 questions,   0 answered,   0 right
+done
