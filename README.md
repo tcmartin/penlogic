@@ -2,7 +2,9 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Round 5 (tag `code-freeze-5`, below):** scored on a fresh blind set of 175 MBPP-style tasks written by a separate agent: 24 right, 8 wrong, 143 refused (score +8 with a wrong answer at -2), thanks to calibrated refusal.
+**Round 6 (tag `code-freeze-6`, below):** downloaded corpora (CoNaLa, CodeSearchNet, APPS, CodeContests, Python docs), mutated self-training tasks, recalibrated refusal. Blind set 2 (200 tasks): freeze-5 31 right / 6 wrong / 163 refused (+19), freeze-6 30 / 4 / 166 (+22).
+
+**Round 5 (tag `code-freeze-5`):** scored on a fresh blind set of 175 MBPP-style tasks written by a separate agent: 24 right, 8 wrong, 143 refused (score +8 with a wrong answer at -2), thanks to calibrated refusal.
 
 **Round 4 (tag `code-freeze-4`):** memory fix, more mining (125,391 pairs), self-training on new tasks each round with a growing sketch library; held-out MBPP 36/109, HumanEval 13/74.
 
@@ -11,6 +13,84 @@ PenLogic-Code writes Python functions from a task description. It uses no neural
 **Round 2 (tag `code-freeze-2`):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 6 (tag `code-freeze-6`)
+
+Round 6 worked on generating more right candidates: downloaded corpora, a GPU enumeration test, self-training on new mutated tasks, and a recalibrated refusal rule. A separate agent wrote blind set 2: 200 MBPP-style tasks in `../penlogic-code-blind2/`, sha256 `f8b5891d…cb4ac7b9`, never read here. It was scored once with freeze-5 and once with freeze-6. Blind set 1 is used up, and its answer file was deleted.
+
+| blind set 2 (200 tasks) | right | wrong | refused | score (right - 2 x wrong) |
+|---|---:|---:|---:|---:|
+| freeze-5 | 31 | 6 | 163 | +19 |
+| freeze-6 | 30 | 4 | 166 | **+22** |
+
+- **Score:** freeze-6 scores 3 points more than freeze-5 on the same 200 tasks. Both right on 27 tasks. Freeze-6 newly got 3 right and newly refused 4 that freeze-5 had right. It refused 3 that freeze-5 got wrong and answered 1 wrongly that freeze-5 had refused.
+- **Answer precision:** 30 of 34 (88%) against 31 of 37 (84%). Freeze-6 predicted 80% on average, so the recalibration now leans slightly cautious.
+- **No fitting candidate:** 10 tasks against 13. One right answer came from a CoNaLa one-liner.
+- **Memory:** 25 caught MemoryErrors, all search-limit stops; no fatal errors (freeze-5: 18, none fatal).
+- **Still mostly refusals:** on new MBPP-style tasks both versions answer fewer than one in five.
+
+The blind-set answer files were deleted after scoring; only the counts above are kept.
+
+### Downloaded data
+
+Each dataset sits in its own folder under `/media/trevor/New Volume/datasets-nonneural/` (about 2.5 GB in total). Everything was treated as untrusted: it was parsed with `python -I` and never imported or run.
+
+| source | kept | dropped as overlapping MBPP / HumanEval / blind sets |
+|---|---:|---:|
+| CodeSearchNet Python (train; docstring -> function) | 122,218 functions (24,073 self-contained) | 1,011 (853 same function name, 15 same normalised body, 106 same normalised text, 37 shared 8-word phrase) |
+| CoNaLa mined (intent -> snippet), probability >= 0.1 | 90,427 documents; 41,204 one-expression snippets for retrieval | 20 (shared phrase); 11 more among the retrieval snippets |
+| APPS train (problems with tests and solutions) | 4,939 | 60 |
+| CodeContests train, 8 of 39 shards (Python 3 solutions) | 1,655 | 4 |
+| Python 3.12 library reference (signature -> first sentence) | 5,034 | 1 |
+
+Overlap was found through hashes (`blocklist6.py`): of the normalised description, its 8-word phrases, the normalised function body and the function name, for MBPP (257), HumanEval (164) and both blind sets. Only hashes of the blind sets were computed; their contents were never printed. Skipped: 239,566 CodeSearchNet methods (they need `self`) and 34,752 functions over 40 lines.
+
+**What the data changed on dev:**
+- **Word-to-operation prior** (dev op-ranking AUC, round-4 prior = 0.9013): CoNaLa at weight 0.1 gives **0.9102**, the largest gain since the first mined corpus. CodeSearchNet gives 0.9011 at weight 0.01 and 0.9004 at 0.02 (no gain); APPS and CodeContests 0.9020 at 0.02 and 0.8959 at 0.1; the library reference 0.9011-0.9015. Freeze-6 uses round-4's mined prior plus CoNaLa at 0.1.
+- **One-liner retrieval from CoNaLa** (`conala_retrieve.py`): BM25 over intents, free variables bound to the task's parameters in every order, `print(x)` answers unwrapped to `x`. On dev MBPP, 19 tasks get a right CoNaLa candidate, but 18 of them already had one; the best possible went from 85 to 86. Examples: `len(arg0) != len(set(arg0))`, `max(map(len, arg0))`, `[x1 - x2 for x1, x2 in zip(arg0, arg1)]`. HumanEval: no change (22). Setting its ranker weight anywhere from 0 to 10.4 left dev top-1 at 53, so it is 0 in freeze-6.
+- **CodeSearchNet functions in retrieval:** dev MBPP best possible 85 -> 88 (`contains_sublist` for "does a list contain a sublist", tuple and list subtraction).
+- A bug found on the way: the sandbox runners read results from stdout, so a candidate that printed "1" was counted as a pass. The runners now send candidate output to /dev/null. In the earlier labelled pools only one candidate was affected, so earlier numbers stand; CoNaLa snippets print often.
+
+### Bottom-up typed enumeration on the GPU
+
+The shared GPU service (gpud, tag gpu-freeze-1, used read-only) has `typed.search`: bottom-up enumeration with observational equivalence over 38 operations on ints and int lists, up to depth 3, batched over tasks. We sent every dev task with one int or int-list argument: 44 MBPP tasks (35 programs found) and 22 HumanEval tasks (10 found). After rendering to Python and labelling, it gave **no** right program that the pools lacked. Its operations are a subset of what the CPU search already enumerates, with the example plus generated inputs and the learned prior as the search order. The candidate checks run arbitrary Python in a sandbox, and gpud has no kernel for that, so they stay on CPU worker processes.
+
+### Self-training on new tasks (`mutate.py`, `selftrain6.sh`)
+
+Each pass makes 30 new tasks by mutating verified programs:
+- **swap:** an operation and the words that name it change together (max/min, upper/lower, even/odd, first/last, ascending/descending, any/all, sum/product, greater/smaller, vowels/consonants);
+- **const:** a number shared by the description and the code changes in both;
+- **compose:** two one-argument programs are chained, and the description joins the two.
+
+Tests come from running the new program. A task is kept only if its description retrieves its operations under the word prior (AUC >= 0.75 and a used operation in the top 15). About 15% failed that round trip and 15-20% produced no usable tests.
+
+| pass | new tasks | newly verified | documents | learned sketches |
+|---|---:|---:|---:|---:|
+| 0 (start: round-5 state) | - | - | 295 | 223 |
+| 1 | 30 | 24 | 319 | 240 |
+| 2 | 30 | 25 | 344 | 249 |
+| 3 | 30 | 28 | 372 | 252 |
+
+With new tasks every pass, verification keeps growing (24, 25, 28); the sketch library grows more slowly, because many verified programs share a shape. The fixed held-out curriculum set (20 tasks) did not move: best possible 10 before and 10 after. The mutants stay close to programs the system can already write, so they add coverage near what it knows, not new kinds of programs.
+
+### Calibration
+
+5-fold cross-validation by task over 596 labelled pools (MBPP training + dev), out of fold:
+
+| predicted band | n | predicted | actual |
+|---|---:|---:|---:|
+| 0.00-0.30 | 233 | 0.14 | 0.16 |
+| 0.30-0.50 | 117 | 0.40 | 0.42 |
+| 0.50-0.67 | 83 | 0.58 | 0.55 |
+| 0.67-0.80 | 62 | 0.73 | **0.65** |
+| 0.80-0.90 | 53 | 0.85 | 0.85 |
+| 0.90-1.00 | 48 | 0.96 | 0.92 |
+
+The overconfidence seen on blind set 1 sits in the band just above the 2/3 threshold. A Platt-style recalibration fitted on the out-of-fold predictions (p' = sigmoid(0.775 logit p - 0.066)) moves the out-of-fold score at threshold 2/3 from +61 to +66 (114 right, 24 wrong against 129 right, 34 wrong). The fit and the check use the same out-of-fold set, so +66 is slightly optimistic. Freeze-6 uses the recalibrated model.
+
+### What freeze-6 is
+
+Freeze-5 plus: the CoNaLa prior, CoNaLa one-liner retrieval, CodeSearchNet functions in the retrieval index, round-6 documents and sketches (372 and 252), the recalibrated refusal model, and the sandbox stdout fix. The memory fix holds (tables take about 700 MB before the 1.5 GB limit).
 
 ## Round 5 (tag `code-freeze-5`)
 
