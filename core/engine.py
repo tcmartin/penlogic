@@ -61,6 +61,7 @@ def equation(eq, var):
 def solve(task):
     """-> {'answer': value|None, 'reply': str|None, 'route': str, 'evidence': {...}}"""
     t0 = time.time()
+    decide.LAST.clear()
     ev, ans, route = {}, None, task.kind
     if task.kind == "print":
         r = run(task.code)
@@ -115,5 +116,6 @@ def solve(task):
         elif la is not None and arc_sure:
             route = "grid:conflict"                   # two confident routes disagree: refuse
     ev["seconds"] = round(time.time() - t0, 1)
+    ev.update({"pattern": decide.LAST.get("pattern"), "p": decide.LAST.get("p")})
     return {"answer": ans, "reply": None if ans is None else (ans if isinstance(ans, str) and task.kind in ("print", "function") else show(ans)),
             "route": route, "evidence": ev}

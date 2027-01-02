@@ -21,5 +21,12 @@ def p_right(pattern, default):
     return (r + PRIOR * default) / (r + w + PRIOR)
 
 
+LAST = {}
+
+
 def answer(pattern, default):
-    return p_right(pattern, default) > 2 / 3
+    """The decision; the pattern asked about is kept in LAST so the caller can log it with the episode."""
+    p = p_right(pattern, default)
+    LAST.clear()
+    LAST.update(pattern=pattern, p=round(p, 3))
+    return p > 2 / 3

@@ -220,8 +220,13 @@ def respond(text, state, messages, sensed):
         + "."
         for k, (v, confident) in sensed.items()
     )
+    unsure = any(not c for _, c in sensed.values())
     if value is None:
-        return description + " I couldn't resolve the requested steps."
+        return "I can't answer that: I couldn't work out the requested steps. (" + description + ")"
+    if unsure:
+        # one decision rule (CORE.md 2.5): an answer built on an uncertain perception is a guess, and a wrong guess
+        # costs more than a refusal
+        return "I can't answer that reliably: I'm not sure what's in it. (" + description + ")"
     if not steps:
         return description
     return (

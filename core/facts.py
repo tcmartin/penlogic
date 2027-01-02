@@ -44,5 +44,6 @@ def answer(messages):
     short = (r.get("short") or "").strip()
     if r.get("error") or r.get("refused") or not short or not decide.answer("facts:qa", 0.9):
         return None, info
+    info["evidence"].update(pattern="facts:qa", answer=short)
     cites = [re.sub(r"\s*\(passage \d+\)", "", c) for c in r.get("citations") or []][:1]
     return short + "." + (f" (Source: {cites[0]}.)" if cites else ""), info
