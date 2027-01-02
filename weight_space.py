@@ -121,12 +121,18 @@ class Selector(Space):
 
 @lru_cache(1)
 def selector():
+    if os.environ.get("PENLOGIC_FOLD"):
+        from folded_space import tiny
+        return tiny()
     return Selector(Path(os.environ.get("PENLOGIC_WEIGHTS", ROOT)))
 
 
 @lru_cache(1)
 def label_space():
     """Share the full-coordinate tables with the relation scorer when installed."""
+    if os.environ.get("PENLOGIC_FOLD"):
+        from folded_space import tiny
+        return tiny()
     root = Path(os.environ.get("PENLOGIC_WEIGHTS", ROOT))
     path = root / "wide" / "label-kernel.json"
     if not path.exists() or os.environ.get("PENLOGIC_COMPACT_LABELS") == "1":

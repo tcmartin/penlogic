@@ -151,6 +151,9 @@ def explicit(messages):
         from visual_lesson import handle
         return handle(messages[-1]["content"])
     text = textof(messages[-1])
+    if text.startswith("/pushsim "):
+        from push_control import command
+        return command(messages,text)
     if re.match(
         r"(?i)(?:rules:|links:|which |what |where |is |classify |route )", text
     ):
