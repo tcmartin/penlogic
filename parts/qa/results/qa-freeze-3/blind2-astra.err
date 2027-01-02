@@ -1,0 +1,17 @@
+[score_blind] received 1/310 predictions (0 unparseable lines), 13s
+[score_blind] received 16/310 predictions (0 unparseable lines), 19s
+[score_blind] received 34/310 predictions (0 unparseable lines), 24s
+[score_blind] received 54/310 predictions (0 unparseable lines), 29s
+[score_blind] received 72/310 predictions (0 unparseable lines), 34s
+[score_blind] received 90/310 predictions (0 unparseable lines), 40s
+[score_blind] received 109/310 predictions (0 unparseable lines), 45s
+[score_blind] received 127/310 predictions (0 unparseable lines), 50s
+[score_blind] received 155/310 predictions (0 unparseable lines), 56s
+[score_blind] received 185/310 predictions (0 unparseable lines), 61s
+[score_blind] received 204/310 predictions (0 unparseable lines), 66s
+[score_blind] received 228/310 predictions (0 unparseable lines), 72s
+[score_blind] received 251/310 predictions (0 unparseable lines), 77s
+[score_blind] received 274/310 predictions (0 unparseable lines), 82s
+[score_blind] received 296/310 predictions (0 unparseable lines), 87s
+[score_blind] received 310/310 predictions (0 unparseable lines), 90s
+[score_blind] command exited with code 0 after 91s; its stderr is in /home/trevor/Projects/Research/nonneural-qa-blind/runs/20270101-103910-set2-astra-reader.stderr.log

@@ -1,0 +1,72 @@
+{"id": "d104", "type": "yesno", "question": "Is Canberra the capital of Australia?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d105", "type": "yesno", "question": "Is Sydney the capital of Australia?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d106", "type": "yesno", "question": "Did Shakespeare write Hamlet?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d107", "type": "yesno", "question": "Was Albert Einstein born in Germany?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d108", "type": "yesno", "question": "Is the Pacific Ocean the largest ocean?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d109", "type": "yesno", "question": "Did Charles Dickens write War and Peace?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d110", "type": "yesno", "question": "Is the Amazon River in Africa?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d111", "type": "yesno", "question": "Is Mercury the closest planet to the Sun?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d112", "type": "yesno", "question": "Was the Eiffel Tower built in London?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d113", "type": "yesno", "question": "Is gold a chemical element?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d234", "type": "yesno", "question": "Is Tokyo the capital of Japan?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d235", "type": "yesno", "question": "Is Toronto the capital of Canada?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d236", "type": "yesno", "question": "Did Leonardo da Vinci paint the Mona Lisa?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d237", "type": "yesno", "question": "Did Picasso paint the Mona Lisa?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d238", "type": "yesno", "question": "Was Mozart born in Salzburg?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d239", "type": "yesno", "question": "Was Napoleon born in Paris?", "answers": ["no"], "key_points": [], "min_key_points": 0}
+{"id": "d240", "type": "yesno", "question": "Is the Nile in Africa?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d241", "type": "yesno", "question": "Is a whale a mammal?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d242", "type": "yesno", "question": "Did Tolstoy write Anna Karenina?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "d243", "type": "yesno", "question": "Is Jupiter the largest planet in the Solar System?", "answers": ["yes"], "key_points": [], "min_key_points": 0}
+{"id": "b2bs011", "type": "yesno", "question": "Is Seoul the capital of North Korea?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Seoul", "Pyongyang"], "difficulty": "easy"}
+{"id": "b2bs014", "type": "yesno", "question": "Was Socrates a Roman philosopher?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Socrates"], "difficulty": "easy"}
+{"id": "b2bs027", "type": "yesno", "question": "Is Turkey a member of NATO?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Turkey"], "difficulty": "easy"}
+{"id": "b2bs044", "type": "yesno", "question": "Did Florence Nightingale nurse soldiers in the Crimean War?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Florence Nightingale"], "difficulty": "easy"}
+{"id": "b2bs051", "type": "yesno", "question": "Is Borneo the largest island in the world?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Borneo"], "difficulty": "medium"}
+{"id": "b2bs094", "type": "yesno", "question": "Is Victoria Falls on the border between Zambia and Zimbabwe?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Victoria Falls"], "difficulty": "medium"}
+{"id": "b2bs108", "type": "yesno", "question": "Are fungi plants?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Fungus"], "difficulty": "medium"}
+{"id": "b2bs114", "type": "yesno", "question": "Was Confucius Japanese?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Confucius"], "difficulty": "easy"}
+{"id": "b2bs134", "type": "yesno", "question": "Did Archimedes live in Syracuse?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Archimedes"], "difficulty": "medium"}
+{"id": "b2bs142", "type": "yesno", "question": "Is chlorine a noble gas?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Chlorine"], "difficulty": "easy"}
+{"id": "b2bs151", "type": "yesno", "question": "Is Istanbul the capital of Turkey?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Istanbul", "Turkey"], "difficulty": "easy"}
+{"id": "b2bs177", "type": "yesno", "question": "Is Arabic written from right to left?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Arabic"], "difficulty": "easy"}
+{"id": "b2bs192", "type": "yesno", "question": "Did Galileo invent the telescope?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Telescope"], "difficulty": "medium"}
+{"id": "b2bs195", "type": "yesno", "question": "Is Tbilisi the capital of Armenia?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Tbilisi"], "difficulty": "medium"}
+{"id": "b2bs197", "type": "yesno", "question": "Was the attack on Pearl Harbor in 1941?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Attack on Pearl Harbor"], "difficulty": "easy"}
+{"id": "b2bs231", "type": "yesno", "question": "Is the cheetah the fastest land animal?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Cheetah"], "difficulty": "easy"}
+{"id": "b2bs241", "type": "yesno", "question": "Did Vikings wear horned helmets in battle?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Horned helmet"], "difficulty": "medium"}
+{"id": "b2bs249", "type": "yesno", "question": "Is the Caspian Sea actually the world's largest lake?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Caspian Sea"], "difficulty": "medium"}
+{"id": "b2bs257", "type": "yesno", "question": "Is Mount Etna an active volcano?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Mount Etna"], "difficulty": "easy"}
+{"id": "b2bs261", "type": "yesno", "question": "Is Honshu the largest island of Japan?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Honshu"], "difficulty": "easy"}
+{"id": "b2bs264", "type": "yesno", "question": "Did Charles Dickens write War and Peace?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Charles Dickens"], "difficulty": "easy"}
+{"id": "b2bs272", "type": "yesno", "question": "Is English a Germanic language?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["English language"], "difficulty": "easy"}
+{"id": "b2bs275", "type": "yesno", "question": "Does the Matterhorn lie on the border between Switzerland and Italy?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Matterhorn"], "difficulty": "medium"}
+{"id": "b2bs282", "type": "yesno", "question": "Is Madrid the capital of Spain?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Madrid"], "difficulty": "easy"}
+{"id": "b2bs303", "type": "yesno", "question": "Is a strawberry a berry in the botanical sense?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Strawberry"], "difficulty": "medium"}
+{"id": "b2bs305", "type": "yesno", "question": "Was the game of Go invented in Japan?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Go (game)"], "difficulty": "medium"}
+{"id": "b3bt016", "type": "yesno", "question": "Is Sakhalin part of Japan?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Sakhalin"], "difficulty": "medium"}
+{"id": "b3bt021", "type": "yesno", "question": "Is Costa Rica in South America?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Costa Rica"], "difficulty": "easy"}
+{"id": "b3bt036", "type": "yesno", "question": "Is Loch Ness in Wales?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Loch Ness"], "difficulty": "easy"}
+{"id": "b3bt041", "type": "yesno", "question": "Is Mount Elbrus in Russia?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Mount Elbrus"], "difficulty": "medium"}
+{"id": "b3bt053", "type": "yesno", "question": "Is Qatar an island?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Qatar"], "difficulty": "medium"}
+{"id": "b3bt065", "type": "yesno", "question": "Is the Higgs boson an elementary particle?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Higgs boson"], "difficulty": "medium"}
+{"id": "b3bt068", "type": "yesno", "question": "Was the Domesday Book ordered by William the Conqueror?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Domesday Book"], "difficulty": "medium"}
+{"id": "b3bt083", "type": "yesno", "question": "Is chickenpox caused by bacteria?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Chickenpox"], "difficulty": "easy"}
+{"id": "b3bt087", "type": "yesno", "question": "Is Lake Geneva shared by France and Switzerland?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Lake Geneva"], "difficulty": "medium"}
+{"id": "b3bt099", "type": "yesno", "question": "Is Uluru in New Zealand?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Uluru"], "difficulty": "easy"}
+{"id": "b3bt101", "type": "yesno", "question": "Did Apollo 13 land on the Moon?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Apollo 13"], "difficulty": "easy"}
+{"id": "b3bt102", "type": "yesno", "question": "Is Zika virus spread by mosquitoes?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Zika virus"], "difficulty": "easy"}
+{"id": "b3bt105", "type": "yesno", "question": "Is melatonin a hormone?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Melatonin"], "difficulty": "easy"}
+{"id": "b3bt123", "type": "yesno", "question": "Is Lake Como in Switzerland?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Lake Como"], "difficulty": "medium"}
+{"id": "b3bt128", "type": "yesno", "question": "Is leprosy caused by a virus?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Leprosy"], "difficulty": "medium"}
+{"id": "b3bt143", "type": "yesno", "question": "Is Nepal landlocked?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Nepal"], "difficulty": "easy"}
+{"id": "b3bt150", "type": "yesno", "question": "Is Kyrgyzstan landlocked?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Kyrgyzstan"], "difficulty": "easy"}
+{"id": "b3bt154", "type": "yesno", "question": "Is the Large Hadron Collider in the United States?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Large Hadron Collider"], "difficulty": "easy"}
+{"id": "b3bt197", "type": "yesno", "question": "Did Amelia Earhart disappear over the Pacific Ocean?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Amelia Earhart"], "difficulty": "medium"}
+{"id": "b3bt218", "type": "yesno", "question": "Is Borobudur a Hindu temple?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Borobudur"], "difficulty": "medium"}
+{"id": "b3bt219", "type": "yesno", "question": "Is the Bayeux Tapestry technically an embroidery?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Bayeux Tapestry"], "difficulty": "hard"}
+{"id": "b3bt232", "type": "yesno", "question": "Was Spartacus a Roman senator?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Spartacus"], "difficulty": "easy"}
+{"id": "b3bt254", "type": "yesno", "question": "Is Lyme disease spread by ticks?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Lyme disease"], "difficulty": "easy"}
+{"id": "b3bt274", "type": "yesno", "question": "Was Charles de Gaulle a British general?", "answers": ["no"], "key_points": [], "min_key_points": 0, "support_titles": ["Charles de Gaulle"], "difficulty": "easy"}
+{"id": "b3bt278", "type": "yesno", "question": "Is rabies caused by a virus?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Rabies"], "difficulty": "easy"}
+{"id": "b3bt293", "type": "yesno", "question": "Is Estonia a member of NATO?", "answers": ["yes"], "key_points": [], "min_key_points": 0, "support_titles": ["Estonia"], "difficulty": "easy"}

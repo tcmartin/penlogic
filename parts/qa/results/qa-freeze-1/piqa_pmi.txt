@@ -1,0 +1,4 @@
+piqa validation: n=1838 accuracy 0.5332
+  margin>=0.5: answered 894 (0.49) precision 0.5324
+  margin>=1.0: answered 466 (0.25) precision 0.5429
+  margin>=2.0: answered 160 (0.09) precision 0.5188

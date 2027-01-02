@@ -1,0 +1,2 @@
+arc_easy test: n=500 accuracy (always answer) 0.6080
+  at threshold 0.92: answered 15 (0.030), precision 0.9333
