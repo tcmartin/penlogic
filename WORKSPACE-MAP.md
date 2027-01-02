@@ -527,3 +527,12 @@ the regular router, procedures.py handles Teach, Apply, /skills, /probe,
 follow-ups and matching numeric sentence frames. quantity.py fits exact
 formulas. sense_memory.py ranks WordNet definitions for contextual questions.
 See [CONTINUAL.md](CONTINUAL.md) for examples, evaluation and limits.
+
+## Learning from examples, reading and action
+
+The explicit chat route calls practice.handle before the existing procedure
+and workspace routes. /study, /predict and /request use named demonstrations
+from user messages. Terminal journals retain accepted lessons. /say and
+/sequence open learned sequence tables on demand. /plan predicts actions
+in a learned simulator model without executing them. See [LEARNING.md](LEARNING.md)
+for the independent skill files, selector options, training, and evaluation.

@@ -1,0 +1,6 @@
+collected iris 90
+collected wine_data 180
+collected digits 270
+collected ending sound 360
+collected noun groups 450
+before, expected random, nearest, trained, oracle 384 386.5 399 394 422 of 450

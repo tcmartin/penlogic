@@ -20,7 +20,9 @@ def main():
     from category_transfer import handle
     from push_control import command
 
-    import procedures, sense_memory
+    import procedures, sense_memory, practice
+
+    os.environ["PENLOGIC_SKILLS"] = str(root / "skills")
 
     history = procedures.load(args.history)
     for line in sys.stdin:
@@ -33,7 +35,8 @@ def main():
             answer = command(messages, text)
         else:
             answer = (
-                procedures.process(messages)
+                practice.handle(messages, text)
+                or procedures.process(messages)
                 or sense_memory.handle(messages)
                 or lesson(messages)
                 or handle(messages)

@@ -1,0 +1,16 @@
+read 4417 skipped 1 tokens 26
+alignment 1 changed 4417
+alignment 2 changed 1042
+alignment 3 changed 924
+alignment 4 changed 395
+alignment 5 changed 263
+alignment 6 changed 0
+contexts 154753
+epoch 1 online errors 2645 of 35231
+epoch 2 online errors 1054 of 35231
+epoch 3 online errors 661 of 35231
+epoch 4 online errors 535 of 35231
+epoch 5 online errors 402 of 35231
+epoch 6 online errors 405 of 35231
+stored contexts 25694 bytes 528682
+trained 4418 suffix rule 53 learned 895 of 1041 speech intact True

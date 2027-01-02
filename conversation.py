@@ -151,6 +151,9 @@ def explicit(messages):
         from visual_lesson import handle
         return handle(messages[-1]["content"])
     text = textof(messages[-1])
+    from practice import handle as practice_request
+    response=practice_request(messages,text)
+    if response:return response
     from procedures import process
     result = process(messages)
     if result:
