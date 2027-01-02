@@ -358,3 +358,9 @@ cost until a verified use in the target domain exists.
 - **Sleep profile** (now in every sleep report): in a smoke test, gate on the old version 57 s (first evaluation
   of new items), re-wake 47 s, synthesis 9 s, gate on the candidate 12 s. The ridge memory is now incremental (it
   had recomputed grid-cell features for the whole store every sleep).
+
+**Safe lifting, measured on stream 2 (post-hoc; same icl pin as round 2, freeze-5, library mode), run
+`runs/r3/s2-library-r3`:** ACC 61.7% (round 2: 60.8%; icl alone 25.8%), wrong 1.7% = icl alone (round 2: 3.3%),
+BWT 0, FWT +24; 43 tasks gained, **0 lost, 0 new wrong answers** (round 2: 2 new wrong on "move the fullest row
+to the top"). Grids 45% right, 0% wrong (round 2: 40% right, 10% wrong). The check that stream 3's gains survive
+safe lifting was started and then stopped to give blind stream 4 the CPU; not measured.
