@@ -1,5 +1,7 @@
-"""Score passage states on blind set 4 (passages.jsonl). Prints counts only, never text.
-usage: passages.py [dev|test]"""
+"""Score passage states on a blind passage set (BLIND=4 or 5; default 4). Prints counts only, never text.
+usage: passages.py [dev|test] [-d]     BEAM=n sets the passage beam (default 8; 1 = greedy).
+DUMP=path writes per-passage confidence features and the right/wrong label of the candidate answer
+(numbers only) for scripts/train_passage_conf.py."""
 import sys, os, json, re, collections
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 split = sys.argv[1] if len(sys.argv) > 1 else "dev"
@@ -9,7 +11,10 @@ from nnstruct import passage_state, corefmodel
 from nnstruct.pipeline import parse
 from nnstruct.roles import Tree
 
-rows = [json.loads(l) for l in open("/home/trevor/Projects/Research/nonneural-structure-blind4/passages.jsonl")]
+BLIND = os.environ.get("BLIND", "4")
+BEAM = int(os.environ.get("BEAM", "8"))
+rows = [json.loads(l) for l in open("/home/trevor/Projects/Research/nonneural-structure-blind%s/passages.jsonl" % BLIND)]
+DUMP = open(os.environ["DUMP"], "w") if os.environ.get("DUMP") else None
 rows = [r for r in rows if r["split"] == split]
 C = collections.Counter()
 D = collections.Counter()
@@ -55,9 +60,11 @@ for p in rows:
     narrative = " ".join(p["passage"])
     full = narrative + " " + p["question"]["text"]
     try:
-        st = passage_state(full)
+        st = passage_state(full, beam=BEAM)
         trees = [Tree(x) for x in parse(narrative, repair=True) if x]
+        corefmodel.OVERRIDE = dict((tuple(k), tuple(v)) for k, v in (st.get("reading") or {}).get("coref_override", []))
         chains = corefmodel.chains(trees, passage=True) or {}
+        corefmodel.OVERRIDE = {}
     except Exception as e:
         import traceback
         tb = traceback.extract_tb(e.__traceback__)[-1]
@@ -187,6 +194,17 @@ for p in rows:
     C["q_thing_ok"] += gq.get("thing") is None or ours_of.get(gq["thing"]) == q.get("thing")
     C["q_time_ok"] += gq.get("after_sent") == q.get("after_sent")
     ans = q.get("answer")
+    cand = ans if ans is not None else q.get("unchecked_answer")
+    g = gq["answer"]
+
+    def is_right(x):
+        return (isinstance(g, (int, float)) and isinstance(x, (int, float)) and abs(float(x) - float(g)) < 1e-6) or \
+               (isinstance(g, str) and ours_of.get(g) == x)
+    if cand is not None:
+        C["cand"] += 1; C["cand_right"] += is_right(cand)
+    if DUMP is not None and cand is not None:
+        from nnstruct.passage import passage_features
+        DUMP.write(json.dumps({"f": passage_features(st), "right": int(is_right(cand)), "asks": gq["asks"]}) + "\n")
     if ans is not None:
         C["q_answered"] += 1; C["q_answered:" + gq["asks"]] += 1
         g = gq["answer"]
@@ -216,8 +234,10 @@ print("states with a known quantity: %d; reproduced exactly %d (%.1f%%), wrong %
 print("events: %d; found in the right sentence for the right thing %d (%.1f%%), with the right type %d" % (
     C["events"], C["events_found"], 100 * C["events_found"] / max(1, C["events"]), C["events_type_ok"]))
 print("questions %d: kind right %d, owner right %d, thing right %d, time right %d" % (C["q"], C["q_asks_ok"], C["q_owner_ok"], C["q_thing_ok"], C["q_time_ok"]))
-print("answers: %d answered, %d right (%.1f%% of questions, %.1f%% of answered)" % (
-    C["q_answered"], C["q_right"], 100 * C["q_right"] / max(1, C["q"]), 100 * C["q_right"] / max(1, C["q_answered"])))
+wrong = C["q_answered"] - C["q_right"]
+print("answers (beam %d): right %d, wrong %d, refused %d of %d questions; score +1/-2/0 = %d (%.3f per question)" % (
+    BEAM, C["q_right"], wrong, C["q"] - C["q_answered"], C["q"], C["q_right"] - 2 * wrong, (C["q_right"] - 2 * wrong) / max(1, C["q"])))
+print("   before the confidence check: %d candidate answers, %d right" % (C["cand"], C["cand_right"]))
 for k in ("quantity", "amount", "location", "owner"):
     if C["q:" + k]:
         print("   %-9s %3d questions, %3d answered, %3d right" % (k, C["q:" + k], C["q_answered:" + k], C["q_right:" + k]))

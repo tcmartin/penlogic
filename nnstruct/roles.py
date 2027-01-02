@@ -1448,6 +1448,10 @@ def light_verb_frame(T, v, ants):
     o = T.child(v.i, "obj")
     if o is None or o.upos != "NOUN":
         return None
+    if v.lemma.lower() in ("put", "place", "carry", "take", "have", "get", "give") and (
+            o.xpos == "NNS" or any(c.deprel in ("nmod:poss", "nummod") or c.deprel == "amod" and c.upos == "ADJ"
+                                   for c in T.children(o.i))) and o.lemma.lower() not in ("payment", "call", "phone call"):
+        return None          # "put her ring in a pouch", "gave him two brushes": objects, not events
     verbs = nominal_verbs(o.lemma.lower())
     if not verbs:
         return None

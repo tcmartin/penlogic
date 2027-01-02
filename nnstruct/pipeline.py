@@ -1,5 +1,6 @@
 """parse(text): tokens, lemmas, POS, heads and labels."""
 import os
+import re
 
 from . import tokenise as tok
 from . import lemma as lem
@@ -40,6 +41,9 @@ def verbless_repair(forms, tags, on=True):
     if not on or len(forms) < 3:
         return up, xp
     from .roles import TITLES
+    for i, f in enumerate(forms):
+        if re.fullmatch(r"(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)", f.lower()):
+            up[i], xp[i] = "NUM", "CD"            # "forty-two"
     for i in range(len(forms) - 1):
         # a title before a name is part of the name ("Chef Marco cooked ...")
         if forms[i][:1].isupper() and forms[i].lower().rstrip(".") in TITLES and forms[i + 1][:1].isupper() and up[i + 1] in ("PROPN", "NOUN", "X"):
@@ -134,8 +138,86 @@ def parse_words(sents_forms, spans=None, repair=False):
                            margin=margins[k] if margins else None,
                            ncand=sum(c is not None for c in cands[k][i]) if cands else None,
                            head2=alts[k][0][i] if alts else None, deprel2=alts[k][1][i] if alts else None))
+        if repair:
+            distributive_repair(ws)
+            reduced_relative_repair(ws)
         out.append(ws)
     return out
+
+
+GIVE_LIKE = {"give", "hand", "send", "pass", "offer", "pay", "lend", "sell", "bring", "mail", "toss", "throw", "award", "feed",
+             "serve", "deal", "leave", "owe", "show", "teach", "buy", "get", "make", "bake", "cook", "knit", "save"}
+
+
+def reduced_relative_repair(ws):
+    """"A box contained 64 crayons." parsed as a noun phrase with a reduced relative clause (root box,
+    contained = acl): when the sentence has no other verb and the participle has an object, make the
+    verb the root and the noun its subject."""
+    roots = [w for w in ws if w.head == 0]
+    if len(roots) != 1 or roots[0].upos not in ("NOUN", "PROPN"):
+        return ws
+    r = roots[0]
+    acl = [w for w in ws if w.head == r.i and w.deprel == "acl" and w.upos == "VERB" and w.xpos in ("VBD", "VBN")]
+    if len(acl) != 1 or not any(c.head == acl[0].i and c.deprel == "obj" for c in ws):
+        return ws
+    if any(w.upos == "VERB" and w is not acl[0] for w in ws):
+        return ws
+    v = acl[0]
+    for w in ws:
+        if w.head == r.i and w.deprel == "punct":
+            w.head = v.i
+    v.head, v.deprel = 0, "root"
+    r.head, r.deprel = v.i, "nsubj"
+    return ws
+
+
+def distributive_repair(ws):
+    """Double objects with a part of a group as the receiver: "gave 3 of her neighbours 5 cookies each",
+    "gave each of his 4 friends 2 stickers". The parser often glues the two noun phrases together;
+    rebuild them as receiver (iobj, with "of" group) and the thing given (obj)."""
+    n = len(ws)
+    low = [w.form.lower() for w in ws]
+    for v in ws:
+        if v.upos != "VERB" or v.lemma.lower() not in GIVE_LIKE:
+            continue
+        a = v.i + 1                                  # 1-based index of the first word after the verb
+        if a + 1 > n or not (ws[a - 1].upos == "NUM" or low[a - 1] in ("each", "all", "both", "some", "two", "three")):
+            continue
+        if low[a] != "of":
+            continue
+        k = a + 2
+        poss = None
+        if k <= n and ws[k - 1].upos in ("PRON", "DET") and low[k - 1] in ("her", "his", "their", "my", "our", "your", "its", "the", "these", "those"):
+            poss = k; k += 1
+        num1 = None
+        if k <= n and ws[k - 1].upos == "NUM":
+            num1 = k; k += 1
+        if not (k <= n and ws[k - 1].upos == "NOUN"):
+            continue
+        n1 = k; k += 1
+        if not (k <= n and (ws[k - 1].upos == "NUM" or low[k - 1] in ("a", "an"))):
+            continue
+        num2 = k; k += 1
+        while k <= n and ws[k - 1].upos == "ADJ":
+            k += 1
+        if not (k <= n and ws[k - 1].upos == "NOUN"):
+            continue
+        n2 = k
+        def put(i, h, r):
+            ws[i - 1].head, ws[i - 1].deprel = h, r
+        put(a, v.i, "iobj"); put(a + 1, n1, "case")
+        if poss:
+            put(poss, n1, "nmod:poss" if ws[poss - 1].upos == "PRON" else "det")
+        if num1:
+            put(num1, n1, "nummod")
+        put(n1, a, "nmod")
+        put(num2, n2, "nummod" if ws[num2 - 1].upos == "NUM" else "det")
+        for j in range(num2 + 1, n2):
+            put(j, n2, "amod")
+        put(n2, v.i, "obj")
+        if n2 + 1 <= n and low[n2] == "each":
+            put(n2 + 1, v.i, "advmod")
+    return ws
 
 
 def parse(text, repair=False):

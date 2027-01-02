@@ -112,6 +112,9 @@ def _raw_tokens(text):
             if t[-1] in APOS and not (len(t) > 2 and t[-2] in "sS"):
                 out.append((t[:-1], a, m.end() - 1, "word")); out.append((t[-1], m.end() - 1, m.end(), "p"))
                 continue
+            if "-" in t and re.fullmatch(r"(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)", t.lower()):
+                out.append((t, a, m.end(), "word"))      # "forty-two" is one number word
+                continue
             if "-" in t and t.lower() not in d["hyph"] and t.split("-")[0].lower() not in d["hpre"]:
                 i = a
                 parts = t.split("-")

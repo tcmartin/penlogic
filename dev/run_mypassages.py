@@ -2,13 +2,16 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nnstruct import passage_state
-from mypassages import P, P2, P3
+from mypassages import P, P2, P3, P4
 if '-2' in sys.argv:
     P = P2
 elif '-3' in sys.argv:
     P = P3
+elif '-4' in sys.argv:
+    P = P4
 elif '-a' in sys.argv:
-    P = P + P2 + P3
+    P = P + P2 + P3 + P4
+P = [x for x in P if x[1] is not None]
 ok = ans = 0
 for t, g in P:
     st = passage_state(t)

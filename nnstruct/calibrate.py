@@ -121,6 +121,10 @@ def features(T, v, x, prop, info):
     return f
 
 
+TRANSFER_TO = {"give", "hand", "pass", "send", "lend", "sell", "pay", "offer", "mail", "return", "toss", "throw", "show",
+               "bring", "deliver", "donate", "award", "loan", "trade", "feed", "serve", "teach", "leave", "owe"}
+
+
 def candidates(T, v, fill, core_idx):
     """Token indices in v's clause that could fill an optional role."""
     from .roles import _clause_tokens, _timey
@@ -168,6 +172,12 @@ def apply(T, v, fill, sl, info, antecedents):
     for k in ("subj", "obj", "iobj"):
         if k in sl:
             core_idx.add(sl[k])
+            try:
+                h = mention(T, sl[k]).get("i")       # "3 of her neighbours": the filler is the group noun
+                if h:
+                    core_idx.add(h)
+            except Exception:
+                pass
     for r in ("agent", "theme"):
         f = fill.get(r)
         if f and f.get("sent") == T.w[0].sent and f.get("i"):
@@ -179,7 +189,10 @@ def apply(T, v, fill, sl, info, antecedents):
     from .roles import _timey
     # numbers with units and time phrases stay with the rules (time was already 98% precise)
     cands = [k for k in candidates(T, v, fill, core_idx) if not (num_tokens(T, k) and _unit_kind(T, k) in ("money", "measure", "duration"))
-             and not (prop_of.get(k) == "time" or _timey(T[k]))]
+             and not (prop_of.get(k) == "time" or _timey(T[k]))
+             # "gave the letter to Ben": a person after "to" with a transfer verb is its recipient
+             and not (prop_of.get(k) == "recipient" and (T[k].upos == "PROPN" or T[k].upos == "PRON") and
+                      v.lemma.lower() in TRANSFER_TO)]
     if RECORDING[0]:
         for k in cands:
             RECORD.append({"feats": features(T, v, k, prop_of.get(k, "none"), info), "prop": prop_of.get(k, "none"),

@@ -139,7 +139,10 @@ def doc_mentions(trees):
     return out
 
 
-def decide(ms, W, gold=None, update=None):
+OVERRIDE = {}      # (sent, i) of a mention -> (sent, i) of the antecedent to use instead (set by the passage beam)
+
+
+def decide(ms, W, gold=None, update=None, alts=None):
     """Greedy left-to-right ranking. Returns antecedent index (or None) per mention.
     With gold (entity per mention or None) and update, performs perceptron updates."""
     ante = []
@@ -174,10 +177,27 @@ def decide(ms, W, gold=None, update=None):
         seen_lemmas.add(m["lemma"])
         sc_new = sum(W.get(f, 0.0) for f in nf)
         best, bs, bf = None, sc_new, nf
+        scored = []
         for j, fs in cands:
             s = sum(W.get(f, 0.0) for f in fs)
+            scored.append((s, j))
             if s > bs:
                 best, bs, bf = j, s, fs
+        if alts is not None and m["kind"] == "pron":
+            # the best-scoring mention of each distinct earlier entity, for the passage beam
+            per_ent = {}
+            for s_, j in scored:
+                e_ = ent[j]
+                if e_ not in per_ent or s_ > per_ent[e_][0]:
+                    per_ent[e_] = (s_, j)
+            alts[k] = sorted(per_ent.values(), reverse=True)[:4]
+        key = (m["sent"], m["i"])
+        if gold is None and key in OVERRIDE:
+            want = OVERRIDE[key]
+            for j, fs in cands:
+                if (ms[j]["sent"], ms[j]["i"]) == want:
+                    best, bf = j, fs
+                    break
         if gold is not None and update is not None:
             g = gold[k]
             good = [(j, fs) for j, fs in cands if g is not None and gold[j] == g]
@@ -202,6 +222,18 @@ def antecedents(trees):
     ms = doc_mentions(trees)
     ante = decide(ms, W)
     return {(m["sent"], m["i"]): (ms[j]["sent"], ms[j]["i"]) for m, j in zip(ms, ante) if j is not None}
+
+
+def pronoun_choices(trees):
+    """For each pronoun: [(score, antecedent key)] for the best mention of up to four distinct earlier
+    entities, best first. Empty without model weights."""
+    W = weights()
+    if not W:
+        return {}
+    ms = doc_mentions(trees)
+    alts = {}
+    decide(ms, W, alts=alts)
+    return {(ms[k]["sent"], ms[k]["i"]): [(s_, (ms[j]["sent"], ms[j]["i"])) for s_, j in v] for k, v in alts.items()}
 
 
 REST = {"rest", "remainder", "other", "others", "each", "both", "all", "half", "some", "none", "most", "many", "few",
@@ -264,8 +296,9 @@ def passage_links(trees, a):
                 last_name[nm] = key
             if w.upos == "NOUN" and lem not in REST:
                 last_by_lemma[(lem, _kind_mod(T, i))] = key
-                if w.xpos == "NNS" or any(c.upos == "NUM" for c in T.children(i)):
-                    recent_plural.append(key)
+                if (w.xpos == "NNS" or any(c.upos == "NUM" for c in T.children(i))) and \
+                        w.deprel.split(":")[0] not in ("nmod", "obl", "iobj"):
+                    recent_plural.append(key)      # sets that were counted, not receivers ("to each of the students")
     return a
 
 

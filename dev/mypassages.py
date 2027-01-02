@@ -47,3 +47,17 @@ P3 = [
  ("Tom picked 25 apples. His brother picked 10 more apples than Tom. How many apples did his brother pick?", 35),
  ("Luis had 60 stamps. He gave a quarter of his stamps to his cousin. How many stamps does Luis have left?", 45),
 ]
+P4 = [  # object and location tracking
+ ("The key was in the drawer. Omar took the key and walked to the garage. He left it on the workbench. Where is the key?", "workbench"),
+ ("Lena put her scarf in the basket. Her brother moved the basket to the hallway. Then Lena took the scarf out and hung it on the hook. Where is the scarf?", "hook"),
+ ("Sara had a red ball. She gave it to Ravi. Ravi threw the ball into the pool. Where is the ball?", "pool"),
+ ("The book was on the shelf. Ada picked it up and carried it to the kitchen. She put the book on the table. Where is the book?", "table"),
+ ("Nina and Ola were in the kitchen. Nina had a cup. She gave the cup to Ola, and Ola put it in the sink. Who had the cup before it went in the sink?", "Ola"),
+ ("Tom hid the coin under the rug. Later, Jay found the coin and put it in his pocket. Who has the coin?", "Jay"),
+ ("The apple was in the bowl. Kim ate the apple. Mia put a pear in the bowl. What is in the bowl?", None),
+ ("Ben carried the lamp to the bedroom. He set it on the desk. Then he moved the lamp to the floor. Where is the lamp?", "floor"),
+]
+P4 += [
+ ("Iris picked up the torch in the shed. She walked to the porch and put the torch down next to the door. Where is the torch?", "door"),
+ ("Kofi was in the study with a mug. He carried the mug to the kitchen. Then he went to the garden. Where is the mug?", "garden"),
+]

@@ -16,6 +16,7 @@ current stock ("half of them", "20% of her money"), "the rest" (all that is left
 never stated is unknown (None), except that a recipient with no earlier state starts from 0.
 The question is read with the same frames and points at one owner, thing and time.
 """
+import os
 import re
 from fractions import Fraction
 
@@ -39,6 +40,11 @@ GIVE = {"share", "divide", "split", "distribute", "give", "hand", "pass", "send"
 MOVE = {"put", "place", "move", "carry", "take", "bring", "leave", "drop", "set", "hide", "store", "hang", "throw",
         "toss", "send", "pack", "stash", "slip", "lay", "shove", "kick", "roll", "return"}
 PERSON_KINDS = ("PERSON", "NAME", "ORG")
+CARRY = {"carry", "bring", "take", "haul", "lug", "wheel", "drag", "tote", "ferry"}
+ROOMS = {"kitchen", "garden", "garage", "bedroom", "bathroom", "hallway", "hall", "office", "study", "attic", "basement",
+         "cellar", "porch", "yard", "backyard", "shed", "living", "lounge", "den", "library", "classroom", "park", "school",
+         "shop", "store", "market", "barn", "field", "beach", "car", "house", "home", "room", "cafe", "lab", "studio",
+         "patio", "balcony", "pantry", "laundry", "workshop", "gym", "hallway", "stairs", "upstairs", "downstairs"}
 NOT_KIND = {"more", "many", "few", "other", "remaining", "extra", "several", "same", "different", "new", "total", "whole",
             "last", "first", "next", "left", "own", "additional", "only", "fewer", "much", "such", "equal", "entire"}
 # VerbNet class prefixes, as a fallback for verbs not in the lists above
@@ -126,7 +132,7 @@ class Entities:
         if kind_hint in ("thing", None) and f.get("num") is not None and hl in ("her", "him") and self.last_thing is not None:
             self.by_key[key] = self.last_thing
             return self.last_thing
-        if kind_hint in ("thing", None) and (f.get("upos") == "NUM" or hl in ("rest", "remainder", "more", "some", "them", "they", "hers", "his", "theirs", "mine", "ours", "yours",
+        if kind_hint in ("thing", None) and (f.get("upos") == "NUM" or hl in ("rest", "remainder", "more", "fewer", "less", "what", "those", "these", "many", "much", "some", "them", "they", "hers", "his", "theirs", "mine", "ours", "yours", "all", "half", "each", "other", "both",
                                                                                 "it", "others", "remaining", "ones", "one", "lot")) \
                 and self.last_thing is not None and f.get("upos") != "PROPN" and kind_hint != "person":
             eid = self.last_thing
@@ -168,7 +174,7 @@ class Entities:
             self.get(eid)["mentions"].append([f.get("sent"), f.get("i"), f.get("text") or head])
             if ch is not None:
                 self.by_chain.setdefault(ch, eid)
-        if self.get(eid)["kind"] == "thing" and _low(self.get(eid)["name"]) != "dollar":
+        if self.get(eid)["kind"] == "thing" and _low(self.get(eid)["name"]) != "dollar" and kind_hint in (None, "thing"):
             self.last_thing = eid
         return eid
 
@@ -187,21 +193,9 @@ def _amount(f, T, rels, cur_stock):
     return None, "unknown"
 
 
-def passage_state(text):
-    """Entities, events, states and the question pointer for a multi-sentence passage (see module doc)."""
-    text = re.sub(r"\s+", " ", text.strip())
-    sents = re.split(r"(?<=[.!?])\s+", text)
-    qs = [s for s in sents if s.endswith("?")]
-    question = qs[-1] if qs else None
-    narrative = " ".join(s for s in sents if s is not question)
-    trees = [Tree(s) for s in parse(narrative, repair=True) if s]
-    frames = frames_from_trees(trees)
-    # pronoun and description chains from the coreference model: link every mention of a chain to one entity
-    try:
-        from . import corefmodel
-        chains = corefmodel.chains(trees, passage=True)
-    except Exception:
-        chains = None
+def _reading(trees, frames, chains, question, qframe):
+    """One reading of the passage: entities, events, replayed states, the question's answer and the
+    constraint penalties that score how consistent this reading is."""
     E = Entities(chains)
     ants = coref(trees)
     tree_of = {T.w[0].sent: T for T in trees}
@@ -213,6 +207,8 @@ def passage_state(text):
         try:
             for r_ in relations_in(T, ants, ctx):
                 if r_.get("type") in ("more", "times") and r_.get("subject") and r_.get("than"):
+                    if _low(r_["than"]) in ("he", "she", "they", "him", "her", "them"):
+                        r_ = dict(r_); r_["than_pron"] = True
                     rels_by_sent.setdefault(T.w[0].sent, []).append(r_)
         except Exception:
             pass
@@ -223,11 +219,18 @@ def passage_state(text):
         base = fr["pred"].split()[0]
         if fr["neg"] or fr.get("kind") == "predication" and fr["event"] not in ("exist",):
             continue
+        if fr["i"] <= len(T.w) and (T[fr["i"]].deprel in ("acl:relcl",) or any(
+                c.deprel.startswith("nsubj") and c.form.lower() in ("what", "which", "that", "who") for c in T.children(fr["i"]))):
+            continue                          # "a third of what was left": a description, not an event
         ins = ro.get("instrument")
-        if fr.get("via") == "use" and ins is not None and ins.get("num") is not None:
+        if fr.get("via") == "use" and ins is not None and (ins.get("num") is not None or ins.get("proportion") is not None):
+            prop_ = ins.get("num") is None
             events.append({"sent": fr["sent"], "pred": "use", "agent": E.of_filler(ro.get("agent"), "person"), "recipient": None,
-                           "thing": E.of_filler(ins), "amount": Fraction(str(ins["num"])), "amount_kind": "number",
+                           "thing": E.of_filler(ins),
+                           "amount": Fraction(str(ins["proportion"])).limit_denominator(1000) if prop_ else Fraction(str(ins["num"])),
+                           "amount_kind": "proportion" if prop_ else "number",
                            "type": "loses", "text": " ".join(w.form.lower() for w in T.w)})
+            continue
         ag = E.of_filler(ro.get("agent"), "person")
         if base in ("share", "divide", "split", "distribute") and "recipient" not in ro and ro.get("beneficiary"):
             ro = dict(ro); ro["recipient"] = ro.pop("beneficiary")       # "shared them among her 4 friends"
@@ -258,11 +261,25 @@ def passage_state(text):
                            "amount": Fraction(str(af["num"])), "amount_kind": "number", "type": "gives" if dest else "loses",
                            "text": " ".join(w.form.lower() for w in T.w)})
             continue
+        gl_ = ro.get("goal") or (ro.get("location") if base in ("go", "walk", "run", "come", "return", "move", "head", "hurry",
+                                                                  "rush", "wander", "drive", "ride", "travel", "enter") else None)
+        if thing is None and th is None and ag is not None and gl_ is not None and E.get(ag)["kind"] in ("person", "group") and \
+                base in ("go", "walk", "run", "come", "return", "move", "head", "hurry", "rush", "wander", "drive", "ride",
+                         "travel", "enter", "journey", "stroll", "march", "dash", "climb", "hop", "skip", "jog", "race"):
+            # "Omar walked to the garage": where a person is, for objects they carry
+            events.append({"sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": E.of_filler(gl_, "place"),
+                           "thing": ag, "amount": Fraction(1), "amount_kind": "number", "type": "moves",
+                           "text": " ".join(w.form.lower() for w in T.w)})
+            continue
         if thing is None:
             rl = [r_ for r_ in fr.get("relations") or [] if r_.get("type") in ("more", "times") and r_.get("thing")]
             if not rl:
                 continue
             thing = E.of_filler({"head": rl[0]["thing"], "sent": None, "i": None})
+        if th is not None and _low(th.get("head")) in ("more", "fewer", "less", "many", "much") and E.last_thing is not None:
+            thing = E.last_thing             # "Mila baked 6 more than Sofia"
+        elif th is not None and th.get("upos") == "PROPN" and E.get(thing)["kind"] != "thing" and E.last_thing is not None:
+            thing = E.last_thing
         if _low(E.get(thing)["name"]) != "dollar":
             E.last_thing = thing
         val, vkind = _amount(qty_f, T, None, None)
@@ -291,15 +308,33 @@ def passage_state(text):
                 val, akind = Fraction(1), "number"      # a single item: "the key", "a red ball", "her book"
             elif tw.upos == "PRON" and tw.form.lower() in ("it", "him", "her"):
                 val, akind = Fraction(1), "number"
+        if qty_f is None and th is not None and th.get("sent") == fr["sent"] and th.get("i") and th["i"] <= len(T.w) and \
+                T[th["i"]].xpos == "NNS" and not any(c.deprel in ("det", "nmod:poss", "nummod") for c in T.children(th["i"])) \
+                and base not in MOVE and base not in GIVE and not rc:
+            continue                          # "they collected conkers in the park": no amount, no change we can track
         ev = {"conf": fr.get("confidence"), "sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
               "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None, "factor": factor_used}
         if fr["event"] == "exist":
             loc = ro.get("location")
             ev["type"] = "has"; ev["agent"] = E.of_filler(loc, "place") if loc else None
+        elif goal is not None and base in CARRY and qty_f is None and ag is not None and \
+                E.get(ag)["kind"] in ("person", "group") and os.environ.get("NNSTRUCT_CARRY", "person") == "person" \
+                and (goal.get("type") == "PLACE" or _low(goal.get("head")) in ROOMS):
+            # "carried the mug to the kitchen": the person holds it and is now in the kitchen
+            ev["type"] = "moves"; ev["recipient"] = ag
+            events.append(ev)
+            events.append({"sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": E.of_filler(goal, "place"),
+                           "thing": ag, "amount": Fraction(1), "amount_kind": "number", "type": "moves", "text": ev["text"]})
+            continue
         elif goal is not None and base in MOVE and qty_f is None:
             ev["type"] = "moves"; ev["recipient"] = E.of_filler(goal, "place")
         elif base in HAVE and not rc:
             ev["type"] = "has"
+            if ag is None and fr["i"] <= len(T.w):
+                sj = [c for c in T.children(fr["i"]) if c.deprel in ("nsubj",)]
+                if sj:
+                    from .roles import mention
+                    ev["agent"] = E.of_filler(mention(T, sj[0].i, ants), "place")
         elif ag and rc and ag != rc and (base in GIVE or fr["event"] in ("transfer", "communicate")):
             ev["type"] = "gives"
         elif goal is not None and base in MOVE and qty_f is None:
@@ -338,6 +373,20 @@ def passage_state(text):
             prev = [e for e in events if e["type"] == "gives" and e["recipient"] == ag and e["agent"] is not None]
             if prev:
                 ev["type"], ev["recipient"] = "gives", prev[-1]["agent"]
+        if af_ := ro.get("agent"):
+            if af_.get("num") and re.search(r"\beach\b", ev["text"]) and ev["type"] in ("loses", "gains", "gives") \
+                    and _low(af_.get("head")) not in ("each", "every"):
+                ev["per_member"] = int(af_["num"])      # "The 3 teachers ate one cupcake each"
+        # "Each of the 20 children ate 2 cupcakes": the doer is a group, the amount is per member
+        af_ = ro.get("agent")
+        if af_ and _low(af_.get("head")) in ("each", "every") and af_.get("sent") == fr["sent"] and af_.get("i"):
+            of = [c for c in T.children(af_["i"]) if c.deprel.startswith("nmod")]
+            if of:
+                from .roles import mention
+                gm = mention(T, of[0].i, ants)
+                ev["agent"] = E.of_filler(gm, "person")
+                if gm.get("num"):
+                    ev["per_member"] = int(gm["num"])
         # "4 pencils to each of her 2 cousins": the recipient is the group; amounts are per member
         rf = ro.get("recipient")
         if rf and _low(rf.get("head")) in ("each", "every", "all", "both") and rf.get("sent") == fr["sent"] and rf.get("i"):
@@ -356,8 +405,20 @@ def passage_state(text):
         # "Kim has 5 more apples than Jo", "twice as many as Jo": the amount is relative to another stock
         if ev["type"] in ("has", "gains") and ag is not None:
             me = _low(E.get(ag)["name"])
+            clause = set(T.subtree(fr["i"])) if fr["i"] <= len(T.w) else set()
+            for c in (T.children(fr["i"]) if fr["i"] <= len(T.w) else []):
+                if c.deprel in ("conj", "parataxis", "advcl") and c.upos in ("VERB", "AUX"):
+                    clause -= set(T.subtree(c.i))
             for r_ in rels_by_sent.get(fr["sent"], []):
                 subj, than = _low(r_["subject"]), _low(r_["than"])
+                if r_.get("i") not in clause:
+                    continue            # the comparative belongs to another clause of the sentence
+                if r_.get("than_pron") and me == subj:
+                    # "Marcus caught 4 more than he did": the person named before Marcus
+                    prev_people = [e_ for e_ in E.list if e_["kind"] == "person" and e_["id"] != ag and e_["mentions"]
+                                   and min(m_[0] for m_ in e_["mentions"]) <= fr["sent"]]
+                    if prev_people:
+                        than = _low(prev_people[-1]["name"])
                 if me in (subj, than) and subj != than:
                     other = than if me == subj else subj
                     ev["relative"] = {"type": r_["type"], "value": Fraction(r_["value"]), "other": other,
@@ -390,6 +451,20 @@ def passage_state(text):
             cj = [c for c in T.children(af["i"]) if c.deprel == "conj" and c.upos in ("PROPN", "NOUN", "PRON")]
             if cj:
                 ev["members"] = [ag] + [E.of_filler(mention(T, c.i, ants), "person") for c in cj]
+        # "spent $6 on a ticket and $2.50 on a lemonade": every other sum of money in the clause is spent too
+        if ev["type"] == "loses" and _low(E.get(thing)["name"]) == "dollar" and qty_f is not None and qty_f.get("i") \
+                and fr["i"] <= len(T.w) and base in ("spend", "pay", "buy", "purchase", "use", "waste", "give", "lose", "donate"):
+            from .roles import mention, is_money
+            other_verbs = [w.i for w in T.w if w.upos == "VERB" and w.i != fr["i"] and w.deprel not in ("conj",)]
+            inside = set(T.subtree(fr["i"])) - {x for ov in other_verbs for x in T.subtree(ov)}
+            for w in T.w:
+                if w.i in inside and w.i != qty_f["i"] and w.form == "$" or (w.i in inside and w.upos == "NUM" and
+                                                                                 w.head and T[w.head].lemma.lower() in ("dollar", "cent", "buck")):
+                    cm = mention(T, w.i if w.form == "$" else w.head, ants)
+                    if cm.get("num") is not None and cm.get("i") != qty_f.get("i") and \
+                            not any(e.get("_src") == (fr["sent"], cm.get("i")) for e in events):
+                        e2 = dict(ev); e2["amount"] = Fraction(str(cm["num"])); e2["_src"] = (fr["sent"], cm.get("i"))
+                        events.append(e2)
         # "spent $12 on a hat and $8 on socks": conjoined amounts are events of their own
         if qty_f is not None and qty_f.get("sent") == fr["sent"] and qty_f.get("i"):
             from .roles import mention
@@ -398,8 +473,9 @@ def passage_state(text):
             for c in list(T.children(qty_f["i"])) + sib:
                 if c.deprel == "conj":
                     cm = mention(T, c.i, ants)
-                    if cm.get("num") is not None:
+                    if cm.get("num") is not None and not any(e.get("_src") == (fr["sent"], cm.get("i")) for e in events):
                         e2 = dict(ev); e2["amount"] = Fraction(str(cm["num"])); e2["amount_kind"] = "number"
+                        e2["_src"] = (fr["sent"], cm.get("i"))
                         if cm.get("kind") != "money" and T[c.i].upos in ("NOUN", "PROPN"):
                             e2["thing"] = E.of_filler(cm)     # "6 red pens and 4 blue pens"
                         events.append(e2)
@@ -563,7 +639,7 @@ def passage_state(text):
             setq(o, t, add(have, amt), s_)
         elif ev["type"] == "loses":
             setq(o, t, add(have, amt, -1), s_)
-    sol = _solve(eqs)
+    sol, inconsistent = _solve(eqs, report=True)
     firsts = {}
     for st in states:
         firsts.setdefault((st["owner"], st["thing"]), st)
@@ -607,7 +683,8 @@ def passage_state(text):
                 states.insert(0, {"after_sent": -1, "owner": o, "thing": t, "quantity": _num(val)})
     for ev in events:
         ev["amount"] = _num(ev["amount"])
-    q = _question(question, E, events, states, len(trees)) if question else None
+    q = _question(question, E, events, states, len(trees), qframe,
+                  [" ".join(w.form.lower() for w in T.w) for T in trees]) if question else None
     # Check before answering: every number the story states must have been used by some event,
     # and a count must come out as a whole, non-negative number. Otherwise the reading is incomplete
     # and the answer is withheld (kept as "unchecked_answer" for callers who want it anyway).
@@ -625,16 +702,20 @@ def passage_state(text):
                 used.append(Fraction(ev[k]))
         if ev.get("relative"):
             used.append(Fraction(ev["relative"]["value"]))
-    stated = []
-    from .quantity import number as _number
-    for T in trees:
-        for w in T.w:
-            if w.upos == "NUM" or w.form[:1].isdigit():
-                v = _number(w)
-                if v is not None:
-                    stated.append(Fraction(str(v)))
-    missing = [v for v in stated if v not in used and v * 1 not in [u * 1 for u in used]]
+    stated = stated_numbers(trees)
+    missing = list(stated)
+    for u in used:
+        if u in missing:
+            missing.remove(u)
     check = {"numbers_stated": len(stated), "numbers_unused": len(missing)}
+    # constraint penalties for the beam: unused numbers, negative or fractional counts, contradictory
+    # statements, a question that can't be answered
+    count_things = {e["id"] for e in E.list if e["kind"] == "thing" and _low(e["name"]) != "dollar"}
+    neg = sum(1 for st in states if st["quantity"] is not None and st["quantity"] < 0)
+    frac = sum(1 for st in states if st["quantity"] is not None and st["thing"] in count_things and float(st["quantity"]) != int(st["quantity"]))
+    pen = {"unused": len(missing), "negative": neg, "fraction": frac, "contradiction": int(inconsistent),
+           "unanswered": int(q is None or (q.get("answer") is None))}
+    check["penalty"] = pen
     if q is not None:
         rel_ev = [e.get("conf") for e in events if e["thing"] == q.get("thing") and e.get("conf") is not None]
         check["min_event_confidence"] = round(min(rel_ev), 3) if rel_ev else None
@@ -647,11 +728,266 @@ def passage_state(text):
             bad = True
         if bad and a is not None:
             q["unchecked_answer"], q["answer"] = a, None
-    return {"entities": E.list, "events": events, "states": states, "question": q, "sentences": len(trees)}
+    return {"entities": E.list, "events": events, "states": states, "question": q, "sentences": len(trees),
+            "penalty": pen}
 
 
-def _solve(eqs):
-    """Solve linear equations [(expr, value)] exactly; returns {var: value} for determined variables."""
+DISTRACT_AFTER = {"years", "year", "o'clock", "pm", "am", "a.m.", "p.m.", "th", "st", "nd", "rd"}
+DISTRACT_BEFORE = {"page", "room", "bus", "grade", "number", "no.", "age", "aged", "chapter", "floor", "level", "at",
+                   "track", "gate", "seat", "platform", "route", "class"}
+MONTHS = {"january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+          "december"}
+
+
+def stated_numbers(trees):
+    """Numbers the story states as amounts: digits and number words, leaving out years, ages, clock
+    times, dates, page/room/bus numbers and ordinals, which are usually there only as background."""
+    from .quantity import number as _number
+    out = []
+    for T in trees:
+        for w in T.w:
+            if not (w.upos == "NUM" or w.form[:1].isdigit()):
+                continue
+            v = _number(w)
+            if v is None:
+                continue
+            low = [x.form.lower() for x in T.w]
+            nxt = low[w.i] if w.i < len(low) else ""
+            nxt2 = low[w.i + 1] if w.i + 1 < len(low) else ""
+            prv = low[w.i - 2] if w.i >= 2 else ""
+            if re.fullmatch(r"(1[89]|20)\d\d", w.form) and v >= 1800:
+                continue                       # a year
+            if ":" in w.form:
+                continue                       # a clock time
+            if nxt in DISTRACT_AFTER and not (nxt in ("years", "year") and nxt2 != "old"):
+                continue                       # "8 years old", "at 3 pm"; "3 years" can still be a duration
+            if prv in DISTRACT_BEFORE and (prv != "at" or nxt in ("pm", "am", "o'clock", ".")):
+                continue
+            if prv in MONTHS or nxt in MONTHS:
+                continue
+            if w.xpos == "JJ" or re.fullmatch(r"\d+(st|nd|rd|th)", w.form.lower()):
+                continue                       # ordinals
+            out.append(Fraction(str(v)))
+    return out
+
+
+PENALTY_W = {"unused": 1.5, "negative": 3.0, "fraction": 2.0, "contradiction": 4.0, "unanswered": 2.0}
+
+
+def _split(text):
+    text = re.sub(r"\s+", " ", text.strip())
+    sents = re.split(r"(?<=[.!?])\s+", text)
+    qs = [s for s in sents if s.endswith("?")]
+    question = qs[-1] if qs else None
+    narrative = " ".join(s for s in sents if s is not question)
+    return narrative, question
+
+
+def _alt_tree(T):
+    from .pipeline import Word
+    if not T.w or T.w[0].head2 is None or all((w.head2, w.deprel2) == (w.head, w.deprel) for w in T.w):
+        return None
+    ws = []
+    for w in T.w:
+        d = w.as_dict(); d["head"], d["deprel"] = w.head2, w.deprel2
+        ws.append(Word(**d))
+    return Tree(ws)
+
+
+def passage_state(text, beam=8, max_changes=3):
+    """Entities, events, states and the question pointer for a multi-sentence passage (see module doc).
+
+    Several readings are kept: each sentence can be read with the parser's best or runner-up tree,
+    and each pronoun can refer to any of its top few candidate antecedents. Readings are searched
+    with a beam (width `beam`, up to `max_changes` departures from the best single reading), each is
+    replayed exactly, and they are ranked by the cost of their departures plus penalties for broken
+    constraints (a stated number left unused, a negative or fractional count, contradictory totals,
+    an unanswerable question). The result is the best reading, plus "beam" (a summary of the ranked
+    readings) and "confidence" (the calibrated probability that the answer is right). beam=1 gives
+    the single greedy reading."""
+    from . import corefmodel
+    narrative, question = _split(text)
+    trees = [Tree(s) for s in parse(narrative, repair=True) if s]
+    qframe = None
+    if question:
+        from . import frames as _frames
+        qframe = _frames(question, main_only=True)
+
+    def run(tree_alt=frozenset(), override=None, base=False):
+        corefmodel.OVERRIDE = dict(override or {})
+        try:
+            ts = [(_alt_tree(T) or T) if T.w[0].sent in tree_alt else T for T in trees]
+            fr = frames_from_trees(ts, _alt=not base)
+            try:
+                ch = corefmodel.chains(ts, passage=True)
+            except Exception:
+                ch = None
+            r = _reading(ts, fr, ch, question, qframe)
+        finally:
+            corefmodel.OVERRIDE = {}
+        r["_pen"] = sum(PENALTY_W[k] * v for k, v in r["penalty"].items())
+        r["reading"] = {"runner_up_trees": sorted(tree_alt), "coref_override": sorted((override or {}).items())}
+        return r
+
+    best = run(base=True)
+    best["_cost"] = 0.0
+    hyps = [best]
+    if beam > 1:
+        edits = _edits(trees, corefmodel)
+        seen = {(frozenset(), frozenset())}
+        frontier = [(0.0, frozenset(), frozenset())]
+        for depth in range(max_changes):
+            cand = []
+            for cost, ta, ov in frontier:
+                for ecost, kind, payload in edits:
+                    if kind == "tree" and payload in ta:
+                        continue
+                    if kind == "coref" and any(k == payload[0] for k, _ in ov):
+                        continue
+                    ta2 = ta | {payload} if kind == "tree" else ta
+                    ov2 = ov | {payload} if kind == "coref" else ov
+                    if (ta2, ov2) in seen:
+                        continue
+                    seen.add((ta2, ov2))
+                    cand.append((cost + ecost, ta2, ov2))
+            cand.sort(key=lambda x: x[0])
+            scored = []
+            for cost, ta, ov in cand[:beam * 2]:
+                try:
+                    r = run(ta, dict(ov))
+                except Exception:
+                    continue
+                r["_cost"] = cost
+                hyps.append(r)
+                scored.append((cost + r["_pen"], cost, ta, ov))
+            scored.sort(key=lambda x: x[0])
+            frontier = [(c, ta, ov) for _, c, ta, ov in scored[:beam]]
+            if not frontier:
+                break
+    for r in hyps:
+        r["_total"] = r["_cost"] + r["_pen"]
+    hyps.sort(key=lambda r: r["_total"])
+    top = hyps[0]
+    _attach_beam(top, hyps)
+    return top
+
+
+def _answer_of(r):
+    q = r.get("question") or {}
+    a = q.get("answer")
+    if a is None:
+        a = q.get("unchecked_answer")
+    if isinstance(a, float):
+        a = round(a, 6)
+    if isinstance(a, str):
+        a = next((_low(e["name"]) for e in r.get("entities", []) if e["id"] == a), a)   # ids differ between readings
+    return a
+
+
+def _attach_beam(top, hyps):
+    import math
+    ans = _answer_of(top)
+    ws = [math.exp(-(r["_total"] - top["_total"])) for r in hyps]
+    z = sum(ws)
+    agree = sum(w for w, r in zip(ws, hyps) if _answer_of(r) == ans and ans is not None) / z if z else 0.0
+    other = [r["_total"] for r in hyps[1:] if _answer_of(r) != ans]
+    summary = {"n": len(hyps), "consistent": sum(1 for r in hyps if r["_pen"] == 0),
+               "best_total": round(top["_total"], 3), "best_penalty": round(top["_pen"], 3),
+               "best_cost": round(top["_cost"], 3),
+               "margin": round((min(other) - top["_total"]) if other else 10.0, 3),
+               "agree": round(agree, 3),
+               "runner_up_same": bool(len(hyps) > 1 and _answer_of(hyps[1]) == ans),
+               "answers": sorted({str(_answer_of(r)) for r in hyps})[:8]}
+    top["beam"] = summary
+    q = top.get("question")
+    conf = passage_confidence(top)
+    top["confidence"] = conf
+    if q is not None:
+        q["confidence"] = conf
+        a = q.get("answer")
+        if a is not None and conf is not None and conf < ANSWER_THRESHOLD:
+            q["unchecked_answer"], q["answer"] = a, None
+            q["refused"] = "low confidence"
+    for r in hyps:
+        for k in ("_cost", "_pen", "_total"):
+            r.pop(k, None)
+
+
+def _edits(trees, corefmodel):
+    """Departures from the best reading, with costs: the runner-up tree of a sentence (cheaper when
+    the parser's beam margin was small) and the second or third antecedent of a pronoun (cost from
+    the coreference model's score gap; the subject of the previous clause is made cheap)."""
+    out = []
+    for T in trees:
+        if _alt_tree(T) is not None:
+            m = T.w[0].margin if getattr(T.w[0], "margin", None) is not None else 20.0
+            out.append((0.5 + min(3.0, m / 20.0), "tree", T.w[0].sent))
+    try:
+        ch = corefmodel.pronoun_choices(trees)
+    except Exception:
+        ch = {}
+    tree_of = {T.w[0].sent: T for T in trees}
+    prev_subj = {}
+    for T in trees:
+        subs = [w for w in T.w if w.deprel in ("nsubj", "nsubj:pass") and w.upos in ("PROPN", "NOUN", "PRON")]
+        prev_subj[T.w[0].sent] = subs
+    for key, cands in ch.items():
+        T = tree_of.get(key[0])
+        if T is None or T[key[1]].form.lower() not in ("he", "she", "him", "her", "his", "they", "them", "their", "it"):
+            continue
+        if len(cands) < 2:
+            continue
+        top = cands[0][0]
+        psub = [(w.sent, w.i) for w in prev_subj.get(key[0] - 1, [])]
+        for s_, ak in cands[1:3]:
+            cost = 0.3 + max(0.0, (top - s_)) / 10.0
+            if ak in psub and T[key[1]].deprel in ("nsubj", "nsubj:pass"):
+                cost = min(cost, 0.3)          # a subject pronoun usually continues the previous subject
+            out.append((min(cost, 4.0), "coref", (key, ak)))
+    out.sort(key=lambda x: x[0])
+    return out[:14]
+
+
+ANSWER_THRESHOLD = 2.0 / 3.0       # answering pays +1 if right and -2 if wrong: answer when P(right) > 2/3
+_PCONF = [None]
+
+
+def passage_features(r):
+    b = r.get("beam") or {}
+    q = r.get("question") or {}
+    pen = r.get("penalty") or {}
+    f = {"bias": 1.0,
+         "agree": b.get("agree", 0.0),
+         "margin": min(b.get("margin", 0.0), 6.0) / 6.0,
+         "runner_same": float(bool(b.get("runner_up_same"))),
+         "consistent_share": b.get("consistent", 0) / max(1, b.get("n", 1)),
+         "best_penalty": min(b.get("best_penalty", 0.0), 6.0) / 6.0,
+         "unused": min(pen.get("unused", 0), 3) / 3.0,
+         "asks=" + str(q.get("asks")): 1.0,
+         "has_answer": float(q.get("answer") is not None or q.get("unchecked_answer") is not None),
+         "n_events": min(len(r.get("events") or []), 12) / 12.0}
+    return f
+
+
+def passage_confidence(r):
+    """Calibrated probability that the reading's answer is right (models/passage_conf.json, fitted by
+    scripts/train_passage_conf.py). None without weights."""
+    import json, math, os
+    from .config import SHARED
+    if _PCONF[0] is None:
+        p = os.path.join(SHARED, "passage_conf.json")
+        _PCONF[0] = json.load(open(p)) if os.path.exists(p) else {}
+    W = _PCONF[0]
+    q = r.get("question") or {}
+    if not W or (q.get("answer") is None and q.get("unchecked_answer") is None):
+        return None
+    z = sum(W.get(k, 0.0) * v for k, v in passage_features(r).items())
+    return 1.0 / (1.0 + math.exp(-max(-30, min(30, z))))
+
+
+def _solve(eqs, report=False):
+    """Solve linear equations [(expr, value)] exactly; returns {var: value} for determined variables
+    (and, with report, whether the equations contradict each other)."""
     vars_ = sorted({v for (c, b), _ in eqs for v in c})
     rows = [[c.get(v, Fraction(0)) for v in vars_] + [Fraction(val) - b] for (c, b), val in eqs]
     piv, r0 = [], 0
@@ -671,6 +1007,9 @@ def _solve(eqs):
     for k, col in enumerate(piv):
         if all(rows[k][j] == 0 for j in range(len(vars_)) if j != col):
             out[vars_[col]] = rows[k][-1]
+    if report:
+        bad = any(all(x == 0 for x in row[:-1]) and row[-1] != 0 for row in rows)
+        return out, bad
     return out
 
 
@@ -690,16 +1029,59 @@ def _state_at(states, owner, thing, when):
     return val if found else None
 
 
-def _question(qtext, E, events, states, nsent):
-    from . import frames as _frames
-    f = _frames(qtext, main_only=True)
+TIME_WORDS = {"breakfast", "lunch", "lunchtime", "dinner", "supper", "noon", "midday", "recess", "break", "school", "practice",
+              "morning", "afternoon", "evening", "night", "party", "game", "class", "monday", "tuesday", "wednesday", "thursday",
+              "friday", "saturday", "sunday", "weekend", "week", "trip", "sale", "market", "movie", "shopping", "holiday", "picnic",
+              "match", "race", "concert", "meeting", "visit", "ride", "hike"}
+
+
+def _clause_time(low, events, sent_texts, nsent):
+    """The story time a question asks about, from "before/after/by/during/at X" in the question:
+    X is an event ("before her uncle gave her the $5") or a time word ("after lunch", "on Tuesday")."""
+    m = re.search(r"\b(just |right )?(before|after|by the end of|by|during|at|on|in) (.+?)(\?|,|$)", low)
+    if not m:
+        return None
+    rel, rest = m.group(2), m.group(3)
+    words = re.findall(r"[a-z']+", rest)
+    # an event clause: a word that is the past tense or base form of an event's verb
+    from . import lemma as _lem
+    for w in words:
+        for cand in (_lem.lemmatise(w, "VBD", "VERB"), _lem.lemmatise(w, "VBN", "VERB"), w):
+            hits = [e for e in events if e.get("pred", "").split()[0] == cand and e["type"] != "has"]
+            if hits and rel in ("before", "after", "by"):
+                e = hits[-1] if rel != "before" else hits[0]
+                return e["sent"] - 1 if rel == "before" else e["sent"]
+    tw = [w for w in words if w in TIME_WORDS]
+    if not tw:
+        return None
+    t = tw[0]
+    idx = [k for k, st in enumerate(sent_texts) if re.search(r"\b%s\b" % t, st)]
+    if not idx:
+        return None
+    k = idx[0] if rel == "before" else idx[-1]
+    says_before = re.search(r"\bbefore (the |her |his |their )?%s\b" % t, sent_texts[k])
+    says_after = re.search(r"\bafter (the |her |his |their )?%s\b" % t, sent_texts[k])
+    if rel in ("after", "by", "by the end of"):
+        return k - 1 if says_after else k
+    if rel == "before":
+        return k if says_before else k - 1
+    return k - 1 if says_after else k          # "during lunch", "at recess", "on Tuesday"
+
+
+def _question(qtext, E, events, states, nsent, f=None, sent_texts=None):
     low = qtext.lower()
     out = {"text": qtext, "asks": None, "owner": None, "thing": None, "after_sent": nsent - 1, "answer": None}
     if f is None:
         return out
     out["frame"] = {"pred": f["pred"], "roles": {r: x.get("head") for r, x in f["roles"].items()}}
-    if re.search(r"\b(at first|initially|originally|in the beginning|to begin with|at the start|before)\b", low):
+    if re.search(r"\b(at first|initially|originally|in the beginning|to begin with|at the start|started with|start with)\b", low):
         out["after_sent"] = -1
+    else:
+        ct = _clause_time(low, events, sent_texts or [], nsent)
+        if ct is not None:
+            out["after_sent"] = max(-1, min(nsent - 1, ct))
+        elif re.search(r"\bbefore\b", low):
+            out["after_sent"] = -1
     asks = f.get("asks") or {}
     ro = f["roles"]
 
@@ -723,12 +1105,20 @@ def _question(qtext, E, events, states, nsent):
     if wh_role in ("location", "goal") or low.startswith("where"):
         out["asks"] = "location"
         out["thing"] = ent_of(ro.get("theme")) or ent_of(ro.get("agent"))
-        holders = [st for st in states if st["thing"] == out["thing"] and st["after_sent"] <= out["after_sent"]]
-        last = {}
-        for st in holders:
-            last[st["owner"]] = st["quantity"]
-        have = [o for o, q in last.items() if q]
-        out["answer"] = have[-1] if have else None
+        def holder_at(x, when):
+            last = {}
+            for st in states:
+                if st["thing"] == x and st["after_sent"] <= when:
+                    last[st["owner"]] = st["quantity"]
+            have = [o for o, q in last.items() if q]
+            return have[-1] if have else None
+        h = holder_at(out["thing"], out["after_sent"])
+        # a person holding it: the answer is where that person is, when the story says
+        seen = set()
+        while h is not None and h not in seen and E.get(h)["kind"] in ("person", "group"):
+            seen.add(h)
+            h = holder_at(h, out["after_sent"])
+        out["answer"] = h
         return out
     if low.startswith("who") or wh_role == "agent" and asks.get("type") == "PERSON":
         out["asks"] = "owner"
@@ -788,11 +1178,37 @@ def _question(qtext, E, events, states, nsent):
             owner = people[0]["id"]          # "How many does she have now?" with one person in the story
     out["owner"], out["thing"] = owner, thing
     verb = f["pred"].split()[0]
+    total_q = re.search(r"\b(altogether|in total|in all|combined|together|total)\b", low)
+    people = [e["id"] for e in E.list if e["kind"] in ("person", "group")]
+    # "How many more X did A have than B?": a difference
+    mm = re.search(r"\bhow (many|much) (more|fewer|less)\b.*\bthan\b(.*)", low)
+    if mm:
+        other = None
+        for e in E.list:
+            if e["kind"] in ("person", "group") and re.search(r"\b%s\b" % re.escape(_low(e["name"])), mm.group(3)):
+                other = e["id"]
+        if owner is not None and other is not None and thing is not None:
+            a1 = _state_at(states, owner, thing, out["after_sent"])
+            a2 = _state_at(states, other, thing, out["after_sent"])
+            if a1 is None or a2 is None:
+                ev1 = [e.get("amount_value") for e in events if e["thing"] == thing and e["agent"] == owner and e["type"] in ("gains", "has")]
+                ev2 = [e.get("amount_value") for e in events if e["thing"] == thing and e["agent"] == other and e["type"] in ("gains", "has")]
+                if ev1 and ev2 and None not in ev1 + ev2:
+                    a1, a2 = sum(ev1), sum(ev2)
+            out["asks"] = "quantity"
+            if a1 is not None and a2 is not None:
+                out["answer"] = _num(abs(Fraction(str(a1)) - Fraction(str(a2))))
+            return out
     if verb not in HAVE and verb not in ("do", "leave", "remain", "stay", "be") and \
             not re.search(r"\b(left|now|have|has|had|remain|remaining|stay|stayed)\b", low):
         out["asks"] = "amount"
+        if total_q and (owner is None or E.get(owner)["kind"] == "group"):
+            owner = None
         inv = [e for e in events if e["thing"] == thing and (e["agent"] == owner or e["recipient"] == owner or owner is None)
                and e["type"] != "has"]
+        ct = _clause_time(low, events, sent_texts or [], nsent)
+        if ct is not None and not total_q:
+            inv = [e for e in inv if e["sent"] == max(ct, 0)] or inv     # "how many did she sell in the afternoon"
         evs = [e for e in inv if e["pred"] == f["pred"] or e["pred"].split()[0] == verb]
         if not evs:
             # converse wording ("how many did the shelter get" about "were given to a shelter"): the owner's role decides
@@ -809,5 +1225,10 @@ def _question(qtext, E, events, states, nsent):
             out["answer"] = sum(e.get("amount_value") or 0 for e in evs) if all(e.get("amount_value") is not None for e in evs) else None
         return out
     out["asks"] = "quantity"
+    if total_q and thing and (owner is None or E.get(owner)["kind"] == "group"):
+        vals = [_state_at(states, p_, thing, out["after_sent"]) for p_ in people]
+        vals = [v for v in vals if v is not None]
+        out["answer"] = _num(sum(Fraction(str(v)) for v in vals)) if vals else None
+        return out
     out["answer"] = _state_at(states, owner, thing, out["after_sent"]) if owner and thing else None
     return out

@@ -39,8 +39,8 @@ def relations(text):
     return out
 
 
-def passage_state(text):
+def passage_state(text, **kw):
     """Entities, events in time order, states (owner, thing, quantity after each sentence) and the
     question's pointer and answer for a multi-sentence passage. See nnstruct/passage.py."""
     from .passage import passage_state as _ps
-    return _ps(text)
+    return _ps(text, **kw)
