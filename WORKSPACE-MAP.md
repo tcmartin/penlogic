@@ -174,6 +174,8 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | ws-blind-7 (191), written blind by a separate agent | once, at `workspace-freeze-7` (90ea7b5) | | 20 / 6 / 165 (weighted +8) | |
 | ws-blind-7, freeze-6 code | once | | 24 / 13 / 154 (weighted -2) | |
 | ws-blind-7, freeze-5 code | once | | 11 / 5 / 175 (weighted +1) | |
+| ws-blind-8 (231), written blind by a separate agent | once, at `workspace-freeze-8` (038ce3f) | | 24 / 6 / 201 (weighted +12) | |
+| ws-blind-8, freeze-7 code | once | | 19 / 6 / 206 (weighted +7) | |
 
 Held-out 4 (scored Jan 1, 2027): freeze-4 8/95 against freeze-3 2/95 on the same questions (+6 right,
 +1 wrong, -7 refused). New passes: 6, each using the new core (board and chart: u23, u88; board and
@@ -407,6 +409,43 @@ qa-freeze-5 (d83207a) with b0f18cf's arithmetic and after-tool-result guard kept
   11/11 (-11) into 9/2 (+5); on ws-blind-7, scored once, freeze-7 is 20/6/165 (+8) against freeze-6 24/13/154
   (-2) and freeze-5 11/5/175 (+1). Of the 11 ws-blind-7 answers it vetoed, freeze-6 had 7 wrong and 4 right.
 * **Signature routing table:** not used. At clause level it predicts the grammar itself; nothing showed a gain.
+
+## 8f. Round nine: calibration pool, QA routing, task-setup readers (workspace-freeze-8)
+
+* **Frozen system, full run** (r9base, workspace-freeze-7 code, 673 development questions plus ws-blind-7):
+  dev 47/0/8, probes 53/0/9, held-out 1 45/0/12, held-out 2 53/0/7, held-out 3 43/0/17, held-out 4 13/3/79,
+  probes4 13/0/7, held-out 5 15/7/98, held-out 6 9/2/133, ws-blind-7 20/6/165 (the freeze score reproduced);
+  regression checks 24/0/4. The arbiter's vetoes cost development passes (dev 53 -> 47) as expected.
+* **Calibration pool** = held-out 6 + ws-blind-7 (blind sets nobody developed against; ws-blind-8 joins once
+  scored). Only code reads them (ws/arbiter.py, ws/refusal_report.py print counts). Answers the arbiter
+  withholds are graded too (grade_raw) so the pool sees every reader's output.
+  - Fitting per-path precision on the pool alone (59 answers, 59% right) vetoes nearly everything:
+    leave-one-set-out utility -1, against -13 with no arbiter.
+  - Development per-path precision with a cut chosen on the pool: leave-one-set-out +2 (freeze-7 code).
+  - Chosen for freeze-8, by leave-one-set-out over candidate lists on the candidate's pool answers: the
+    development-fitted list of freeze-7 with "QA was consulted" replaced by "QA was asked and refused":
+    held-out 6 +4, ws-blind-7 +10 (other candidates: -4 to +6 per set).
+* **QA inside the workspace** (counts only, ws/qa_probe.py over every development and pool case that reached
+  QA): 79 calls, 78 refused by QA itself (56 low confidence, 12 options not separated, 8 no definitional
+  sentence, 2 no passages), 1 answered (wrong). QA's answers were never the problem; the vetoed feature was
+  "QA was consulted", which marks requests nothing else could read. Routing now sends QA only
+  self-contained lookups (no digits, nothing pointing back into the request; photo references only after
+  the label is put in): 90 clauses were kept away from it. QA is pinned at qa-freeze-6 (protocol 3, supplement
+  index) and its short answer is used.
+* **Refusals on ws-blind-7 by category** (ws/refusal_report.py, no text): 152 of 165 refusals are an unread
+  clause; by form: instruction 79, statement 31, wh question 15, how-many 9, yes/no 9, condition 9; top
+  skill x form: code/instruction 26, flow/instruction 25, arc/instruction 24. Built: task-setup readers for
+  code and grid tasks (a clause made only of task words: "Learn this from the examples", "Figure out f",
+  "Code this up", "Solve the test case", "Apply the same change to the last grid") and wider apply forms
+  ("apply this/that/h to X", "feed X to it"); ops now know the level they read at; a grid count that had
+  counted every cell for "cells in the output are not 0" fixed.
+* **Candidate full run** (r9c, QA freeze-5): dev 47/0/8, probes 53/0/9, held-out 1 45/0/12, held-out 2 53/0/7,
+  held-out 3 48/0/12, held-out 4 21/6/68, probes4 14/0/6, held-out 5 24/10/86, held-out 6 13/7/124 and
+  ws-blind-7 26/8/157 (with the round's first veto list; the chosen list gives 12/4 and 22/6).
+* Structure passage state (structure-freeze-4) was not wired: narrative statements were not among the top
+  two refusal categories.
+* **ws-blind-8, scored once each:** freeze-8 24/6/201 (weighted +12), freeze-7 19/6/206 (+7). Five more right
+  answers at the same number of wrong ones. ws-blind-8 now joins the calibration pool.
 
 ## 9. Gaps
 

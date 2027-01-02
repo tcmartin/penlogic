@@ -155,7 +155,7 @@ def p_right(stats):
 
 
 # ---------------------------------------------------------------------------- round nine: the calibration pool
-POOL = ["heldout6", "wsblind7"]          # blind sets nobody developed against; add each new blind set once scored
+POOL = ["heldout6", "wsblind7", "wsblind8"]          # blind sets nobody developed against; add each new blind set once scored
 ROUTING = {"qa"}                         # "QA was tried" marks a hard request, not QA's answer; qa_answered is the answer
 
 
