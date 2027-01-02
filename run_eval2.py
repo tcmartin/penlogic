@@ -22,6 +22,12 @@ _OPTS = {}
 
 ROUND3 = {"PLC_MINED_PRIOR": "data/mined/prior_counts.pkl:0.02", "PLC_MINED_INDEX": "data/mined/index.pkl",
           "PLC_CODELM": "data/mined/codelm.pkl", "PLC_ALIGN": "data/mined/align.pkl"}
+ROUND8 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_conala01.pkl:0.1",
+          "PLC_MINED_INDEX": "data/corpus6/index6.pkl", "PLC_CONALA_INDEX": "data/corpus6/conala_index.pkl",
+          "PLC_ADAPT_CORPUS": "data/corpus6/adapt_corpus.pkl",
+          "PLC_CODELM": "data/mined4/codelm.pkl", "PLC_ALIGN": "data/mined4/align.pkl",
+          "PLC_SKETCH_LIB": "data/learned_sketches6.jsonl", "PLC_LEARNED_DOCS": "data/learned_docs6.jsonl",
+          "PLC_ICL_LIB": "/home/trevor/Projects/Research/nonneural-icl-freeze4"}
 ROUND7 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_conala01.pkl:0.1",
           "PLC_MINED_INDEX": "data/corpus6/index6.pkl", "PLC_CONALA_INDEX": "data/corpus6/conala_index.pkl",
           "PLC_ADAPT_CORPUS": "data/corpus6/adapt_corpus.pkl",
@@ -53,12 +59,14 @@ def _init(opts):
         import solve2
         solve2.WEIGHTS_FILE = os.path.join(here, "data", "rank_weights4.json" if opts.get("round4")
                                            else "rank_weights3.json")
-    if opts.get("round5") or opts.get("round6") or opts.get("round7"):
-        r6 = opts.get("round6") or opts.get("round7")
-        for k, v in (ROUND7 if opts.get("round7") else ROUND6 if r6 else ROUND5).items():
+    if opts.get("round5") or opts.get("round6") or opts.get("round7") or opts.get("round8"):
+        r6 = opts.get("round6") or opts.get("round7") or opts.get("round8")
+        for k, v in (ROUND8 if opts.get("round8") else ROUND7 if opts.get("round7") else ROUND6 if r6
+                     else ROUND5).items():
             os.environ.setdefault(k, "+".join(os.path.join(here, x) for x in v.split("+"))
                                   if not v.startswith("/") else v)
         import solve2
+        # round 8 = round 6 plus retrieve-and-adapt candidates, with round 6's ranker and refusal model
         tag = "7" if opts.get("round7") else ("6" if r6 else "5")
         solve2.WEIGHTS_FILE = os.path.join(here, "data", f"rank_weights{tag}.json")
         solve2.ABSTAIN_FILE = os.path.join(here, "data", f"abstain{tag}.json")
@@ -66,7 +74,7 @@ def _init(opts):
     import retrieve
     _PRIOR = prior.Prior.load()
     _RETR = retrieve.Retriever.load()
-    if opts.get("round4") or opts.get("round5") or opts.get("round6") or opts.get("round7"):
+    if any(opts.get(f"round{i}") for i in (4, 5, 6, 7, 8)):
         # load every table before the memory limit is set (round 3 loaded some lazily, inside the limit)
         import rank
         import solve2
@@ -88,7 +96,7 @@ def _init(opts):
         if os.environ.get("PLC_ICL_LIB"):
             import icl_fit
             icl_fit._api2()
-    default = (1536 << 20) if any(opts.get(f"round{i}") for i in (4, 5, 6, 7)) else (850 << 20)  # round 4: 1.5 GB per worker
+    default = (1536 << 20) if any(opts.get(f"round{i}") for i in (4, 5, 6, 7, 8)) else (850 << 20)  # round 4: 1.5 GB per worker
     lim = int(os.environ.get("PLC_WORKER_MEM", default))
     resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
 
@@ -181,6 +189,8 @@ def main():
     ap.add_argument("--ids", default="")
     ap.add_argument("--dump", action="store_true")
     ap.add_argument("--second", action="store_true", help="search again when the verifier rejects the answer")
+    ap.add_argument("--round8", action="store_true", help="round 6 plus retrieve-and-adapt candidates; round 6's "
+                    "ranker and refusal model (they scored best on dev)")
     ap.add_argument("--round7", action="store_true", help="round 6 plus retrieve-and-adapt candidates, "
                     "adapted verified programs, Platt recalibration on a separate split")
     ap.add_argument("--round6", action="store_true", help="round 5 plus the downloaded corpora (CoNaLa prior and "
@@ -215,7 +225,7 @@ def main():
         ok += r["passed"]
         ab += r["abstain"]
     opts = {"budget": a.budget, "sketch": a.sketch, "dump": a.dump, "second": a.second, "round3": a.round3, "round4": a.round4,
-            "round5": a.round5, "round6": a.round6, "round7": a.round7,
+            "round5": a.round5, "round6": a.round6, "round7": a.round7, "round8": a.round8,
             "grade_refused": a.grade_refused}
     pool_fh = open(a.out.replace(".jsonl", ".pool.jsonl"), "a") if a.dump else None
     beh_fh = open(a.out.replace(".jsonl", ".pool.beh.jsonl"), "a") if a.dump else None

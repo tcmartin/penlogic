@@ -143,6 +143,7 @@ def main():
     ap.add_argument("pools")
     ap.add_argument("--eval", default="")
     ap.add_argument("--cal", default="")
+    ap.add_argument("--model", default="")
     ap.add_argument("--weights", default=os.path.join(HERE, "data", "rank_weights4.json"))
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--l2", type=float, default=1.0)
@@ -150,6 +151,32 @@ def main():
     sm = specs.SpecModel.load()
     w = json.load(open(a.weights))
     X, y, keys = dataset(a.pools, w, sm)
+    if a.cmd == "trainsplit":
+        # logistic on 2/3 of the training pools, Platt on the other 1/3 (a large split, no dev)
+        import hashlib
+        part = [int(hashlib.sha1(k.encode()).hexdigest(), 16) % 3 for k in keys]
+        XA = [x for x, p_ in zip(X, part) if p_ != 0]
+        yA = [t for t, p_ in zip(y, part) if p_ != 0]
+        model = fit(XA, yA, a.l2)
+        pb = [prob(model, x) for x, p_ in zip(X, part) if p_ == 0]
+        yb = [t for t, p_ in zip(y, part) if p_ == 0]
+        ca, cb = calibrate(pb, yb)
+        print(f"logistic on {len(yA)} training pools, Platt on {len(yb)}: a={ca:.3f} b={cb:.3f}")
+        print("calibration split before Platt:")
+        for r in table(pb, yb):
+            print("   ", r)
+        model["__recal"] = [ca, cb]
+        model["__threshold"] = 2 / 3
+        json.dump(model, open(a.out, "w"), indent=1)
+        return
+    if a.cmd == "score":
+        # score a saved refusal model (--model) on pools: calibration table and the 2/3 threshold
+        m = json.load(open(a.model))
+        ps = [prob(m, g) for g in X]
+        for r in table(ps, y):
+            print("   ", r)
+        print("threshold 2/3: right/wrong/refused/score", blind_score(ps, y, m.get("__threshold", 2 / 3)))
+        return
     if a.cmd == "split":
         # logistic on the training pools; Platt recalibration on a separate split (--cal);
         # measured on --eval. With --cal == --eval, a 2-fold split by task inside that set is used.

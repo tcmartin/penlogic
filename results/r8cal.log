@@ -1,0 +1,48 @@
+logistic on 266 training pools, Platt on 138: a=0.630 b=-0.110
+calibration split before Platt:
+    [0.00,0.30) n=  58 predicted 0.14 actual 0.22
+    [0.30,0.50) n=  20 predicted 0.39 actual 0.25
+    [0.50,0.67) n=  19 predicted 0.60 actual 0.63
+    [0.67,0.80) n=  19 predicted 0.74 actual 0.58
+    [0.80,0.90) n=   8 predicted 0.85 actual 0.88
+    [0.90,1.01) n=  14 predicted 0.95 actual 0.86
+== freeze-6
+    [0.00,0.30) n=  76 predicted 0.17 actual 0.08
+    [0.30,0.50) n=  51 predicted 0.40 actual 0.29
+    [0.50,0.67) n=  23 predicted 0.58 actual 0.61
+    [0.67,0.80) n=  26 predicted 0.73 actual 0.92
+    [0.80,0.90) n=   4 predicted 0.86 actual 0.75
+    [0.90,1.01) n=  12 predicted 0.93 actual 0.83
+threshold 2/3: right/wrong/refused/score (37, 5, 150, 27)
+== cand-a (adapt + freeze-6 refusal)
+    [0.00,0.30) n=  73 predicted 0.16 actual 0.08
+    [0.30,0.50) n=  46 predicted 0.39 actual 0.28
+    [0.50,0.67) n=  23 predicted 0.58 actual 0.61
+    [0.67,0.80) n=  22 predicted 0.72 actual 0.95
+    [0.80,0.90) n=   8 predicted 0.85 actual 0.88
+    [0.90,1.01) n=  20 predicted 0.98 actual 0.60
+threshold 2/3: right/wrong/refused/score (40, 10, 142, 20)
+== cand-b (adapt + Platt on a training split)
+    [0.00,0.30) n=  67 predicted 0.16 actual 0.12
+    [0.30,0.50) n=  49 predicted 0.40 actual 0.29
+    [0.50,0.67) n=  25 predicted 0.58 actual 0.44
+    [0.67,0.80) n=  29 predicted 0.73 actual 0.79
+    [0.80,0.90) n=  14 predicted 0.86 actual 0.86
+    [0.90,1.01) n=   8 predicted 0.92 actual 0.62
+threshold 2/3: right/wrong/refused/score (40, 11, 141, 18)
+== freeze-7 (adapt, no Platt)
+    [0.00,0.30) n=  85 predicted 0.15 actual 0.18
+    [0.30,0.50) n=  29 predicted 0.43 actual 0.24
+    [0.50,0.67) n=  20 predicted 0.60 actual 0.35
+    [0.67,0.80) n=  18 predicted 0.74 actual 0.61
+    [0.80,0.90) n=  21 predicted 0.85 actual 0.90
+    [0.90,1.01) n=  19 predicted 0.96 actual 0.74
+threshold 2/3: right/wrong/refused/score (44, 14, 134, 16)
+== cand-c (adapt pools, freeze-6 ranker and refusal)
+    [0.00,0.30) n=  77 predicted 0.16 actual 0.09
+    [0.30,0.50) n=  50 predicted 0.39 actual 0.30
+    [0.50,0.67) n=  24 predicted 0.57 actual 0.58
+    [0.67,0.80) n=  21 predicted 0.72 actual 0.95
+    [0.80,0.90) n=  10 predicted 0.85 actual 0.90
+    [0.90,1.01) n=  10 predicted 0.93 actual 0.80
+threshold 2/3: right/wrong/refused/score (37, 4, 151, 29)
