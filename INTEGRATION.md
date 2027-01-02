@@ -69,3 +69,10 @@ sum already; the 39-weight scorer becomes exact-continual by keeping its Gram ma
   the weight streams with `CONTINUAL_GPUD=1 python -m bench.weights_stream A2 OUT`. I did not re-run the streams
   with it. `gpud.adapters.icl.GpuStates` targets icl's `states()`; `LibFirstSolver` overrides `states()`, so the
   two don't combine yet: the GPU version would need the extra library pass (MAP section 5).
+
+## icl round 7: exported ridge fits -> permanent weights
+`continual/icl_export.py` reads one JSON line per fitted request: `{"route", "feature_ids", "lam", "XtX", "XtY",
+"n", "loo", "domain", "id"}`. Fits with the same route and feature ids whose maps agree (the pooled map within 15%
+of each member's) are pooled by adding XtX and XtY: exactly the ridge fit on all their rows together. Groups with
+two or more members become clusters in continual.repweights' format and load as icl fitters like the clusters the
+continual system builds from its own episodes. If the icl agent's export uses other field names, change `pool()`.
