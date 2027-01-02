@@ -130,6 +130,11 @@ plus two consolidated ones, all found on lists and lifted to letters, digits and
 nearly all of it. Steps of kinds outside the grammar (stable sort by a computed key, rotating a selected
 subsequence, counting pairs) were not found; pooled ridge fits validated 0 clusters.
 
+Round 3, continual-freeze-5 (icl-freeze-6, self-extending grammar, safe lifting): safe lifting removed stream 2's
+new wrong answers (post-hoc: 61.7%, wrong back to icl's 1.7%, 0 lost). Blind stream 4 (grammar frozen before it
+existed): 14.2% -> 21.7%, wrong unchanged, 9 gained / 0 lost, all lifts of one step icl solved; the grown grammar
+found none of the stream's new step kinds. Work stopped here (Jan 2) for the merge into one system.
+
 Open (in order of expected value):
 - Grammar growth by the same loop: the refused-episode store now tells exactly which steps are missing (stream 3:
   group by frequency, rotate a selected subsequence, count inversions). Sort-by-computed-key, subsequence
