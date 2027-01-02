@@ -1,6 +1,50 @@
 {
- "equation:checked": [0, 1],
- "examples:recognize": [3, 0],
- "function:freeze6": [0, 1],
- "grid:agree": [4, 2]
+ "define:flow": [
+  1,
+  1
+ ],
+ "equation:checked": [
+  2,
+  1
+ ],
+ "examples:learn": [
+  1,
+  0
+ ],
+ "examples:recognize": [
+  19,
+  0
+ ],
+ "facts:qa": [
+  2,
+  0
+ ],
+ "function:agree": [
+  1,
+  0
+ ],
+ "function:freeze6": [
+  6,
+  2
+ ],
+ "grid:agree": [
+  31,
+  2
+ ],
+ "grid:lodo": [
+  2,
+  0
+ ],
+ "list:memory": [
+  4,
+  0
+ ],
+ "print:ok": [
+  6,
+  0
+ ],
+ "sequence:icl": [
+  4,
+  0
+ ]
 }

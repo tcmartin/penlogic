@@ -193,4 +193,13 @@ scored on the previous copy of test.jsonl; the suite's author tightened one imag
 |---|---|---|
 | r2a (c62ae50): maths by agreement, picking, verified grid chains, routing fixes | 138 / 5 / 99 = +128 | |
 | r2b (a737f2c): learner notes every example request, stmt9 in sleep, list-rule leave-one-out | 138 / 5 / 99 = +128 | |
+| 5bd1cbe = **unified-freeze-2** | 138 / 5 / 99 = +128 | **122 / 4 / 114 = +114** (old test half, its third scoring) |
+
+unified-freeze-2 on the old test half by skill: grid 26/0/1, icl 19/1/6, code 14/0/13, image 15/0/12, mixed 12/2/13,
+facts 11/0/17, multi 11/0/14, ramble 9/1/17, math 5/0/21. Same weighted score as freeze-1: round 2's dev gains (+4)
+did not carry over (+2 right, +1 wrong). Its per-pattern counts joined the decision table (tools/pool_from_test.py):
+grid:agree 27/0, examples:recognize 16/0, function:freeze6 6/1, print:ok 6/0, list:memory 4/0, sequence:icl 4/0,
+equation 2/0, grid:lodo 2/0, facts:qa 2/0, define:flow 1/1, examples:learn 1/0, function:agree 1/0.
+The next freeze is scored on the fresh test set (/home/trevor/Projects/Research/unified-blind2, new generators);
+the old test half is now a pool set.
 

@@ -19,7 +19,7 @@ for l in open(os.path.join(res, f"{tag}-test-patterns.jsonl")):
 tally = defaultdict(lambda: [0, 0])
 for g in grades:
     p = pats.get(g.get("h"))
-    if p is None or g["grade"] == "refused" or ":" not in p:
+    if p is None or g["grade"] == "refused" or ":" not in p or p.startswith("core:"):   # core:* = a route name, no decision pattern
         continue
     tally[p][0 if g["grade"] == "right" else 1] += 1
 for p, (r, w) in sorted(tally.items()):
