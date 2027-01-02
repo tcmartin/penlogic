@@ -147,6 +147,16 @@ def perturb_feats(P, steps, rnd, n=20):
                 if na != "-" and nb != "-" and na != nb:
                     mism += 1
         f.append("unit_mix:%d" % min(mism, 2))
+        # conjunctions: noun of a x noun of b x op, word before a x op
+        for (i, j, op) in steps:
+            a, bb = S.items[i], S.items[j]
+            f.append("cj:%s|%s|%s" % (a.noun, bb.noun, op))
+            if a.src == "Q":
+                lw = P["prob"]["quants"][a.qi]["left"][-1:]
+                f.append("cjl:%s|%s" % (lw[0] if lw else "-", op))
+            if bb.src == "Q":
+                lw = P["prob"]["quants"][bb.qi]["left"][-1:]
+                f.append("cjlb:%s|%s" % (lw[0] if lw else "-", op))
     return f
 
 
@@ -272,8 +282,8 @@ def read(spec):
         src = None
         if "reworded" in p:
             src = "gsm2/reworded/reworded.jsonl"
-        elif "heldout6" in p:
-            src = "gsm2/heldout6/reworded_test.jsonl"
+        elif re.search(r"heldout\d", p):
+            src = "gsm2/%s/reworded_test.jsonl" % re.search(r"heldout\d", p).group(0)
         texts = {json.loads(l)["id"]: json.loads(l)["question"] for l in open(src)} if src else {}
         for l in open(p):
             r = json.loads(l)

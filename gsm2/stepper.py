@@ -89,7 +89,7 @@ def load_passages(which=None):
     read only their own file; everything else reads the original-text files."""
     import glob, json
     out = {}
-    if which in ("reworded", "heldout5", "heldout6"):
+    if which and (which == "reworded" or which.startswith("heldout")):
         paths = ["gsm2/gen_data/pass_%s.jsonl" % which]
     else:
         paths = [p for p in glob.glob("gsm2/gen_data/pass_*.jsonl")

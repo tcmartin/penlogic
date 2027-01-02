@@ -8,3 +8,4 @@ qwen_outputs/qual_*.jsonl
 vendor/
 gsm2/heldout5/
 gsm2/heldout6/
+gsm2/heldout7/
