@@ -474,3 +474,11 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   Super-Earth), "Liberty Island" for where the Statue of Liberty is.
 - **qa-freeze-8** (aab55ca). push_all.sh could not be run from this session: auto mode blocked pushing to the
   public repo; the coordinator's push service covers it.
+- **Blind set 7** (302 fresh questions; 135 of 270 answerable rely on the supplement, 68 of them on cirrus1/2;
+  56 of 105 factoids are reverse lookups), scored once each: **qa-freeze-8 99/107 (0.925), accuracy 0.328**,
+  31/32 unanswerable refused; **qa-freeze-6 84/92 (0.913), accuracy 0.278**, 32/32. By type (8 vs 6): factoid
+  42/44 vs 36/38, definition 35/37 vs 28/33, compute 16/16 vs 14/14, yes/no 2/4 vs 1/2, how-to 2/2 both,
+  multiple choice 2/2 vs 3/3, explanation 0/1 vs 0/0. **freeze-8 beats freeze-6: +15 right answers at the same
+  8 wrong.**
+- Stopped here (Trevor: everything becomes one unified system in tcmartin/penlogic). freeze-8's 2,000-question
+  public runs were not started. Indexes and supplement stay in place for the unified system.
