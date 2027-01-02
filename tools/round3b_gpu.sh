@@ -18,6 +18,7 @@ for w in "400 2 train" "400 2 $G" "60 3 train" "200 3 $G"; do
   run env PHASE=gpu FUSED=1 GRAPH=1 $PY -m tests.test_grids search $SOCK $w
   run env PHASE=gpu FUSED=1 GRAPH=0 $PY -m tests.test_grids search $SOCK $w
 done
+run $PY tools/symops_timing.py 40
 } > results/round3b_gpu.log 2>&1
 systemctl --user stop gpud.service
 git add results/qualify.jsonl results/round3b_gpu.log; git commit -q -m "round 3b GPU results (graph + fused)" || true
