@@ -1,0 +1,5 @@
+1 46 states 13 suffixes [1, 16, 16, 6, 2779, 48687]
+2 38 states 10 suffixes [0, 16, 16, 1, 1931, 33312]
+3 47 states 12 suffixes [1, 16, 16, 0, 2808, 52731]
+4 48 states 14 suffixes [1, 16, 16, 2, 3000, 63017]
+worlds 4 episodes 64 equivalent, hits, optimal, reset plan hits, queries, actions [3, 64, 64, 9, 10518, 197747] elapsed 0.98

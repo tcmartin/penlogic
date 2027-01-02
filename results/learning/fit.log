@@ -1,0 +1,16 @@
+read 98149 skipped 16 tokens 69
+alignment 1 changed 98149
+alignment 2 changed 58402
+alignment 3 changed 9598
+alignment 4 changed 6049
+alignment 5 changed 5934
+alignment 6 changed 4943
+contexts 1792689
+epoch 1 online errors 120644 of 726615
+epoch 2 online errors 67663 of 726615
+epoch 3 online errors 50751 of 726615
+epoch 4 online errors 41937 of 726615
+epoch 5 online errors 36421 of 726615
+epoch 6 online errors 33012 of 726615
+stored contexts 720276 bytes 16516837
+fit wall 94.34 CPU 11.79 peak KiB 318336
