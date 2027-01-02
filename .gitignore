@@ -9,3 +9,7 @@ vendor/
 gsm2/heldout5/
 gsm2/heldout6/
 gsm2/heldout7/
+gsm2/reworded/*.jsonl
+normalise/data/*.jsonl
+normalise/heldout_items.jsonl
+qwen_outputs/*.jsonl
