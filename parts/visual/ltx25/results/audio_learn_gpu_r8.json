@@ -1,0 +1,26 @@
+{
+ "search": [
+  {
+   "kind": "cube+h5+prod+sq+tap3+xfreq",
+   "K": 2,
+   "lam": 1e-05,
+   "shrink": 0.05,
+   "dev": 1.257883192842973
+  },
+  {
+   "kind": "cube+h5+prod+sq+tap3+xfreq",
+   "K": 2,
+   "lam": 1e-05,
+   "shrink": 0.2,
+   "dev": 1.2533398973135628
+  }
+ ],
+ "final": {
+  "kind": "cube+h5+prod+sq+tap3+xfreq",
+  "K": 2,
+  "lam": 1e-05,
+  "shrink": 0.2,
+  "heldout_dB": 1.1856290989178333,
+  "numbers": 2229248
+ }
+}

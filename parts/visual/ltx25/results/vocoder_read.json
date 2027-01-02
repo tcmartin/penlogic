@@ -1,0 +1,76 @@
+{
+ "vocoder.vocoder.conv_pre.weight": {
+  "shape": [
+   1536,
+   128,
+   7
+  ],
+  "energy_by_tap": [
+   0.016,
+   0.017,
+   0.029,
+   0.067,
+   0.343,
+   0.402,
+   0.125
+  ],
+  "kernel_mean_share": 0.354,
+  "top1": 0.026,
+  "top8": 0.136,
+  "rank90": 172,
+  "left_vs_right_energy": [
+   0.632,
+   0.368
+  ],
+  "left_right_kernel_cosine_median": 0.336,
+  "band_energy_deciles": [
+   0.177,
+   0.189,
+   0.156,
+   0.131,
+   0.096,
+   0.077,
+   0.066,
+   0.051,
+   0.05,
+   0.007
+  ]
+ },
+ "vocoder.bwe_generator.conv_pre.weight": {
+  "shape": [
+   512,
+   128,
+   7
+  ],
+  "energy_by_tap": [
+   0.089,
+   0.091,
+   0.105,
+   0.18,
+   0.24,
+   0.17,
+   0.124
+  ],
+  "kernel_mean_share": 0.623,
+  "top1": 0.185,
+  "top8": 0.592,
+  "rank90": 31,
+  "left_vs_right_energy": [
+   0.516,
+   0.484
+  ],
+  "left_right_kernel_cosine_median": 0.591,
+  "band_energy_deciles": [
+   0.127,
+   0.066,
+   0.054,
+   0.039,
+   0.037,
+   0.037,
+   0.05,
+   0.068,
+   0.268,
+   0.252
+  ]
+ }
+}

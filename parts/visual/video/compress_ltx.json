@@ -1,0 +1,50 @@
+[
+ {
+  "time_curves": 8,
+  "half_res_patches": false,
+  "numbers_rest_table": 3566656,
+  "numbers_first_frame_table": 396288,
+  "bytes_at_6bit_total": 2972208,
+  "psnr_vs_vae_mean_per_clip": 21.33
+ },
+ {
+  "time_curves": 2,
+  "half_res_patches": false,
+  "numbers_rest_table": 1188880,
+  "numbers_first_frame_table": 396288,
+  "bytes_at_6bit_total": 1188876,
+  "psnr_vs_vae_mean_per_clip": 21.33
+ },
+ {
+  "time_curves": 1,
+  "half_res_patches": false,
+  "numbers_rest_table": 792584,
+  "numbers_first_frame_table": 396288,
+  "bytes_at_6bit_total": 891654,
+  "psnr_vs_vae_mean_per_clip": 21.31
+ },
+ {
+  "time_curves": 0,
+  "half_res_patches": false,
+  "numbers_rest_table": 396288,
+  "numbers_first_frame_table": 396288,
+  "bytes_at_6bit_total": 594432,
+  "psnr_vs_vae_mean_per_clip": 21.19
+ },
+ {
+  "time_curves": 1,
+  "half_res_patches": true,
+  "numbers_rest_table": 198152,
+  "numbers_first_frame_table": 396288,
+  "bytes_at_6bit_total": 445830,
+  "psnr_vs_vae_mean_per_clip": 21.18
+ },
+ {
+  "time_curves": 0,
+  "half_res_patches": true,
+  "numbers_rest_table": 99072,
+  "numbers_first_frame_table": 396288,
+  "bytes_at_6bit_total": 371520,
+  "psnr_vs_vae_mean_per_clip": 21.06
+ }
+]

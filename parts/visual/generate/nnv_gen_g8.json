@@ -1,0 +1,16 @@
+{
+ "pictures": [
+  "A photo of a red apple on a sunny beach.",
+  "A photo of a white church with a tall steeple at night under street lights.",
+  "A photo of an orange parachute in a snowy field.",
+  "A photo of a black and white cat on a sunny beach.",
+  "A photo of a yellow school bus at night under street lights.",
+  "A photo of a pink flower in a snowy field."
+ ],
+ "file": "nnv_gen_g8.py",
+ "bytes": 61990,
+ "grid": 8,
+ "prompt_parsing_ok": 1.0,
+ "rgb32_psnr_vs_real_image": 13.38,
+ "real_seed0_vs_seed1_rgb32_psnr": 14.83
+}

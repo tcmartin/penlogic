@@ -1,0 +1,230 @@
+[
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 16000,
+"val": false
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 531709,
+"val": false
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 1047418,
+"val": false
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 1563127,
+"val": false
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 2078836,
+"val": false
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 2594545,
+"val": false
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 3110254,
+"val": true
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 3625963,
+"val": true
+},
+{
+"name": "tutorial",
+"path": "/home/trevor/Videos/How To Uninstall McAfee Antivirus-bKgf5PaBzyg.f251.webm",
+"start": 4141672,
+"val": true
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 16000,
+"val": false
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 119879,
+"val": false
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 223759,
+"val": false
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 327639,
+"val": false
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 431519,
+"val": false
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 535399,
+"val": false
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 639279,
+"val": true
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 743159,
+"val": true
+},
+{
+"name": "cat",
+"path": "/home/trevor/Videos/Bert the Cat vs Cat Balloon-mL3cKY1ptlw.f251.webm",
+"start": 847039,
+"val": true
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 16000,
+"val": false
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 2136736,
+"val": false
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 4257472,
+"val": false
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 6378208,
+"val": false
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 8498944,
+"val": false
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 10619680,
+"val": false
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 12740416,
+"val": true
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 14861152,
+"val": true
+},
+{
+"name": "homerec",
+"path": "/home/trevor/Videos/audio1934095787.m4a",
+"start": 16981888,
+"val": true
+},
+{
+"name": "ltx",
+"path": "/home/trevor/Projects/distributed-video-pipeline/outputs/candle-review-20261110-1220/candle-review-20261110-1220_00001_.mp4",
+"start": 0,
+"val": false
+},
+{
+"name": "ltx",
+"path": "/home/trevor/Projects/distributed-video-pipeline/outputs/upper-crust-concept-20261110-1826/upper-crust-concept-20261110-1826_00001_.mp4",
+"start": 0,
+"val": true
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/5895/34622/5895-34622-0009.flac",
+"start": 0,
+"val": false
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/251/118436/251-118436-0013.flac",
+"start": 0,
+"val": false
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/2086/149220/2086-149220-0049.flac",
+"start": 0,
+"val": false
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/6319/275224/6319-275224-0008.flac",
+"start": 0,
+"val": false
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/7976/110124/7976-110124-0011.flac",
+"start": 0,
+"val": false
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/3536/23268/3536-23268-0024.flac",
+"start": 0,
+"val": false
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/3576/138058/3576-138058-0005.flac",
+"start": 0,
+"val": true
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/2428/83705/2428-83705-0043.flac",
+"start": 0,
+"val": true
+},
+{
+"name": "speech",
+"path": "/srv/ai/data/librispeech/LibriSpeech/dev-clean/3853/163249/3853-163249-0010.flac",
+"start": 0,
+"val": true
+}
+]

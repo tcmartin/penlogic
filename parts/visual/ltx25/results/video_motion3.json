@@ -1,0 +1,200 @@
+{
+ "n_train_decoded": 24,
+ "n_train_encoded_only": 38,
+ "n_val": 21,
+ "still_lam0.001": {
+  "psnr": 20.4,
+  "motion_snr": 0.0,
+  "by_video": {
+   "cat": 21.45,
+   "rec": 21.58,
+   "screen": 17.45
+  },
+  "numbers": 792576
+ },
+ "still_lam0.01": {
+  "psnr": 20.37,
+  "motion_snr": 0.0,
+  "by_video": {
+   "cat": 21.51,
+   "rec": 21.48,
+   "screen": 17.43
+  },
+  "numbers": 792576
+ },
+ "t0_lam0.001": {
+  "psnr": 20.62,
+  "motion_snr": 0.77,
+  "by_video": {
+   "cat": 22.04,
+   "rec": 21.51,
+   "screen": 17.76
+  },
+  "numbers": 3566592
+ },
+ "t0_lam0.01": {
+  "psnr": 20.58,
+  "motion_snr": 0.77,
+  "by_video": {
+   "cat": 22.11,
+   "rec": 21.41,
+   "screen": 17.74
+  },
+  "numbers": 3566592
+ },
+ "t-1..1_lam0.001": {
+  "psnr": 20.85,
+  "motion_snr": 1.47,
+  "by_video": {
+   "cat": 22.5,
+   "rec": 21.65,
+   "screen": 17.97
+  },
+  "numbers": 10644480
+ },
+ "t-1..1_lam0.01": {
+  "psnr": 20.81,
+  "motion_snr": 1.49,
+  "by_video": {
+   "cat": 22.5,
+   "rec": 21.6,
+   "screen": 17.92
+  },
+  "numbers": 10644480
+ },
+ "gated_K2_shrink0.1": {
+  "psnr": 20.78,
+  "motion_snr": 1.44,
+  "by_video": {
+   "cat": 22.47,
+   "rec": 21.59,
+   "screen": 17.88
+  },
+  "cluster_sizes": [
+   86,
+   7850
+  ]
+ },
+ "gated_K2_shrink0.5": {
+  "psnr": 20.8,
+  "motion_snr": 1.48,
+  "by_video": {
+   "cat": 22.5,
+   "rec": 21.6,
+   "screen": 17.91
+  },
+  "cluster_sizes": [
+   86,
+   7850
+  ]
+ },
+ "gated_K4_shrink0.1": {
+  "psnr": 20.71,
+  "motion_snr": 1.29,
+  "by_video": {
+   "cat": 22.24,
+   "rec": 21.56,
+   "screen": 17.84
+  },
+  "cluster_sizes": [
+   47,
+   1201,
+   86,
+   6602
+  ]
+ },
+ "gated_K4_shrink0.5": {
+  "psnr": 20.8,
+  "motion_snr": 1.48,
+  "by_video": {
+   "cat": 22.46,
+   "rec": 21.59,
+   "screen": 17.93
+  },
+  "cluster_sizes": [
+   47,
+   1201,
+   86,
+   6602
+  ]
+ },
+ "still_r0": {
+  "psnr": 20.37,
+  "motion_snr": 0.0,
+  "by_video": {
+   "cat": 21.51,
+   "rec": 21.48,
+   "screen": 17.43
+  }
+ },
+ "still_r0+steps1_taps3_r0": {
+  "psnr": 20.67,
+  "motion_snr": 1.14,
+  "by_video": {
+   "cat": 22.13,
+   "rec": 21.49,
+   "screen": 17.89
+  },
+  "numbers": 1579008
+ },
+ "still_r0+steps3_taps3_r0": {
+  "psnr": 20.75,
+  "motion_snr": 1.47,
+  "by_video": {
+   "cat": 22.39,
+   "rec": 21.48,
+   "screen": 17.97
+  },
+  "numbers": 3944448
+ },
+ "still_r1": {
+  "psnr": 20.58,
+  "motion_snr": 0.0,
+  "by_video": {
+   "cat": 21.84,
+   "rec": 21.9,
+   "screen": 17.36
+  }
+ },
+ "still_r1+steps1_taps3_r1": {
+  "psnr": 20.87,
+  "motion_snr": 1.02,
+  "by_video": {
+   "cat": 22.49,
+   "rec": 21.86,
+   "screen": 17.79
+  },
+  "numbers": 7870464
+ },
+ "still_r1+steps3_taps3_r1": {
+  "psnr": 20.91,
+  "motion_snr": 1.19,
+  "by_video": {
+   "cat": 22.72,
+   "rec": 21.81,
+   "screen": 17.84
+  },
+  "numbers": 16527360
+ },
+ "t-1..1_in_sample_ceiling": {
+  "psnr": 22.0,
+  "motion_snr": 2.64,
+  "by_video": {
+   "cat": 23.67,
+   "rec": 22.73,
+   "screen": 19.21
+  }
+ },
+ "ltx2_still": {
+  "psnr": 20.63,
+  "motion_snr": 0.0
+ },
+ "ltx2_t0": {
+  "psnr": 20.88,
+  "motion_snr": 0.88
+ },
+ "ltx2_t-1..1": {
+  "psnr": 20.98,
+  "motion_snr": 1.16
+ }
+}

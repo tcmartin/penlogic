@@ -1,0 +1,100 @@
+{
+ "mean": {
+  "realvoc_vs_input": 1.1898150016901072,
+  "code_GL_vs_input": 1.8504748837117793,
+  "code_GL_vs_realvoc": 2.034026619813783,
+  "realmel_GL_vs_input": 1.2721504248338456,
+  "realmel_GL_vs_realvoc": 1.5753733939397188,
+  "n_clips": 11
+ },
+ "clips": [
+  {
+   "name": "tutorial",
+   "realvoc_vs_input": 1.224524128585758,
+   "code_GL_vs_input": 2.1091464560513624,
+   "code_GL_vs_realvoc": 2.2841174876564176,
+   "realmel_GL_vs_input": 1.2677966485669248,
+   "realmel_GL_vs_realvoc": 1.6129638192492723
+  },
+  {
+   "name": "tutorial",
+   "realvoc_vs_input": 1.2359020986435034,
+   "code_GL_vs_input": 1.890519277577395,
+   "code_GL_vs_realvoc": 2.095984919506865,
+   "realmel_GL_vs_input": 1.3629576980192009,
+   "realmel_GL_vs_realvoc": 1.6499663687751989
+  },
+  {
+   "name": "tutorial",
+   "realvoc_vs_input": 1.2145579540833975,
+   "code_GL_vs_input": 1.7952257584004188,
+   "code_GL_vs_realvoc": 2.032086095868962,
+   "realmel_GL_vs_input": 1.2362264457967798,
+   "realmel_GL_vs_realvoc": 1.529585404931606
+  },
+  {
+   "name": "cat",
+   "realvoc_vs_input": 1.2053501331866572,
+   "code_GL_vs_input": 1.8809036081432964,
+   "code_GL_vs_realvoc": 2.037562118127345,
+   "realmel_GL_vs_input": 1.3063348414882097,
+   "realmel_GL_vs_realvoc": 1.5719476211900525
+  },
+  {
+   "name": "cat",
+   "realvoc_vs_input": 1.15016755511501,
+   "code_GL_vs_input": 1.721267854306601,
+   "code_GL_vs_realvoc": 1.8482177773852924,
+   "realmel_GL_vs_input": 1.2708648150523698,
+   "realmel_GL_vs_realvoc": 1.4938438496456317
+  },
+  {
+   "name": "cat",
+   "realvoc_vs_input": 1.3406547335104912,
+   "code_GL_vs_input": 1.8134362772008477,
+   "code_GL_vs_realvoc": 2.1430921242968153,
+   "realmel_GL_vs_input": 1.3114055805469846,
+   "realmel_GL_vs_realvoc": 1.7751550913725256
+  },
+  {
+   "name": "homerec",
+   "realvoc_vs_input": 1.0288908048081935,
+   "code_GL_vs_input": 1.37689345957352,
+   "code_GL_vs_realvoc": 1.6308362189118066,
+   "realmel_GL_vs_input": 1.1254656138117032,
+   "realmel_GL_vs_realvoc": 1.3859400109787336
+  },
+  {
+   "name": "homerec",
+   "realvoc_vs_input": 1.145898458671739,
+   "code_GL_vs_input": 2.11000029096941,
+   "code_GL_vs_realvoc": 2.0058117422524275,
+   "realmel_GL_vs_input": 1.20512277008606,
+   "realmel_GL_vs_realvoc": 1.4727342244925625
+  },
+  {
+   "name": "speech",
+   "realvoc_vs_input": 1.098132990165804,
+   "code_GL_vs_input": 1.7481678350244108,
+   "code_GL_vs_realvoc": 1.990070792787159,
+   "realmel_GL_vs_input": 1.1574019949578744,
+   "realmel_GL_vs_realvoc": 1.4868479369786969
+  },
+  {
+   "name": "speech",
+   "realvoc_vs_input": 1.1591965592290612,
+   "code_GL_vs_input": 1.7114058130303762,
+   "code_GL_vs_realvoc": 1.9288760048040803,
+   "realmel_GL_vs_input": 1.2435302767330956,
+   "realmel_GL_vs_realvoc": 1.5412276262848088
+  },
+  {
+   "name": "speech",
+   "realvoc_vs_input": 1.284689602591567,
+   "code_GL_vs_input": 2.1982570905519356,
+   "code_GL_vs_realvoc": 2.377637536354442,
+   "realmel_GL_vs_input": 1.5065479881130988,
+   "realmel_GL_vs_realvoc": 1.8088953794378195
+  }
+ ]
+}

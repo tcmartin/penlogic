@@ -1,0 +1,3316 @@
+{
+"summary": {
+"real_top_cos_quartiles": [
+0.057,
+0.06,
+0.065
+],
+"control_top_cos_quartiles": [
+0.057,
+0.06,
+0.066
+]
+},
+"neurons": [
+{
+"neuron": 5825,
+"cos": 0.137,
+"tokens": [
+"           ",
+"       ",
+">Ċ",
+"   ",
+"     "
+]
+},
+{
+"neuron": 7171,
+"cos": 0.137,
+"tokens": [
+"           ",
+"0",
+"   ",
+"(\"",
+"     "
+]
+},
+{
+"neuron": 1418,
+"cos": 0.13,
+"tokens": [
+"   ",
+" '",
+">Ċ",
+"       ",
+"(\""
+]
+},
+{
+"neuron": 7419,
+"cos": 0.119,
+"tokens": [
+".",
+"           ",
+" the",
+">Ċ",
+" '"
+]
+},
+{
+"neuron": 8645,
+"cos": 0.117,
+"tokens": [
+">Ċ",
+"=\"",
+" \"",
+"0",
+" '"
+]
+},
+{
+"neuron": 2346,
+"cos": 0.116,
+"tokens": [
+"0",
+".",
+" ",
+"       ",
+" \""
+]
+},
+{
+"neuron": 1125,
+"cos": 0.114,
+"tokens": [
+"           ",
+"   ",
+" '",
+"(\"",
+"       "
+]
+},
+{
+"neuron": 46,
+"cos": 0.113,
+"tokens": [
+".",
+" the",
+"       ",
+":",
+"ĊĊ"
+]
+},
+{
+"neuron": 6897,
+"cos": 0.113,
+"tokens": [
+"       ",
+" ",
+"   ",
+"0",
+"."
+]
+},
+{
+"neuron": 4241,
+"cos": 0.111,
+"tokens": [
+"   ",
+" '",
+">Ċ",
+" ",
+"       "
+]
+},
+{
+"neuron": 3527,
+"cos": 0.105,
+"tokens": [
+".",
+" ",
+"   ",
+" the",
+" was"
+]
+},
+{
+"neuron": 4956,
+"cos": 0.103,
+"tokens": [
+">Ċ",
+" '",
+"   ",
+".ĊĊ",
+").ĊĊ"
+]
+},
+{
+"neuron": 536,
+"cos": 0.097,
+"tokens": [
+"   ",
+"           ",
+"0",
+"       ",
+" "
+]
+},
+{
+"neuron": 5652,
+"cos": 0.095,
+"tokens": [
+".",
+" ",
+"',",
+"       ",
+"   "
+]
+},
+{
+"neuron": 4790,
+"cos": 0.092,
+"tokens": [
+"0",
+"     ",
+"               ",
+" ",
+"   "
+]
+},
+{
+"neuron": 1747,
+"cos": 0.092,
+"tokens": [
+">Ċ",
+"0",
+" his",
+" \"",
+"."
+]
+},
+{
+"neuron": 5093,
+"cos": 0.087,
+"tokens": [
+"   ",
+"       ",
+">Ċ",
+"):Ċ",
+"0"
+]
+},
+{
+"neuron": 423,
+"cos": 0.086,
+"tokens": [
+"5",
+" '",
+"4",
+">Ċ",
+"0"
+]
+},
+{
+"neuron": 4638,
+"cos": 0.084,
+"tokens": [
+"filepath",
+" rather",
+" such",
+"åĽ¾æ¡Ī",
+"åĽ¾å½¢"
+]
+},
+{
+"neuron": 1722,
+"cos": 0.082,
+"tokens": [
+"filepath",
+" rather",
+"_tool",
+"à¸ķà¸´à¸ģ",
+"Ã³mica"
+]
+},
+{
+"neuron": 430,
+"cos": 0.081,
+"tokens": [
+"ĉResponse",
+"(cost",
+"Ãºssia",
+"lÃ©",
+"_REC"
+]
+},
+{
+"neuron": 2112,
+"cos": 0.081,
+"tokens": [
+"       ",
+" '",
+"$.",
+"     ",
+">Ċ"
+]
+},
+{
+"neuron": 5345,
+"cos": 0.08,
+"tokens": [
+" '",
+" âĢľ",
+" when",
+"       ",
+"."
+]
+},
+{
+"neuron": 2383,
+"cos": 0.08,
+"tokens": [
+" '",
+"   ",
+"           ",
+".",
+"       "
+]
+},
+{
+"neuron": 3934,
+"cos": 0.08,
+"tokens": [
+"4",
+"           ",
+" //",
+" âĢľ",
+"         "
+]
+},
+{
+"neuron": 3158,
+"cos": 0.08,
+"tokens": [
+"filepath",
+").ĊĊ",
+"   ",
+">Ċ",
+".ĊĊ"
+]
+},
+{
+"neuron": 656,
+"cos": 0.079,
+"tokens": [
+" the",
+" The",
+" âĢľ",
+"4",
+" '"
+]
+},
+{
+"neuron": 6728,
+"cos": 0.079,
+"tokens": [
+"=\"",
+"4",
+" \"",
+"0",
+" the"
+]
+},
+{
+"neuron": 2864,
+"cos": 0.077,
+"tokens": [
+"0",
+"ĊĊ",
+"       ",
+"Ċ",
+")ĊĊ"
+]
+},
+{
+"neuron": 4761,
+"cos": 0.077,
+"tokens": [
+"   ",
+"ERS",
+">",
+" she",
+"3"
+]
+},
+{
+"neuron": 5106,
+"cos": 0.076,
+"tokens": [
+".",
+",",
+" gives",
+" the",
+" were"
+]
+},
+{
+"neuron": 5883,
+"cos": 0.075,
+"tokens": [
+"=\"",
+"(\"",
+" âĢľ",
+" did",
+" Lá»Ļc"
+]
+},
+{
+"neuron": 5424,
+"cos": 0.074,
+"tokens": [
+"ciudad",
+"ĉResponse",
+"(cost",
+"Ãºssia",
+" odpor"
+]
+},
+{
+"neuron": 6501,
+"cos": 0.074,
+"tokens": [
+":",
+"           ",
+"',",
+".",
+"('"
+]
+},
+{
+"neuron": 7959,
+"cos": 0.073,
+"tokens": [
+"ĉResponse",
+"ciudad",
+"_REC",
+"(cost",
+".highlight"
+]
+},
+{
+"neuron": 2057,
+"cos": 0.073,
+"tokens": [
+" {Ċ",
+"ĊĊ",
+"Ċ",
+"4",
+" did"
+]
+},
+{
+"neuron": 63,
+"cos": 0.073,
+"tokens": [
+" '",
+"0",
+" ",
+"5",
+" \""
+]
+},
+{
+"neuron": 8958,
+"cos": 0.072,
+"tokens": [
+".ĊĊ",
+".",
+" the",
+" \"",
+"The"
+]
+},
+{
+"neuron": 1814,
+"cos": 0.072,
+"tokens": [
+" rather",
+"filepath",
+" according",
+"(H",
+"ÑĤÐµÐ»ÑĮÑģÐºÐ¸Ð¹"
+]
+},
+{
+"neuron": 2171,
+"cos": 0.072,
+"tokens": [
+" rather",
+" such",
+" å®ĭ",
+"onymi",
+" schema"
+]
+},
+{
+"neuron": 3285,
+"cos": 0.071,
+"tokens": [
+" ë§¥",
+"ëĳĺ",
+"Ð±Ð°Ð½ÐºÐ°",
+"el",
+" Maj"
+]
+},
+{
+"neuron": 6193,
+"cos": 0.07,
+"tokens": [
+"5",
+"=\"",
+"('",
+"(\"",
+" T"
+]
+},
+{
+"neuron": 5132,
+"cos": 0.07,
+"tokens": [
+"4",
+"),Ċ",
+"0",
+"umsi",
+"):Ċ"
+]
+},
+{
+"neuron": 417,
+"cos": 0.07,
+"tokens": [
+" Whatsapp",
+"@extends",
+" aanz",
+"ÃŃba",
+" maa"
+]
+},
+{
+"neuron": 4267,
+"cos": 0.069,
+"tokens": [
+"_EXIST",
+"ialect",
+"\"s",
+"`ÄĦ",
+" Sammanfattning"
+]
+},
+{
+"neuron": 8314,
+"cos": 0.069,
+"tokens": [
+"es",
+"er",
+"ES",
+"res",
+"esda"
+]
+},
+{
+"neuron": 3917,
+"cos": 0.069,
+"tokens": [
+">Ċ",
+">",
+"     ",
+")Ċ",
+"čĊ"
+]
+},
+{
+"neuron": 5213,
+"cos": 0.069,
+"tokens": [
+" your",
+"(\"",
+" `",
+"à¯įà®²",
+" this"
+]
+},
+{
+"neuron": 2857,
+"cos": 0.069,
+"tokens": [
+" ÑĦÐ¸Ð³ÑĥÑĢÑĭ",
+" bmi",
+"0",
+"Å¾nÄĽ",
+" headquarters"
+]
+},
+{
+"neuron": 4333,
+"cos": 0.069,
+"tokens": [
+"           ",
+"   ",
+">",
+">Ċ",
+"æľªçŁ¥"
+]
+},
+{
+"neuron": 3103,
+"cos": 0.068,
+"tokens": [
+" à´¨à´¿à´",
+" fÃ¡jdal",
+"SPAN",
+"bj",
+"ãĥıãĥ³"
+]
+},
+{
+"neuron": 8740,
+"cos": 0.068,
+"tokens": [
+" en",
+" Untersuchungen",
+" Ð¾Ð±ÐµÐ·Ð²",
+" Bac",
+" commencement"
+]
+},
+{
+"neuron": 2645,
+"cos": 0.068,
+"tokens": [
+" Romano",
+"zan",
+"=white",
+"ÑĢÐ¸ÐºÐ¸",
+" zvÃŃÅĻ"
+]
+},
+{
+"neuron": 2175,
+"cos": 0.068,
+"tokens": [
+"     ",
+" ",
+"201",
+"5",
+"3"
+]
+},
+{
+"neuron": 5868,
+"cos": 0.067,
+"tokens": [
+"     ",
+"   ",
+"filepath",
+" ",
+" delanter"
+]
+},
+{
+"neuron": 5520,
+"cos": 0.067,
+"tokens": [
+" zvÃŃÅĻ",
+" conÃ§u",
+"ç¶łèĮ¶",
+" ä¸ĵ",
+" nháº¡t"
+]
+},
+{
+"neuron": 7540,
+"cos": 0.067,
+"tokens": [
+"filepath",
+"ç¨³å®ļæĢ§",
+" ÑĤÐµÐ¼Ð°ÑĤÐ¸",
+"å¿ĥå¦į",
+";Ċ//Ċ//"
+]
+},
+{
+"neuron": 829,
+"cos": 0.067,
+"tokens": [
+".",
+" '",
+" {Ċ",
+">Ċ",
+"   "
+]
+},
+{
+"neuron": 5904,
+"cos": 0.067,
+"tokens": [
+" nema",
+"<F",
+" Ð·Ð°Ð¼ÐµÐ½Ð¸",
+" Ð¼Ð°ÑģÑģÑĥ",
+" ìłģìĿ´"
+]
+},
+{
+"neuron": 1380,
+"cos": 0.067,
+"tokens": [
+");Ċ",
+"Ċ",
+"           ",
+" Ċ",
+"       "
+]
+},
+{
+"neuron": 3169,
+"cos": 0.067,
+"tokens": [
+":\")Ċ",
+" DIO",
+"å¼·èª¿",
+"_learning",
+"ĉResponse"
+]
+},
+{
+"neuron": 8263,
+"cos": 0.066,
+"tokens": [
+"¤ë²Ħ",
+"æł¹æį®",
+" broj",
+"Seeder",
+"_VALUE"
+]
+},
+{
+"neuron": 1339,
+"cos": 0.066,
+"tokens": [
+"à¸²à¸§à¸Ļà¹Įà¹Ģà¸®à¹īà¸²à¸ªà¹Į",
+"xies",
+"):ĊĊ",
+":ĊĊ",
+"*"
+]
+},
+{
+"neuron": 4069,
+"cos": 0.066,
+"tokens": [
+" ause",
+" ();Ċ",
+" áĭĺ",
+" alkal",
+"URG"
+]
+},
+{
+"neuron": 3880,
+"cos": 0.066,
+"tokens": [
+" |",
+" s",
+"$.",
+" the",
+"     "
+]
+},
+{
+"neuron": 3413,
+"cos": 0.066,
+"tokens": [
+" Turin",
+"     ",
+"Ù¥",
+" usar",
+":ĊĊ"
+]
+},
+{
+"neuron": 5335,
+"cos": 0.066,
+"tokens": [
+"*",
+"](#",
+" `",
+"     ",
+" ãĢĢãĢĢ"
+]
+},
+{
+"neuron": 2173,
+"cos": 0.065,
+"tokens": [
+" ",
+">Ċ",
+"<|reserved_special_token_1161|>",
+"Ø®Ø§Ø¨Ø§Øª",
+" tÃª"
+]
+},
+{
+"neuron": 7288,
+"cos": 0.065,
+"tokens": [
+"World",
+",om",
+" Know",
+"åĪĳ",
+"á»Ľc"
+]
+},
+{
+"neuron": 620,
+"cos": 0.065,
+"tokens": [
+".Ċ",
+":ĊĊ",
+"ÑĪÑĤÐµÐ¹",
+"Å¡as",
+"ĊĊĊ"
+]
+},
+{
+"neuron": 3992,
+"cos": 0.065,
+"tokens": [
+"       ",
+".",
+"//",
+" channel",
+"-scal"
+]
+},
+{
+"neuron": 6925,
+"cos": 0.065,
+"tokens": [
+" ØŃÙĪ",
+" ÙħØ°",
+"Element",
+" odpowiedzi",
+"(\"\"))Ċ"
+]
+},
+{
+"neuron": 5624,
+"cos": 0.065,
+"tokens": [
+"0",
+" ",
+">Ċ",
+" áĥ¡áĥĲáĥ®",
+"assistant"
+]
+},
+{
+"neuron": 968,
+"cos": 0.065,
+"tokens": [
+" penggemar",
+"×ĻÖ·",
+"imbled",
+"ukee",
+" tumour"
+]
+},
+{
+"neuron": 6970,
+"cos": 0.065,
+"tokens": [
+" rather",
+"filepath",
+" ìłĢëł´íĸĪìĬµëĭĪëĭ¤",
+" Î¾",
+"Asset"
+]
+},
+{
+"neuron": 6724,
+"cos": 0.065,
+"tokens": [
+"ÐĶÐ¶",
+" zoning",
+"nofollow",
+"ĉĉĉĉ       ",
+" leads"
+]
+},
+{
+"neuron": 5879,
+"cos": 0.065,
+"tokens": [
+"igner",
+".adobe",
+"_fk",
+"ouder",
+"._**"
+]
+},
+{
+"neuron": 3955,
+"cos": 0.065,
+"tokens": [
+"*",
+" We'll",
+"'",
+".fill",
+"Planck"
+]
+},
+{
+"neuron": 7554,
+"cos": 0.065,
+"tokens": [
+" à¹Ģà¸Ħà¸£à¸·à¹Īà¸Ńà¸ĩ",
+" à¸Ļà¸±à¸ģ",
+" Ð´Ð¾ÐºÑĤÐ¾ÑĢÐ°",
+"Compr",
+"ìĨĮ"
+]
+},
+{
+"neuron": 6151,
+"cos": 0.065,
+"tokens": [
+"filepath",
+" rather",
+" obras",
+" Ð¿Ð¾Ð¿ÐµÑĢÐµÐ´",
+" urmare"
+]
+},
+{
+"neuron": 3389,
+"cos": 0.064,
+"tokens": [
+"MÃ¡y",
+"ĉlayer",
+" layer",
+"CCGG",
+" EZ"
+]
+},
+{
+"neuron": 7895,
+"cos": 0.064,
+"tokens": [
+"âĶĢâĶ´âĶĢâĶ´",
+" xÃ¼s",
+" Kiloliter",
+"Î¸Î±",
+"ÂłX"
+]
+},
+{
+"neuron": 6758,
+"cos": 0.064,
+"tokens": [
+" desfÄĥÅŁ",
+"ÑĤÑĸÐ½",
+" detaill",
+" Detaljer",
+" áĥĿáĥłáĥ"
+]
+},
+{
+"neuron": 2554,
+"cos": 0.064,
+"tokens": [
+" rather",
+" Evernote",
+"Ð´Ð¸Ð½",
+" ÑĢÐµÐ·ÑĥÐ»ÑĤÐ°ÑĤ",
+"*g"
+]
+},
+{
+"neuron": 1303,
+"cos": 0.064,
+"tokens": [
+"_ss",
+"Oi",
+" ECD",
+" ::::::::",
+" Ð¦Ð¸"
+]
+},
+{
+"neuron": 2671,
+"cos": 0.064,
+"tokens": [
+" durata",
+"zan",
+" ÑĤÑĢÐ¾Ð¿",
+"ithub",
+"Resumo"
+]
+},
+{
+"neuron": 4044,
+"cos": 0.064,
+"tokens": [
+" Ð»ÐµÐ·",
+" '",
+"):",
+"?ĊĊ",
+":ĊĊ"
+]
+},
+{
+"neuron": 10,
+"cos": 0.064,
+"tokens": [
+" Sowjet",
+"ãĥ¼ãĥ¯",
+" realizadas",
+"/br",
+" ÎłÎµ"
+]
+},
+{
+"neuron": 5462,
+"cos": 0.064,
+"tokens": [
+"onj",
+" ÑĢÐ°Ð±Ð¾ÑĤÐ¾Ð´Ð°",
+" yÃ¶netic",
+"Ð½Ð¾",
+" cauza"
+]
+},
+{
+"neuron": 2269,
+"cos": 0.064,
+"tokens": [
+" íķ¸",
+".Employee",
+" anledning",
+"íĶĦ",
+" ê³¤"
+]
+},
+{
+"neuron": 7640,
+"cos": 0.064,
+"tokens": [
+"à¤¿à¤ķà¥ĩà¤Ł",
+" odpor",
+" kÃ¶n",
+" Pig",
+")O"
+]
+},
+{
+"neuron": 5042,
+"cos": 0.063,
+"tokens": [
+" significados",
+"ãĥ¥ãĥĭ",
+" ÑģÐ½ÐµÐ³",
+"Appender",
+" Euclid"
+]
+},
+{
+"neuron": 6572,
+"cos": 0.063,
+"tokens": [
+".",
+").ĊĊ",
+"hje",
+"Ð¿Ð¸Ð»",
+"tanggal"
+]
+},
+{
+"neuron": 3647,
+"cos": 0.063,
+"tokens": [
+" ÏĥÏħÏĩÎ½",
+"ØªÙĤ",
+" Corte",
+" Compr",
+"ðĿĳ¥"
+]
+},
+{
+"neuron": 6940,
+"cos": 0.063,
+"tokens": [
+"Congratulations",
+"tfoot",
+" touj",
+" yellow",
+"Yellow"
+]
+},
+{
+"neuron": 7738,
+"cos": 0.063,
+"tokens": [
+" hp",
+"ÈĽului",
+" Pont",
+"×ĻÖ·",
+"ROUP"
+]
+},
+{
+"neuron": 7434,
+"cos": 0.063,
+"tokens": [
+"chnik",
+" hect",
+"ļàµįà´ļ",
+"Ì§",
+" sindical"
+]
+},
+{
+"neuron": 6578,
+"cos": 0.063,
+"tokens": [
+";d",
+"Î´Î±",
+" SKU",
+" Obras",
+"Ð²Ð¾Ð¼"
+]
+},
+{
+"neuron": 2091,
+"cos": 0.063,
+"tokens": [
+"g",
+"Ð´Ð°",
+" Tg",
+"Ð¸Ð²",
+"ä»¥å¤ĸãģ®"
+]
+},
+{
+"neuron": 4941,
+"cos": 0.063,
+"tokens": [
+"ong",
+"                   ",
+");",
+":ĊĊ",
+"6"
+]
+},
+{
+"neuron": 2097,
+"cos": 0.063,
+"tokens": [
+"(\"",
+" Manufacturing",
+"uvw",
+" niveau",
+" êµ¬ìĨį"
+]
+},
+{
+"neuron": 5916,
+"cos": 0.062,
+"tokens": [
+"#documentation",
+"mailer",
+"$p",
+".circular",
+"çļĦå®ŀçİ°"
+]
+},
+{
+"neuron": 39,
+"cos": 0.062,
+"tokens": [
+"ä¸Ģä»£",
+"âĢľLa",
+"                   ",
+" }Ċ",
+"Wireless"
+]
+},
+{
+"neuron": 6163,
+"cos": 0.062,
+"tokens": [
+" {Ċ",
+".",
+"webkit",
+"<",
+" Calder"
+]
+},
+{
+"neuron": 320,
+"cos": 0.062,
+"tokens": [
+" Chapters",
+" =...Ċ",
+" boek",
+"_HT",
+"ãĤĴå®Łæĸ½"
+]
+},
+{
+"neuron": 676,
+"cos": 0.062,
+"tokens": [
+"$.",
+".\"",
+"filepath",
+"?Ċ",
+"       "
+]
+},
+{
+"neuron": 3918,
+"cos": 0.062,
+"tokens": [
+"ours",
+" ìĤ¬ëŀĮìĿ´",
+"attachments",
+" impro",
+"_epochs"
+]
+},
+{
+"neuron": 3617,
+"cos": 0.062,
+"tokens": [
+" KWPN",
+" ê´ĳì£¼",
+"filepath",
+" cows",
+"GRCm"
+]
+},
+{
+"neuron": 4128,
+"cos": 0.062,
+"tokens": [
+" íķ´ìĤ°ë¬¼ìĿĦ",
+" Nei",
+" ì²´íĹĺìĿĦ",
+"ÙĳØ©",
+"Ã±ez"
+]
+},
+{
+"neuron": 8850,
+"cos": 0.062,
+"tokens": [
+"#!",
+"àµįà´ķ",
+"abÄ±",
+" Ð½Ð¾ÑĢÐ¼Ð°Ð¼Ð¸",
+" restaurar"
+]
+},
+{
+"neuron": 8760,
+"cos": 0.062,
+"tokens": [
+" -",
+" à¤¸à¤®à¥įà¤®",
+" from",
+" *",
+"Ø±ÙĬØ·"
+]
+},
+{
+"neuron": 3842,
+"cos": 0.062,
+"tokens": [
+"à¦¿à¦ī",
+"iltere",
+" à¤ĩ",
+"ĉInteger",
+"ìĺ¬íķ´"
+]
+},
+{
+"neuron": 5731,
+"cos": 0.062,
+"tokens": [
+" ÐĳÑĢÑıÐ½",
+" nasod",
+" ãĥŀãĥ«ãĥıãĥ³",
+" BirleÅŁik",
+"_af"
+]
+},
+{
+"neuron": 1944,
+"cos": 0.062,
+"tokens": [
+" reich",
+" Ð¼Ð°ÑĤÐµÑĢÐ¸Ð°Ð»ÑĮÐ½Ð¾Ð¹",
+"atche",
+"ãĥ¨",
+"mathcal"
+]
+},
+{
+"neuron": 3430,
+"cos": 0.062,
+"tokens": [
+"       ",
+" quartile",
+"   ",
+"âĪĴ",
+"6"
+]
+},
+{
+"neuron": 5634,
+"cos": 0.062,
+"tokens": [
+"anÅ£a",
+" ãĥĳãĥģãĤ¹ãĥŃ",
+"blia",
+" Pastor",
+"Inicial"
+]
+},
+{
+"neuron": 7776,
+"cos": 0.061,
+"tokens": [
+" cues",
+" fruct",
+"âķĲâķĲâķĲâķĲâķĲâķĲâķĲâķĲ",
+" empathy",
+" ìķĦëıĻ"
+]
+},
+{
+"neuron": 8366,
+"cos": 0.061,
+"tokens": [
+"ãĤĴè¨Ńå®ļ",
+"à»ģàº¥àº°àº",
+"vote",
+"à¨¦",
+".named"
+]
+},
+{
+"neuron": 3190,
+"cos": 0.061,
+"tokens": [
+" Ð¾Ð¿Ð°Ð´ÑĸÐ²",
+" klaar",
+"Ç",
+" inadvert",
+"æľīæľĽ"
+]
+},
+{
+"neuron": 6735,
+"cos": 0.061,
+"tokens": [
+" lÆ°á»Ľi",
+"one",
+"to",
+" Ð¾Ð±ÑģÑĤÐ¾Ñı",
+"Ĥ¹"
+]
+},
+{
+"neuron": 3254,
+"cos": 0.061,
+"tokens": [
+" Glow",
+"/world",
+"(void",
+" çĲĨç§ĳ",
+"Ã¸re"
+]
+},
+{
+"neuron": 5676,
+"cos": 0.061,
+"tokens": [
+" Umwel",
+" inwoners",
+"represented",
+" mpz",
+" mempert"
+]
+},
+{
+"neuron": 7172,
+"cos": 0.061,
+"tokens": [
+" en",
+" Anzeige",
+"ED",
+"ëŀĲ",
+"ed"
+]
+},
+{
+"neuron": 895,
+"cos": 0.061,
+"tokens": [
+"rowave",
+" Webinar",
+" Obras",
+"è»Į",
+"tom"
+]
+},
+{
+"neuron": 3286,
+"cos": 0.061,
+"tokens": [
+" viagem",
+" Texte",
+" pÅĻev",
+"supplier",
+" trein"
+]
+},
+{
+"neuron": 1621,
+"cos": 0.061,
+"tokens": [
+" classmates",
+"represented",
+" ìĦ±ìĿ¸",
+" Ð¿ÑĢÐ¾Ð³ÑĢÐ°Ð¼Ð¼Ð¾Ð¹",
+"ÑŁÑŁ"
+]
+},
+{
+"neuron": 5689,
+"cos": 0.061,
+"tokens": [
+"4",
+")ĊĊĊ",
+" ferrov",
+">Ċ",
+"     "
+]
+},
+{
+"neuron": 292,
+"cos": 0.061,
+"tokens": [
+"-X",
+"-impact",
+"\\hat",
+" ÑģÑĥÐ´ÐµÐ±Ð½Ð¾Ð¼",
+" Rally"
+]
+},
+{
+"neuron": 5057,
+"cos": 0.061,
+"tokens": [
+"_network",
+"ÐºÐ»ÑİÑĩÐ¸ÑĤÑĮ",
+" Arch",
+"zano",
+" zet"
+]
+},
+{
+"neuron": 2584,
+"cos": 0.061,
+"tokens": [
+"'z",
+"Ã¨l",
+" çīĿ",
+" finalized",
+" Eddie"
+]
+},
+{
+"neuron": 5810,
+"cos": 0.061,
+"tokens": [
+" dÆ°á»",
+" Ð³Ð¾Ð´Ð¸",
+"(**",
+"readme",
+" thorough"
+]
+},
+{
+"neuron": 6734,
+"cos": 0.061,
+"tokens": [
+" amat",
+" BRT",
+" kapit",
+"âĶĢâĶ¬",
+" mph"
+]
+},
+{
+"neuron": 7449,
+"cos": 0.061,
+"tokens": [
+"minton",
+" listening",
+"Ã¥ll",
+" Unterricht",
+"Ð´ÐµÐ¹"
+]
+},
+{
+"neuron": 3034,
+"cos": 0.061,
+"tokens": [
+"ciudad",
+".uint",
+"Ĺi",
+"\\Data",
+" duur"
+]
+},
+{
+"neuron": 6614,
+"cos": 0.061,
+"tokens": [
+"Asked",
+" Ally",
+" Ð¾ÑģÐ¿Ð°ÑĢÐ¸",
+" ÑįÐºÑģÐ¿ÐµÑĢÑĤÐ¸",
+"AM"
+]
+},
+{
+"neuron": 1409,
+"cos": 0.061,
+"tokens": [
+"6",
+" `",
+"/dashboard",
+"'",
+"ì¹ĺë¥¼"
+]
+},
+{
+"neuron": 3759,
+"cos": 0.061,
+"tokens": [
+"ë§ĪìĿĦ",
+"spark",
+"ĳĲ",
+" chinese",
+"ÑģÐ¿Ð¸"
+]
+},
+{
+"neuron": 4415,
+"cos": 0.061,
+"tokens": [
+"wall",
+" Ð´Ð¾ÐºÑĥÐ¼ÐµÐ½ÑĤÐ¾Ð¼",
+"ovable",
+" JUN",
+" à¤µ"
+]
+},
+{
+"neuron": 5782,
+"cos": 0.06,
+"tokens": [
+" its",
+"           ",
+";a",
+"æĹ¶éĴŁ",
+"?Ċ"
+]
+},
+{
+"neuron": 3468,
+"cos": 0.06,
+"tokens": [
+"_scope",
+"çľĭæ³ķ",
+" Ð¾ÑģÐ°",
+" scena",
+"Å¡iu"
+]
+},
+{
+"neuron": 6636,
+"cos": 0.06,
+"tokens": [
+" Ð²Ð°ÑĢÐ¸",
+" maand",
+" deutscher",
+" Bisnis",
+"tom"
+]
+},
+{
+"neuron": 5481,
+"cos": 0.06,
+"tokens": [
+"ayette",
+"!$",
+"-ka",
+" cÃ¡ncer",
+"ì¡"
+]
+},
+{
+"neuron": 8395,
+"cos": 0.06,
+"tokens": [
+"(al",
+" flushing",
+"Ã¡ban",
+" Ð¿Ð°",
+" å¹´åº¦"
+]
+},
+{
+"neuron": 5089,
+"cos": 0.06,
+"tokens": [
+" é£Ł",
+"à¹Ģà¸Ł",
+"ocale",
+" Emoji",
+"etcode"
+]
+},
+{
+"neuron": 6484,
+"cos": 0.06,
+"tokens": [
+" Ãģ",
+"phone",
+" apod",
+"=en",
+"=headers"
+]
+},
+{
+"neuron": 7386,
+"cos": 0.06,
+"tokens": [
+"ãĤ¥",
+"áŀ»",
+"Ø²Ø§Ø±Ø´",
+"ãĥ¥",
+".highlight"
+]
+},
+{
+"neuron": 4153,
+"cos": 0.06,
+"tokens": [
+" ÑįÐºÑĢÐ°Ð½Ðµ",
+"ÐµÑĢÐ²",
+" nove",
+"16",
+" marine"
+]
+},
+{
+"neuron": 1085,
+"cos": 0.06,
+"tokens": [
+"ancements",
+"ï¼Įå¼ł",
+"REMOVE",
+" przyc",
+" XB"
+]
+},
+{
+"neuron": 3695,
+"cos": 0.06,
+"tokens": [
+" Ã®ntre",
+" bewust",
+"ails",
+" toÅ¼samoÅĽci",
+" singur"
+]
+},
+{
+"neuron": 7662,
+"cos": 0.06,
+"tokens": [
+"Donald's",
+" function's",
+"Ll",
+"Runnable",
+" bee"
+]
+},
+{
+"neuron": 2007,
+"cos": 0.06,
+"tokens": [
+"}{*",
+".Service",
+"_SIMPLE",
+" contratto",
+" ÑģÐ¿Ð¾ÐºÐ¾Ð¹Ð½Ð¾"
+]
+},
+{
+"neuron": 2376,
+"cos": 0.06,
+"tokens": [
+" Xperia",
+"iseconds",
+"Ĭáĭ",
+"_capture",
+".xls"
+]
+},
+{
+"neuron": 4676,
+"cos": 0.06,
+"tokens": [
+" âĪĴ",
+"   ",
+" ÅĽwiata",
+"/re",
+"elajaran"
+]
+},
+{
+"neuron": 1573,
+"cos": 0.06,
+"tokens": [
+"/python",
+" nail",
+" ÐŀÐ±ÑīÐµÑģÑĤÐ²Ð¾",
+"tyku",
+" kitab"
+]
+},
+{
+"neuron": 6577,
+"cos": 0.06,
+"tokens": [
+" ìķĦ",
+"àª¾àª¯",
+"078",
+" Ð¿Ð°ÑĨÐ¸ÐµÐ½ÑĤÑĭ",
+"Ã©r"
+]
+},
+{
+"neuron": 1526,
+"cos": 0.06,
+"tokens": [
+".Extension",
+" éĹ®",
+" Shop",
+" thÃ©",
+" ÑģÐ°Ð¼Ð¾ÑģÑĤ"
+]
+},
+{
+"neuron": 1405,
+"cos": 0.06,
+"tokens": [
+" Fra",
+" à¤ıà¤¡",
+" Ue",
+" linf",
+"krom"
+]
+},
+{
+"neuron": 4863,
+"cos": 0.06,
+"tokens": [
+"<|reserved_special_token_1779|>",
+"diagram",
+"/-/",
+" ÑģÐ¿ÑĢÐ¾ÑģÐ¸Ð»",
+"imerkiksi"
+]
+},
+{
+"neuron": 7038,
+"cos": 0.059,
+"tokens": [
+" Cuenta",
+" z",
+" x",
+" Ð½Ð°Ð¿Ð¸ÑĤÐ¾Ðº",
+" Dress"
+]
+},
+{
+"neuron": 6666,
+"cos": 0.059,
+"tokens": [
+" erop",
+"ed",
+"ak",
+"âĢľK",
+" pracuje"
+]
+},
+{
+"neuron": 6179,
+"cos": 0.059,
+"tokens": [
+" à¸£",
+" milyar",
+" Machine",
+" wors",
+"Ð»Ð¾ÑģÐ¾ÑĦÐ¸"
+]
+},
+{
+"neuron": 8612,
+"cos": 0.059,
+"tokens": [
+" konum",
+" ipsum",
+" startups",
+"Ã¡us",
+" ÑĢÐµÐ±ÐµÐ½"
+]
+},
+{
+"neuron": 8219,
+"cos": 0.059,
+"tokens": [
+"Ãªu",
+"TRIES",
+"Ð¶Ð½Ð¾ÑģÑĤ",
+" à´¨à´Ł",
+" priva"
+]
+},
+{
+"neuron": 8157,
+"cos": 0.059,
+"tokens": [
+"à¥ģà¤®à¤¾à¤°",
+"owej",
+"emine",
+"ĉcontent",
+" ãĥ´"
+]
+},
+{
+"neuron": 4404,
+"cos": 0.059,
+"tokens": [
+" Ð¿ÑĸÐ´ÑĢÐ¾Ð·Ð´Ñĸ",
+" INE",
+" ÑģÑĸÐ¼",
+" poissons",
+"ï¼ĮçĶŁ"
+]
+},
+{
+"neuron": 5236,
+"cos": 0.059,
+"tokens": [
+"acas",
+".reddit",
+"eo",
+"ÃģN",
+" ìłĦê¸°ì°¨"
+]
+},
+{
+"neuron": 5961,
+"cos": 0.059,
+"tokens": [
+" gesprek",
+" nhu",
+"ÐłÐ¸ÑģÑĥÐ½Ð¾Ðº",
+" ÐºÐ»Ð°ÑģÑģÐ¸ÑĦÐ¸ÐºÐ°ÑĨÐ¸Ñı",
+" realizat"
+]
+},
+{
+"neuron": 5895,
+"cos": 0.059,
+"tokens": [
+" à¸£à¸ĸ",
+"seh",
+" workings",
+" Brussel",
+"ÐµÑĨÐµÑĢ"
+]
+},
+{
+"neuron": 4201,
+"cos": 0.059,
+"tokens": [
+" pronounced",
+"iyal",
+"04",
+" pleinement",
+"perial"
+]
+},
+{
+"neuron": 4954,
+"cos": 0.059,
+"tokens": [
+"aaaa",
+"edet",
+"bbbb",
+" Commitment",
+"Ð¡ÑĤÐ°ÑĤÑĮ"
+]
+},
+{
+"neuron": 4180,
+"cos": 0.059,
+"tokens": [
+"',",
+"_ylabel",
+"ÑĥÑĢÐ°",
+"_BORDER",
+"ÃļBL"
+]
+},
+{
+"neuron": 7148,
+"cos": 0.059,
+"tokens": [
+" logarith",
+" anteced",
+" ãĤ¹ãĥŀãĤ¹ãĥŃ",
+"(Math",
+"<|reserved_special_token_1550|>"
+]
+},
+{
+"neuron": 2218,
+"cos": 0.059,
+"tokens": [
+"Ð²Ð°Ð½Ð¸Ð¹",
+" Ð¾Ð¿Ð¸ÑģÐ°Ð½Ð¸Ñı",
+"#!/",
+" é¹¿æ¯Ľ",
+" ÄĲáº¡i"
+]
+},
+{
+"neuron": 3755,
+"cos": 0.059,
+"tokens": [
+" Ð°Ð²ÑĤÐ¾Ð¼Ð¾Ð±Ð¸Ð»Ð¸",
+"celikle",
+"AMPL",
+" Recuper",
+"asÄ±na"
+]
+},
+{
+"neuron": 3930,
+"cos": 0.059,
+"tokens": [
+",t",
+" Ð°ÑĢÐ¾Ð¼Ð°ÑĤ",
+"ï¼Įä¸»è¦ģæĺ¯",
+"uator",
+"preserve"
+]
+},
+{
+"neuron": 540,
+"cos": 0.059,
+"tokens": [
+" dedu",
+"ĉSDL",
+" Ukrainy",
+" astronaut",
+" Studien"
+]
+},
+{
+"neuron": 2147,
+"cos": 0.059,
+"tokens": [
+"/ed",
+")init",
+" participe",
+" frekv",
+"ÙĬÙĨØ§"
+]
+},
+{
+"neuron": 5830,
+"cos": 0.059,
+"tokens": [
+" Háº¡nh",
+" ê³¤",
+"filepath",
+" Wille",
+"Î»Î»Î·"
+]
+},
+{
+"neuron": 2960,
+"cos": 0.059,
+"tokens": [
+"letet",
+"Ð»Ð»ÐµÑĤ",
+"/cart",
+" Ð»Ñĭ",
+" kÃµ"
+]
+},
+{
+"neuron": 1039,
+"cos": 0.059,
+"tokens": [
+"astien",
+" Ð·Ð°Ð¸Ð¼",
+"DEM",
+"icat",
+" Bianca"
+]
+},
+{
+"neuron": 6433,
+"cos": 0.059,
+"tokens": [
+"it",
+" Klein",
+" Veneto",
+"ignÃ©",
+"Ital"
+]
+},
+{
+"neuron": 8878,
+"cos": 0.059,
+"tokens": [
+" asymptot",
+"Ã¡laga",
+" values",
+" ÑĭÐ»",
+"anÈĽa"
+]
+},
+{
+"neuron": 8169,
+"cos": 0.059,
+"tokens": [
+"hours",
+"fgang",
+" MK",
+"æĹ¶éĹ´åĴĮ",
+" Ð°Ð¶Ð¸Ð»"
+]
+},
+{
+"neuron": 8303,
+"cos": 0.059,
+"tokens": [
+"_RIGHT",
+"ONA",
+"ÃĳO",
+" conoc",
+" THREE"
+]
+},
+{
+"neuron": 2294,
+"cos": 0.059,
+"tokens": [
+" METODE",
+"ociation",
+"opent",
+" hea",
+"æłªå¼ıä¼ļç¤¾"
+]
+},
+{
+"neuron": 4476,
+"cos": 0.059,
+"tokens": [
+"Oj",
+"our",
+"[m",
+"éĺ¿éĩĮ",
+"aphore"
+]
+},
+{
+"neuron": 6543,
+"cos": 0.059,
+"tokens": [
+"æ°",
+"/third",
+" diput",
+"/TT",
+" Catalina"
+]
+},
+{
+"neuron": 7170,
+"cos": 0.059,
+"tokens": [
+" á¼",
+" niin",
+"á¼",
+"ĉicon",
+"áĭļáĪħ"
+]
+},
+{
+"neuron": 1631,
+"cos": 0.059,
+"tokens": [
+"è»Ĭãģ§",
+" Geral",
+" szemÃ©ly",
+"aisen",
+"enceg"
+]
+},
+{
+"neuron": 4452,
+"cos": 0.059,
+"tokens": [
+" çŁ¥è²¡",
+"ÑĤÑĮÑģÑı",
+"RAS",
+"Resumo",
+" kindness"
+]
+},
+{
+"neuron": 5217,
+"cos": 0.059,
+"tokens": [
+" afrontar",
+"murzenie",
+"incer",
+"éģ·",
+" kommunen"
+]
+},
+{
+"neuron": 1865,
+"cos": 0.059,
+"tokens": [
+".health",
+"[j",
+" Marcelo",
+"_SEARCH",
+" Ð±ÑĢÐ°"
+]
+},
+{
+"neuron": 6409,
+"cos": 0.058,
+"tokens": [
+" ìĸ¼ë§Ī",
+"(A",
+"¤ë²Ħ",
+"å¿ĥå¦į",
+" informal"
+]
+},
+{
+"neuron": 175,
+"cos": 0.058,
+"tokens": [
+" hunters",
+" Ð²Ð·Ð°",
+".ÑĢ",
+" diber",
+"ÂłE"
+]
+},
+{
+"neuron": 1580,
+"cos": 0.058,
+"tokens": [
+" âĢľ",
+"ipas",
+"ÑĢÐ¾Ð¸",
+" `",
+" liczbÄĻ"
+]
+},
+{
+"neuron": 2015,
+"cos": 0.058,
+"tokens": [
+"ë¥ĺë¥¼",
+" cultur",
+"(ph",
+"ÐĽÐ°",
+" Ø¹ÙĦ"
+]
+},
+{
+"neuron": 4017,
+"cos": 0.058,
+"tokens": [
+"-red",
+"áĥĿáĥĵáĥĶáĥ¡",
+" Ð£Ð´Ð°",
+"åıĹä¼¤",
+"à¦Ļà§įà¦Ĺà§ĩ"
+]
+},
+{
+"neuron": 5682,
+"cos": 0.058,
+"tokens": [
+" csatlak",
+"=white",
+"decrease",
+" Umwel",
+"Resumo"
+]
+},
+{
+"neuron": 4018,
+"cos": 0.058,
+"tokens": [
+"anjutnya",
+" naprÃŃklad",
+"_processes",
+"(s",
+" noventa"
+]
+},
+{
+"neuron": 801,
+"cos": 0.058,
+"tokens": [
+" Ð´Ð°Ð½Ð½Ð°Ñı",
+"æŃĮ",
+"æĶ¶éĽĨ",
+" }}\">{{",
+" ÎµÎ³ÎºÎ±"
+]
+},
+{
+"neuron": 6489,
+"cos": 0.058,
+"tokens": [
+"anÄħ",
+" BÃłn",
+" hÉĻ",
+".eng",
+"-ÑģÐµÐºÑĢÐµÑĤÐ°ÑĢÑĮ"
+]
+},
+{
+"neuron": 8642,
+"cos": 0.058,
+"tokens": [
+" Ð´Ð²Ð¾ÑĢÑıÐ½",
+"5",
+" Ð¿Ð¾Ð´ÑģÐ²ÐµÑĤ",
+"Fortunately",
+"presidente"
+]
+},
+{
+"neuron": 6124,
+"cos": 0.058,
+"tokens": [
+"Ð·Ð¸",
+" entrepreneurship",
+".final",
+"Prz",
+"á¸¥"
+]
+},
+{
+"neuron": 1226,
+"cos": 0.058,
+"tokens": [
+" rather",
+"åħ³",
+"Î¾Î±Î½",
+" lawmakers",
+"ÑģÑĤÐ¾ÑıÐ½"
+]
+},
+{
+"neuron": 1690,
+"cos": 0.058,
+"tokens": [
+" à¤¦",
+"çł´ç¢İæľº",
+"Bold",
+"osceles",
+" torch"
+]
+},
+{
+"neuron": 1465,
+"cos": 0.058,
+"tokens": [
+" ÑħÒ¯Ð¼Ò¯Ò¯",
+" hÃ¡bitos",
+"added",
+" bitten",
+"bew"
+]
+},
+{
+"neuron": 7312,
+"cos": 0.058,
+"tokens": [
+" assembled",
+"Signing",
+" Gir",
+" Vidal",
+"\"]')."
+]
+},
+{
+"neuron": 6437,
+"cos": 0.058,
+"tokens": [
+" ÑįÐºÑĢÐ°Ð½Ðµ",
+"å°Ĩè¢«",
+"ãĤĴå¼ķãģį",
+"-Ð¿ÐµÑĢ",
+"ÂłÐ¿ÐµÑĢ"
+]
+},
+{
+"neuron": 8756,
+"cos": 0.058,
+"tokens": [
+" cancha",
+"à¹Ģà¸Ł",
+" à¸£",
+".'</",
+" The"
+]
+},
+{
+"neuron": 3159,
+"cos": 0.058,
+"tokens": [
+"<|reserved_special_token_1096|>",
+" ÐłÐ¾ÑģÑģÐ¸Ð¹ÑģÐºÐ¸Ð¹",
+" à¤¹à¥ģà¤ı",
+" milik",
+" Ã¶ss"
+]
+},
+{
+"neuron": 263,
+"cos": 0.058,
+"tokens": [
+"ãģĮãģĤãĤĬãģ¾ãģĻ",
+"æĿ°",
+"adb",
+"!+[]",
+"/be"
+]
+},
+{
+"neuron": 4030,
+"cos": 0.058,
+"tokens": [
+"Łà«ĩ",
+".**",
+" skÃ³r",
+"postcode",
+" ÏĢÏħ"
+]
+},
+{
+"neuron": 5618,
+"cos": 0.058,
+"tokens": [
+" ÐŀÑģÐ½Ð¾Ð²Ð½Ð°Ñı",
+">x",
+"...\")Ċ",
+"imum",
+" work"
+]
+},
+{
+"neuron": 5175,
+"cos": 0.058,
+"tokens": [
+"ÃģN",
+" representan",
+"Ð¿ÐµÑĩÐ°ÑĤ",
+"Â«,",
+" Ø¨Ø§Ø±Ø§ÙĨ"
+]
+},
+{
+"neuron": 988,
+"cos": 0.058,
+"tokens": [
+" Ð¡ÐµÑĢÐ³ÐµÑı",
+"ãĥ¥ãĥĭ",
+" phenyl",
+" Ð½ÑİÐ°Ð½",
+"ÑĩÐµÐ½Ð¸Ðµ"
+]
+},
+{
+"neuron": 768,
+"cos": 0.058,
+"tokens": [
+" Ð´Ð¾Ð¼Ð°",
+"empat",
+"Aus",
+"ØªÙĬ",
+" gond"
+]
+},
+{
+"neuron": 5453,
+"cos": 0.058,
+"tokens": [
+"ÃĶN",
+".reshape",
+"arangang",
+"âĢĻ;",
+"otive"
+]
+},
+{
+"neuron": 1594,
+"cos": 0.058,
+"tokens": [
+"à¸Ħà¸ĵà¸°",
+"(cal",
+"-red",
+":pointer",
+" Ð²ÐµÑīÐµÑģÑĤÐ²Ð°"
+]
+},
+{
+"neuron": 4717,
+"cos": 0.058,
+"tokens": [
+" à¤ªà¥įà¤°à¤¶",
+".read",
+" this",
+"_Ref",
+"steuer"
+]
+},
+{
+"neuron": 8181,
+"cos": 0.058,
+"tokens": [
+" Kilocal",
+"ÑĥÑİÑīÐ°Ñı",
+" kunskap",
+" katanya",
+"autan"
+]
+},
+{
+"neuron": 5768,
+"cos": 0.058,
+"tokens": [
+"plement",
+" begr",
+" fys",
+" bidding",
+"íĶĦ"
+]
+},
+{
+"neuron": 3457,
+"cos": 0.058,
+"tokens": [
+" ØªØ®ØµØµ",
+" vse",
+"7",
+" ThÃªm",
+" as"
+]
+},
+{
+"neuron": 1233,
+"cos": 0.057,
+"tokens": [
+".arc",
+"éĩİå¸Ĥ",
+" vedno",
+" FRANC",
+" ÐļÐ°Ð½"
+]
+},
+{
+"neuron": 5455,
+"cos": 0.057,
+"tokens": [
+" Ø§ÙĦØªØ¬Ø§Ø±",
+"Almost",
+" submar",
+"karma",
+" à¤¤à¥Īà¤¯à¤¾à¤°"
+]
+},
+{
+"neuron": 2136,
+"cos": 0.057,
+"tokens": [
+"/sn",
+" filÃ³",
+"åĴĮåĪĨæŀĲ",
+" fuzz",
+" Ð¼ÑĭÑģÐ»Ð¸"
+]
+},
+{
+"neuron": 4369,
+"cos": 0.057,
+"tokens": [
+" corred",
+" nuestros",
+"Fed",
+"ä¼łç»Ł",
+"-success"
+]
+},
+{
+"neuron": 3965,
+"cos": 0.057,
+"tokens": [
+"Sing",
+" Jessica",
+" Ð¾Ð·",
+" wspÃ³ÅĤp",
+"å¹´åĲĮæľŁ"
+]
+},
+{
+"neuron": 7944,
+"cos": 0.057,
+"tokens": [
+")M",
+" Compilation",
+"`\"",
+"filepath",
+" (\"%"
+]
+},
+{
+"neuron": 1025,
+"cos": 0.057,
+"tokens": [
+" Ð²ÑĭÑģÑĥ",
+" rekom",
+" deseja",
+"âĤ",
+" zys"
+]
+},
+{
+"neuron": 354,
+"cos": 0.057,
+"tokens": [
+"äººãĤĤ",
+" expliquÃ©",
+"×ĻÖ·",
+" à¦¨à¦¾",
+"#!"
+]
+},
+{
+"neuron": 1987,
+"cos": 0.057,
+"tokens": [
+" jÄĻzyka",
+"/In",
+" gols",
+"ztet",
+" resection"
+]
+},
+{
+"neuron": 8657,
+"cos": 0.057,
+"tokens": [
+" Kapit",
+"Åµ",
+" niniejs",
+"_NULLS",
+" whims"
+]
+},
+{
+"neuron": 3788,
+"cos": 0.057,
+"tokens": [
+"isation",
+"\\footnotetext",
+" Tristan",
+" arist",
+" ÏĢÎ¹Î¸Î±Î½"
+]
+},
+{
+"neuron": 4788,
+"cos": 0.057,
+"tokens": [
+" en",
+" Haut",
+" Nimbus",
+"Luc",
+" mm"
+]
+},
+{
+"neuron": 5923,
+"cos": 0.057,
+"tokens": [
+"AV",
+"acter",
+"ê¶",
+".Combine",
+" testa"
+]
+},
+{
+"neuron": 589,
+"cos": 0.057,
+"tokens": [
+" twentieth",
+" ÙĥØ±Ø¯",
+"}}+",
+" wiad",
+"exa"
+]
+},
+{
+"neuron": 2998,
+"cos": 0.057,
+"tokens": [
+" such",
+" ä¹Ī",
+":\");Ċ",
+" à²®à²¾à²¡",
+" ding"
+]
+},
+{
+"neuron": 2637,
+"cos": 0.057,
+"tokens": [
+" à²ķà³Ĩ",
+" arque",
+"_de",
+"ifiques",
+" volontaire"
+]
+},
+{
+"neuron": 7649,
+"cos": 0.057,
+"tokens": [
+" bracelet",
+" (...)",
+" Ð¸ÑģÐ¿",
+"\"midpoints",
+"YO"
+]
+},
+{
+"neuron": 1978,
+"cos": 0.057,
+"tokens": [
+" niÅ¾",
+"_Rect",
+"áŁģ",
+"lÄ±ÅŁ",
+"back"
+]
+},
+{
+"neuron": 8154,
+"cos": 0.057,
+"tokens": [
+" edizione",
+" Deng",
+" pow",
+":k",
+"Nesse"
+]
+},
+{
+"neuron": 687,
+"cos": 0.057,
+"tokens": [
+"IDEO",
+" à²ħà²µà²°",
+"yield",
+" gefÃ¶r",
+"AREA"
+]
+},
+{
+"neuron": 20,
+"cos": 0.057,
+"tokens": [
+"Waypoint",
+"ONESIA",
+" á»ķ",
+"ï¼ĮåĪĩ",
+" Háº¡nh"
+]
+},
+{
+"neuron": 8251,
+"cos": 0.057,
+"tokens": [
+" à¤®à¥Ģà¤¡",
+"áĥĲáĥĵáĥĴ",
+"áĥĺáĥ£áĥłáĥĺ",
+" milliard",
+" luoghi"
+]
+},
+{
+"neuron": 2460,
+"cos": 0.057,
+"tokens": [
+"4",
+" dilaporkan",
+"!Ċ",
+"ãĢĢ",
+"íİ´"
+]
+},
+{
+"neuron": 6793,
+"cos": 0.057,
+"tokens": [
+" KBS",
+"Coach",
+" ip",
+"ÑĩÐµÑģÑĤÐ²Ð°",
+" Ð¼Ð°ÑĢÑĤ"
+]
+},
+{
+"neuron": 1120,
+"cos": 0.057,
+"tokens": [
+" bÃ¡rm",
+" mpz",
+" without",
+"ske",
+"çļĦåŃĲ"
+]
+},
+{
+"neuron": 197,
+"cos": 0.056,
+"tokens": [
+"(cost",
+"ÙĭØ§",
+"&period",
+"éĨĽ",
+"=head"
+]
+},
+{
+"neuron": 5273,
+"cos": 0.056,
+"tokens": [
+"åĲİæĿ¥",
+"æŀľãģŁ",
+" Febru",
+"ersions",
+"à¦ŀà§įà¦ľ"
+]
+},
+{
+"neuron": 3130,
+"cos": 0.056,
+"tokens": [
+" Buenos",
+" wedstrij",
+"aliz",
+" ÐºÐ°Ð±Ð¸",
+" ì¹´ì§Ģëħ¸"
+]
+},
+{
+"neuron": 8784,
+"cos": 0.056,
+"tokens": [
+"ÐºÐµÑģ",
+" optimisation",
+" nette",
+" Ð¢Ð°ÑĤÑĮÑıÐ½Ð°",
+" simpt"
+]
+},
+{
+"neuron": 4715,
+"cos": 0.056,
+"tokens": [
+"rfone",
+"-drfone",
+"ifrar",
+" Addison",
+"ubre"
+]
+},
+{
+"neuron": 191,
+"cos": 0.056,
+"tokens": [
+"fta",
+"_ENTER",
+"\"default",
+" rozÅ¡ÃŃ",
+"axb"
+]
+},
+{
+"neuron": 8130,
+"cos": 0.056,
+"tokens": [
+" ÑĤÑĥÐ±ÐµÑĢÐºÑĥ",
+" is",
+"02",
+"FIS",
+" Evernote"
+]
+},
+{
+"neuron": 5174,
+"cos": 0.056,
+"tokens": [
+"/vn",
+"TON",
+" marchÃ©",
+"<|reserved_special_token_1190|>",
+" ÐºÑĥÐ¿Ð»Ð¸"
+]
+},
+{
+"neuron": 120,
+"cos": 0.056,
+"tokens": [
+"Correlation",
+"_Product",
+" var",
+".box",
+"lining"
+]
+},
+{
+"neuron": 1239,
+"cos": 0.056,
+"tokens": [
+" Partisi",
+" trz",
+"araq",
+"CCS",
+"Âło"
+]
+},
+{
+"neuron": 5261,
+"cos": 0.056,
+"tokens": [
+"innings",
+"/commit",
+"prim",
+" ÑĥÑĢÐ¾Ð¶",
+"à¸ļà¸¥"
+]
+},
+{
+"neuron": 3384,
+"cos": 0.056,
+"tokens": [
+" els",
+"akyat",
+" jord",
+"ÓĻÐ½Ðµ",
+"initis"
+]
+},
+{
+"neuron": 2434,
+"cos": 0.056,
+"tokens": [
+" similarly",
+" preju",
+"×ľ×Ļ",
+"emaakt",
+" mÃ¡qu"
+]
+},
+{
+"neuron": 6548,
+"cos": 0.056,
+"tokens": [
+" ìĬ¤ë§ĪíĬ¸íı°",
+"×Ļ×ļ",
+"________________________________________________________________",
+"à«",
+"417"
+]
+},
+{
+"neuron": 5332,
+"cos": 0.056,
+"tokens": [
+"à¦Ń",
+"à¸Ĩ",
+" Cardiff",
+" à®",
+"adjusted"
+]
+},
+{
+"neuron": 2266,
+"cos": 0.056,
+"tokens": [
+" anime",
+"iciembre",
+"=\"",
+".anim",
+"_comp"
+]
+},
+{
+"neuron": 1916,
+"cos": 0.056,
+"tokens": [
+" ÑģÐ²ÐµÑĤÐ¾Ð´Ð¸",
+" picio",
+"ÂłV",
+" Ð¼Ð¸ÐºÑĢÐ¾Ðº",
+" automate"
+]
+},
+{
+"neuron": 8886,
+"cos": 0.056,
+"tokens": [
+"ÛĮÙĦÛĮ",
+" Ð³Ð¾ÑĤÐ¾Ð²Ð¾Ð¹",
+"ä¸ĬãģĴ",
+" vibrational",
+" Ð¸Ð½Ð´Ð¸ÐºÐ°"
+]
+},
+{
+"neuron": 5378,
+"cos": 0.055,
+"tokens": [
+" Pal",
+")).Ċ",
+"::*",
+"VW",
+"esa"
+]
+},
+{
+"neuron": 4217,
+"cos": 0.055,
+"tokens": [
+"ĉResponse",
+" Ã®ncÄĥ",
+"uesit",
+" discusses",
+"imbled"
+]
+},
+{
+"neuron": 3308,
+"cos": 0.055,
+"tokens": [
+" Ð¿ÑĢÐµÐ´Ð¼ÐµÑĤÑĭ",
+"Lane",
+"Pens",
+"ĉResponse",
+" ÑįÐºÑĢÐ°Ð½Ðµ"
+]
+},
+{
+"neuron": 2098,
+"cos": 0.055,
+"tokens": [
+"åĲĪçī©",
+" Ð¡Ð¾ÑĩÐ¸",
+"IALOG",
+" Å¾al",
+" Sos"
+]
+},
+{
+"neuron": 8616,
+"cos": 0.055,
+"tokens": [
+" persoanele",
+" ãģĵãģ®ãĤ¨ãĥ³ãĥĪãĥªãĥ¼ãĤĴãģ¯ãģ¦ãģªãĥĸãĥĥãĤ¯ãĥŀãĥ¼ãĤ¯ãģ«è¿½åĬł",
+" preservaÃ§Ã£o",
+" à¹Ģà¸Ī",
+" Energ"
+]
+},
+{
+"neuron": 3611,
+"cos": 0.055,
+"tokens": [
+" Feets",
+"iour",
+"etor",
+"004",
+"à¥ĩà¤Ĺà¥Ģ"
+]
+},
+{
+"neuron": 4878,
+"cos": 0.055,
+"tokens": [
+"{\\\"",
+" folyam",
+" âľĶ",
+" Ð±Ð¾Ð»ÑĮÑĪÐ¸Ð¼",
+" Chris"
+]
+},
+{
+"neuron": 4101,
+"cos": 0.055,
+"tokens": [
+" Tá»ķ",
+" mascul",
+"Accordion",
+" ke",
+" áĥ¥áĥĲáĥļ"
+]
+},
+{
+"neuron": 7637,
+"cos": 0.055,
+"tokens": [
+"---",
+"=C",
+" Amazon",
+" atras",
+":m"
+]
+},
+{
+"neuron": 8693,
+"cos": 0.055,
+"tokens": [
+" historischen",
+".nl",
+"cki",
+" atoi",
+" à¤®à¥ĭà¤¦à¥Ģ"
+]
+},
+{
+"neuron": 6848,
+"cos": 0.055,
+"tokens": [
+" Ð²ÑĭÑģÐ¾ÐºÐ¸",
+" âĻ¦",
+" Ð½",
+"|s",
+"Ð¡Ð¿Ð¸ÑģÐ¾Ðº"
+]
+},
+{
+"neuron": 7663,
+"cos": 0.055,
+"tokens": [
+"HAM",
+"Ãºm",
+" Submit",
+"(",
+"áŀ¾áŀı"
+]
+},
+{
+"neuron": 513,
+"cos": 0.055,
+"tokens": [
+"é«ĶèĤ²",
+" ktÃ³rym",
+"Chá»§",
+" Py",
+"à«įàªª"
+]
+},
+{
+"neuron": 6612,
+"cos": 0.055,
+"tokens": [
+" Gesicht",
+" yÃ¶n",
+" ÎºÎ±ÏĦÎ±ÏĥÎºÎµÏħ",
+"\\'",
+" Cannot"
+]
+},
+{
+"neuron": 4920,
+"cos": 0.055,
+"tokens": [
+" dÃ©bats",
+" Ð±Ð°Ð»",
+"à²¡",
+" cinquante",
+"ysiology"
+]
+},
+{
+"neuron": 6304,
+"cos": 0.055,
+"tokens": [
+" atte",
+"Ð²Ð¸ÑĩÐ°",
+"äººä¸į",
+" Ð¿Ð¾Ð»ÐµÐ·Ð½ÑĭÐµ",
+" ÑħÑĢÐ°Ð½Ð¸ÑĤÐµ"
+]
+},
+{
+"neuron": 6294,
+"cos": 0.055,
+"tokens": [
+"<<",
+"FFE",
+"pdf",
+" rather",
+"nerg"
+]
+},
+{
+"neuron": 4516,
+"cos": 0.055,
+"tokens": [
+"ãĤĴè¡¨ç¤º",
+" Experten",
+" ÑĢÐµÐ³Ñĥ",
+" postÄĻpowania",
+" à¤¸à¤ķ"
+]
+},
+{
+"neuron": 7272,
+"cos": 0.055,
+"tokens": [
+"èĥ½ä¸Ĭ",
+" à¹Ģà¸ª",
+"license",
+" materia",
+"à¯įà®ķ"
+]
+},
+{
+"neuron": 4494,
+"cos": 0.055,
+"tokens": [
+" ta's",
+"ÑŁÑŁ",
+"ukee",
+"robat",
+"<|reserved_special_token_660|>"
+]
+},
+{
+"neuron": 4548,
+"cos": 0.055,
+"tokens": [
+"Ð¼Ð¼",
+" melalui",
+"ÑīÐµÐ½Ð¸Ñı",
+" Ð³ÑĢÐ°Ð¼",
+"ÂĦ"
+]
+},
+{
+"neuron": 4928,
+"cos": 0.055,
+"tokens": [
+"áĥĲáĥľáĥĴ",
+" Defesa",
+" Matt",
+" Centiliter",
+" àªĵ"
+]
+},
+{
+"neuron": 8281,
+"cos": 0.054,
+"tokens": [
+" Iterable",
+" Cyp",
+" erop",
+" Ð¶Ð¸Ð²Ð¾ÑĤ",
+"ĉheight"
+]
+},
+{
+"neuron": 7426,
+"cos": 0.054,
+"tokens": [
+"ë©´ìĹĲìĦľ",
+" oportunidades",
+"/av",
+">)",
+"<|vid_start|>"
+]
+},
+{
+"neuron": 3592,
+"cos": 0.054,
+"tokens": [
+"HEN",
+"ì¹",
+" cercando",
+"as",
+" ASEAN"
+]
+},
+{
+"neuron": 1837,
+"cos": 0.054,
+"tokens": [
+" vÃ©hicule",
+"ategori",
+" zanegowana",
+" voertu",
+"ktober"
+]
+},
+{
+"neuron": 1212,
+"cos": 0.054,
+"tokens": [
+" TrÃŃ",
+" ÑĤÐ°Ð±Ð»",
+"uric",
+" vial",
+" ymax"
+]
+},
+{
+"neuron": 6242,
+"cos": 0.053,
+"tokens": [
+"zeiro",
+"æ¹ĸ",
+"ponda",
+"vell",
+" ×ŀ×¤"
+]
+},
+{
+"neuron": 4124,
+"cos": 0.053,
+"tokens": [
+"Archive",
+"âĪĻs",
+"Þ¨",
+" groceries",
+"à¥Ĥà¤°à¥įà¤£"
+]
+},
+{
+"neuron": 4219,
+"cos": 0.053,
+"tokens": [
+"Nathan",
+" Ø¢ÙĨØ§ÙĨ",
+".linalg",
+" golf",
+" externa"
+]
+},
+{
+"neuron": 1946,
+"cos": 0.053,
+"tokens": [
+"'])ĊĊ",
+"/Add",
+"Ð»Ð°ÑĢÑĭ",
+" Eesti",
+" jog"
+]
+},
+{
+"neuron": 4418,
+"cos": 0.053,
+"tokens": [
+"STATE",
+" åķĨ",
+"_REST",
+" moarte",
+"Estr"
+]
+},
+{
+"neuron": 4733,
+"cos": 0.053,
+"tokens": [
+".Setter",
+"sel",
+" à¤ªà¤¹à¥ģ",
+"à«ģ",
+"-ului"
+]
+},
+{
+"neuron": 1891,
+"cos": 0.053,
+"tokens": [
+" ËĿ",
+" AGR",
+" Ralf",
+" Ø§ÙĦÙĥØ«ÙĬØ±",
+" ÑĦÑĥÐ½ÐºÑĨÐ¸Ñİ"
+]
+},
+{
+"neuron": 8153,
+"cos": 0.053,
+"tokens": [
+" lÃ©gÃ¨re",
+")Ljava",
+"temperaturen",
+"b",
+"à¦¿à¦Ł"
+]
+}
+]
+}

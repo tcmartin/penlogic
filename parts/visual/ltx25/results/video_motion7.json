@@ -1,0 +1,26 @@
+{
+ "still+sq": {
+  "psnr": 20.46,
+  "motion_snr": 0.0
+ },
+ "t-1..1+sq": {
+  "psnr": 20.91,
+  "motion_snr": 1.24
+ },
+ "still+abs": {
+  "psnr": 20.64,
+  "motion_snr": 0.0
+ },
+ "t-1..1+abs": {
+  "psnr": 21.05,
+  "motion_snr": 1.39
+ },
+ "still+sq+abs": {
+  "psnr": 20.7,
+  "motion_snr": 0.0
+ },
+ "t-1..1+sq+abs": {
+  "psnr": 21.1,
+  "motion_snr": 1.22
+ }
+}

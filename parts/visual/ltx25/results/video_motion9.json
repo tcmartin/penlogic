@@ -1,0 +1,10 @@
+{
+ "t-1..1+hinge9": {
+  "psnr": 21.26,
+  "motion_snr": 1.26
+ },
+ "t-1..1+hinge5all": {
+  "psnr": 21.01,
+  "motion_snr": 1.06
+ }
+}

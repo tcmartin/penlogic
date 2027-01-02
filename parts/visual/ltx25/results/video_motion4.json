@@ -1,0 +1,35 @@
+{
+ "n_train": 66,
+ "oracle_flow": {
+  "psnr": 26.99,
+  "motion_snr": 1.2
+ },
+ "still_table": {
+  "psnr": 20.39,
+  "motion_snr": 0.0
+ },
+ "code_flow_taps1_lam0.01": {
+  "psnr": 20.44,
+  "motion_snr": 0.15
+ },
+ "code_flow_taps1_lam0.1": {
+  "psnr": 20.45,
+  "motion_snr": 0.19
+ },
+ "code_flow_taps1_lam1.0": {
+  "psnr": 20.46,
+  "motion_snr": 0.23
+ },
+ "code_flow_taps3_lam0.01": {
+  "psnr": 20.51,
+  "motion_snr": 0.41
+ },
+ "code_flow_taps3_lam0.1": {
+  "psnr": 20.52,
+  "motion_snr": 0.43
+ },
+ "code_flow_taps3_lam1.0": {
+  "psnr": 20.49,
+  "motion_snr": 0.34
+ }
+}

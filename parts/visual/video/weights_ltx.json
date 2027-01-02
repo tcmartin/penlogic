@@ -1,0 +1,1787 @@
+{
+ "layers": [
+  {
+   "name": "decoder.conv_in.conv.weight",
+   "shape": [
+    1024,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.147,
+    0.655,
+    0.197
+   ],
+   "still": 0.441,
+   "motion_odd": 0.143,
+   "curvature": 0.416
+  },
+  {
+   "name": "decoder.conv_out.conv.weight",
+   "shape": [
+    48,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.137,
+    0.722,
+    0.14
+   ],
+   "still": 0.442,
+   "motion_odd": 0.089,
+   "curvature": 0.469
+  },
+  {
+   "name": "decoder.mid_block.resnets.0.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.286,
+    0.4,
+    0.315
+   ],
+   "still": 0.868,
+   "motion_odd": 0.048,
+   "curvature": 0.084
+  },
+  {
+   "name": "decoder.mid_block.resnets.0.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.328,
+    0.389,
+    0.283
+   ],
+   "still": 0.484,
+   "motion_odd": 0.241,
+   "curvature": 0.274
+  },
+  {
+   "name": "decoder.mid_block.resnets.1.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.319,
+    0.351,
+    0.329
+   ],
+   "still": 0.928,
+   "motion_odd": 0.036,
+   "curvature": 0.036
+  },
+  {
+   "name": "decoder.mid_block.resnets.1.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.327,
+    0.336,
+    0.337
+   ],
+   "still": 0.459,
+   "motion_odd": 0.279,
+   "curvature": 0.262
+  },
+  {
+   "name": "decoder.mid_block.resnets.2.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.329,
+    0.356,
+    0.315
+   ],
+   "still": 0.923,
+   "motion_odd": 0.046,
+   "curvature": 0.03
+  },
+  {
+   "name": "decoder.mid_block.resnets.2.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.364,
+    0.278,
+    0.358
+   ],
+   "still": 0.371,
+   "motion_odd": 0.358,
+   "curvature": 0.271
+  },
+  {
+   "name": "decoder.mid_block.resnets.3.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.319,
+    0.351,
+    0.33
+   ],
+   "still": 0.916,
+   "motion_odd": 0.049,
+   "curvature": 0.034
+  },
+  {
+   "name": "decoder.mid_block.resnets.3.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.368,
+    0.263,
+    0.368
+   ],
+   "still": 0.338,
+   "motion_odd": 0.415,
+   "curvature": 0.247
+  },
+  {
+   "name": "decoder.mid_block.resnets.4.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.332,
+    0.342,
+    0.327
+   ],
+   "still": 0.889,
+   "motion_odd": 0.067,
+   "curvature": 0.043
+  },
+  {
+   "name": "decoder.mid_block.resnets.4.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.363,
+    0.268,
+    0.369
+   ],
+   "still": 0.387,
+   "motion_odd": 0.389,
+   "curvature": 0.223
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.0.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.292,
+    0.408,
+    0.3
+   ],
+   "still": 0.593,
+   "motion_odd": 0.184,
+   "curvature": 0.223
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.0.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.321,
+    0.387,
+    0.292
+   ],
+   "still": 0.448,
+   "motion_odd": 0.264,
+   "curvature": 0.288
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.1.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.311,
+    0.373,
+    0.316
+   ],
+   "still": 0.518,
+   "motion_odd": 0.252,
+   "curvature": 0.23
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.1.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.321,
+    0.349,
+    0.329
+   ],
+   "still": 0.416,
+   "motion_odd": 0.312,
+   "curvature": 0.272
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.2.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.32,
+    0.358,
+    0.322
+   ],
+   "still": 0.505,
+   "motion_odd": 0.265,
+   "curvature": 0.23
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.2.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.341,
+    0.317,
+    0.341
+   ],
+   "still": 0.429,
+   "motion_odd": 0.323,
+   "curvature": 0.248
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.3.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.29,
+    0.411,
+    0.299
+   ],
+   "still": 0.5,
+   "motion_odd": 0.231,
+   "curvature": 0.269
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.3.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.328,
+    0.407,
+    0.265
+   ],
+   "still": 0.388,
+   "motion_odd": 0.284,
+   "curvature": 0.328
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.4.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.242,
+    0.467,
+    0.291
+   ],
+   "still": 0.457,
+   "motion_odd": 0.205,
+   "curvature": 0.338
+  },
+  {
+   "name": "decoder.up_blocks.0.resnets.4.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.303,
+    0.456,
+    0.241
+   ],
+   "still": 0.457,
+   "motion_odd": 0.23,
+   "curvature": 0.313
+  },
+  {
+   "name": "decoder.up_blocks.0.upsamplers.0.conv.conv.weight",
+   "shape": [
+    4096,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.305,
+    0.496,
+    0.199
+   ],
+   "still": 0.363,
+   "motion_odd": 0.243,
+   "curvature": 0.394
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.0.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.309,
+    0.377,
+    0.313
+   ],
+   "still": 0.515,
+   "motion_odd": 0.261,
+   "curvature": 0.224
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.0.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.307,
+    0.397,
+    0.297
+   ],
+   "still": 0.501,
+   "motion_odd": 0.247,
+   "curvature": 0.252
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.1.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.282,
+    0.431,
+    0.287
+   ],
+   "still": 0.512,
+   "motion_odd": 0.237,
+   "curvature": 0.25
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.1.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.29,
+    0.423,
+    0.287
+   ],
+   "still": 0.463,
+   "motion_odd": 0.246,
+   "curvature": 0.291
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.2.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.281,
+    0.441,
+    0.278
+   ],
+   "still": 0.472,
+   "motion_odd": 0.252,
+   "curvature": 0.277
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.2.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.288,
+    0.425,
+    0.287
+   ],
+   "still": 0.438,
+   "motion_odd": 0.267,
+   "curvature": 0.295
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.3.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.29,
+    0.412,
+    0.298
+   ],
+   "still": 0.407,
+   "motion_odd": 0.296,
+   "curvature": 0.298
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.3.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.298,
+    0.415,
+    0.287
+   ],
+   "still": 0.463,
+   "motion_odd": 0.249,
+   "curvature": 0.288
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.4.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.298,
+    0.395,
+    0.307
+   ],
+   "still": 0.409,
+   "motion_odd": 0.281,
+   "curvature": 0.31
+  },
+  {
+   "name": "decoder.up_blocks.1.resnets.4.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.331,
+    0.398,
+    0.271
+   ],
+   "still": 0.488,
+   "motion_odd": 0.253,
+   "curvature": 0.259
+  },
+  {
+   "name": "decoder.up_blocks.1.upsamplers.0.conv.conv.weight",
+   "shape": [
+    2048,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.216,
+    0.59,
+    0.194
+   ],
+   "still": 0.443,
+   "motion_odd": 0.191,
+   "curvature": 0.365
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.0.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.286,
+    0.421,
+    0.294
+   ],
+   "still": 0.523,
+   "motion_odd": 0.173,
+   "curvature": 0.304
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.0.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.267,
+    0.478,
+    0.255
+   ],
+   "still": 0.607,
+   "motion_odd": 0.136,
+   "curvature": 0.257
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.1.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.229,
+    0.534,
+    0.237
+   ],
+   "still": 0.584,
+   "motion_odd": 0.128,
+   "curvature": 0.287
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.1.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.208,
+    0.579,
+    0.213
+   ],
+   "still": 0.565,
+   "motion_odd": 0.099,
+   "curvature": 0.337
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.2.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.217,
+    0.562,
+    0.22
+   ],
+   "still": 0.569,
+   "motion_odd": 0.116,
+   "curvature": 0.315
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.2.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.196,
+    0.608,
+    0.196
+   ],
+   "still": 0.565,
+   "motion_odd": 0.089,
+   "curvature": 0.346
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.3.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.224,
+    0.55,
+    0.226
+   ],
+   "still": 0.57,
+   "motion_odd": 0.121,
+   "curvature": 0.309
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.3.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.196,
+    0.61,
+    0.194
+   ],
+   "still": 0.553,
+   "motion_odd": 0.095,
+   "curvature": 0.353
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.4.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.24,
+    0.521,
+    0.238
+   ],
+   "still": 0.586,
+   "motion_odd": 0.123,
+   "curvature": 0.291
+  },
+  {
+   "name": "decoder.up_blocks.2.resnets.4.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.207,
+    0.591,
+    0.202
+   ],
+   "still": 0.565,
+   "motion_odd": 0.098,
+   "curvature": 0.336
+  },
+  {
+   "name": "decoder.up_blocks.2.upsamplers.0.conv.conv.weight",
+   "shape": [
+    1024,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.245,
+    0.525,
+    0.23
+   ],
+   "still": 0.521,
+   "motion_odd": 0.18,
+   "curvature": 0.299
+  },
+  {
+   "name": "encoder.conv_in.conv.weight",
+   "shape": [
+    128,
+    48,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.27,
+    0.344,
+    0.386
+   ],
+   "still": 0.414,
+   "motion_odd": 0.299,
+   "curvature": 0.287
+  },
+  {
+   "name": "encoder.conv_out.conv.weight",
+   "shape": [
+    129,
+    2048,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.114,
+    0.183,
+    0.703
+   ],
+   "still": 0.671,
+   "motion_odd": 0.282,
+   "curvature": 0.047
+  },
+  {
+   "name": "encoder.down_blocks.0.downsamplers.0.conv.conv.weight",
+   "shape": [
+    64,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.176,
+    0.282,
+    0.542
+   ],
+   "still": 0.439,
+   "motion_odd": 0.33,
+   "curvature": 0.231
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.0.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.24,
+    0.298,
+    0.461
+   ],
+   "still": 0.688,
+   "motion_odd": 0.188,
+   "curvature": 0.124
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.0.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.272,
+    0.3,
+    0.428
+   ],
+   "still": 0.422,
+   "motion_odd": 0.322,
+   "curvature": 0.256
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.1.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.249,
+    0.305,
+    0.446
+   ],
+   "still": 0.633,
+   "motion_odd": 0.21,
+   "curvature": 0.158
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.1.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.265,
+    0.299,
+    0.436
+   ],
+   "still": 0.464,
+   "motion_odd": 0.3,
+   "curvature": 0.236
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.2.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.255,
+    0.3,
+    0.444
+   ],
+   "still": 0.646,
+   "motion_odd": 0.201,
+   "curvature": 0.153
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.2.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.264,
+    0.297,
+    0.439
+   ],
+   "still": 0.48,
+   "motion_odd": 0.291,
+   "curvature": 0.23
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.3.conv1.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.207,
+    0.292,
+    0.501
+   ],
+   "still": 0.58,
+   "motion_odd": 0.248,
+   "curvature": 0.172
+  },
+  {
+   "name": "encoder.down_blocks.0.resnets.3.conv2.conv.weight",
+   "shape": [
+    128,
+    128,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.206,
+    0.258,
+    0.535
+   ],
+   "still": 0.454,
+   "motion_odd": 0.33,
+   "curvature": 0.215
+  },
+  {
+   "name": "encoder.down_blocks.1.downsamplers.0.conv.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.192,
+    0.282,
+    0.526
+   ],
+   "still": 0.38,
+   "motion_odd": 0.355,
+   "curvature": 0.265
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.0.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.302,
+    0.304,
+    0.394
+   ],
+   "still": 0.722,
+   "motion_odd": 0.174,
+   "curvature": 0.104
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.0.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.306,
+    0.3,
+    0.395
+   ],
+   "still": 0.546,
+   "motion_odd": 0.275,
+   "curvature": 0.179
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.1.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.31,
+    0.291,
+    0.399
+   ],
+   "still": 0.681,
+   "motion_odd": 0.201,
+   "curvature": 0.118
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.1.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.291,
+    0.288,
+    0.421
+   ],
+   "still": 0.53,
+   "motion_odd": 0.281,
+   "curvature": 0.189
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.2.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.279,
+    0.285,
+    0.436
+   ],
+   "still": 0.696,
+   "motion_odd": 0.189,
+   "curvature": 0.115
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.2.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.271,
+    0.276,
+    0.454
+   ],
+   "still": 0.525,
+   "motion_odd": 0.289,
+   "curvature": 0.186
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.3.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.243,
+    0.264,
+    0.493
+   ],
+   "still": 0.597,
+   "motion_odd": 0.25,
+   "curvature": 0.153
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.3.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.254,
+    0.257,
+    0.489
+   ],
+   "still": 0.451,
+   "motion_odd": 0.343,
+   "curvature": 0.206
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.4.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.155,
+    0.222,
+    0.623
+   ],
+   "still": 0.444,
+   "motion_odd": 0.354,
+   "curvature": 0.202
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.4.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.169,
+    0.19,
+    0.641
+   ],
+   "still": 0.368,
+   "motion_odd": 0.423,
+   "curvature": 0.209
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.5.conv1.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.163,
+    0.23,
+    0.607
+   ],
+   "still": 0.487,
+   "motion_odd": 0.326,
+   "curvature": 0.187
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.5.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.178,
+    0.234,
+    0.588
+   ],
+   "still": 0.425,
+   "motion_odd": 0.349,
+   "curvature": 0.226
+  },
+  {
+   "name": "encoder.down_blocks.2.downsamplers.0.conv.conv.weight",
+   "shape": [
+    128,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.115,
+    0.207,
+    0.678
+   ],
+   "still": 0.343,
+   "motion_odd": 0.424,
+   "curvature": 0.233
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.0.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.102,
+    0.154,
+    0.745
+   ],
+   "still": 0.43,
+   "motion_odd": 0.4,
+   "curvature": 0.17
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.0.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.11,
+    0.21,
+    0.681
+   ],
+   "still": 0.431,
+   "motion_odd": 0.373,
+   "curvature": 0.196
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.1.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.086,
+    0.174,
+    0.74
+   ],
+   "still": 0.382,
+   "motion_odd": 0.416,
+   "curvature": 0.202
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.1.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.087,
+    0.165,
+    0.748
+   ],
+   "still": 0.431,
+   "motion_odd": 0.391,
+   "curvature": 0.178
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.2.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.102,
+    0.186,
+    0.712
+   ],
+   "still": 0.405,
+   "motion_odd": 0.401,
+   "curvature": 0.194
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.2.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.104,
+    0.173,
+    0.723
+   ],
+   "still": 0.474,
+   "motion_odd": 0.368,
+   "curvature": 0.159
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.3.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.124,
+    0.209,
+    0.667
+   ],
+   "still": 0.418,
+   "motion_odd": 0.385,
+   "curvature": 0.198
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.3.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.121,
+    0.198,
+    0.682
+   ],
+   "still": 0.475,
+   "motion_odd": 0.361,
+   "curvature": 0.165
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.4.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.127,
+    0.234,
+    0.639
+   ],
+   "still": 0.442,
+   "motion_odd": 0.357,
+   "curvature": 0.201
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.4.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.13,
+    0.191,
+    0.679
+   ],
+   "still": 0.482,
+   "motion_odd": 0.366,
+   "curvature": 0.152
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.5.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.149,
+    0.252,
+    0.598
+   ],
+   "still": 0.432,
+   "motion_odd": 0.345,
+   "curvature": 0.222
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.5.conv2.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.126,
+    0.171,
+    0.703
+   ],
+   "still": 0.492,
+   "motion_odd": 0.356,
+   "curvature": 0.151
+  },
+  {
+   "name": "encoder.down_blocks.3.downsamplers.0.conv.conv.weight",
+   "shape": [
+    256,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.123,
+    0.215,
+    0.662
+   ],
+   "still": 0.403,
+   "motion_odd": 0.377,
+   "curvature": 0.22
+  },
+  {
+   "name": "encoder.down_blocks.3.resnets.0.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.13,
+    0.25,
+    0.62
+   ],
+   "still": 0.405,
+   "motion_odd": 0.351,
+   "curvature": 0.244
+  },
+  {
+   "name": "encoder.down_blocks.3.resnets.0.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.124,
+    0.201,
+    0.675
+   ],
+   "still": 0.403,
+   "motion_odd": 0.368,
+   "curvature": 0.229
+  },
+  {
+   "name": "encoder.down_blocks.3.resnets.1.conv1.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.153,
+    0.258,
+    0.589
+   ],
+   "still": 0.393,
+   "motion_odd": 0.347,
+   "curvature": 0.259
+  },
+  {
+   "name": "encoder.down_blocks.3.resnets.1.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.13,
+    0.179,
+    0.691
+   ],
+   "still": 0.366,
+   "motion_odd": 0.389,
+   "curvature": 0.246
+  },
+  {
+   "name": "encoder.mid_block.resnets.0.conv1.conv.weight",
+   "shape": [
+    2048,
+    2048,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.102,
+    0.186,
+    0.712
+   ],
+   "still": 0.451,
+   "motion_odd": 0.375,
+   "curvature": 0.174
+  },
+  {
+   "name": "encoder.mid_block.resnets.0.conv2.conv.weight",
+   "shape": [
+    2048,
+    2048,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.137,
+    0.177,
+    0.686
+   ],
+   "still": 0.506,
+   "motion_odd": 0.328,
+   "curvature": 0.167
+  },
+  {
+   "name": "encoder.mid_block.resnets.1.conv1.conv.weight",
+   "shape": [
+    2048,
+    2048,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.195,
+    0.227,
+    0.577
+   ],
+   "still": 0.491,
+   "motion_odd": 0.34,
+   "curvature": 0.169
+  },
+  {
+   "name": "encoder.mid_block.resnets.1.conv2.conv.weight",
+   "shape": [
+    2048,
+    2048,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.176,
+    0.191,
+    0.633
+   ],
+   "still": 0.417,
+   "motion_odd": 0.404,
+   "curvature": 0.179
+  }
+ ],
+ "encoder_weighted_mean": {
+  "still": 0.455,
+  "motion_odd": 0.361,
+  "curvature": 0.185
+ },
+ "encoder_most_motion_like": [
+  {
+   "name": "encoder.down_blocks.2.downsamplers.0.conv.conv.weight",
+   "shape": [
+    128,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.115,
+    0.207,
+    0.678
+   ],
+   "still": 0.343,
+   "motion_odd": 0.424,
+   "curvature": 0.233
+  },
+  {
+   "name": "encoder.down_blocks.1.resnets.4.conv2.conv.weight",
+   "shape": [
+    256,
+    256,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.169,
+    0.19,
+    0.641
+   ],
+   "still": 0.368,
+   "motion_odd": 0.423,
+   "curvature": 0.209
+  },
+  {
+   "name": "encoder.down_blocks.2.resnets.1.conv1.conv.weight",
+   "shape": [
+    512,
+    512,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.086,
+    0.174,
+    0.74
+   ],
+   "still": 0.382,
+   "motion_odd": 0.416,
+   "curvature": 0.202
+  }
+ ],
+ "decoder_weighted_mean": {
+  "still": 0.547,
+  "motion_odd": 0.213,
+  "curvature": 0.24
+ },
+ "decoder_most_motion_like": [
+  {
+   "name": "decoder.mid_block.resnets.3.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.368,
+    0.263,
+    0.368
+   ],
+   "still": 0.338,
+   "motion_odd": 0.415,
+   "curvature": 0.247
+  },
+  {
+   "name": "decoder.mid_block.resnets.4.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.363,
+    0.268,
+    0.369
+   ],
+   "still": 0.387,
+   "motion_odd": 0.389,
+   "curvature": 0.223
+  },
+  {
+   "name": "decoder.mid_block.resnets.2.conv2.conv.weight",
+   "shape": [
+    1024,
+    1024,
+    3,
+    3,
+    3
+   ],
+   "taps": [
+    0.364,
+    0.278,
+    0.358
+   ],
+   "still": 0.371,
+   "motion_odd": 0.358,
+   "curvature": 0.271
+  }
+ ],
+ "latent_channels_for_50_90_pct_of_decoder_input_energy": [
+  29,
+  99
+ ],
+ "latent_channel_motion_odd_share_quartiles": [
+  0.114,
+  0.133,
+  0.142,
+  0.151,
+  0.194
+ ],
+ "corr_weight_motion_vs_data_moving_share": -0.0,
+ "corr_weight_energy_vs_data_table_energy_log": 0.926,
+ "encoder_conv_in_input_side_brightness_rg_by_share": [
+  0.442,
+  0.274,
+  0.283
+ ],
+ "decoder_conv_out_output_side_brightness_rg_by_share": [
+  0.643,
+  0.172,
+  0.184
+ ]
+}

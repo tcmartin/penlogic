@@ -1,0 +1,2 @@
+{"sets": ["hand", "kmeans", "qwen_bank"], "weights": [0.5, 1, 0.5], "ridge": 0.1, "holdout_acc": 0.8061, "val_top1": 0.8025, "val_top5": 0.9722}
+{"sets": ["kmeans", "glimmer_bank"], "weights": [1, 0.5], "ridge": 0.03, "holdout_acc": 0.7913, "val_top1": 0.7934, "val_top5": 0.9704}

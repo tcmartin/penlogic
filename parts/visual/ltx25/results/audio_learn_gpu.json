@@ -1,0 +1,33 @@
+{
+ "search": [
+  {
+   "kind": "hinge+prod+sq+tap3",
+   "K": 2,
+   "lam": 1e-05,
+   "shrink": 0.05,
+   "dev": 1.2728699729388164
+  },
+  {
+   "kind": "hinge+prod+sq+tap3+xfreq",
+   "K": 2,
+   "lam": 1e-05,
+   "shrink": 0.05,
+   "dev": 1.265100099875953
+  },
+  {
+   "kind": "cube+hinge+prod+sq+tap3+xfreq",
+   "K": 2,
+   "lam": 1e-05,
+   "shrink": 0.05,
+   "dev": 1.258330201617061
+  }
+ ],
+ "final": {
+  "kind": "cube+hinge+prod+sq+tap3+xfreq",
+  "K": 2,
+  "lam": 1e-05,
+  "shrink": 0.05,
+  "heldout_dB": 1.1929967165662445,
+  "numbers": 1836032
+ }
+}

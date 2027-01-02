@@ -1,0 +1,4 @@
+{"trainer": "train_gpu.py (class-sampled softmax, 256 classes per step, focal gamma 2, momentum SGD, cosine lr)",
+ "passes": 6, "lr": 64.0, "wd": 1e-06, "classes_per_step": 256, "focal_gamma": 2.0,
+ "train_images": 1256167, "sets": ["train", "trainR"], "device": "GPU via gpu_run.sh, 220 MB allocation cap",
+ "specialists": "300 pair ridge classifiers from confusions.py on the 3-pass model, threshold 2 chosen on dev half 0"}

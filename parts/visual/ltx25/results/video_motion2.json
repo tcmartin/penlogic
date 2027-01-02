@@ -1,0 +1,101 @@
+{
+ "pca_share_k1_k2_k3": [
+  0.558,
+  0.766,
+  0.85
+ ],
+ "profile_1": [
+  -0.458,
+  -0.426,
+  -0.244,
+  -0.133,
+  0.006,
+  0.354,
+  0.445,
+  0.457
+ ],
+ "oracle_ramp_per_pixel": {
+  "psnr": 28.4,
+  "motion_snr": 2.61
+ },
+ "alpha_oracle": [
+  [
+   -0.368,
+   -0.267,
+   -0.025,
+   0.019,
+   0.079,
+   0.132,
+   0.186,
+   0.244
+  ],
+  [
+   -0.419,
+   -0.262,
+   -0.148,
+   -0.057,
+   0.013,
+   0.296,
+   0.306,
+   0.272
+  ]
+ ],
+ "oracle_crossfade": {
+  "psnr": 26.3,
+  "motion_snr": 0.52
+ },
+ "still_table": {
+  "psnr": 20.2,
+  "motion_snr": 0.0
+ },
+ "alpha_code": [
+  [
+   -0.351,
+   -0.257,
+   -0.019,
+   0.026,
+   0.082,
+   0.129,
+   0.174,
+   0.216
+  ],
+  [
+   -0.417,
+   -0.292,
+   -0.187,
+   -0.087,
+   0.007,
+   0.34,
+   0.338,
+   0.299
+  ]
+ ],
+ "still+crossfade_code": {
+  "psnr": 20.3,
+  "motion_snr": 0.39
+ },
+ "still+ramp_table_taps1_lam0.001": {
+  "psnr": 20.34,
+  "motion_snr": 0.51
+ },
+ "still+ramp_table_taps1_lam0.01": {
+  "psnr": 20.34,
+  "motion_snr": 0.53
+ },
+ "still+ramp_table_taps1_lam0.1": {
+  "psnr": 20.34,
+  "motion_snr": 0.52
+ },
+ "still+ramp_table_taps3_lam0.001": {
+  "psnr": 20.45,
+  "motion_snr": 0.99
+ },
+ "still+ramp_table_taps3_lam0.01": {
+  "psnr": 20.47,
+  "motion_snr": 1.04
+ },
+ "still+ramp_table_taps3_lam0.1": {
+  "psnr": 20.45,
+  "motion_snr": 0.97
+ }
+}

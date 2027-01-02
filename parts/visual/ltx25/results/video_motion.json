@@ -1,0 +1,85 @@
+{
+ "n_train": 24,
+ "n_val": 21,
+ "real_25_vs_original_dB": 30.407533753861916,
+ "oracle_still_blockmean": {
+  "psnr": 25.79,
+  "motion_snr": 0.0,
+  "by_video": {
+   "cat": 23.95,
+   "rec": 34.65,
+   "screen": 21.63
+  }
+ },
+ "oracle_warp_of_real_keys": {
+  "psnr": 25.65,
+  "motion_snr": 0.03,
+  "by_video": {
+   "cat": 23.99,
+   "rec": 33.76,
+   "screen": 21.46
+  }
+ },
+ "still": {
+  "psnr": 20.2,
+  "motion_snr": 0.0,
+  "by_video": {
+   "cat": 21.3,
+   "rec": 21.15,
+   "screen": 17.45
+  },
+  "numbers": 792576
+ },
+ "t0": {
+  "psnr": 20.37,
+  "motion_snr": 0.64,
+  "by_video": {
+   "cat": 21.79,
+   "rec": 21.04,
+   "screen": 17.78
+  },
+  "numbers": 3566592
+ },
+ "t-1..1": {
+  "psnr": 20.22,
+  "motion_snr": 1.02,
+  "by_video": {
+   "cat": 21.43,
+   "rec": 21.04,
+   "screen": 17.59
+  },
+  "numbers": 10644480
+ },
+ "warp_on_table_keys": {
+  "psnr": 20.02,
+  "motion_snr": -0.18,
+  "by_video": {
+   "cat": 20.98,
+   "rec": 21.11,
+   "screen": 17.21
+  }
+ },
+ "warp_plus_table_detail": {
+  "psnr": 20.24,
+  "motion_snr": 0.64,
+  "by_video": {
+   "cat": 21.49,
+   "rec": 21.04,
+   "screen": 17.58
+  }
+ },
+ "gated_K2": {
+  "psnr": 19.91,
+  "motion_snr": 0.62,
+  "by_video": {
+   "cat": 20.91,
+   "rec": 20.93,
+   "screen": 17.15
+  },
+  "numbers": 20106240,
+  "cluster_sizes": [
+   2251,
+   821
+  ]
+ }
+}

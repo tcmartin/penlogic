@@ -1,0 +1,62 @@
+{
+ "resnet0": {
+  "top_share": 0.841,
+  "input_time_taps": [
+   0.287,
+   0.396,
+   0.318
+  ],
+  "input_centre_tap_share_spatial": 0.256,
+  "input_channels_for_90pct": 607,
+  "output_channels_for_90pct": 70,
+  "kernel_mostly_one_sign_share": 0.916
+ },
+ "resnet1": {
+  "top_share": 0.856,
+  "input_time_taps": [
+   0.32,
+   0.35,
+   0.33
+  ],
+  "input_centre_tap_share_spatial": 0.173,
+  "input_channels_for_90pct": 668,
+  "output_channels_for_90pct": 82,
+  "kernel_mostly_one_sign_share": 0.996
+ },
+ "resnet2": {
+  "top_share": 0.866,
+  "input_time_taps": [
+   0.324,
+   0.367,
+   0.31
+  ],
+  "input_centre_tap_share_spatial": 0.277,
+  "input_channels_for_90pct": 614,
+  "output_channels_for_90pct": 90,
+  "kernel_mostly_one_sign_share": 0.989
+ },
+ "resnet3": {
+  "top_share": 0.844,
+  "input_time_taps": [
+   0.314,
+   0.361,
+   0.325
+  ],
+  "input_centre_tap_share_spatial": 0.272,
+  "input_channels_for_90pct": 608,
+  "output_channels_for_90pct": 87,
+  "kernel_mostly_one_sign_share": 0.99
+ },
+ "resnet4": {
+  "top_share": 0.772,
+  "input_time_taps": [
+   0.327,
+   0.354,
+   0.319
+  ],
+  "input_centre_tap_share_spatial": 0.233,
+  "input_channels_for_90pct": 510,
+  "output_channels_for_90pct": 100,
+  "kernel_mostly_one_sign_share": 0.978
+ }
+}
