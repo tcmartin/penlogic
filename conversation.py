@@ -147,6 +147,9 @@ def context(messages):
 def explicit(messages):
     if not messages or messages[-1].get("role") != "user":
         return
+    if isinstance(messages[-1].get("content"), list):
+        from visual_lesson import handle
+        return handle(messages[-1]["content"])
     text = textof(messages[-1])
     if re.match(
         r"(?i)(?:rules:|links:|which |what |where |is |classify |route )", text

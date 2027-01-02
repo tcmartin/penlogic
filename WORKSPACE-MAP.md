@@ -500,3 +500,13 @@ The label classifier now uses two more read-only tables when installed.
 PENLOGIC_COMPACT_LABELS=1 selects the old five-table model. The original
 Glimmer tables and the separate continual learner are unchanged. See
 `RELATION-TRANSFER.md` for the build and comparisons.
+
+## Visual lessons
+
+For an inline list of images in a user turn with no tools, `conversation.explicit`
+checks for the explicit image lesson commands in `visual_lesson.py`. The last
+image is the query. Ordinary requests go to the existing media paths.
+`Classify images` and `Spatial images` use non-neural features. Only
+`JEPA images` and `Hybrid images` load a local CPU neural encoder. All four
+fit a kernel ridge classifier from the other images in the same message.
+See `VISUAL-LESSONS.md`.
