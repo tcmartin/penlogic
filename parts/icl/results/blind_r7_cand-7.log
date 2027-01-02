@@ -1,0 +1,75 @@
+warm-up took 44.1 s
+  50/690 done, 1638 s
+  100/690 done, 3376 s
+  150/690 done, 4620 s
+  200/690 done, 5793 s
+  250/690 done, 6496 s
+  300/690 done, 7647 s
+  350/690 done, 8214 s
+  400/690 done, 8497 s
+  450/690 done, 8680 s
+  500/690 done, 9033 s
+  550/690 done, 9183 s
+  600/690 done, 9604 s
+  650/690 done, 9880 s
+
+By skill
+                                      n  right%  wrong%  refus%
+grids                               180    23.9     0.0    76.1
+lists                               150    30.0     0.0    70.0
+words                               120    45.8     7.5    46.7
+numbers                             120    61.7     6.7    31.7
+sequences                           120    51.7     9.2    39.2
+ALL                                 690    40.4     4.1    55.5
+
+By family
+                                      n  right%  wrong%  refus%
+grids/swap_halves                    15     0.0     0.0   100.0
+grids/crop_fixed_quadrant            15    86.7     0.0    13.3
+grids/fill_rows_with_matching_ends   15     0.0     0.0   100.0
+grids/drop_shadow                    15   100.0     0.0     0.0
+grids/recolor_by_orientation         15     0.0     0.0   100.0
+grids/center_the_object              15     0.0     0.0   100.0
+grids/flip_each_object_in_place      15     0.0     0.0   100.0
+grids/repeat_object_across           15     0.0     0.0   100.0
+grids/mirror_across_divider          15   100.0     0.0     0.0
+grids/keep_odd_shape_out             15     0.0     0.0   100.0
+grids/flip_objects_then_recolor      15     0.0     0.0   100.0
+grids/shadow_then_crop               15     0.0     0.0   100.0
+lists/append_the_sum                 15     0.0     0.0   100.0
+lists/collapse_repeated_neighbours   15   100.0     0.0     0.0
+lists/reverse_each_half              15     0.0     0.0   100.0
+lists/count_even_values              15   100.0     0.0     0.0
+lists/alternating_sum                15     0.0     0.0   100.0
+lists/sort_odd_values_in_place       15     0.0     0.0   100.0
+lists/distinct_values_so_far         15     0.0     0.0   100.0
+lists/move_largest_to_end            15     0.0     0.0   100.0
+lists/number_of_runs                 15   100.0     0.0     0.0
+lists/multiples_of_k_reversed        15     0.0     0.0   100.0
+words/country_currency               15     0.0     0.0   100.0
+words/element_symbol                 15    80.0    20.0     0.0
+words/adjective_to_adverb            15    33.3     0.0    66.7
+words/number_word_doubled            15     0.0     6.7    93.3
+words/capitalize_last_letter         15    93.3     6.7     0.0
+words/first_and_last_letter          15   100.0     0.0     0.0
+words/insert_syllable_after_first_letter   15     0.0     0.0   100.0
+words/nonce_label_by_double_letter   15    60.0    26.7    13.3
+numbers/drop_first_digit             15   100.0     0.0     0.0
+numbers/swap_first_and_last_digit    15     0.0     0.0   100.0
+numbers/count_trailing_zeros         15    26.7     6.7    66.7
+numbers/append_digit_sum             15    66.7     6.7    26.7
+numbers/plus_digit_product           15   100.0     0.0     0.0
+numbers/is_prime_flag                15   100.0     0.0     0.0
+numbers/alternating_digit_sum        15   100.0     0.0     0.0
+numbers/square_then_digit_sum        15     0.0    40.0    60.0
+sequences/number_then_its_reverse    15    93.3     0.0     6.7
+sequences/mountain_palindromes       15    13.3    26.7    60.0
+sequences/fibonacci_like             15   100.0     0.0     0.0
+sequences/fibonacci_last_digit       15    13.3     0.0    86.7
+sequences/count_without_digit_d      15    73.3     6.7    20.0
+sequences/squares_of_primes          15   100.0     0.0     0.0
+sequences/three_smooth_numbers       15    20.0    40.0    40.0
+sequences/perfect_powers             15     0.0     0.0   100.0
+
+Notes: exception=13, refused_but_answer_correct=22
+Total time 10294 s

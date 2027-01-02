@@ -1,0 +1,13 @@
+626 tasks after dropping 12 leaked ones
+0 c9e6f938 True grid:mirror_h 0.4
+25 bbc9ae5d False  0.2
+50 e3497940 False  5.1
+75 9565186b True fit:grid_cells 21.7
+100 c3fa4749 False  30.0
+125 f2829549 False  3.3
+150 5c2c9af4 False  30.0
+175 4522001f False  0.1
+200 85c4e7cd False  9.2
+225 e26a3af2 False  30.0
+base         mine : solved 12/124, timeouts 70
+base         check: solved 8/116, timeouts 74

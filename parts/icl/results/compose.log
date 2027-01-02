@@ -1,0 +1,420 @@
+words rel:plural 1s
+words str:upper . rel:plural 2s
+words str:reverse . rel:plural 3s
+words str:double . rel:plural 4s
+words str:capitalize . rel:plural 5s
+words str:first3 . rel:plural 6s
+words made_suffix . rel:plural 8s
+words str:upper . made_suffix 10s
+words rel:past 11s
+words str:upper . rel:past 13s
+words str:reverse . rel:past 14s
+words str:double . rel:past 16s
+words str:capitalize . rel:past 17s
+words str:first3 . rel:past 19s
+words made_suffix . rel:past 20s
+words str:upper . made_suffix 21s
+words rel:ing 22s
+words str:upper . rel:ing 24s
+words str:reverse . rel:ing 25s
+words str:double . rel:ing 27s
+words str:capitalize . rel:ing 28s
+words str:first3 . rel:ing 30s
+words made_suffix . rel:ing 32s
+words str:upper . made_suffix 33s
+words rel:comparative 34s
+words str:upper . rel:comparative 35s
+words str:reverse . rel:comparative 37s
+words str:double . rel:comparative 38s
+words str:capitalize . rel:comparative 39s
+words str:first3 . rel:comparative 40s
+words made_suffix . rel:comparative 42s
+words str:upper . made_suffix 43s
+words rel:antonym 44s
+words str:upper . rel:antonym 45s
+words str:reverse . rel:antonym 47s
+words str:double . rel:antonym 48s
+words str:capitalize . rel:antonym 50s
+words str:first3 . rel:antonym 51s
+words made_suffix . rel:antonym 53s
+words str:upper . made_suffix 54s
+numbers num:square 55s
+numbers num:double . num:square 56s
+numbers num:digitsum . num:square 56s
+numbers num:succ . num:square 57s
+numbers num:revdigits . num:square 58s
+numbers num:triangular . num:square 58s
+numbers num:cube . num:square 59s
+numbers num:ndigits . num:square 59s
+numbers affine . num:square 59s
+numbers num:double 60s
+numbers num:square . num:double 61s
+numbers num:digitsum . num:double 61s
+numbers num:succ . num:double 62s
+numbers num:revdigits . num:double 63s
+numbers num:triangular . num:double 64s
+numbers num:cube . num:double 65s
+numbers num:ndigits . num:double 65s
+numbers affine . num:double 66s
+numbers num:digitsum 67s
+numbers num:square . num:digitsum 67s
+numbers num:double . num:digitsum 68s
+numbers num:succ . num:digitsum 68s
+numbers num:revdigits . num:digitsum 69s
+numbers num:triangular . num:digitsum 70s
+numbers num:cube . num:digitsum 70s
+numbers num:ndigits . num:digitsum 71s
+numbers affine . num:digitsum 71s
+numbers num:succ 72s
+numbers num:square . num:succ 73s
+numbers num:double . num:succ 74s
+numbers num:digitsum . num:succ 75s
+numbers num:revdigits . num:succ 75s
+numbers num:triangular . num:succ 75s
+numbers num:cube . num:succ 75s
+numbers num:ndigits . num:succ 76s
+numbers affine . num:succ 76s
+numbers num:revdigits 77s
+numbers num:square . num:revdigits 78s
+numbers num:double . num:revdigits 79s
+numbers num:digitsum . num:revdigits 79s
+numbers num:succ . num:revdigits 80s
+numbers num:triangular . num:revdigits 81s
+numbers num:cube . num:revdigits 81s
+numbers num:ndigits . num:revdigits 82s
+numbers affine . num:revdigits 82s
+numbers num:triangular 83s
+numbers num:square . num:triangular 84s
+numbers num:double . num:triangular 85s
+numbers num:digitsum . num:triangular 86s
+numbers num:succ . num:triangular 87s
+numbers num:revdigits . num:triangular 88s
+numbers num:cube . num:triangular 88s
+numbers num:ndigits . num:triangular 89s
+numbers affine . num:triangular 90s
+numbers num:cube 91s
+numbers num:square . num:cube 91s
+numbers num:double . num:cube 92s
+numbers num:digitsum . num:cube 93s
+numbers num:succ . num:cube 93s
+numbers num:revdigits . num:cube 94s
+numbers num:triangular . num:cube 95s
+numbers num:ndigits . num:cube 96s
+numbers affine . num:cube 96s
+numbers num:ndigits 97s
+numbers num:square . num:ndigits 97s
+numbers num:double . num:ndigits 98s
+numbers num:digitsum . num:ndigits 98s
+numbers num:succ . num:ndigits 99s
+numbers num:revdigits . num:ndigits 99s
+numbers num:triangular . num:ndigits 99s
+numbers num:cube . num:ndigits 100s
+numbers affine . num:ndigits 100s
+lists list:reverse 101s
+lists list:sort . list:reverse 102s
+lists list:sortdesc . list:reverse 104s
+lists list:unique . list:reverse 104s
+lists list:sum . list:reverse 105s
+lists list:len . list:reverse 107s
+lists list:max . list:reverse 109s
+lists list:min . list:reverse 110s
+lists list:evens . list:reverse 111s
+lists list:cumsum . list:reverse 112s
+lists list:diff . list:reverse 113s
+lists list:map_square . list:reverse 114s
+lists list:map_double . list:reverse 115s
+lists list:tail . list:reverse 116s
+lists list:sort 117s
+lists list:reverse . list:sort 118s
+lists list:sortdesc . list:sort 119s
+lists list:unique . list:sort 120s
+lists list:sum . list:sort 120s
+lists list:len . list:sort 120s
+lists list:max . list:sort 121s
+lists list:min . list:sort 121s
+lists list:evens . list:sort 122s
+lists list:cumsum . list:sort 123s
+lists list:diff . list:sort 124s
+lists list:map_square . list:sort 125s
+lists list:map_double . list:sort 126s
+lists list:tail . list:sort 127s
+lists list:sortdesc 128s
+lists list:reverse . list:sortdesc 129s
+lists list:sort . list:sortdesc 130s
+lists list:unique . list:sortdesc 131s
+lists list:sum . list:sortdesc 132s
+lists list:len . list:sortdesc 133s
+lists list:max . list:sortdesc 134s
+lists list:min . list:sortdesc 135s
+lists list:evens . list:sortdesc 136s
+lists list:cumsum . list:sortdesc 137s
+lists list:diff . list:sortdesc 139s
+lists list:map_square . list:sortdesc 140s
+lists list:map_double . list:sortdesc 141s
+lists list:tail . list:sortdesc 142s
+lists list:unique 143s
+lists list:reverse . list:unique 144s
+lists list:sort . list:unique 146s
+lists list:sortdesc . list:unique 147s
+lists list:sum . list:unique 149s
+lists list:len . list:unique 152s
+lists list:max . list:unique 153s
+lists list:min . list:unique 154s
+lists list:evens . list:unique 155s
+lists list:cumsum . list:unique 156s
+lists list:diff . list:unique 158s
+lists list:map_square . list:unique 159s
+lists list:map_double . list:unique 160s
+lists list:tail . list:unique 162s
+lists list:sum 163s
+lists list:reverse . list:sum 163s
+lists list:sort . list:sum 163s
+lists list:sortdesc . list:sum 163s
+lists list:unique . list:sum 163s
+lists list:len . list:sum 163s
+lists list:max . list:sum 163s
+lists list:min . list:sum 163s
+lists list:evens . list:sum 163s
+lists list:cumsum . list:sum 163s
+lists list:diff . list:sum 163s
+lists list:map_square . list:sum 163s
+lists list:map_double . list:sum 163s
+lists list:tail . list:sum 163s
+lists list:len 164s
+lists list:reverse . list:len 164s
+lists list:sort . list:len 164s
+lists list:sortdesc . list:len 164s
+lists list:unique . list:len 164s
+lists list:sum . list:len 164s
+lists list:max . list:len 164s
+lists list:min . list:len 165s
+lists list:evens . list:len 165s
+lists list:cumsum . list:len 165s
+lists list:diff . list:len 165s
+lists list:map_square . list:len 165s
+lists list:map_double . list:len 165s
+lists list:tail . list:len 165s
+lists list:max 166s
+lists list:reverse . list:max 166s
+lists list:sort . list:max 166s
+lists list:sortdesc . list:max 166s
+lists list:unique . list:max 166s
+lists list:sum . list:max 166s
+lists list:len . list:max 166s
+lists list:min . list:max 166s
+lists list:evens . list:max 166s
+lists list:cumsum . list:max 166s
+lists list:diff . list:max 166s
+lists list:map_square . list:max 166s
+lists list:map_double . list:max 166s
+lists list:tail . list:max 166s
+lists list:min 167s
+lists list:reverse . list:min 167s
+lists list:sort . list:min 167s
+lists list:sortdesc . list:min 167s
+lists list:unique . list:min 167s
+lists list:sum . list:min 167s
+lists list:len . list:min 167s
+lists list:max . list:min 167s
+lists list:evens . list:min 167s
+lists list:cumsum . list:min 167s
+lists list:diff . list:min 167s
+lists list:map_square . list:min 167s
+lists list:map_double . list:min 167s
+lists list:tail . list:min 167s
+lists list:evens 168s
+lists list:reverse . list:evens 168s
+lists list:sort . list:evens 169s
+lists list:sortdesc . list:evens 170s
+lists list:unique . list:evens 171s
+lists list:sum . list:evens 172s
+lists list:len . list:evens 173s
+lists list:max . list:evens 174s
+lists list:min . list:evens 175s
+lists list:cumsum . list:evens 176s
+lists list:diff . list:evens 177s
+lists list:map_square . list:evens 178s
+lists list:map_double . list:evens 179s
+lists list:tail . list:evens 180s
+lists list:cumsum 181s
+lists list:reverse . list:cumsum 182s
+lists list:sort . list:cumsum 183s
+lists list:sortdesc . list:cumsum 184s
+lists list:unique . list:cumsum 185s
+lists list:sum . list:cumsum 186s
+lists list:len . list:cumsum 186s
+lists list:max . list:cumsum 187s
+lists list:min . list:cumsum 188s
+lists list:evens . list:cumsum 188s
+lists list:diff . list:cumsum 189s
+lists list:map_square . list:cumsum 190s
+lists list:map_double . list:cumsum 191s
+lists list:tail . list:cumsum 191s
+lists list:diff 192s
+lists list:reverse . list:diff 193s
+lists list:sort . list:diff 194s
+lists list:sortdesc . list:diff 195s
+lists list:unique . list:diff 196s
+lists list:sum . list:diff 197s
+lists list:len . list:diff 198s
+lists list:max . list:diff 199s
+lists list:min . list:diff 200s
+lists list:evens . list:diff 201s
+lists list:cumsum . list:diff 202s
+lists list:map_square . list:diff 203s
+lists list:map_double . list:diff 204s
+lists list:tail . list:diff 205s
+lists list:map_square 207s
+lists list:reverse . list:map_square 208s
+lists list:sort . list:map_square 209s
+lists list:sortdesc . list:map_square 210s
+lists list:unique . list:map_square 211s
+lists list:sum . list:map_square 212s
+lists list:len . list:map_square 213s
+lists list:max . list:map_square 213s
+lists list:min . list:map_square 215s
+lists list:evens . list:map_square 216s
+lists list:cumsum . list:map_square 217s
+lists list:diff . list:map_square 217s
+lists list:map_double . list:map_square 218s
+lists list:tail . list:map_square 219s
+lists list:map_double 221s
+lists list:reverse . list:map_double 222s
+lists list:sort . list:map_double 223s
+lists list:sortdesc . list:map_double 224s
+lists list:unique . list:map_double 225s
+lists list:sum . list:map_double 225s
+lists list:len . list:map_double 226s
+lists list:max . list:map_double 227s
+lists list:min . list:map_double 229s
+lists list:evens . list:map_double 230s
+lists list:cumsum . list:map_double 232s
+lists list:diff . list:map_double 233s
+lists list:map_square . list:map_double 234s
+lists list:tail . list:map_double 235s
+lists list:tail 235s
+lists list:reverse . list:tail 236s
+lists list:sort . list:tail 236s
+lists list:sortdesc . list:tail 237s
+lists list:unique . list:tail 239s
+lists list:sum . list:tail 240s
+lists list:len . list:tail 242s
+lists list:max . list:tail 242s
+lists list:min . list:tail 244s
+lists list:evens . list:tail 245s
+lists list:cumsum . list:tail 246s
+lists list:diff . list:tail 247s
+lists list:map_square . list:tail 248s
+lists list:map_double . list:tail 249s
+lists list:sort . map_affine 250s
+lists map_affine . list:reverse 251s
+grids grid:rot90 334s
+grids grid:rot180 . grid:rot90 420s
+grids grid:flip_lr . grid:rot90 432s
+grids grid:flip_ud . grid:rot90 502s
+grids grid:transpose . grid:rot90 567s
+grids grid:crop . grid:rot90 570s
+grids grid:upscale2 . grid:rot90 574s
+grids grid:mirror_h . grid:rot90 578s
+grids colormap . grid:rot90 659s
+grids grid:rot90 . colormap 736s
+grids grid:rot180 781s
+grids grid:rot90 . grid:rot180 815s
+grids grid:flip_lr . grid:rot180 832s
+grids grid:flip_ud . grid:rot180 1363s
+grids grid:transpose . grid:rot180 1430s
+grids grid:crop . grid:rot180 1467s
+grids grid:upscale2 . grid:rot180 1552s
+grids grid:mirror_h . grid:rot180 1653s
+grids colormap . grid:rot180 1760s
+grids grid:rot180 . colormap 1863s
+grids grid:flip_lr 1949s
+grids grid:rot90 . grid:flip_lr 2024s
+grids grid:rot180 . grid:flip_lr 2099s
+grids grid:flip_ud . grid:flip_lr 2151s
+grids grid:transpose . grid:flip_lr 2248s
+grids grid:crop . grid:flip_lr 2253s
+grids grid:upscale2 . grid:flip_lr 2260s
+grids grid:mirror_h . grid:flip_lr 2324s
+grids colormap . grid:flip_lr 2453s
+grids grid:flip_lr . colormap 2650s
+grids grid:flip_ud 2756s
+grids grid:rot90 . grid:flip_ud 2768s
+grids grid:rot180 . grid:flip_ud 2917s
+grids grid:flip_lr . grid:flip_ud 2987s
+grids grid:transpose . grid:flip_ud 3078s
+grids grid:crop . grid:flip_ud 3082s
+grids grid:upscale2 . grid:flip_ud 3088s
+grids grid:mirror_h . grid:flip_ud 3148s
+grids colormap . grid:flip_ud 3260s
+grids grid:flip_ud . colormap 3349s
+grids grid:transpose 3362s
+grids grid:rot90 . grid:transpose 3484s
+grids grid:rot180 . grid:transpose 3555s
+grids grid:flip_lr . grid:transpose 3620s
+grids grid:flip_ud . grid:transpose 3684s
+grids grid:crop . grid:transpose 3687s
+grids grid:upscale2 . grid:transpose 3690s
+grids grid:mirror_h . grid:transpose 3694s
+grids colormap . grid:transpose 3715s
+grids grid:transpose . colormap 3759s
+grids grid:crop 3764s
+grids grid:rot90 . grid:crop 3767s
+grids grid:rot180 . grid:crop 3806s
+grids grid:flip_lr . grid:crop 3811s
+grids grid:flip_ud . grid:crop 3815s
+grids grid:transpose . grid:crop 3818s
+grids grid:upscale2 . grid:crop 3822s
+grids grid:mirror_h . grid:crop 3825s
+grids colormap . grid:crop 3835s
+grids grid:crop . colormap 3848s
+grids grid:upscale2 3856s
+grids grid:rot90 . grid:upscale2 3861s
+grids grid:rot180 . grid:upscale2 3948s
+grids grid:flip_lr . grid:upscale2 3955s
+grids grid:flip_ud . grid:upscale2 3962s
+grids grid:transpose . grid:upscale2 3967s
+grids grid:crop . grid:upscale2 3969s
+grids grid:mirror_h . grid:upscale2 3973s
+grids colormap . grid:upscale2 3992s
+grids grid:upscale2 . colormap 4010s
+grids grid:mirror_h 4031s
+grids grid:rot90 . grid:mirror_h 4036s
+grids grid:rot180 . grid:mirror_h 4099s
+grids grid:flip_lr . grid:mirror_h 4119s
+grids grid:flip_ud . grid:mirror_h 4167s
+grids grid:transpose . grid:mirror_h 4170s
+grids grid:crop . grid:mirror_h 4173s
+grids grid:upscale2 . grid:mirror_h 4177s
+grids colormap . grid:mirror_h 4209s
+grids grid:mirror_h . colormap 4239s
+depth1        thr 0.20 held words    single op  n=  16 100.0% right,   0.0% wrong (prec 100.0%)
+depth1        thr 0.20 held words    two steps  n=  60  16.7% right,   1.7% wrong (prec  90.9%)
+depth1        thr 0.20 held numbers  single op  n=  16  87.5% right,  12.5% wrong (prec  87.5%)
+depth1        thr 0.20 held numbers  two steps  n= 156  19.9% right,   1.3% wrong (prec  93.9%)
+depth1        thr 0.20 held lists    single op  n=  28 100.0% right,   0.0% wrong (prec 100.0%)
+depth1        thr 0.20 held lists    two steps  n= 284  21.1% right,   0.4% wrong (prec  98.4%)
+depth1        thr 0.20 held grids    single op  n=  12 100.0% right,   0.0% wrong (prec 100.0%)
+depth1        thr 0.20 held grids    two steps  n= 124  38.7% right,   0.8% wrong (prec  98.0%)
+depth1        thr 0.20 held all      single op  n=  72  97.2% right,   2.8% wrong (prec  97.2%)
+depth1        thr 0.20 held all      two steps  n= 624  23.9% right,   0.8% wrong (prec  96.8%)
+dp2_noprefit  thr 0.00 held words    single op  n=  16 100.0% right,   0.0% wrong (prec 100.0%)
+dp2_noprefit  thr 0.00 held words    two steps  n=  60  98.3% right,   1.7% wrong (prec  98.3%)
+dp2_noprefit  thr 0.00 held numbers  single op  n=  16  87.5% right,  12.5% wrong (prec  87.5%)
+dp2_noprefit  thr 0.00 held numbers  two steps  n= 156  96.2% right,   3.8% wrong (prec  96.2%)
+dp2_noprefit  thr 0.00 held lists    single op  n=  28 100.0% right,   0.0% wrong (prec 100.0%)
+dp2_noprefit  thr 0.00 held lists    two steps  n= 284  98.6% right,   1.4% wrong (prec  98.6%)
+dp2_noprefit  thr 0.00 held grids    single op  n=  12 100.0% right,   0.0% wrong (prec 100.0%)
+dp2_noprefit  thr 0.00 held grids    two steps  n= 124  91.9% right,   8.1% wrong (prec  91.9%)
+dp2_noprefit  thr 0.00 held all      single op  n=  72  97.2% right,   2.8% wrong (prec  97.2%)
+dp2_noprefit  thr 0.00 held all      two steps  n= 624  96.6% right,   3.4% wrong (prec  96.6%)
+dp2           thr 0.00 held words    single op  n=  16 100.0% right,   0.0% wrong (prec 100.0%)
+dp2           thr 0.00 held words    two steps  n=  60  98.3% right,   1.7% wrong (prec  98.3%)
+dp2           thr 0.00 held numbers  single op  n=  16  87.5% right,  12.5% wrong (prec  87.5%)
+dp2           thr 0.00 held numbers  two steps  n= 156  96.2% right,   3.8% wrong (prec  96.2%)
+dp2           thr 0.00 held lists    single op  n=  28 100.0% right,   0.0% wrong (prec 100.0%)
+dp2           thr 0.00 held lists    two steps  n= 284  98.6% right,   1.4% wrong (prec  98.6%)
+dp2           thr 0.00 held grids    single op  n=  12 100.0% right,   0.0% wrong (prec 100.0%)
+dp2           thr 0.00 held grids    two steps  n= 124  91.1% right,   8.9% wrong (prec  91.1%)
+dp2           thr 0.00 held all      single op  n=  72  97.2% right,   2.8% wrong (prec  97.2%)
+dp2           thr 0.00 held all      two steps  n= 624  96.5% right,   3.5% wrong (prec  96.5%)

@@ -1,0 +1,240 @@
+{"name": "c9e6f938", "solved": true, "program": "grid:mirror_h", "conf": 0.8, "kind": "recognize", "cands": ["grid:mirror_h"], "half": "check", "secs": 0.4}
+{"name": "c8cbb738", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 1.7}
+{"name": "8abad3cf", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.6}
+{"name": "ce9e57f2", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "c9f8e694", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "a61f2674", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "cbded52d", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "f25ffba3", "solved": true, "program": "fit:grid_cells", "conf": 0.75, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:flip_ud"], "half": "mine", "secs": 23.8}
+{"name": "b91ae062", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.4}
+{"name": "60b61512", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3c9b0459", "solved": true, "program": "grid:rot180", "conf": 0.8333333333333334, "kind": "recognize", "cands": ["grid:rot180", "fit:grid_cells"], "half": "mine", "secs": 2.4}
+{"name": "e3fe1151", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "890034e9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "c3e719e8", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.2}
+{"name": "49d1d64f", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.1}
+{"name": "a644e277", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.9}
+{"name": "9473c6fb", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "0a938d79", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "9172f3a0", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.2}
+{"name": "a79310a0", "solved": false, "program": "fit:grid_cells", "conf": 0.6, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:flip_ud", "fit:grid_cells . grid:rot270", "str:reverse . fit:grid_cells", "list:reverse . fit:grid_cells"], "half": "mine", "secs": 10.0}
+{"name": "3de23699", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.8}
+{"name": "a416b8f3", "solved": true, "program": "grid:tile2x1", "conf": 0.8, "kind": "recognize", "cands": ["grid:tile2x1"], "half": "check", "secs": 0.1}
+{"name": "79cce52d", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.4}
+{"name": "50846271", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6a980be1", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "bbc9ae5d", "solved": false, "program": "", "error": "invalid literal for int() with base 10: ''", "half": "mine", "secs": 0.2}
+{"name": "f8a8fe49", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "1a07d186", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "20fb2937", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.4}
+{"name": "981add89", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "97a05b5b", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 1.9}
+{"name": "25c199f5", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 2.2}
+{"name": "1efba499", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "e4888269", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3631a71a", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.1}
+{"name": "963c33f8", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "5614dbcf", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.6}
+{"name": "264363fd", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "543a7ed5", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3d588dc9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6cf79266", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "22208ba4", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "ad38a9d0", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "29ec7d0e", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "bd283c4a", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "ecb67b6d", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "11dc524f", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6430c8c4", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.5}
+{"name": "5bd6f4ac", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.8}
+{"name": "99b1bc43", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.7}
+{"name": "e3497940", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 5.1}
+{"name": "a48eeaf7", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "97999447", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "320afe60", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "8fff9e47", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.3}
+{"name": "f9012d9b", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.4}
+{"name": "1190bc91", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "d22278a0", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6ecd11f4", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 4.0}
+{"name": "fafffa47", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.4}
+{"name": "7c008303", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.7}
+{"name": "985ae207", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "3e980e27", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "a2fd1cf0", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "db93a21d", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "a65b410d", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "a5f85a15", "solved": true, "program": "fit:grid_cells", "conf": 0.8, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:rot90", "fit:grid_cells . grid:rot180", "fit:grid_cells . grid:rot270", "str:reverse . fit:grid_cells"], "half": "check", "secs": 6.5}
+{"name": "58c02a16", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "4be741c5", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.1}
+{"name": "b745798f", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "d753a70b", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "1a244afd", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "539a4f51", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 10.2}
+{"name": "31aa019c", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "aaef0977", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "9565186b", "solved": true, "program": "fit:grid_cells", "conf": 0.8333333333333334, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:flip_ud", "str:reverse . fit:grid_cells", "list:reverse . fit:grid_cells", "grid:flip_ud . fit:grid_cells"], "half": "mine", "secs": 21.7}
+{"name": "a834deea", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "2ccd9fef", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 2.5}
+{"name": "694f12f3", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "f15e1fac", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "80214e03", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 2.2}
+{"name": "d06dbe63", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "ddf7fa4f", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "1f0c79e5", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "1b59e163", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "15660dd6", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 3.0}
+{"name": "2de01db2", "solved": false, "program": "fit:grid_cells", "conf": 0.4, "kind": "learn", "cands": ["fit:grid_cells", "grid:flip_lr . fit:grid_cells"], "half": "check", "secs": 18.4}
+{"name": "2a28add5", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3ac3eb23", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "ea32f347", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "46442a0e", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 6.7}
+{"name": "9af7a82c", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.2}
+{"name": "d631b094", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.4}
+{"name": "ae3edfdc", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "f8f52ecc", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "4258a5f9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "dc433765", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "444801d8", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "54dc2872", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "508bd3b6", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "c3fa4749", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "1f642eb9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "9f5f939b", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "42f14c03", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 1.6}
+{"name": "13f06aa5", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "a3325580", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.9}
+{"name": "17b866bd", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "b2862040", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "2601afb7", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "496994bd", "solved": true, "program": "fit:grid_cells", "conf": 0.75, "kind": "learn", "cands": ["fit:grid_cells", "grid:mirror_v . grid:top_half"], "half": "mine", "secs": 0.5}
+{"name": "d07ae81c", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "902510d5", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3eda0437", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "63613498", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6aa20dc0", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "1f85a75f", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 5.6}
+{"name": "963e52fc", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 3.6}
+{"name": "57edb29d", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 4.1}
+{"name": "3af2c5a8", "solved": true, "program": "grid:mirror_v . grid:mirror_h", "conf": 0.8, "kind": "compose", "cands": ["grid:mirror_v . grid:mirror_h"], "half": "check", "secs": 0.4}
+{"name": "1c786137", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 2.9}
+{"name": "f28a3cbb", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "b548a754", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "39e1d7f9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "d43fd935", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "c61be7dc", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "f2829549", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 3.3}
+{"name": "54d82841", "solved": false, "program": "fit:grid_cells", "conf": 0.4, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:flip_lr", "fit:grid_cells . grid:flip_ud", "str:reverse . fit:grid_cells", "list:reverse . fit:grid_cells"], "half": "mine", "secs": 25.4}
+{"name": "ff28f65a", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 3.3}
+{"name": "48d8fb45", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.8}
+{"name": "996ec1f3", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 2.6}
+{"name": "a68b268e", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.5}
+{"name": "74dd1130", "solved": true, "program": "grid:transpose", "conf": 0.8333333333333334, "kind": "recognize", "cands": ["grid:transpose", "fit:grid_cells"], "half": "check", "secs": 0.5}
+{"name": "28e73c20", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "9b30e358", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "17829a00", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "9edfc990", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "f76d97a5", "solved": false, "program": "fit:grid_cells . grid:flip_ud", "conf": 0.2, "kind": "compose+learn", "cands": ["fit:grid_cells . grid:flip_ud", "str:reverse . fit:grid_cells", "list:reverse . fit:grid_cells", "grid:flip_ud . fit:grid_cells"], "half": "mine", "secs": 19.2}
+{"name": "f25fbde4", "solved": true, "program": "grid:upscale2 . grid:crop", "conf": 0.8, "kind": "compose", "cands": ["grid:upscale2 . grid:crop"], "half": "check", "secs": 0.8}
+{"name": "8e301a54", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "25e02866", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.4}
+{"name": "673ef223", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "df9fd884", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "cf5fd0ad", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.4}
+{"name": "f0f8a26d", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "52364a65", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "7837ac64", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 9.6}
+{"name": "6b9890af", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 4.0}
+{"name": "ae4f1146", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.9}
+{"name": "25d487eb", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "941d9a10", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "5c2c9af4", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "68b16354", "solved": true, "program": "grid:flip_ud", "conf": 0.8, "kind": "recognize", "cands": ["grid:flip_ud", "fit:grid_cells"], "half": "mine", "secs": 0.7}
+{"name": "8efcae92", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 3.5}
+{"name": "6773b310", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.6}
+{"name": "e9afcf9a", "solved": true, "program": "fit:grid_cells", "conf": 0.75, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:rot180", "str:reverse . fit:grid_cells", "list:reverse . fit:grid_cells", "grid:flip_lr . fit:grid_cells"], "half": "mine", "secs": 1.1}
+{"name": "50c07299", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 4411.8}
+{"name": "a8d7556c", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 4416.4}
+{"name": "fe45cba4", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "776ffc46", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6150a2bd", "solved": true, "program": "grid:rot180", "conf": 0.75, "kind": "recognize", "cands": ["grid:rot180", "fit:grid_cells"], "half": "mine", "secs": 0.7}
+{"name": "dc46ea44", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "d90796e8", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 13.3}
+{"name": "6e82a1ae", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3bd292e8", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "8dab14c2", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "007bbfb7", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.2}
+{"name": "6cbe9eb8", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 2.3}
+{"name": "e4941b18", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "a64e4611", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "b1948b0a", "solved": true, "program": "fit:grid_cells", "conf": 0.8, "kind": "learn", "cands": ["fit:grid_cells", "str:reverse . fit:grid_cells", "fit:grid_cells . grid:flip_lr", "fit:grid_cells . grid:flip_ud", "list:reverse . fit:grid_cells"], "half": "mine", "secs": 8.7}
+{"name": "8be77c9e", "solved": true, "program": "grid:mirror_v", "conf": 0.8, "kind": "recognize", "cands": ["grid:mirror_v"], "half": "mine", "secs": 0.2}
+{"name": "810b9b61", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "d2abd087", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "b0c4d837", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.6}
+{"name": "f0100645", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "4522001f", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.1}
+{"name": "fbf15a0b", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 4.9}
+{"name": "d406998b", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "95755ff2", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "beb8660c", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "1e5d6875", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "ce22a75a", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "9caf5b84", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "753ea09b", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "a1570a43", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "47c1f68c", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.7}
+{"name": "8a6d367c", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 3.7}
+{"name": "8e1813be", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.3}
+{"name": "8886d717", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "bd5af378", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "ba26e723", "solved": true, "program": "fit:grid_cells", "conf": 0.8571428571428571, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:rot180", "str:reverse . fit:grid_cells", "fit:grid_cells . grid:flip_lr", "fit:grid_cells . grid:flip_ud"], "half": "mine", "secs": 20.5}
+{"name": "67e8384a", "solved": true, "program": "grid:mirror_v . grid:mirror_h", "conf": 0.8333333333333334, "kind": "compose", "cands": ["grid:mirror_v . grid:mirror_h"], "half": "check", "secs": 0.2}
+{"name": "d364b489", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "62c24649", "solved": true, "program": "grid:mirror_v . grid:mirror_h", "conf": 0.8, "kind": "compose", "cands": ["grid:mirror_v . grid:mirror_h"], "half": "mine", "secs": 0.2}
+{"name": "9d9215db", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "538b439f", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "8d5021e8", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.3}
+{"name": "5ad4f10b", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 2.8}
+{"name": "e9614598", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "0ca9ddb6", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "85c4e7cd", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 9.2}
+{"name": "14b8e18c", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "2f767503", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "e84fef15", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 4.6}
+{"name": "7ec998c9", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "3345333e", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "668eec9a", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 2.2}
+{"name": "6c434453", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "b5bb5719", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "f1bcbc2c", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "d6542281", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "a740d043", "solved": true, "program": "fit:grid_cells . grid:crop", "conf": 0.4, "kind": "compose+learn", "cands": ["fit:grid_cells . grid:crop"], "half": "check", "secs": 0.4}
+{"name": "f8ff0b80", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.1}
+{"name": "a9f96cdd", "solved": false, "program": "fit:grid_cells", "conf": 0.3333333333333333, "kind": "learn", "cands": ["fit:grid_cells"], "half": "check", "secs": 20.5}
+{"name": "98c475bf", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "396d80d7", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "3cd86f4f", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 1.0}
+{"name": "bdad9b1f", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "56ff96f3", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "cdecee7f", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 1.2}
+{"name": "db615bd4", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "6ffe8f07", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "b190f7f5", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "check", "secs": 0.5}
+{"name": "794b24be", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 24.2}
+{"name": "7f4411dc", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "e26a3af2", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "dbc1a6ce", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "aa62e3f4", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "6cdd2623", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "253bf280", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "78e78cff", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "b6afb2da", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "50cb2852", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "cce03e0d", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 0.2}
+{"name": "178fcbfb", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "6a1e5592", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 28.2}
+{"name": "3befdf3e", "solved": false, "program": "", "timeout": true, "half": "check", "secs": 30.0}
+{"name": "82819916", "solved": false, "program": "", "timeout": true, "half": "mine", "secs": 30.0}
+{"name": "3aa6fb7a", "solved": true, "program": "fit:grid_cells", "conf": 0.5, "kind": "learn", "cands": ["fit:grid_cells", "fit:grid_cells . grid:transpose", "grid:transpose . fit:grid_cells"], "half": "mine", "secs": 25.9}
+{"name": "46f33fce", "solved": false, "program": "", "conf": 0.0, "kind": "", "cands": [], "half": "mine", "secs": 11.7}

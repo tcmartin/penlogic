@@ -1,0 +1,15 @@
+prog_small 6s
+prog_mod 41s
+prog_big 89s
+trib_like 93s
+interleave3 150s
+full         thr 0.00 prog_small    70.0% right,   0.0% wrong (prec 100.0%)
+full         thr 0.00 prog_mod      50.0% right,  15.0% wrong (prec  76.9%)
+full         thr 0.00 prog_big      20.0% right,   5.0% wrong (prec  80.0%)
+full         thr 0.00 trib_like     30.0% right,   5.0% wrong (prec  85.7%)
+full         thr 0.00 interleave3   25.0% right,  15.0% wrong (prec  62.5%)
+full+search  thr 0.00 prog_small   100.0% right,   0.0% wrong (prec 100.0%)
+full+search  thr 0.00 prog_mod      80.0% right,   0.0% wrong (prec 100.0%)
+full+search  thr 0.00 prog_big      35.0% right,   5.0% wrong (prec  87.5%)
+full+search  thr 0.00 trib_like     95.0% right,   5.0% wrong (prec  95.0%)
+full+search  thr 0.00 interleave3   25.0% right,  15.0% wrong (prec  62.5%)

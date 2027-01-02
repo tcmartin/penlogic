@@ -1,0 +1,554 @@
+{"skill": "words", "template": "rel:plural", "shots": 3, "dp2": [true, 0.8, "rel:plural"], "dp2+prior": [true, 0.8, "rel:plural"]}
+{"skill": "words", "template": "rel:plural", "shots": 3, "dp2": [true, 0.8, "rel:plural"], "dp2+prior": [true, 0.8, "rel:plural"]}
+{"skill": "words", "template": "rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:plural"], "dp2+prior": [true, 0.8571428571428571, "rel:plural"]}
+{"skill": "words", "template": "rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:plural"], "dp2+prior": [true, 0.8571428571428571, "rel:plural"]}
+{"skill": "words", "template": "str:reverse . rel:plural", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:plural"], "dp2+prior": [true, 0.8, "str:reverse . rel:plural"]}
+{"skill": "words", "template": "str:reverse . rel:plural", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:plural"], "dp2+prior": [true, 0.8, "str:reverse . rel:plural"]}
+{"skill": "words", "template": "str:reverse . rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:plural"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:plural"]}
+{"skill": "words", "template": "str:reverse . rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:plural"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:plural"]}
+{"skill": "words", "template": "str:first3 . rel:plural", "shots": 3, "dp2": [true, 0.8, "str:first3 . rel:plural"], "dp2+prior": [true, 0.8, "str:first3 . rel:plural"]}
+{"skill": "words", "template": "str:first3 . rel:plural", "shots": 3, "dp2": [true, 0.8, "str:first3 . rel:plural"], "dp2+prior": [true, 0.8, "str:first3 . rel:plural"]}
+{"skill": "words", "template": "str:first3 . rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3"], "dp2+prior": [true, 0.8571428571428571, "str:first3"]}
+{"skill": "words", "template": "str:first3 . rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3"], "dp2+prior": [true, 0.8571428571428571, "str:first3"]}
+{"skill": "words", "template": "made_suffix . rel:plural", "shots": 3, "dp2": [true, 0.8, "fit:suffix_rules . rel:plural"], "dp2+prior": [true, 0.8, "fit:suffix_rules . rel:plural"]}
+{"skill": "words", "template": "made_suffix . rel:plural", "shots": 3, "dp2": [true, 0.8, "fit:suffix_rules . rel:plural"], "dp2+prior": [true, 0.8, "fit:suffix_rules . rel:plural"]}
+{"skill": "words", "template": "made_suffix . rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:suffix_rules . rel:plural"], "dp2+prior": [true, 0.8571428571428571, "fit:suffix_rules . rel:plural"]}
+{"skill": "words", "template": "made_suffix . rel:plural", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:suffix_rules . rel:plural"], "dp2+prior": [true, 0.8571428571428571, "fit:suffix_rules . rel:plural"]}
+{"skill": "words", "template": "rel:past", "shots": 3, "dp2": [true, 0.8, "rel:past"], "dp2+prior": [true, 0.8, "rel:past"]}
+{"skill": "words", "template": "rel:past", "shots": 3, "dp2": [true, 0.8, "rel:past"], "dp2+prior": [true, 0.8, "rel:past"]}
+{"skill": "words", "template": "rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:past"], "dp2+prior": [true, 0.8571428571428571, "rel:past"]}
+{"skill": "words", "template": "rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:past"], "dp2+prior": [true, 0.8571428571428571, "rel:past"]}
+{"skill": "words", "template": "str:reverse . rel:past", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:past"], "dp2+prior": [true, 0.8, "str:reverse . rel:past"]}
+{"skill": "words", "template": "str:reverse . rel:past", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:past"], "dp2+prior": [true, 0.8, "str:reverse . rel:past"]}
+{"skill": "words", "template": "str:reverse . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:past"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:past"]}
+{"skill": "words", "template": "str:reverse . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:past"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:past"]}
+{"skill": "words", "template": "str:double . rel:past", "shots": 3, "dp2": [true, 0.8, "str:double . rel:past"], "dp2+prior": [true, 0.8, "str:double . rel:past"]}
+{"skill": "words", "template": "str:double . rel:past", "shots": 3, "dp2": [true, 0.8, "str:double . rel:past"], "dp2+prior": [true, 0.8, "str:double . rel:past"]}
+{"skill": "words", "template": "str:double . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "str:double . rel:past"], "dp2+prior": [true, 0.8571428571428571, "str:double . rel:past"]}
+{"skill": "words", "template": "str:double . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "str:double . rel:past"], "dp2+prior": [true, 0.8571428571428571, "str:double . rel:past"]}
+{"skill": "words", "template": "str:first3 . rel:past", "shots": 3, "dp2": [true, 0.8, "str:first3 . rel:past"], "dp2+prior": [true, 0.8, "str:first3 . rel:past"]}
+{"skill": "words", "template": "str:first3 . rel:past", "shots": 3, "dp2": [true, 0.8, "str:first3"], "dp2+prior": [true, 0.8, "str:first3"]}
+{"skill": "words", "template": "str:first3 . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3 . rel:past"], "dp2+prior": [true, 0.8571428571428571, "str:first3 . rel:past"]}
+{"skill": "words", "template": "str:first3 . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3 . rel:past"], "dp2+prior": [true, 0.8571428571428571, "str:first3 . rel:past"]}
+{"skill": "words", "template": "made_suffix . rel:past", "shots": 3, "dp2": [true, 0.8, "fit:suffix_rules . rel:past"], "dp2+prior": [true, 0.8, "fit:suffix_rules . rel:past"]}
+{"skill": "words", "template": "made_suffix . rel:past", "shots": 3, "dp2": [true, 0.8, "fit:suffix_rules . rel:past"], "dp2+prior": [true, 0.8, "fit:suffix_rules . rel:past"]}
+{"skill": "words", "template": "made_suffix . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:suffix_rules . rel:past"], "dp2+prior": [true, 0.8571428571428571, "fit:suffix_rules . rel:past"]}
+{"skill": "words", "template": "made_suffix . rel:past", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:suffix_rules . rel:past"], "dp2+prior": [true, 0.8571428571428571, "fit:suffix_rules . rel:past"]}
+{"skill": "words", "template": "str:upper . rel:ing", "shots": 3, "dp2": [true, 0.8, "str:upper . rel:ing"], "dp2+prior": [true, 0.8, "str:upper . rel:ing"]}
+{"skill": "words", "template": "str:upper . rel:ing", "shots": 3, "dp2": [true, 0.8, "str:upper . rel:ing"], "dp2+prior": [true, 0.8, "str:upper . rel:ing"]}
+{"skill": "words", "template": "str:upper . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "str:upper . rel:ing"], "dp2+prior": [true, 0.8571428571428571, "str:upper . rel:ing"]}
+{"skill": "words", "template": "str:upper . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "str:upper . rel:ing"], "dp2+prior": [true, 0.8571428571428571, "str:upper . rel:ing"]}
+{"skill": "words", "template": "str:reverse . rel:ing", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:ing"], "dp2+prior": [true, 0.8, "str:reverse . rel:ing"]}
+{"skill": "words", "template": "str:reverse . rel:ing", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:ing"], "dp2+prior": [true, 0.8, "str:reverse . rel:ing"]}
+{"skill": "words", "template": "str:reverse . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:ing"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:ing"]}
+{"skill": "words", "template": "str:reverse . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:ing"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . fit:suffix_rules"]}
+{"skill": "words", "template": "str:capitalize . rel:ing", "shots": 3, "dp2": [true, 0.8, "rel:ing . str:capitalize"], "dp2+prior": [true, 0.8, "rel:ing . str:capitalize"]}
+{"skill": "words", "template": "str:capitalize . rel:ing", "shots": 3, "dp2": [true, 0.8, "rel:ing . str:capitalize"], "dp2+prior": [true, 0.8, "rel:ing . str:capitalize"]}
+{"skill": "words", "template": "str:capitalize . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:ing . str:capitalize"], "dp2+prior": [true, 0.8571428571428571, "rel:ing . str:capitalize"]}
+{"skill": "words", "template": "str:capitalize . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:ing . str:capitalize"], "dp2+prior": [true, 0.8571428571428571, "rel:ing . str:capitalize"]}
+{"skill": "words", "template": "str:first3 . rel:ing", "shots": 3, "dp2": [true, 0.8, "str:first3"], "dp2+prior": [true, 0.8, "str:first3"]}
+{"skill": "words", "template": "str:first3 . rel:ing", "shots": 3, "dp2": [true, 0.8, "str:first3"], "dp2+prior": [true, 0.8, "str:first3"]}
+{"skill": "words", "template": "str:first3 . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3"], "dp2+prior": [true, 0.8571428571428571, "str:first3"]}
+{"skill": "words", "template": "str:first3 . rel:ing", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3"], "dp2+prior": [true, 0.8571428571428571, "str:first3"]}
+{"skill": "words", "template": "rel:comparative", "shots": 3, "dp2": [true, 0.8, "rel:comparative"], "dp2+prior": [true, 0.8, "rel:comparative"]}
+{"skill": "words", "template": "rel:comparative", "shots": 3, "dp2": [true, 0.8, "rel:comparative"], "dp2+prior": [true, 0.8, "rel:comparative"]}
+{"skill": "words", "template": "rel:comparative", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:comparative"], "dp2+prior": [true, 0.8571428571428571, "rel:comparative"]}
+{"skill": "words", "template": "rel:comparative", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:comparative"], "dp2+prior": [true, 0.8571428571428571, "rel:comparative"]}
+{"skill": "words", "template": "str:reverse . rel:comparative", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:comparative"], "dp2+prior": [true, 0.8, "str:reverse . rel:comparative"]}
+{"skill": "words", "template": "str:reverse . rel:comparative", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:comparative"], "dp2+prior": [true, 0.8, "list:reverse . fit:suffix_rules"]}
+{"skill": "words", "template": "str:reverse . rel:comparative", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:comparative"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:comparative"]}
+{"skill": "words", "template": "str:reverse . rel:comparative", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:comparative"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:comparative"]}
+{"skill": "words", "template": "made_suffix . rel:comparative", "shots": 3, "dp2": [true, 0.8, "fit:suffix_rules . rel:comparative"], "dp2+prior": [true, 0.8, "fit:suffix_rules . rel:comparative"]}
+{"skill": "words", "template": "made_suffix . rel:comparative", "shots": 3, "dp2": [false, 0.8, "fit:suffix_rules"], "dp2+prior": [false, 0.8, "fit:suffix_rules"]}
+{"skill": "words", "template": "made_suffix . rel:comparative", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:suffix_rules . rel:comparative"], "dp2+prior": [true, 0.8571428571428571, "fit:suffix_rules . rel:comparative"]}
+{"skill": "words", "template": "made_suffix . rel:comparative", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:suffix_rules . rel:comparative"], "dp2+prior": [true, 0.8571428571428571, "fit:suffix_rules . rel:comparative"]}
+{"skill": "words", "template": "rel:antonym", "shots": 3, "dp2": [true, 0.8, "rel:antonym"], "dp2+prior": [true, 0.8, "rel:antonym"]}
+{"skill": "words", "template": "rel:antonym", "shots": 3, "dp2": [true, 0.8, "rel:antonym"], "dp2+prior": [true, 0.8, "rel:antonym"]}
+{"skill": "words", "template": "rel:antonym", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:antonym"], "dp2+prior": [true, 0.8571428571428571, "rel:antonym"]}
+{"skill": "words", "template": "rel:antonym", "shots": 5, "dp2": [true, 0.8571428571428571, "rel:antonym"], "dp2+prior": [true, 0.8571428571428571, "rel:antonym"]}
+{"skill": "words", "template": "str:reverse . rel:antonym", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:antonym"], "dp2+prior": [true, 0.8, "str:reverse . rel:antonym"]}
+{"skill": "words", "template": "str:reverse . rel:antonym", "shots": 3, "dp2": [true, 0.8, "str:reverse . rel:antonym"], "dp2+prior": [true, 0.8, "str:reverse . rel:antonym"]}
+{"skill": "words", "template": "str:reverse . rel:antonym", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:antonym"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:antonym"]}
+{"skill": "words", "template": "str:reverse . rel:antonym", "shots": 5, "dp2": [true, 0.8571428571428571, "str:reverse . rel:antonym"], "dp2+prior": [true, 0.8571428571428571, "str:reverse . rel:antonym"]}
+{"skill": "words", "template": "str:first3 . rel:antonym", "shots": 3, "dp2": [true, 0.8, "str:first3 . rel:antonym"], "dp2+prior": [true, 0.8, "str:first3 . rel:antonym"]}
+{"skill": "words", "template": "str:first3 . rel:antonym", "shots": 3, "dp2": [true, 0.8, "str:first3 . rel:antonym"], "dp2+prior": [true, 0.8, "str:first3 . rel:antonym"]}
+{"skill": "words", "template": "str:first3 . rel:antonym", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3 . rel:antonym"], "dp2+prior": [true, 0.8571428571428571, "str:first3 . rel:antonym"]}
+{"skill": "words", "template": "str:first3 . rel:antonym", "shots": 5, "dp2": [true, 0.8571428571428571, "str:first3 . rel:antonym"], "dp2+prior": [true, 0.8571428571428571, "str:first3 . rel:antonym"]}
+{"skill": "numbers", "template": "num:succ . num:square", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:square"], "dp2+prior": [true, 0.8, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:succ . num:square", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:square"], "dp2+prior": [true, 0.8, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:succ . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:succ . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:revdigits . num:square", "shots": 3, "dp2": [true, 0.8, "num:revdigits . num:square"], "dp2+prior": [true, 0.8, "num:revdigits . num:square"]}
+{"skill": "numbers", "template": "num:revdigits . num:square", "shots": 3, "dp2": [true, 0.8, "num:revdigits . num:square"], "dp2+prior": [true, 0.8, "num:revdigits . num:square"]}
+{"skill": "numbers", "template": "num:revdigits . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:square"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:square"]}
+{"skill": "numbers", "template": "num:revdigits . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:square"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:square"]}
+{"skill": "numbers", "template": "num:cube . num:square", "shots": 3, "dp2": [true, 0.8, "num:cube . num:square"], "dp2+prior": [true, 0.8, "num:cube . num:square"]}
+{"skill": "numbers", "template": "num:cube . num:square", "shots": 3, "dp2": [true, 0.8, "num:cube . num:square"], "dp2+prior": [true, 0.8, "num:cube . num:square"]}
+{"skill": "numbers", "template": "num:cube . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:cube . num:square"], "dp2+prior": [true, 0.8571428571428571, "num:cube . num:square"]}
+{"skill": "numbers", "template": "num:cube . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:cube . num:square"], "dp2+prior": [true, 0.8571428571428571, "num:cube . num:square"]}
+{"skill": "numbers", "template": "num:ndigits . num:square", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:square"], "dp2+prior": [true, 0.8, "num:ndigits . num:square"]}
+{"skill": "numbers", "template": "num:ndigits . num:square", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:square"], "dp2+prior": [true, 0.8, "num:ndigits . num:square"]}
+{"skill": "numbers", "template": "num:ndigits . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:square"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:square"]}
+{"skill": "numbers", "template": "num:ndigits . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:square"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:square"]}
+{"skill": "numbers", "template": "affine . num:square", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:square"], "dp2+prior": [true, 0.8, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "affine . num:square", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:square"], "dp2+prior": [true, 0.8, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "affine . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "affine . num:square", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:double", "shots": 3, "dp2": [true, 0.8, "fit:affine"], "dp2+prior": [true, 0.8, "fit:affine"]}
+{"skill": "numbers", "template": "num:double", "shots": 3, "dp2": [true, 0.8, "fit:affine"], "dp2+prior": [true, 0.8, "fit:affine"]}
+{"skill": "numbers", "template": "num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine"], "dp2+prior": [true, 0.8571428571428571, "fit:affine"]}
+{"skill": "numbers", "template": "num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine"], "dp2+prior": [true, 0.8571428571428571, "fit:affine"]}
+{"skill": "numbers", "template": "num:square . num:double", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:square"], "dp2+prior": [true, 0.8, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:square . num:double", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:square"], "dp2+prior": [true, 0.8, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:square . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:square . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:square"]}
+{"skill": "numbers", "template": "num:digitsum . num:double", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:double"], "dp2+prior": [true, 0.8, "num:digitsum . num:double"]}
+{"skill": "numbers", "template": "num:digitsum . num:double", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:double"], "dp2+prior": [true, 0.8, "num:digitsum . num:double"]}
+{"skill": "numbers", "template": "num:digitsum . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum . num:double"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum . num:double"]}
+{"skill": "numbers", "template": "num:digitsum . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum . num:double"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum . num:double"]}
+{"skill": "numbers", "template": "num:triangular . num:double", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:double"], "dp2+prior": [true, 0.8, "num:triangular . num:double"]}
+{"skill": "numbers", "template": "num:triangular . num:double", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:double"], "dp2+prior": [true, 0.8, "num:triangular . num:double"]}
+{"skill": "numbers", "template": "num:triangular . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:poly2"]}
+{"skill": "numbers", "template": "num:triangular . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:poly2"]}
+{"skill": "numbers", "template": "affine . num:double", "shots": 3, "dp2": [true, 0.8, "fit:affine"], "dp2+prior": [true, 0.8, "fit:affine"]}
+{"skill": "numbers", "template": "affine . num:double", "shots": 3, "dp2": [true, 0.8, "fit:affine"], "dp2+prior": [true, 0.8, "fit:affine"]}
+{"skill": "numbers", "template": "affine . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine"], "dp2+prior": [true, 0.8571428571428571, "fit:affine"]}
+{"skill": "numbers", "template": "affine . num:double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine"], "dp2+prior": [true, 0.8571428571428571, "fit:affine"]}
+{"skill": "numbers", "template": "num:double . num:digitsum", "shots": 3, "dp2": [true, 0.8, "num:double . num:digitsum"], "dp2+prior": [true, 0.8, "num:double . num:digitsum"]}
+{"skill": "numbers", "template": "num:double . num:digitsum", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:double . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:double . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:succ . num:digitsum", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:succ . num:digitsum", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:succ . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:succ . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:revdigits . num:digitsum", "shots": 3, "dp2": [true, 0.8, "num:digitsum"], "dp2+prior": [true, 0.8, "num:digitsum"]}
+{"skill": "numbers", "template": "num:revdigits . num:digitsum", "shots": 3, "dp2": [false, 0.8, "fit:affine"], "dp2+prior": [false, 0.8, "fit:affine"]}
+{"skill": "numbers", "template": "num:revdigits . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:digitsum"]}
+{"skill": "numbers", "template": "num:revdigits . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:digitsum"]}
+{"skill": "numbers", "template": "num:triangular . num:digitsum", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:digitsum"], "dp2+prior": [true, 0.8, "num:triangular . num:digitsum"]}
+{"skill": "numbers", "template": "num:triangular . num:digitsum", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:digitsum"], "dp2+prior": [true, 0.8, "num:triangular . num:digitsum"]}
+{"skill": "numbers", "template": "num:triangular . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:triangular . num:digitsum"]}
+{"skill": "numbers", "template": "num:triangular . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:triangular . num:digitsum"]}
+{"skill": "numbers", "template": "num:ndigits . num:digitsum", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:digitsum"], "dp2+prior": [true, 0.8, "num:ndigits . num:digitsum"]}
+{"skill": "numbers", "template": "num:ndigits . num:digitsum", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:digitsum"], "dp2+prior": [false, 0.8, "num:ndigits . num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:digitsum"]}
+{"skill": "numbers", "template": "num:ndigits . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:digitsum"]}
+{"skill": "numbers", "template": "affine . num:digitsum", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "affine . num:digitsum", "shots": 3, "dp2": [true, 0.6, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.6, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "affine . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "affine . num:digitsum", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:digitsum . num:succ", "shots": 3, "dp2": [false, 0.8, "fit:affine . num:digitsum"], "dp2+prior": [false, 0.8, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:digitsum . num:succ", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:succ"], "dp2+prior": [true, 0.8, "num:digitsum . num:succ"]}
+{"skill": "numbers", "template": "num:digitsum . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:digitsum . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:digitsum"]}
+{"skill": "numbers", "template": "num:revdigits . num:succ", "shots": 3, "dp2": [true, 0.8, "num:revdigits . num:succ"], "dp2+prior": [true, 0.8, "num:revdigits . num:succ"]}
+{"skill": "numbers", "template": "num:revdigits . num:succ", "shots": 3, "dp2": [true, 0.8, "num:revdigits . num:succ"], "dp2+prior": [true, 0.8, "num:revdigits . num:succ"]}
+{"skill": "numbers", "template": "num:revdigits . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:succ"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:succ"]}
+{"skill": "numbers", "template": "num:revdigits . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:succ"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:succ"]}
+{"skill": "numbers", "template": "num:triangular . num:succ", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:succ"], "dp2+prior": [true, 0.8, "num:triangular . num:succ"]}
+{"skill": "numbers", "template": "num:triangular . num:succ", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:succ"], "dp2+prior": [true, 0.8, "num:triangular . num:succ"]}
+{"skill": "numbers", "template": "num:triangular . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:poly2"]}
+{"skill": "numbers", "template": "num:triangular . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:poly2"]}
+{"skill": "numbers", "template": "num:cube . num:succ", "shots": 3, "dp2": [true, 0.8, "num:cube . num:succ"], "dp2+prior": [true, 0.8, "num:cube . num:succ"]}
+{"skill": "numbers", "template": "num:cube . num:succ", "shots": 3, "dp2": [true, 0.8, "num:cube . num:succ"], "dp2+prior": [true, 0.8, "num:cube . num:succ"]}
+{"skill": "numbers", "template": "num:cube . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "num:cube . num:succ"], "dp2+prior": [true, 0.8571428571428571, "num:cube . num:succ"]}
+{"skill": "numbers", "template": "num:cube . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "num:cube . num:succ"], "dp2+prior": [true, 0.8571428571428571, "num:cube . num:succ"]}
+{"skill": "numbers", "template": "num:ndigits . num:succ", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:succ"], "dp2+prior": [true, 0.8, "num:ndigits . num:succ"]}
+{"skill": "numbers", "template": "num:ndigits . num:succ", "shots": 3, "dp2": [true, 0.8, "num:ndigits"], "dp2+prior": [true, 0.8, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:succ", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:succ"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:succ"]}
+{"skill": "numbers", "template": "num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:revdigits"], "dp2+prior": [true, 0.8, "num:revdigits"]}
+{"skill": "numbers", "template": "num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:revdigits"], "dp2+prior": [true, 0.8, "num:revdigits"]}
+{"skill": "numbers", "template": "num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits"]}
+{"skill": "numbers", "template": "num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits"]}
+{"skill": "numbers", "template": "num:square . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:square . num:revdigits"], "dp2+prior": [true, 0.8, "num:square . num:revdigits"]}
+{"skill": "numbers", "template": "num:square . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:square . num:revdigits"], "dp2+prior": [true, 0.8, "num:square . num:revdigits"]}
+{"skill": "numbers", "template": "num:square . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:square . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "num:square . num:revdigits"]}
+{"skill": "numbers", "template": "num:square . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:square . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "num:square . num:revdigits"]}
+{"skill": "numbers", "template": "num:digitsum . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:digitsum"], "dp2+prior": [true, 0.8, "num:digitsum"]}
+{"skill": "numbers", "template": "num:digitsum . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:digitsum"], "dp2+prior": [true, 0.8, "num:digitsum"]}
+{"skill": "numbers", "template": "num:digitsum . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum"]}
+{"skill": "numbers", "template": "num:digitsum . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum"]}
+{"skill": "numbers", "template": "num:succ . num:revdigits", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "num:succ . num:revdigits", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "num:succ . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "num:succ . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "num:triangular . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:revdigits"], "dp2+prior": [true, 0.8, "num:triangular . num:revdigits"]}
+{"skill": "numbers", "template": "num:triangular . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:revdigits"], "dp2+prior": [true, 0.8, "num:triangular . num:revdigits"]}
+{"skill": "numbers", "template": "num:triangular . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "num:triangular . num:revdigits"]}
+{"skill": "numbers", "template": "num:triangular . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "num:triangular . num:revdigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:ndigits"], "dp2+prior": [true, 0.8, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:revdigits", "shots": 3, "dp2": [true, 0.8, "num:ndigits"], "dp2+prior": [true, 0.8, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits"]}
+{"skill": "numbers", "template": "affine . num:revdigits", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "affine . num:revdigits", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "affine . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "affine . num:revdigits", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:revdigits"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:revdigits"]}
+{"skill": "numbers", "template": "num:triangular", "shots": 3, "dp2": [true, 0.8, "num:triangular"], "dp2+prior": [true, 0.8, "num:triangular"]}
+{"skill": "numbers", "template": "num:triangular", "shots": 3, "dp2": [true, 0.8, "num:triangular"], "dp2+prior": [true, 0.8, "num:triangular"]}
+{"skill": "numbers", "template": "num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:triangular"]}
+{"skill": "numbers", "template": "num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:triangular"]}
+{"skill": "numbers", "template": "num:square . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:square . num:triangular"], "dp2+prior": [true, 0.8, "num:square . num:triangular"]}
+{"skill": "numbers", "template": "num:square . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:square . num:triangular"], "dp2+prior": [true, 0.8, "num:square . num:triangular"]}
+{"skill": "numbers", "template": "num:square . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:square . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:square . num:triangular"]}
+{"skill": "numbers", "template": "num:square . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:square . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:square . num:triangular"]}
+{"skill": "numbers", "template": "num:double . num:triangular", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:triangular"], "dp2+prior": [true, 0.8, "fit:affine . num:triangular"]}
+{"skill": "numbers", "template": "num:double . num:triangular", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:triangular"], "dp2+prior": [true, 0.8, "fit:affine . num:triangular"]}
+{"skill": "numbers", "template": "num:double . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:triangular"]}
+{"skill": "numbers", "template": "num:double . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:triangular"]}
+{"skill": "numbers", "template": "num:digitsum . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:triangular"], "dp2+prior": [true, 0.8, "num:digitsum . num:triangular"]}
+{"skill": "numbers", "template": "num:digitsum . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:triangular"], "dp2+prior": [true, 0.8, "num:digitsum . num:triangular"]}
+{"skill": "numbers", "template": "num:digitsum . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum . num:triangular"]}
+{"skill": "numbers", "template": "num:digitsum . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum . num:triangular"]}
+{"skill": "numbers", "template": "num:cube . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:cube . num:triangular"], "dp2+prior": [true, 0.8, "num:cube . num:triangular"]}
+{"skill": "numbers", "template": "num:cube . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:cube . num:triangular"], "dp2+prior": [true, 0.8, "num:cube . num:triangular"]}
+{"skill": "numbers", "template": "num:cube . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:cube . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:cube . num:triangular"]}
+{"skill": "numbers", "template": "num:cube . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:cube . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:cube . num:triangular"]}
+{"skill": "numbers", "template": "num:ndigits . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:triangular"], "dp2+prior": [true, 0.8, "num:ndigits . num:triangular"]}
+{"skill": "numbers", "template": "num:ndigits . num:triangular", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:square"], "dp2+prior": [true, 0.8, "num:ndigits . num:square"]}
+{"skill": "numbers", "template": "num:ndigits . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:triangular"]}
+{"skill": "numbers", "template": "num:ndigits . num:triangular", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:triangular"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:triangular"]}
+{"skill": "numbers", "template": "num:digitsum . num:cube", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:cube"], "dp2+prior": [true, 0.8, "num:digitsum . num:cube"]}
+{"skill": "numbers", "template": "num:digitsum . num:cube", "shots": 3, "dp2": [true, 0.8, "num:digitsum . num:cube"], "dp2+prior": [true, 0.8, "num:digitsum . num:cube"]}
+{"skill": "numbers", "template": "num:digitsum . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum . num:cube"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum . num:cube"]}
+{"skill": "numbers", "template": "num:digitsum . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "num:digitsum . num:cube"], "dp2+prior": [true, 0.8571428571428571, "num:digitsum . num:cube"]}
+{"skill": "numbers", "template": "num:revdigits . num:cube", "shots": 3, "dp2": [true, 0.8, "num:revdigits . num:cube"], "dp2+prior": [true, 0.8, "num:revdigits . num:cube"]}
+{"skill": "numbers", "template": "num:revdigits . num:cube", "shots": 3, "dp2": [true, 0.8, "num:revdigits . num:cube"], "dp2+prior": [true, 0.8, "num:revdigits . num:cube"]}
+{"skill": "numbers", "template": "num:revdigits . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:cube"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:cube"]}
+{"skill": "numbers", "template": "num:revdigits . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "num:revdigits . num:cube"], "dp2+prior": [true, 0.8571428571428571, "num:revdigits . num:cube"]}
+{"skill": "numbers", "template": "num:ndigits . num:cube", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:cube"], "dp2+prior": [true, 0.8, "num:ndigits . num:cube"]}
+{"skill": "numbers", "template": "num:ndigits . num:cube", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:cube"], "dp2+prior": [true, 0.8, "num:ndigits . num:cube"]}
+{"skill": "numbers", "template": "num:ndigits . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:cube"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:cube"]}
+{"skill": "numbers", "template": "num:ndigits . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits . num:cube"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:cube"]}
+{"skill": "numbers", "template": "affine . num:cube", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:cube"], "dp2+prior": [true, 0.8, "fit:affine . num:cube"]}
+{"skill": "numbers", "template": "affine . num:cube", "shots": 3, "dp2": [true, 0.8, "fit:affine . num:cube"], "dp2+prior": [true, 0.8, "fit:affine . num:cube"]}
+{"skill": "numbers", "template": "affine . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:cube"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:cube"]}
+{"skill": "numbers", "template": "affine . num:cube", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:cube"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:cube"]}
+{"skill": "numbers", "template": "num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:ndigits"], "dp2+prior": [true, 0.8, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:ndigits"], "dp2+prior": [true, 0.8, "num:ndigits"]}
+{"skill": "numbers", "template": "num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits"]}
+{"skill": "numbers", "template": "num:square . num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:ndigits . num:square"], "dp2+prior": [true, 0.8, "num:ndigits . num:square"]}
+{"skill": "numbers", "template": "num:square . num:ndigits", "shots": 5, "dp2": [false, 0.8571428571428571, "fit:poly2"], "dp2+prior": [true, 0.8571428571428571, "num:square . num:ndigits"]}
+{"skill": "numbers", "template": "num:square . num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:square . num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:square . num:ndigits"]}
+{"skill": "numbers", "template": "num:succ . num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:succ . num:ndigits"], "dp2+prior": [true, 0.8, "num:succ . num:ndigits"]}
+{"skill": "numbers", "template": "num:succ . num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:succ . num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits . num:triangular"]}
+{"skill": "numbers", "template": "num:succ . num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . num:ndigits"]}
+{"skill": "numbers", "template": "num:revdigits . num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:ndigits"], "dp2+prior": [true, 0.8, "num:ndigits"]}
+{"skill": "numbers", "template": "num:revdigits . num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits"]}
+{"skill": "numbers", "template": "num:revdigits . num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:ndigits"]}
+{"skill": "numbers", "template": "num:triangular . num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:ndigits"], "dp2+prior": [true, 0.8, "num:triangular . num:ndigits"]}
+{"skill": "numbers", "template": "num:triangular . num:ndigits", "shots": 3, "dp2": [true, 0.8, "num:triangular . num:ndigits"], "dp2+prior": [true, 0.8, "num:triangular . num:ndigits"]}
+{"skill": "numbers", "template": "num:triangular . num:ndigits", "shots": 5, "dp2": [true, 0.8571428571428571, "num:triangular . num:ndigits"], "dp2+prior": [true, 0.8571428571428571, "num:triangular . num:ndigits"]}
+{"skill": "lists", "template": "list:sort . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:sort . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:sort . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:sort"]}
+{"skill": "lists", "template": "list:sort . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:sort"]}
+{"skill": "lists", "template": "list:unique . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:unique . list:reverse"], "dp2+prior": [true, 0.8, "list:unique . list:reverse"]}
+{"skill": "lists", "template": "list:unique . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:unique . list:reverse"], "dp2+prior": [true, 0.8, "list:unique . list:reverse"]}
+{"skill": "lists", "template": "list:unique . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:reverse"]}
+{"skill": "lists", "template": "list:unique . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:reverse"]}
+{"skill": "lists", "template": "list:max . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:max"], "dp2+prior": [true, 0.8, "list:max"]}
+{"skill": "lists", "template": "list:max . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:max"], "dp2+prior": [true, 0.8, "list:max"]}
+{"skill": "lists", "template": "list:max . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:max"], "dp2+prior": [true, 0.8571428571428571, "list:max"]}
+{"skill": "lists", "template": "list:max . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:max"], "dp2+prior": [true, 0.8571428571428571, "list:max"]}
+{"skill": "lists", "template": "list:min . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:min . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:evens . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:evens . list:reverse"], "dp2+prior": [true, 0.8, "list:evens . list:reverse"]}
+{"skill": "lists", "template": "list:evens . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:evens . list:reverse"], "dp2+prior": [true, 0.8, "list:evens . list:sortdesc"]}
+{"skill": "lists", "template": "list:evens . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:reverse"]}
+{"skill": "lists", "template": "list:evens . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:reverse"]}
+{"skill": "lists", "template": "list:cumsum . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:cumsum . list:reverse"], "dp2+prior": [true, 0.8, "list:cumsum . list:reverse"]}
+{"skill": "lists", "template": "list:cumsum . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:cumsum . list:reverse"], "dp2+prior": [true, 0.8, "list:cumsum . list:reverse"]}
+{"skill": "lists", "template": "list:cumsum . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:cumsum . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:cumsum . list:reverse"]}
+{"skill": "lists", "template": "list:cumsum . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:cumsum . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:cumsum . list:reverse"]}
+{"skill": "lists", "template": "list:diff . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:diff . list:reverse"], "dp2+prior": [true, 0.8, "list:diff . list:reverse"]}
+{"skill": "lists", "template": "list:diff . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:diff . list:reverse"], "dp2+prior": [true, 0.8, "list:diff . list:reverse"]}
+{"skill": "lists", "template": "list:diff . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:reverse"]}
+{"skill": "lists", "template": "list:diff . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:reverse"]}
+{"skill": "lists", "template": "list:map_square . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:reverse"], "dp2+prior": [true, 0.8, "list:reverse . list:map_square"]}
+{"skill": "lists", "template": "list:map_square . list:reverse", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:reverse"], "dp2+prior": [true, 0.8, "list:reverse . list:map_square"]}
+{"skill": "lists", "template": "list:map_square . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:map_square"]}
+{"skill": "lists", "template": "list:map_square . list:reverse", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:map_square"]}
+{"skill": "lists", "template": "list:sort", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:sort", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:sort"]}
+{"skill": "lists", "template": "list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:sort"]}
+{"skill": "lists", "template": "list:unique . list:sort", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sort"], "dp2+prior": [true, 0.8, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:unique . list:sort", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:unique . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:unique . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:len . list:sort", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len . list:sort", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:len . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:evens . list:sort", "shots": 3, "dp2": [true, 0.8, "list:evens . list:sort"], "dp2+prior": [true, 0.8, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:evens . list:sort", "shots": 3, "dp2": [true, 0.8, "list:evens . list:sort"], "dp2+prior": [true, 0.8, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:evens . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:evens . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:map_square . list:sort", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:sort"], "dp2+prior": [true, 0.8, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:map_square . list:sort", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:sort"], "dp2+prior": [true, 0.8, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:map_square . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:map_square . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:tail . list:sort", "shots": 3, "dp2": [true, 0.8, "list:tail . list:sort"], "dp2+prior": [true, 0.8, "list:tail . list:sort"]}
+{"skill": "lists", "template": "list:tail . list:sort", "shots": 3, "dp2": [true, 0.8, "list:tail . list:sort"], "dp2+prior": [true, 0.8, "list:tail . list:sort"]}
+{"skill": "lists", "template": "list:tail . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:tail . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:tail . list:sort"]}
+{"skill": "lists", "template": "list:tail . list:sort", "shots": 5, "dp2": [true, 0.8571428571428571, "list:tail . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:tail . list:sort"]}
+{"skill": "lists", "template": "list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:sortdesc"], "dp2+prior": [true, 0.8, "list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:sortdesc"], "dp2+prior": [true, 0.8, "list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc"]}
+{"skill": "lists", "template": "list:sort . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:sort . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:sort"], "dp2+prior": [true, 0.8, "list:sort"]}
+{"skill": "lists", "template": "list:sort . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:sort"]}
+{"skill": "lists", "template": "list:sort . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:sort"]}
+{"skill": "lists", "template": "list:unique . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:unique . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:unique . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:unique . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:sum . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:sum"], "dp2+prior": [true, 0.8, "list:sum"]}
+{"skill": "lists", "template": "list:sum . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:sum"], "dp2+prior": [true, 0.8, "list:sum"]}
+{"skill": "lists", "template": "list:sum . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum"], "dp2+prior": [true, 0.8571428571428571, "list:sum"]}
+{"skill": "lists", "template": "list:sum . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum"], "dp2+prior": [true, 0.8571428571428571, "list:sum"]}
+{"skill": "lists", "template": "list:len . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:len . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:min . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:min . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:map_double . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:sortdesc"], "dp2+prior": [true, 0.8, "list:map_double . list:sortdesc"]}
+{"skill": "lists", "template": "list:map_double . list:sortdesc", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:sortdesc"], "dp2+prior": [true, 0.8, "list:map_double . list:sortdesc"]}
+{"skill": "lists", "template": "list:map_double . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:sortdesc"]}
+{"skill": "lists", "template": "list:map_double . list:sortdesc", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:sortdesc"]}
+{"skill": "lists", "template": "list:unique", "shots": 3, "dp2": [true, 0.8, "list:unique"], "dp2+prior": [true, 0.8, "list:unique"]}
+{"skill": "lists", "template": "list:unique", "shots": 3, "dp2": [true, 0.8, "list:unique"], "dp2+prior": [true, 0.8, "list:unique"]}
+{"skill": "lists", "template": "list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:unique"]}
+{"skill": "lists", "template": "list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:unique"]}
+{"skill": "lists", "template": "list:reverse . list:unique", "shots": 3, "dp2": [false, 0.8, "list:unique . list:reverse"], "dp2+prior": [false, 0.8, "list:unique . list:reverse"]}
+{"skill": "lists", "template": "list:reverse . list:unique", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:unique"], "dp2+prior": [true, 0.8, "list:reverse . list:unique"]}
+{"skill": "lists", "template": "list:reverse . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:unique"]}
+{"skill": "lists", "template": "list:reverse . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:unique"]}
+{"skill": "lists", "template": "list:sort . list:unique", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sort"], "dp2+prior": [true, 0.8, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:unique", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sort"], "dp2+prior": [true, 0.8, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sort"]}
+{"skill": "lists", "template": "list:sortdesc . list:unique", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc . list:unique", "shots": 3, "dp2": [true, 0.8, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:sortdesc"]}
+{"skill": "lists", "template": "list:sum . list:unique", "shots": 3, "dp2": [true, 0.8, "list:sum . list:unique"], "dp2+prior": [true, 0.8, "list:sum . list:unique"]}
+{"skill": "lists", "template": "list:sum . list:unique", "shots": 3, "dp2": [true, 0.8, "list:sum . list:unique"], "dp2+prior": [true, 0.8, "list:sum . list:unique"]}
+{"skill": "lists", "template": "list:sum . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:unique"]}
+{"skill": "lists", "template": "list:sum . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:unique"]}
+{"skill": "lists", "template": "list:max . list:unique", "shots": 3, "dp2": [true, 0.8, "list:max"], "dp2+prior": [true, 0.8, "list:max"]}
+{"skill": "lists", "template": "list:max . list:unique", "shots": 3, "dp2": [true, 0.8, "list:max"], "dp2+prior": [true, 0.8, "list:max"]}
+{"skill": "lists", "template": "list:max . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:max"], "dp2+prior": [true, 0.8571428571428571, "list:max"]}
+{"skill": "lists", "template": "list:max . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:max"], "dp2+prior": [true, 0.8571428571428571, "list:max"]}
+{"skill": "lists", "template": "list:min . list:unique", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:unique", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:min . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:cumsum . list:unique", "shots": 3, "dp2": [true, 0.8, "list:cumsum . list:unique"], "dp2+prior": [true, 0.8, "list:cumsum . list:unique"]}
+{"skill": "lists", "template": "list:cumsum . list:unique", "shots": 3, "dp2": [true, 0.8, "list:cumsum . list:unique"], "dp2+prior": [true, 0.8, "list:cumsum . list:unique"]}
+{"skill": "lists", "template": "list:cumsum . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:cumsum . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:cumsum . list:unique"]}
+{"skill": "lists", "template": "list:cumsum . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:cumsum . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:cumsum . list:unique"]}
+{"skill": "lists", "template": "list:diff . list:unique", "shots": 3, "dp2": [true, 0.8, "list:diff . list:unique"], "dp2+prior": [true, 0.8, "list:diff . list:unique"]}
+{"skill": "lists", "template": "list:diff . list:unique", "shots": 3, "dp2": [true, 0.8, "list:diff . list:unique"], "dp2+prior": [true, 0.8, "list:diff . list:unique"]}
+{"skill": "lists", "template": "list:diff . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:unique"]}
+{"skill": "lists", "template": "list:diff . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:unique"]}
+{"skill": "lists", "template": "list:map_square . list:unique", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:unique"], "dp2+prior": [true, 0.8, "list:map_square . list:unique"]}
+{"skill": "lists", "template": "list:map_square . list:unique", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:unique"], "dp2+prior": [true, 0.8, "list:map_square . list:unique"]}
+{"skill": "lists", "template": "list:map_square . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:unique"]}
+{"skill": "lists", "template": "list:map_square . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:unique"]}
+{"skill": "lists", "template": "list:map_double . list:unique", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:unique"], "dp2+prior": [true, 0.8, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:map_double . list:unique", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:unique"], "dp2+prior": [true, 0.8, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:map_double . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:map_double . list:unique", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:len", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:len", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:max", "shots": 3, "dp2": [true, 0.8, "list:max"], "dp2+prior": [true, 0.8, "list:max"]}
+{"skill": "lists", "template": "list:max", "shots": 5, "dp2": [true, 0.8571428571428571, "list:max"], "dp2+prior": [true, 0.8571428571428571, "list:max"]}
+{"skill": "lists", "template": "list:max", "shots": 5, "dp2": [true, 0.8571428571428571, "list:max"], "dp2+prior": [true, 0.8571428571428571, "list:max"]}
+{"skill": "lists", "template": "list:reverse . list:evens", "shots": 3, "dp2": [true, 0.8, "list:evens . list:reverse"], "dp2+prior": [true, 0.8, "list:evens . list:reverse"]}
+{"skill": "lists", "template": "list:reverse . list:evens", "shots": 3, "dp2": [true, 0.8, "list:evens . list:reverse"], "dp2+prior": [false, 0.8, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:reverse . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:reverse"]}
+{"skill": "lists", "template": "list:reverse . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:reverse"]}
+{"skill": "lists", "template": "list:sort . list:evens", "shots": 3, "dp2": [true, 0.8, "list:evens . list:sort"], "dp2+prior": [true, 0.8, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:evens", "shots": 3, "dp2": [true, 0.8, "list:evens . list:sort"], "dp2+prior": [true, 0.8, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:sort"]}
+{"skill": "lists", "template": "list:diff . list:evens", "shots": 3, "dp2": [true, 0.8, "list:diff . list:evens"], "dp2+prior": [true, 0.8, "list:diff . list:evens"]}
+{"skill": "lists", "template": "list:diff . list:evens", "shots": 3, "dp2": [true, 0.8, "list:diff . list:evens"], "dp2+prior": [true, 0.8, "list:diff . list:evens"]}
+{"skill": "lists", "template": "list:diff . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:evens"]}
+{"skill": "lists", "template": "list:diff . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:evens"]}
+{"skill": "lists", "template": "list:map_square . list:evens", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:evens"], "dp2+prior": [true, 0.8, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:map_square . list:evens", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:evens"], "dp2+prior": [true, 0.8, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:map_square . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:map_square . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:tail . list:evens", "shots": 3, "dp2": [true, 0.8, "list:tail . list:evens"], "dp2+prior": [true, 0.8, "list:tail . list:evens"]}
+{"skill": "lists", "template": "list:tail . list:evens", "shots": 3, "dp2": [true, 0.8, "list:tail . list:evens"], "dp2+prior": [true, 0.8, "list:tail . list:evens"]}
+{"skill": "lists", "template": "list:tail . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:tail . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:tail . list:evens"]}
+{"skill": "lists", "template": "list:tail . list:evens", "shots": 5, "dp2": [true, 0.8571428571428571, "list:tail . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:tail . list:evens"]}
+{"skill": "lists", "template": "list:reverse . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:reverse . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:reverse . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:reverse . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:sort . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:cumsum"], "dp2+prior": [true, 0.8, "list:cumsum"]}
+{"skill": "lists", "template": "list:sort . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:cumsum"], "dp2+prior": [true, 0.8, "list:cumsum"]}
+{"skill": "lists", "template": "list:sort . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:cumsum"]}
+{"skill": "lists", "template": "list:sort . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:cumsum"]}
+{"skill": "lists", "template": "list:sortdesc . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:sortdesc . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:sortdesc . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:sortdesc . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:cumsum"]}
+{"skill": "lists", "template": "list:len . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:len"], "dp2+prior": [true, 0.8, "list:len"]}
+{"skill": "lists", "template": "list:len . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:len . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:len"], "dp2+prior": [true, 0.8571428571428571, "list:len"]}
+{"skill": "lists", "template": "list:min . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:first"], "dp2+prior": [false, 0.8, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:min . list:cumsum", "shots": 3, "dp2": [true, 0.8, "list:first"], "dp2+prior": [true, 0.8, "list:first"]}
+{"skill": "lists", "template": "list:min . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:first"], "dp2+prior": [true, 0.8571428571428571, "list:first"]}
+{"skill": "lists", "template": "list:min . list:cumsum", "shots": 5, "dp2": [true, 0.8571428571428571, "list:first"], "dp2+prior": [true, 0.8571428571428571, "list:first"]}
+{"skill": "lists", "template": "list:diff", "shots": 3, "dp2": [true, 0.8, "list:diff"], "dp2+prior": [true, 0.8, "list:diff"]}
+{"skill": "lists", "template": "list:diff", "shots": 3, "dp2": [true, 0.8, "list:diff"], "dp2+prior": [true, 0.8, "list:diff"]}
+{"skill": "lists", "template": "list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:diff"]}
+{"skill": "lists", "template": "list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:diff"]}
+{"skill": "lists", "template": "list:reverse . list:diff", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:diff"], "dp2+prior": [true, 0.8, "list:reverse . list:diff"]}
+{"skill": "lists", "template": "list:reverse . list:diff", "shots": 3, "dp2": [true, 0.8, "list:reverse . list:diff"], "dp2+prior": [true, 0.8, "list:reverse . list:diff"]}
+{"skill": "lists", "template": "list:reverse . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:diff"]}
+{"skill": "lists", "template": "list:reverse . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:reverse . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:diff"]}
+{"skill": "lists", "template": "list:sort . list:diff", "shots": 3, "dp2": [true, 0.8, "list:sort . list:diff"], "dp2+prior": [true, 0.8, "list:sort . list:diff"]}
+{"skill": "lists", "template": "list:sort . list:diff", "shots": 3, "dp2": [true, 0.8, "list:sort . list:diff"], "dp2+prior": [true, 0.8, "list:sort . list:diff"]}
+{"skill": "lists", "template": "list:sort . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:sort . list:diff"]}
+{"skill": "lists", "template": "list:sort . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:sort . list:diff"]}
+{"skill": "lists", "template": "list:sortdesc . list:diff", "shots": 3, "dp2": [true, 0.8, "list:sortdesc . list:diff"], "dp2+prior": [true, 0.8, "list:sortdesc . list:diff"]}
+{"skill": "lists", "template": "list:sortdesc . list:diff", "shots": 3, "dp2": [true, 0.8, "list:sortdesc . list:diff"], "dp2+prior": [true, 0.8, "list:sortdesc . list:diff"]}
+{"skill": "lists", "template": "list:sortdesc . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sortdesc . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:diff"]}
+{"skill": "lists", "template": "list:sortdesc . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sortdesc . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:diff"]}
+{"skill": "lists", "template": "list:sum . list:diff", "shots": 3, "dp2": [true, 0.8, "list:sum . list:diff"], "dp2+prior": [true, 0.8, "list:sum . list:diff"]}
+{"skill": "lists", "template": "list:sum . list:diff", "shots": 3, "dp2": [true, 0.8, "list:sum . list:diff"], "dp2+prior": [true, 0.8, "list:sum . list:diff"]}
+{"skill": "lists", "template": "list:sum . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:diff"]}
+{"skill": "lists", "template": "list:sum . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:diff"]}
+{"skill": "lists", "template": "list:len . list:diff", "shots": 3, "dp2": [true, 0.8, "fit:affine . list:len"], "dp2+prior": [true, 0.8, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:len . list:diff", "shots": 3, "dp2": [true, 0.8, "fit:affine . list:len"], "dp2+prior": [true, 0.8, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:len . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:len"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:len . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:len"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:min . list:diff", "shots": 3, "dp2": [true, 0.8, "list:min . list:diff"], "dp2+prior": [true, 0.8, "list:min . list:diff"]}
+{"skill": "lists", "template": "list:min . list:diff", "shots": 3, "dp2": [false, 0.8, "fit:affine . list:first"], "dp2+prior": [true, 0.8, "list:min . list:diff"]}
+{"skill": "lists", "template": "list:min . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:min . list:diff"]}
+{"skill": "lists", "template": "list:min . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:min . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:min . list:diff"]}
+{"skill": "lists", "template": "list:evens . list:diff", "shots": 3, "dp2": [true, 0.8, "list:evens . list:diff"], "dp2+prior": [true, 0.8, "list:evens . list:diff"]}
+{"skill": "lists", "template": "list:evens . list:diff", "shots": 3, "dp2": [true, 0.8, "list:evens . list:diff"], "dp2+prior": [true, 0.8, "list:evens . list:diff"]}
+{"skill": "lists", "template": "list:evens . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:diff"]}
+{"skill": "lists", "template": "list:evens . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:diff"]}
+{"skill": "lists", "template": "list:map_square . list:diff", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:diff"], "dp2+prior": [true, 0.8, "list:map_square . list:diff"]}
+{"skill": "lists", "template": "list:map_square . list:diff", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:diff"], "dp2+prior": [true, 0.8, "list:map_square . list:diff"]}
+{"skill": "lists", "template": "list:map_square . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:diff"]}
+{"skill": "lists", "template": "list:map_square . list:diff", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:diff"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:diff"]}
+{"skill": "lists", "template": "list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square"], "dp2+prior": [true, 0.8, "list:map_square"]}
+{"skill": "lists", "template": "list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square"], "dp2+prior": [true, 0.8, "list:map_square"]}
+{"skill": "lists", "template": "list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square"], "dp2+prior": [true, 0.8571428571428571, "list:map_square"]}
+{"skill": "lists", "template": "list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square"], "dp2+prior": [true, 0.8571428571428571, "list:map_square"]}
+{"skill": "lists", "template": "list:sort . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:sort"], "dp2+prior": [true, 0.8, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:sort"], "dp2+prior": [true, 0.8, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:sort . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:sort"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:sort"]}
+{"skill": "lists", "template": "list:sortdesc . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:sortdesc"], "dp2+prior": [true, 0.8, "list:map_square . list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:sortdesc"], "dp2+prior": [true, 0.8, "list:map_square . list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:sortdesc"]}
+{"skill": "lists", "template": "list:sortdesc . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:sortdesc"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:sortdesc"]}
+{"skill": "lists", "template": "list:sum . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:sum . list:map_square"], "dp2+prior": [true, 0.8, "list:sum . list:map_square"]}
+{"skill": "lists", "template": "list:sum . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:sum . list:map_square"], "dp2+prior": [true, 0.8, "list:sum . list:map_square"]}
+{"skill": "lists", "template": "list:sum . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:map_square"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:map_square"]}
+{"skill": "lists", "template": "list:sum . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:map_square"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:map_square"]}
+{"skill": "lists", "template": "list:min . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:min"], "dp2+prior": [true, 0.8, "list:min"]}
+{"skill": "lists", "template": "list:min . list:map_square", "shots": 5, "dp2": [false, 0.8571428571428571, "list:min"], "dp2+prior": [false, 0.8571428571428571, "list:min"]}
+{"skill": "lists", "template": "list:min . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "num:square . list:min"], "dp2+prior": [true, 0.8571428571428571, "list:min . list:map_square"]}
+{"skill": "lists", "template": "list:evens . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:evens"], "dp2+prior": [true, 0.8, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:evens . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:evens"], "dp2+prior": [true, 0.8, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:evens . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:evens . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:evens"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:evens"]}
+{"skill": "lists", "template": "list:map_double . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:map_square"], "dp2+prior": [true, 0.8, "list:map_double . list:map_square"]}
+{"skill": "lists", "template": "list:map_double . list:map_square", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:map_square"], "dp2+prior": [true, 0.8, "list:map_double . list:map_square"]}
+{"skill": "lists", "template": "list:map_double . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:map_square"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:map_square"]}
+{"skill": "lists", "template": "list:map_double . list:map_square", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:map_square"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:map_square"]}
+{"skill": "lists", "template": "list:reverse . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:reverse"], "dp2+prior": [true, 0.8, "list:map_double . list:reverse"]}
+{"skill": "lists", "template": "list:reverse . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:reverse"], "dp2+prior": [true, 0.8, "list:map_double . list:reverse"]}
+{"skill": "lists", "template": "list:reverse . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:reverse"]}
+{"skill": "lists", "template": "list:reverse . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:reverse"]}
+{"skill": "lists", "template": "list:unique . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:unique"], "dp2+prior": [true, 0.8, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:unique . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:unique"], "dp2+prior": [true, 0.8, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:unique . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:unique . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:unique"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:unique"]}
+{"skill": "lists", "template": "list:sum . list:map_double", "shots": 3, "dp2": [true, 0.8, "fit:affine . list:sum"], "dp2+prior": [true, 0.8, "fit:affine . list:sum"]}
+{"skill": "lists", "template": "list:sum . list:map_double", "shots": 3, "dp2": [true, 0.8, "fit:affine . list:sum"], "dp2+prior": [true, 0.8, "fit:affine . list:sum"]}
+{"skill": "lists", "template": "list:sum . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:sum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:sum"]}
+{"skill": "lists", "template": "list:sum . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:sum"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:sum"]}
+{"skill": "lists", "template": "list:max . list:map_double", "shots": 3, "dp2": [true, 0.8, "num:double . list:max"], "dp2+prior": [true, 0.8, "list:max . list:map_double"]}
+{"skill": "lists", "template": "list:max . list:map_double", "shots": 3, "dp2": [true, 0.8, "fit:affine . list:max"], "dp2+prior": [true, 0.8, "fit:affine . list:max"]}
+{"skill": "lists", "template": "list:max . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:max"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:max"]}
+{"skill": "lists", "template": "list:max . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:max"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:max"]}
+{"skill": "lists", "template": "list:min . list:map_double", "shots": 3, "dp2": [true, 0.8, "num:double . list:min"], "dp2+prior": [true, 0.8, "list:min . list:map_double"]}
+{"skill": "lists", "template": "list:min . list:map_double", "shots": 3, "dp2": [true, 0.8, "num:double . list:min"], "dp2+prior": [true, 0.8, "list:min . list:map_double"]}
+{"skill": "lists", "template": "list:min . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:min"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:min"]}
+{"skill": "lists", "template": "list:min . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:min"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:min"]}
+{"skill": "lists", "template": "list:evens . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double"], "dp2+prior": [true, 0.8, "list:map_double"]}
+{"skill": "lists", "template": "list:evens . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double"], "dp2+prior": [true, 0.8, "list:map_double"]}
+{"skill": "lists", "template": "list:evens . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double"], "dp2+prior": [true, 0.8571428571428571, "list:map_double"]}
+{"skill": "lists", "template": "list:evens . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double"], "dp2+prior": [true, 0.8571428571428571, "list:map_double"]}
+{"skill": "lists", "template": "list:cumsum . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:cumsum"], "dp2+prior": [true, 0.8, "list:map_double . list:cumsum"]}
+{"skill": "lists", "template": "list:cumsum . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:cumsum"], "dp2+prior": [true, 0.8, "list:map_double . list:cumsum"]}
+{"skill": "lists", "template": "list:cumsum . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:cumsum"]}
+{"skill": "lists", "template": "list:cumsum . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:cumsum"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:cumsum"]}
+{"skill": "lists", "template": "list:tail . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:tail"], "dp2+prior": [true, 0.8, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:tail . list:map_double", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:tail"], "dp2+prior": [true, 0.8, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:tail . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:tail . list:map_double", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:reverse . list:tail", "shots": 3, "dp2": [true, 0.8, "list:init . list:reverse"], "dp2+prior": [true, 0.8, "list:reverse . list:tail"]}
+{"skill": "lists", "template": "list:reverse . list:tail", "shots": 3, "dp2": [true, 0.8, "list:init . list:reverse"], "dp2+prior": [true, 0.8, "list:reverse . list:tail"]}
+{"skill": "lists", "template": "list:reverse . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:init . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:tail"]}
+{"skill": "lists", "template": "list:reverse . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:init . list:reverse"], "dp2+prior": [true, 0.8571428571428571, "list:reverse . list:tail"]}
+{"skill": "lists", "template": "list:sort . list:tail", "shots": 3, "dp2": [true, 0.8, "list:sort . list:tail"], "dp2+prior": [true, 0.8, "list:sort . list:tail"]}
+{"skill": "lists", "template": "list:sort . list:tail", "shots": 3, "dp2": [true, 0.8, "list:sort . list:tail"], "dp2+prior": [true, 0.8, "list:sort . list:tail"]}
+{"skill": "lists", "template": "list:sort . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:sort . list:tail"]}
+{"skill": "lists", "template": "list:sort . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sort . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:sort . list:tail"]}
+{"skill": "lists", "template": "list:sortdesc . list:tail", "shots": 3, "dp2": [true, 0.8, "list:sortdesc . list:tail"], "dp2+prior": [true, 0.8, "list:sortdesc . list:tail"]}
+{"skill": "lists", "template": "list:sortdesc . list:tail", "shots": 3, "dp2": [true, 0.8, "list:sortdesc . list:tail"], "dp2+prior": [true, 0.8, "list:sortdesc . list:tail"]}
+{"skill": "lists", "template": "list:sortdesc . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sortdesc . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:tail"]}
+{"skill": "lists", "template": "list:sortdesc . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sortdesc . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:sortdesc . list:tail"]}
+{"skill": "lists", "template": "list:unique . list:tail", "shots": 3, "dp2": [true, 0.8, "list:tail . list:unique"], "dp2+prior": [true, 0.8, "list:tail . list:unique"]}
+{"skill": "lists", "template": "list:unique . list:tail", "shots": 3, "dp2": [false, 0.8, "list:tail"], "dp2+prior": [false, 0.8, "list:tail"]}
+{"skill": "lists", "template": "list:unique . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:tail"]}
+{"skill": "lists", "template": "list:unique . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:unique . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:unique . list:tail"]}
+{"skill": "lists", "template": "list:sum . list:tail", "shots": 3, "dp2": [true, 0.8, "list:sum . list:tail"], "dp2+prior": [true, 0.8, "list:sum . list:tail"]}
+{"skill": "lists", "template": "list:sum . list:tail", "shots": 3, "dp2": [true, 0.8, "list:sum . list:tail"], "dp2+prior": [true, 0.8, "list:sum . list:tail"]}
+{"skill": "lists", "template": "list:sum . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:tail"]}
+{"skill": "lists", "template": "list:sum . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:sum . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:sum . list:tail"]}
+{"skill": "lists", "template": "list:len . list:tail", "shots": 3, "dp2": [true, 0.8, "fit:affine . list:len"], "dp2+prior": [true, 0.8, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:len . list:tail", "shots": 3, "dp2": [true, 0.8, "num:pred . list:len"], "dp2+prior": [true, 0.8, "list:len . list:tail"]}
+{"skill": "lists", "template": "list:len . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:len"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:len . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "fit:affine . list:len"], "dp2+prior": [true, 0.8571428571428571, "fit:affine . list:len"]}
+{"skill": "lists", "template": "list:evens . list:tail", "shots": 3, "dp2": [true, 0.8, "list:evens . list:tail"], "dp2+prior": [true, 0.8, "list:evens . list:tail"]}
+{"skill": "lists", "template": "list:evens . list:tail", "shots": 3, "dp2": [true, 0.8, "list:evens . list:tail"], "dp2+prior": [true, 0.8, "list:evens . list:tail"]}
+{"skill": "lists", "template": "list:evens . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:tail"]}
+{"skill": "lists", "template": "list:evens . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:evens . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:evens . list:tail"]}
+{"skill": "lists", "template": "list:diff . list:tail", "shots": 3, "dp2": [true, 0.8, "list:diff . list:tail"], "dp2+prior": [true, 0.8, "list:diff . list:tail"]}
+{"skill": "lists", "template": "list:diff . list:tail", "shots": 3, "dp2": [true, 0.8, "list:diff . list:tail"], "dp2+prior": [true, 0.8, "list:diff . list:tail"]}
+{"skill": "lists", "template": "list:diff . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:tail"]}
+{"skill": "lists", "template": "list:diff . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:diff . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:diff . list:tail"]}
+{"skill": "lists", "template": "list:map_square . list:tail", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:tail"], "dp2+prior": [true, 0.8, "list:map_square . list:tail"]}
+{"skill": "lists", "template": "list:map_square . list:tail", "shots": 3, "dp2": [true, 0.8, "list:map_square . list:tail"], "dp2+prior": [true, 0.8, "list:map_square . list:tail"]}
+{"skill": "lists", "template": "list:map_square . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:tail"]}
+{"skill": "lists", "template": "list:map_square . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_square . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:map_square . list:tail"]}
+{"skill": "lists", "template": "list:map_double . list:tail", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:tail"], "dp2+prior": [true, 0.8, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:map_double . list:tail", "shots": 3, "dp2": [true, 0.8, "list:map_double . list:tail"], "dp2+prior": [true, 0.8, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:map_double . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:tail"]}
+{"skill": "lists", "template": "list:map_double . list:tail", "shots": 5, "dp2": [true, 0.8571428571428571, "list:map_double . list:tail"], "dp2+prior": [true, 0.8571428571428571, "list:map_double . list:tail"]}

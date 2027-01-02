@@ -1,0 +1,21 @@
+reg tune linear5 done 148s
+reg tune sparse10 done 340s
+reg tune quad2 done 420s
+reg tune tree4 done 513s
+reg held linear8_noisy done 653s
+reg held cubic1 done 713s
+reg held relu1 done 786s
+reg held product3 done 882s
+reg held sine1 done 960s
+reg held linear20 done 1214s
+reg held sparse20_3 done 1484s
+reg held tree20_d4 done 1762s
+bool tune conj8 done 1838s
+bool tune parity6_2 done 1927s
+bool tune tree6 done 1976s
+bool held disj8 done 2043s
+bool held parity8_3 done 2143s
+bool held majority7 done 2208s
+bool held declist8 done 2267s
+bool held threshold8 done 2335s
+wrote /home/trevor/Projects/Research/nonneural-icl/results/func_rows.jsonl

@@ -1,0 +1,660 @@
+{
+ "exact": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 0.9952830188679245,
+   "wrong": 0.0047169811320754715
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 0.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.0,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.0,
+   "wrong": 0.0
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.0,
+   "wrong": 0.0
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.0,
+   "wrong": 0.010638297872340425
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.0,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.0
+  }
+ },
+ "fuzzy[glim,cos>0.35]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 0.9975786924939467,
+   "wrong": 0.002421307506053269
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 0.9875,
+   "wrong": 0.0125
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9797979797979798,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.45054945054945056,
+   "wrong": 0.27472527472527475
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.82,
+   "wrong": 0.09
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.47,
+   "wrong": 0.14
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.299
+  }
+ },
+ "fuzzy[glim,cos>0.45]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 0.9987893462469734,
+   "wrong": 0.0012106537530266344
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 0.9875,
+   "wrong": 0.0125
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9696969696969697,
+   "wrong": 0.010101010101010102
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.10989010989010989,
+   "wrong": 0.2967032967032967
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.76,
+   "wrong": 0.04
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.9787234042553191,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.23,
+   "wrong": 0.18
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.228
+  }
+ },
+ "fuzzy[glim,cos>0.55]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9595959595959596,
+   "wrong": 0.010101010101010102
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.054945054945054944,
+   "wrong": 0.16483516483516483
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.69,
+   "wrong": 0.02
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.9574468085106383,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.13,
+   "wrong": 0.09
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.133
+  }
+ },
+ "fuzzy[glim,cos>0.65]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9292929292929293,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.0,
+   "wrong": 0.054945054945054944
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.68,
+   "wrong": 0.01
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.8617021276595744,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.06,
+   "wrong": 0.02
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.064
+  }
+ },
+ "fuzzy[glimout,cos>0.35]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 0.9951573849878934,
+   "wrong": 0.004842615012106538
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9696969696969697,
+   "wrong": 0.010101010101010102
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.8351648351648352,
+   "wrong": 0.07692307692307693
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.87,
+   "wrong": 0.05
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.9680851063829787,
+   "wrong": 0.02127659574468085
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.81,
+   "wrong": 0.06
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.282
+  }
+ },
+ "fuzzy[glimout,cos>0.45]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 0.9987893462469734,
+   "wrong": 0.0012106537530266344
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9696969696969697,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.6153846153846154,
+   "wrong": 0.07692307692307693
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.79,
+   "wrong": 0.05
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.9148936170212766,
+   "wrong": 0.02127659574468085
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.79,
+   "wrong": 0.02
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.119
+  }
+ },
+ "fuzzy[glimout,cos>0.55]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 0.9987893462469734,
+   "wrong": 0.0012106537530266344
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.898989898989899,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.4065934065934066,
+   "wrong": 0.04395604395604396
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.68,
+   "wrong": 0.04
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.8617021276595744,
+   "wrong": 0.031914893617021274
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.54,
+   "wrong": 0.02
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.049
+  }
+ },
+ "fuzzy[glimout,cos>0.65]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.8686868686868687,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.14285714285714285,
+   "wrong": 0.01098901098901099
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.57,
+   "wrong": 0.02
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.8085106382978723,
+   "wrong": 0.02127659574468085
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.29,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.018
+  }
+ },
+ "fuzzy[none,cos>0.55]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.7575757575757576,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.0,
+   "wrong": 0.01098901098901099
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.56,
+   "wrong": 0.0
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.776595744680851,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.0,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.011
+  }
+ },
+ "fuzzy[q08,cos>0.35]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9797979797979798,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.5824175824175825,
+   "wrong": 0.01098901098901099
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.88,
+   "wrong": 0.0
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.7,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.017
+  }
+ },
+ "fuzzy[q08,cos>0.45]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9797979797979798,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.34065934065934067,
+   "wrong": 0.01098901098901099
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.86,
+   "wrong": 0.0
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.43,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.013
+  }
+ },
+ "fuzzy[q08,cos>0.55]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.9595959595959596,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.13186813186813187,
+   "wrong": 0.01098901098901099
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.75,
+   "wrong": 0.0
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.9361702127659575,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.17,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.012
+  }
+ },
+ "fuzzy[q08,cos>0.65]": {
+  "tune:exact": {
+   "n": 826,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:after_change": {
+   "n": 212,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:case": {
+   "n": 80,
+   "right": 1.0,
+   "wrong": 0.0
+  },
+  "tune:plural": {
+   "n": 99,
+   "right": 0.8080808080808081,
+   "wrong": 0.0
+  },
+  "tune:synA": {
+   "n": 91,
+   "right": 0.06593406593406594,
+   "wrong": 0.01098901098901099
+  },
+  "held:past": {
+   "n": 100,
+   "right": 0.61,
+   "wrong": 0.0
+  },
+  "held:ing": {
+   "n": 94,
+   "right": 0.851063829787234,
+   "wrong": 0.0
+  },
+  "held:synB": {
+   "n": 100,
+   "right": 0.05,
+   "wrong": 0.0
+  },
+  "tune:fresh": {
+   "n": 1000,
+   "right": 0.0,
+   "wrong": 0.02
+  }
+ }
+}

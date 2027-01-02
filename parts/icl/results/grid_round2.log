@@ -1,0 +1,52 @@
+tune color_map 34s
+tune border 63s
+tune checker_bg 107s
+tune ray_right 146s
+tune grow_same 213s
+held enclosed_fill 235s
+held mirror_lr 243s
+held remove_isolated 285s
+held ray_down 317s
+held size_recolor 349s
+held cross_lines 454s
+held outline 496s
+blind diag_ray 527s
+blind largest_object 554s
+blind fill_between 577s
+blind shift_right 623s
+blind corner_mark 700s
+blind two_color_swap 751s
+blind2 color_ray_down 786s
+blind2 interior_fill 827s
+blind2 row_count_fill 1010s
+blind2 voronoi_fill 1443s
+blind2 rotate90 1738s
+blind2 thicken_right 1756s
+tune threshold 0.0  96.5% right,   3.5% wrong (prec  96.5%) | no threshold  96.5% right,   3.5% wrong (prec  96.5%)
+held threshold 0.0  91.4% right,   5.4% wrong (prec  94.5%) | no threshold  91.4% right,   5.4% wrong (prec  94.5%)
+blind threshold 0.0  85.8% right,  14.2% wrong (prec  85.8%) | no threshold  85.8% right,  14.2% wrong (prec  85.8%)
+blind2 threshold 0.0  45.0% right,   7.5% wrong (prec  85.7%) | no threshold  45.0% right,   7.5% wrong (prec  85.7%)
+  blind corner_mark       97.5% right,   2.5% wrong (prec  97.5%)
+  blind diag_ray          90.0% right,  10.0% wrong (prec  90.0%)
+  blind fill_between      85.0% right,  15.0% wrong (prec  85.0%)
+  blind largest_object    85.0% right,  15.0% wrong (prec  85.0%)
+  blind shift_right       82.5% right,  17.5% wrong (prec  82.5%)
+  blind two_color_swap    75.0% right,  25.0% wrong (prec  75.0%)
+  blind2 color_ray_down    85.0% right,  15.0% wrong (prec  85.0%)
+  blind2 interior_fill     92.5% right,   7.5% wrong (prec  92.5%)
+  blind2 rotate90           0.0% right,   0.0% wrong (prec   0.0%)
+  blind2 row_count_fill     0.0% right,  15.0% wrong (prec   0.0%)
+  blind2 thicken_right     92.5% right,   7.5% wrong (prec  92.5%)
+  blind2 voronoi_fill       0.0% right,   0.0% wrong (prec   0.0%)
+  held cross_lines       97.5% right,   2.5% wrong (prec  97.5%)
+  held enclosed_fill    100.0% right,   0.0% wrong (prec 100.0%)
+  held mirror_lr        100.0% right,   0.0% wrong (prec 100.0%)
+  held outline           97.5% right,   2.5% wrong (prec  97.5%)
+  held ray_down          95.0% right,   5.0% wrong (prec  95.0%)
+  held remove_isolated   67.5% right,  10.0% wrong (prec  87.1%)
+  held size_recolor      82.5% right,  17.5% wrong (prec  82.5%)
+  tune border           100.0% right,   0.0% wrong (prec 100.0%)
+  tune checker_bg        95.0% right,   5.0% wrong (prec  95.0%)
+  tune color_map         97.5% right,   2.5% wrong (prec  97.5%)
+  tune grow_same         97.5% right,   2.5% wrong (prec  97.5%)
+  tune ray_right         92.5% right,   7.5% wrong (prec  92.5%)

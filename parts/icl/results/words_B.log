@@ -1,0 +1,3 @@
+recog: 1800 tasks in 58s -> /home/trevor/Projects/Research/nonneural-icl/results/words_recog.jsonl
+weights: 1800 tasks in 82s -> /home/trevor/Projects/Research/nonneural-icl/results/words_weights.jsonl
+recog+learn+noloo: 1800 tasks in 571s -> /home/trevor/Projects/Research/nonneural-icl/results/words_recog+learn+noloo.jsonl

@@ -1,0 +1,85 @@
+[     1s] E (384, 6656)
+[     7s] L0 norm: best prev-token head H6 att1 0.98 top1 0.99; heads with att1>0.3: 12
+[     8s] L0 neox: best prev-token head H31 att1 0.32 top1 0.29; heads with att1>0.3: 2
+[    12s] L1 norm: best prev-token head H14 att1 0.06 top1 0.06; heads with att1>0.3: 0
+[    13s] L1 neox: best prev-token head H20 att1 0.05 top1 0.05; heads with att1>0.3: 0
+[    16s] L2 norm: best prev-token head H29 att1 0.05 top1 0.06; heads with att1>0.3: 0
+[    17s] L2 neox: best prev-token head H4 att1 0.06 top1 0.07; heads with att1>0.3: 0
+[    21s] L3 norm: best prev-token head H9 att1 0.05 top1 0.05; heads with att1>0.3: 0
+[    22s] L3 neox: best prev-token head H13 att1 0.04 top1 0.04; heads with att1>0.3: 0
+[    28s] L4 norm: best prev-token head H25 att1 0.06 top1 0.06; heads with att1>0.3: 0
+[    29s] L4 neox: best prev-token head H4 att1 0.05 top1 0.04; heads with att1>0.3: 0
+[    32s] L5 norm: best prev-token head H14 att1 0.05 top1 0.05; heads with att1>0.3: 0
+[    33s] L5 neox: best prev-token head H0 att1 0.06 top1 0.08; heads with att1>0.3: 0
+[    37s] L6 norm: best prev-token head H17 att1 0.04 top1 0.05; heads with att1>0.3: 0
+[    38s] L6 neox: best prev-token head H10 att1 0.05 top1 0.06; heads with att1>0.3: 0
+[    44s] L7 norm: best prev-token head H7 att1 0.04 top1 0.06; heads with att1>0.3: 0
+[    45s] L7 neox: best prev-token head H0 att1 0.06 top1 0.07; heads with att1>0.3: 0
+[    48s] L8 norm: best prev-token head H1 att1 0.06 top1 0.06; heads with att1>0.3: 0
+[    49s] L8 neox: best prev-token head H0 att1 0.06 top1 0.07; heads with att1>0.3: 0
+[    54s] L9 norm: best prev-token head H15 att1 0.08 top1 0.09; heads with att1>0.3: 0
+[    55s] L9 neox: best prev-token head H7 att1 0.07 top1 0.07; heads with att1>0.3: 0
+[    58s] L10 norm: best prev-token head H17 att1 0.05 top1 0.06; heads with att1>0.3: 0
+[    59s] L10 neox: best prev-token head H16 att1 0.04 top1 0.03; heads with att1>0.3: 0
+[    63s] L11 norm: best prev-token head H1 att1 0.06 top1 0.07; heads with att1>0.3: 0
+[    64s] L11 neox: best prev-token head H29 att1 0.06 top1 0.06; heads with att1>0.3: 0
+[    64s] layout norm {'norm': 1.578170043971855, 'neox': 0.9224959352384147} prev heads [(0.9805613566862122, 0, 6), (0.9720204365728721, 0, 14), (0.961613360772101, 0, 7), (0.9022541084070923, 0, 31), (0.8974983124525368, 0, 19), (0.8056195393004661, 0, 3)]
+[    71s] prev-head writes ready [(0, 6), (0, 14), (0, 7), (0, 31), (0, 19), (0, 3)]
+[    87s] L1: best K-composition H15 with P[0, 3] z 0.97 top1 0.03 rank_med 68
+[   112s] L2: best K-composition H17 with P[0, 14] z 3.45 top1 0.88 rank_med 0
+[   134s] L3: best K-composition H28 with P[0, 6] z 1.02 top1 0.05 rank_med 58
+[   158s] L4: best K-composition H18 with P[0, 31] z 0.40 top1 0.00 rank_med 118
+[   182s] L5: best K-composition H4 with P[0, 6] z 2.50 top1 0.38 rank_med 2
+[   201s] L6: best K-composition H20 with P[0, 31] z 0.39 top1 0.01 rank_med 135
+[   218s] L7: best K-composition H10 with P[0, 7] z 3.01 top1 0.67 rank_med 0
+[   239s] L8: best K-composition H3 with P[0, 7] z 0.39 top1 0.01 rank_med 126
+[   262s] L9: best K-composition H24 with P[0, 6] z 2.39 top1 0.39 rank_med 2
+[   287s] L10: best K-composition H29 with P[0, 19] z 0.46 top1 0.02 rank_med 132
+[   307s] L11: best K-composition H24 with P[0, 6] z 2.19 top1 0.31 rank_med 4
+[   332s] L12: best K-composition H4 with P[0, 14] z 0.24 top1 0.00 rank_med 160
+[   355s] L13: best K-composition H27 with P[0, 19] z 0.23 top1 0.01 rank_med 164
+[   381s] L14: best K-composition H15 with P[0, 19] z 0.27 top1 0.01 rank_med 148
+[   406s] L15: best K-composition H13 with P[0, 6] z 2.77 top1 0.47 rank_med 1
+[   432s] L16: best K-composition H9 with P[0, 19] z 0.27 top1 0.00 rank_med 153
+[   451s] L17: best K-composition H11 with P[0, 6] z 0.43 top1 0.02 rank_med 143
+[   475s] L18: best K-composition H31 with P[0, 19] z 0.24 top1 0.00 rank_med 149
+[   494s] L19: best K-composition H23 with P[0, 6] z 0.29 top1 0.00 rank_med 149
+[   516s] L20: best K-composition H17 with P[0, 31] z 0.32 top1 0.01 rank_med 146
+[   540s] L21: best K-composition H3 with P[0, 31] z 0.17 top1 0.01 rank_med 174
+[   568s] L22: best K-composition H28 with P[0, 14] z 0.13 top1 0.00 rank_med 176
+[   589s] L23: best K-composition H30 with P[0, 6] z 0.37 top1 0.01 rank_med 138
+[   617s] L24: best K-composition H11 with P[0, 31] z 0.18 top1 0.01 rank_med 168
+[   630s] L25: best K-composition H26 with P[0, 6] z 0.22 top1 0.01 rank_med 161
+[   649s] L26: best K-composition H2 with P[0, 31] z 0.19 top1 0.00 rank_med 159
+[   669s] L27: best K-composition H25 with P[0, 19] z 0.18 top1 0.01 rank_med 167
+[   698s] L28: best K-composition H1 with P[0, 19] z 0.15 top1 0.00 rank_med 164
+[   716s] L29: best K-composition H5 with P[0, 31] z 0.19 top1 0.01 rank_med 160
+[   738s] L30: best K-composition H25 with P[0, 19] z 0.27 top1 0.00 rank_med 150
+[   758s] L31: best K-composition H14 with P[0, 7] z 0.32 top1 0.00 rank_med 142
+[   779s] L32: best K-composition H1 with P[0, 3] z 0.19 top1 0.01 rank_med 162
+[   798s] L33: best K-composition H3 with P[0, 7] z 0.15 top1 0.00 rank_med 174
+[   809s] L34: best K-composition H26 with P[0, 31] z 0.22 top1 0.00 rank_med 165
+[   829s] L35: best K-composition H7 with P[0, 3] z 0.19 top1 0.01 rank_med 158
+[   849s] L36: best K-composition H7 with P[0, 19] z 0.22 top1 0.01 rank_med 160
+[   867s] L37: best K-composition H12 with P[0, 7] z 0.17 top1 0.01 rank_med 165
+[   883s] L38: best K-composition H2 with P[0, 31] z 0.22 top1 0.00 rank_med 154
+[   906s] L39: best K-composition H1 with P[0, 6] z 1.40 top1 0.07 rank_med 28
+[   926s] L40: best K-composition H18 with P[0, 19] z 0.22 top1 0.00 rank_med 156
+[   939s] L41: best K-composition H23 with P[0, 6] z 0.68 top1 0.02 rank_med 90
+[   959s] L42: best K-composition H22 with P[0, 19] z 0.22 top1 0.00 rank_med 152
+[   971s] L43: best K-composition H29 with P[0, 6] z 1.54 top1 0.09 rank_med 22
+[   988s] L44: best K-composition H19 with P[0, 6] z 0.66 top1 0.02 rank_med 99
+[  1011s] L45: best K-composition H1 with P[0, 31] z 0.26 top1 0.01 rank_med 147
+[  1208s] L46: best K-composition H18 with P[0, 3] z 0.30 top1 0.01 rank_med 145
+[  1237s] L47: best K-composition H5 with P[0, 6] z 1.19 top1 0.06 rank_med 46
+[  1276s] L48: best K-composition H29 with P[0, 6] z 0.47 top1 0.01 rank_med 121
+[  1345s] L49: best K-composition H16 with P[0, 6] z 1.36 top1 0.06 rank_med 34
+[  1485s] L50: best K-composition H4 with P[0, 6] z 0.46 top1 0.01 rank_med 119
+[  1503s] L51: best K-composition H15 with P[0, 6] z 0.96 top1 0.03 rank_med 71
+[  1522s] antonym L44H16 top cue z: [('previous', 1.56), (':', 1.41), ('=', 1.27), ('copy', 1.2), ('ago', 1.19), ('->', 1.09)]
+[  1524s] plural L51H27 top cue z: [('ago', 1.68), (':', 1.51), ('=', 1.32), ('same', 1.08), ('synonym', 1.02), ('yesterday', 0.96)]
+[  1534s] past L47H9 top cue z: [('copy', 1.44), ('->', 1.29), (':', 1.28), ('previous', 1.1), ('meaning', 1.02), ('past', 0.96)]
+[  1542s] capital L40H27 top cue z: [('->', 2.2), (':', 1.72), ('next', 1.44), ('repeat', 1.43), ('same', 1.21), ('uppercase', 1.2)]
+[  1546s] ing L51H19 top cue z: [(':', 1.79), ('same', 1.31), ('->', 1.16), ('ago', 1.13), ('copy', 0.83), ('synonym', 0.8)]
+[  1548s] capitalise L51H18 top cue z: [(':', 1.77), ('->', 1.69), ('=', 1.55), ('yesterday', 1.28), ('same', 1.26), ('ago', 1.11)]
+[  1549s] done

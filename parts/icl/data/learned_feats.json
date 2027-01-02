@@ -1,0 +1,211 @@
+{
+ "ops": [
+  "arc:invert",
+  "ndi:center_of_mass_dot",
+  "grid:lines_hv",
+  "arc:keep_clast",
+  "ndi:binary_erosion4",
+  "gnp:np.diag_mask",
+  "grid:lines_h",
+  "arc:keep_c1",
+  "arc:rm_c0",
+  "grid:lines_diag",
+  "arc:keep_c0",
+  "grid:keep_largest",
+  "ndi:maximum_filter3",
+  "grid:flip_lr",
+  "grid:lines_v",
+  "gnp:fg_to_majority",
+  "gnp:np.maximum.accumulate(ax1,fwd)",
+  "grid:lines_right",
+  "arc:bbox_c",
+  "gnp:np.tril",
+  "gnp:np.maximum.accumulate(ax0,rev)",
+  "grid:symm_both",
+  "ndi:binary_dilation8",
+  "gnp:np.maximum.accumulate(ax1,rev)",
+  "arc:maj3",
+  "gnp:np.maximum.accumulate(ax0,fwd)",
+  "arc:rm_clast",
+  "grid:remove_small2",
+  "grid:symm_lr",
+  "grid:lines_down",
+  "ndi:label_keep_smallest4",
+  "grid:rot180",
+  "grid:flip_ud",
+  "gnp:np.triu",
+  "gnp:np.roll(1,ax1)",
+  "gnp:np.fliplr(np.triu)",
+  "ndi:binary_dilation4",
+  "arc:m:grav_d+rot180",
+  "arc:m:rot180+grav_d",
+  "grid:rot90"
+ ],
+ "scores": {
+  "arc:invert": [
+   0.026116399185081355,
+   41
+  ],
+  "ndi:center_of_mass_dot": [
+   0.021964450226775234,
+   74
+  ],
+  "grid:lines_hv": [
+   0.020817915445598075,
+   57
+  ],
+  "arc:keep_clast": [
+   0.020497069814815885,
+   84
+  ],
+  "ndi:binary_erosion4": [
+   0.019681145099470783,
+   77
+  ],
+  "gnp:np.diag_mask": [
+   0.019502693373194196,
+   75
+  ],
+  "grid:lines_h": [
+   0.017847666716789473,
+   51
+  ],
+  "arc:keep_c1": [
+   0.016711337738780703,
+   71
+  ],
+  "arc:rm_c0": [
+   0.016484944769210794,
+   70
+  ],
+  "grid:lines_diag": [
+   0.016215316035098445,
+   42
+  ],
+  "arc:keep_c0": [
+   0.01595662156383084,
+   71
+  ],
+  "grid:keep_largest": [
+   0.01587207417643419,
+   74
+  ],
+  "ndi:maximum_filter3": [
+   0.01582150889288769,
+   57
+  ],
+  "grid:flip_lr": [
+   0.014503331144219119,
+   34
+  ],
+  "grid:lines_v": [
+   0.014370456124203838,
+   42
+  ],
+  "gnp:fg_to_majority": [
+   0.01420380284436685,
+   52
+  ],
+  "gnp:np.maximum.accumulate(ax1,fwd)": [
+   0.013502152697763453,
+   42
+  ],
+  "grid:lines_right": [
+   0.013387769292331693,
+   45
+  ],
+  "arc:bbox_c": [
+   0.012417850151677777,
+   29
+  ],
+  "gnp:np.tril": [
+   0.012031632398988584,
+   47
+  ],
+  "gnp:np.maximum.accumulate(ax0,rev)": [
+   0.011716289112412867,
+   39
+  ],
+  "grid:symm_both": [
+   0.011709351846039343,
+   40
+  ],
+  "ndi:binary_dilation8": [
+   0.011558087418835438,
+   40
+  ],
+  "gnp:np.maximum.accumulate(ax1,rev)": [
+   0.0115204465888836,
+   38
+  ],
+  "arc:maj3": [
+   0.011260793930023227,
+   60
+  ],
+  "gnp:np.maximum.accumulate(ax0,fwd)": [
+   0.010941193490369828,
+   35
+  ],
+  "arc:rm_clast": [
+   0.010852585089761467,
+   37
+  ],
+  "grid:remove_small2": [
+   0.010839346802054317,
+   53
+  ],
+  "grid:symm_lr": [
+   0.010526167796248641,
+   41
+  ],
+  "grid:lines_down": [
+   0.010267256434790486,
+   31
+  ],
+  "ndi:label_keep_smallest4": [
+   0.010181176656675613,
+   42
+  ],
+  "grid:rot180": [
+   0.010105104555638489,
+   29
+  ],
+  "grid:flip_ud": [
+   0.009860231940895192,
+   25
+  ],
+  "gnp:np.triu": [
+   0.00983213311980216,
+   46
+  ],
+  "gnp:np.roll(1,ax1)": [
+   0.009783233577667388,
+   15
+  ],
+  "gnp:np.fliplr(np.triu)": [
+   0.009469739102556803,
+   41
+  ],
+  "ndi:binary_dilation4": [
+   0.009358467409262435,
+   33
+  ],
+  "arc:m:grav_d+rot180": [
+   0.009141385237441424,
+   29
+  ],
+  "arc:m:rot180+grav_d": [
+   0.008854405143967336,
+   27
+  ],
+  "grid:rot90": [
+   0.008803909532525182,
+   18
+  ]
+ },
+ "n_tasks": 662,
+ "sources": [
+  "barc",
+  "rearc"
+ ]
+}
