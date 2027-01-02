@@ -468,3 +468,9 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   supplement's long opening paragraphs lose the merged BM25 top-k to shorter main-index passages. Fix:
   each index keeps its own best hits (all 25 lead hits from each; k/2 passage hits from the supplement).
   With the fix (main+v2): **supplement-only recall 0.85 (lead hits 0.75), old-shard 0.88 (lead hits 0.59)**.
+- Dev checks before the freeze: set 5 (dev now; used for the "ours" thresholds) **106/114 (0.930)** vs freeze-6's
+  blind 103/113; common list 55/58 (0.948; freeze-6 49/50). Errors left on the common list: "São Paulo" from a
+  disambiguation page (now disambiguation pages support nothing), "Earth" for the largest planet (from
+  Super-Earth), "Liberty Island" for where the Statue of Liberty is.
+- **qa-freeze-8** (aab55ca). push_all.sh could not be run from this session: auto mode blocked pushing to the
+  public repo; the coordinator's push service covers it.
