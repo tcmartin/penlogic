@@ -26,7 +26,7 @@ start)
     -p MemoryMax=6G -p MemorySwapMax=1G -p OOMScoreAdjust=500 -p Nice=5 \
     -p "ExecStopPost=$HERE/tools/gpud_stopped.sh" \
     --setenv=PYTHONPATH=$HERE --setenv=PYTHONUNBUFFERED=1 --setenv=GPUD_BUDGET_MB=$NEED --working-directory=$HERE \
-    /home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh $NEED \
+    /home/trevor/Projects/Research/nonneural-lm/jobs/gpu_run.sh $NEED --self-guarded gpud \
     /srv/ai/venvs/pytorch/bin/python -m gpud.server --budget-mb $NEED --idle-exit 600 --socket $SOCK
   systemctl --user status gpud.socket --no-pager | head -4 ;;
 stop)
