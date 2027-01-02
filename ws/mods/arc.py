@@ -16,6 +16,9 @@ def solved(ws):
     if "arc" not in ws.cache and key in MEMO:
         ws.cache["arc"] = MEMO[key]
     if "arc" not in ws.cache:
+        import os, sys
+        if os.environ.get("WS_ARC_DIR") and os.environ["WS_ARC_DIR"] not in sys.path:
+            sys.path.insert(0, os.environ["WS_ARC_DIR"])        # a pinned export holding arcsolve/ (ws/pin_ext.sh)
         from arcsolve.main import solve
         demos = [(list(map(list, a)), list(map(list, b))) for a, b in ws.inputs["grid_demos"]]
         test = list(map(list, ws.inputs["grid"]))

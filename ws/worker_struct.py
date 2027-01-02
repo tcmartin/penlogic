@@ -4,7 +4,7 @@ one quantity one frame captures, reworded canonically ("Kim was handed 3 apples 
 Its own process: the models take ~420 MB."""
 import json, os, sys, warnings
 warnings.filterwarnings("ignore")
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ext", "structure")
+ROOT = os.environ.get("WS_STRUCT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "ext", "structure")
 if not os.path.exists(os.path.join(ROOT, "COMMIT")):
     ROOT = "/home/trevor/Projects/Research/nonneural-structure"
 sys.path.insert(0, ROOT)

@@ -2,7 +2,7 @@
 in the same sandbox style (isolated interpreter, no network, CPU and memory limits)."""
 import ast, json, os, subprocess, sys, tempfile, warnings
 warnings.filterwarnings("ignore")
-CODE = "/home/trevor/Projects/Research/penlogic-code"
+CODE = os.environ.get("WS_CODE_DIR") or "/home/trevor/Projects/Research/penlogic-code"   # a pinned export (ws/pin_ext.sh) or the live repo
 FREEZE = "177248f"
 FILES = ["solve.py", "synth.py", "tasks.py", "retrieve.py", "prior.py", "recur.py", "sandbox.py", "checks.py"]
 sys.path.insert(0, CODE)
