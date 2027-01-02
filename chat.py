@@ -469,7 +469,9 @@ def serve(port):
 
 
 def repl():
-    history, state = [], new_state()
+    from procedures import load, save
+    path = sys.argv[sys.argv.index("--history")+1] if "--history" in sys.argv else None
+    history, state = load(path), new_state()
     print("PenLogic chat. Ctrl-D to quit.")
     while True:
         try:
@@ -481,6 +483,7 @@ def repl():
             continue
         history.append({"role": "user", "content": line})
         text, calls = respond(history, None, state)
+        save(path, line, text)
         history.append({"role": "assistant", "content": text})
         print("penlogic>", text)
 

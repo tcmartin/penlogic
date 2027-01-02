@@ -151,6 +151,15 @@ def explicit(messages):
         from visual_lesson import handle
         return handle(messages[-1]["content"])
     text = textof(messages[-1])
+    from procedures import process
+    result = process(messages)
+    if result:
+        return result
+    if text.lower().startswith(("/sense ", "define ", "what does ")):
+        from sense_memory import handle
+        result = handle(messages)
+        if result:
+            return result
     if text.startswith("/pushsim "):
         from push_control import command
         return command(messages,text)
