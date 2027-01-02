@@ -288,3 +288,43 @@ after that one sleep, against icl-freeze-5 alone:
 
 The strings and numbers gains are forward transfer across domains of primitives that did not exist before the
 sleep. Blind stream 3 (written for this: recurring steps that need new primitives) is the real test (section 10).
+
+## 10. Blind stream 3, scored once at continual-freeze-4 (library mode) against icl-freeze-5 alone
+
+Stream 3 was written (same writer, same format) to have recurring steps that need new primitives rather than
+compositions of existing ops. `nonneural-continual-blind/stream3` (sha256 5143b08a...), runs in
+`runs-stream3/{baseline,library}`. Both runs use icl-freeze-5; each scored once.
+
+| | baseline (icl-freeze-5) | continual-freeze-4 (library mode) |
+|---|---:|---:|
+| ACC (final row) | 12.5% right, 4.2% wrong | **44.2% right, 4.2% wrong** |
+| BWT | 0 | 0.0 (no stage dropped) |
+| FWT | 0 | **+34.0** (strings +60, numbers +40, grids +40, mixed +30) |
+| online right while observing | 20.6% | 41.7% |
+| forgetting events | - | 0 |
+| tasks gained / lost vs baseline | - | 38 / 0, no new wrong answer |
+
+Final row per stage (right %): lists 40 -> 60, strings 0 -> 60, numbers 20 -> 60, grids 0 -> 40, words 15 -> 15,
+mixed 0 -> 30.
+
+**What did it:** almost everything came from the first sleep, after the lists stage (the R matrix is constant from
+row 1 on). Three steps learned on lists carried to every later domain: "outside-in order" (first, last, second,
+second-to-last, ...) was *synthesised*: the icl search solved 0 of its 6 lists episodes, the grammar search found
+it in the refused episodes; "reverse blocks of 3" and "running records" were solved by icl on lists and
+consolidated. Lifted, they answered the letters, digits, grid-rows/columns versions of the same steps (strings
+0 -> 60, numbers 20 -> 60, grids 0 -> 40) and half the mixed stage's compositions ("records then outside-in" 100%,
+a grid composition 50%), before any of those domains had been seen.
+
+**What did not:**
+- Later sleeps synthesised nothing: "group by frequency", "rotate the vowels / odd digits among themselves",
+  "count inversions", "sum of digit factorials" are outside the grammar (a stable sort by a computed key, a
+  rotation of a selected subsequence, pair counting, a map followed by a fold over digits). The grammar covers
+  what I anticipated; a step of a new *kind* is still out of reach.
+- The pooled in-context ridge fits never produced a validated cluster (0 of 16-57 clusters passed
+  leave-one-episode-out), consistent with the icl agent's finding that these linear fits rarely generalise.
+- Words: no change (15%), and the wrong rate there (20%) is icl's own.
+- Cost: sleeps took 4-24 minutes; test solves 11-13 s each at load ~30 (icl-freeze-5 is slower than freeze-4).
+
+**Caveats:** the grammar was written after I saw stream 2 (move-to-front, swap halves, insert between) and
+before stream 3 existed; outside-in orderings were in it from the start. One blind stream of 120 tests; each
+family is 4 tests, so family-level numbers are coarse.
