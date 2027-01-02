@@ -588,3 +588,23 @@ The 40 s budget is now a hard stop inside the state expansion, every fitter, the
 leave-one-out. On the 435 dev tasks the slowest took 37 s (round 6: seven tasks over 60 s). Profile of a slow
 grid task (40 s): state expansion 22 s, of which op calls 14 s (the ARC symmetry search alone 6 s); the
 cell-rule learner 18 s. No single operation kind dominates, so a GPU hybrid inside states() is not built.
+
+## R7.4 Fresh blind families, round 7 (690 tasks, 46 families, separate agent), scored once
+Cells: right / wrong / weighted (right - 2 x wrong), %.
+
+| Skill | icl-freeze-5 | cand-7 (= icl-freeze-6) |
+|---|---|---|
+| grids | 23.9 / 0.0 / 23.9 | 23.9 / 0.0 / 23.9 |
+| lists | 20.7 / 1.3 / 18.0 | **30.0 / 0.0 / 30.0** |
+| words | 45.8 / 7.5 / 30.8 | 45.8 / 7.5 / 30.8 |
+| numbers | 61.7 / 6.7 / 48.3 | 61.7 / 6.7 / 48.3 |
+| sequences | 49.2 / 11.7 / 25.8 | **51.7 / 9.2 / 33.3** |
+| **all** | **38.0 / 4.8 / 28.4** | **40.4 / 4.1 / 32.3** |
+
+The candidate beats freeze-5 on the weighted score (32.3 vs 28.4) and is frozen as **icl-freeze-6**.
+- The whole gain is two families: number of runs 7 -> 100% (13 -> 0% wrong, from the list grammar's run
+  statistics) and count without digit d 53 -> 73% right (27 -> 7% wrong, from the predicate grammar for filtered
+  naturals). The dev gains on the analysed families (lists 44 -> 93%, sequences 64 -> 80%) mostly did not carry over:
+  the grammars cover the kinds I saw, and round 7 brought other kinds.
+- Latency: no task over 60 s (slowest 42.6 s); freeze-5 had 11 over 60 s (slowest 83 s).
+- Grids stayed at 23.9% with 0 wrong: round 7's grid families needed operations neither pool has.
