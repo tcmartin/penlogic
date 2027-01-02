@@ -9,13 +9,24 @@ from pathlib import Path
 HERE = Path(__file__).parent
 PY = os.environ.get("WS_PYTHON", sys.executable)
 _W = {}
+
+
+def _part_python(name):
+    """A part that needs its own interpreter (parts/<name>/.venv, linked by tools/link_data.sh)."""
+    def f():
+        p = HERE.parent / "parts" / name / ".venv" / "bin" / "python"
+        return str(p) if p.exists() else PY
+    return f
+
+
+PYS = {"worker_code.py": _part_python("code")}     # code-freeze-6's pipeline needs Python 3.10+
 MEMO = {}
 
 
 MEM_LIMIT = int(os.environ.get("WS_WORKER_MEM_MB", "1500")) << 20
 
 
-AS_MB = {"worker_imagenet.py": 8000, "worker_qa.py": 65000}   # qa: its index server maps a large index     # torch reserves a large address space; its resident memory is ~0.5 GB
+AS_MB = {"worker_imagenet.py": 8000, "worker_qa.py": 65000, "worker_code.py": 3000}   # qa: its index server maps a large index     # torch reserves a large address space; its resident memory is ~0.5 GB
 
 
 def _limit(script=None):
@@ -33,7 +44,7 @@ class Worker:
 
     def start(self):
         env = dict(os.environ, PYTHONHASHSEED="0", PYTHONWARNINGS="ignore")
-        self.p = subprocess.Popen([PY, str(HERE / self.script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.p = subprocess.Popen([PYS.get(self.script, lambda: PY)(), str(HERE / self.script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, text=True, env=env, preexec_fn=lambda: _limit(self.script))
         self.info = self._read(120)
 

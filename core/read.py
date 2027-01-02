@@ -242,7 +242,7 @@ def read_pairs(text):
 
 
 FN = re.compile(r"\b([A-Za-z]\w{0,12})\s*\(\s*([^()]{1,200}?)\s*\)\s*(?:(?:should|will|would|must)\s+)?"
-                r"(?:=|==|is|equals|returns?|gives?|outputs?|becomes?|->|→|be)\s*")
+                r"(?:==|=|is|equals|returns?|gives?|outputs?|becomes?|->|→|be)\s*")
 
 
 def read_calls(text):
@@ -419,6 +419,50 @@ def read_print(text):
     return Task("print", code=code.strip("\n"), rest=text.replace(code, " "), form="print")
 
 
+# ---------------------------------------------------------------------------- write a function
+WRITE = re.compile(r"\b(?:write|implement|code(?: up)?|create|make|give me|need|want|define|build)\b[^.?!\n]{0,80}?"
+                   r"\b(?:function|program|method|def|procedure|routine|one-liner)\b", re.I)
+LINE = re.compile(r"^\s*(?:[-*•]\s*)?(.+?)\s*(?:=>|->|→|⇒|gives|returns|==)\s*(.+?)\s*$")
+
+
+def read_function(text):
+    """'Write a function f that ... f(x) should return y' and 'input => output' example lines: a program to write."""
+    if not WRITE.search(text):
+        return None
+    pairs, _, _ = read_calls(text)
+    exs = [(list(a), b) for _, _, a, b in pairs]
+    name = None
+    m = re.search(r"\bfunction\s+(?:called\s+|named\s+)?`?([A-Za-z_]\w*)`?\s*(?:\(|that|which|to|,|:|\s)", text)
+    if m and m.group(1).lower() not in ("that", "which", "to", "in", "for", "called", "named", "the", "a", "python", "f"):
+        name = m.group(1)
+    if pairs:
+        cm = FN.search(text)
+        name = cm.group(1) if cm else name
+    if len(exs) < 2:
+        exs = []
+        for ln in text.split("\n"):
+            lm = LINE.match(ln)
+            if not lm:
+                continue
+            args, out = _args(lm.group(1)), _lit2(lm.group(2))
+            if args is None or out is _BAD:
+                continue
+            exs.append((list(args), out))
+    if len(exs) < 2 or len({len(a) for a, _ in exs}) != 1:
+        return None
+    return Task("function", [(_plain(a), _plain(b)) for a, b in exs], None, rest=text, code=name or "f", form="function")
+
+
+_BAD = object()
+
+
+def _lit2(s):
+    try:
+        return ast.literal_eval(s.strip().rstrip(".,;"))
+    except (ValueError, SyntaxError, MemoryError, RecursionError):
+        return _BAD
+
+
 # ---------------------------------------------------------------------------- the reader
 MODIFY = re.compile(r"\b(?:double|doubled|twice|triple|half|halve|add|added|plus|minus|subtract|times|multipl\w*|divid\w*|"
                     r"squared?|cubed?|sum|total|reverse\w*|backwards|sort\w*|count\w*|how many|letters?|vowels?|then|"
@@ -440,6 +484,10 @@ def read(text):
     if t:
         t.safe = True
         return t
+    t = read_function(text)
+    if t:
+        t.safe = True          # the words around the examples are the specification here
+        return t
     g = read_grid_blocks(text) or read_grid_literals(text)
     if g:
         demos, test, rest = g
@@ -452,4 +500,27 @@ def read(text):
     if t:
         t.safe = _safe(t.rest)
         return t
+    t = read_equation(text)
+    if t:
+        t.safe = _safe(t.rest)
+        return t
     return None
+
+
+# ---------------------------------------------------------------------------- equations
+EQTOK = r"(?:\d+(?:\.\d+)?|(?<![A-Za-z])[a-z](?![A-Za-z])|[-+*/^()×÷. ])+"
+EQ = re.compile(r"(?:\bsolve\b(?:\s+for\s+([a-z])\b)?|\bfind\s+([a-z])\b|\bwhat\s+is\s+([a-z])\b|\bvalue\s+of\s+([a-z])\b)"
+                r"[^=\n]{0,40}?(" + EQTOK + "=" + EQTOK + r")\s*(?:[?.!,]|$)", re.I | re.M)
+
+
+def read_equation(text):
+    """'Solve 2(x + 1) = 22', 'find x if 3x - 4 = 11', 'what is y when 5y = 35?': one equation, one unknown letter."""
+    m = EQ.search(text)
+    if not m:
+        return None
+    eq = m.group(5).strip()
+    letters = set(re.findall(r"(?<![A-Za-z])([a-z])(?![A-Za-z])", eq))
+    var = next((g for g in m.groups()[:4] if g), None) or (letters.pop() if len(letters) == 1 else None)
+    if not var or re.search(r"[A-Za-z]{2,}", eq) or letters - {var}:
+        return None
+    return Task("equation", query=eq, code=var, rest=text.replace(m.group(0), " "), form="equation")

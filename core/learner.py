@@ -28,11 +28,12 @@ def domain_of(v):
 
 def solve(examples, query, timeout=120):
     """Answer from the library plus ICL; stores the episode. {'answer','confidence','refused','program','kind','version'}"""
-    return _worker().call("solve", timeout=timeout, examples=examples, query=query, domain=domain_of(query))
+    # not memoised: the same request can get a better answer after a sleep
+    return _worker()._call("solve", timeout=timeout, examples=examples, query=query, domain=domain_of(query))
 
 
 def next_term(seq, timeout=120):
-    return _worker().call("next", timeout=timeout, seq=seq)
+    return _worker()._call("next", timeout=timeout, seq=seq)
 
 
 def teach(examples, query, answer):

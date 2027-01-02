@@ -38,6 +38,26 @@ def unidentified(examples, query, program):
     return len(nd) == 1 and len(str(abs(query))) not in nd
 
 
+def equation(eq, var):
+    """Solve one equation in one unknown with SymPy (implicit multiplication: 2(x + 1), 3x); the solution is
+    substituted back and must be unique and exact."""
+    try:
+        import sympy as sp
+        from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application, convert_xor
+        tr = standard_transformations + (implicit_multiplication_application, convert_xor)
+        lhs, rhs = eq.split("=", 1)
+        x = sp.Symbol(var)
+        L, R = parse_expr(lhs, transformations=tr, local_dict={var: x}), parse_expr(rhs, transformations=tr, local_dict={var: x})
+        sols = [s for s in sp.solve(sp.Eq(L, R), x) if s.is_real]
+        if len(sols) != 1 or sp.simplify((L - R).subs(x, sols[0])) != 0:
+            return {"value": None, "n": len(sols)}
+        v = sp.nsimplify(sols[0])
+        val = int(v) if v.is_Integer else (float(v) if v.is_Rational and v.q in (2, 4, 5, 8, 10, 20, 25, 50, 100) else str(v))
+        return {"value": val, "n": 1}
+    except Exception as e:
+        return {"value": None, "error": type(e).__name__}
+
+
 def solve(task):
     """-> {'answer': value|None, 'reply': str|None, 'route': str, 'evidence': {...}}"""
     t0 = time.time()
@@ -48,6 +68,17 @@ def solve(task):
         out = r["stdout"].rstrip("\n")
         if r["ok"] and out.strip() and decide.answer("print:ok", 0.95):
             ans = out
+    elif task.kind == "function":
+        from ws import workers
+        r = workers.get("code")._call("write6", timeout=300, examples=task.examples, description=task.rest, name=task.code)
+        ev = {k: r.get(k) for k in ("p_right", "refused", "source", "n", "error")}
+        if r.get("code") and not r.get("refused") and not r.get("error") and decide.answer("function:freeze6", 0.8):
+            ans = "```python\n" + r["code"].replace("\r\n", "\n").strip() + "\n```"
+    elif task.kind == "equation":
+        r = equation(task.query, task.code)
+        ev = r
+        if r.get("value") is not None and decide.answer("equation:checked", 0.97):
+            ans = r["value"]
     elif task.kind == "sequence":
         r = learner.next_term(task.query)
         ev = {k: r.get(k) for k in ("answer", "confidence", "refused", "program", "error")}
@@ -84,5 +115,5 @@ def solve(task):
         elif la is not None and arc_sure:
             route = "grid:conflict"                   # two confident routes disagree: refuse
     ev["seconds"] = round(time.time() - t0, 1)
-    return {"answer": ans, "reply": None if ans is None else (ans if isinstance(ans, str) and task.kind == "print" else show(ans)),
+    return {"answer": ans, "reply": None if ans is None else (ans if isinstance(ans, str) and task.kind in ("print", "function") else show(ans)),
             "route": route, "evidence": ev}

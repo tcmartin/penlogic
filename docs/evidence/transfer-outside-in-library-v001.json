@@ -1,0 +1,49 @@
+{
+ "active": [
+  "L0",
+  "L1",
+  "L2",
+  "L3",
+  "L4",
+  "L5",
+  "L6"
+ ],
+ "bits": {
+  "lib:L0": 3.0,
+  "lib:L1": 8.585,
+  "lib:L2": 8.585,
+  "lib:L3": 8.585,
+  "lib:L4": 8.585,
+  "lib:L5": 8.585,
+  "lib:L6": 8.585
+ },
+ "costs": {
+  "lg:perm:odd_first": 0.022262943855309168,
+  "lg:perm:swap_ends": 0.022262943855309168,
+  "mit:more_itertools.circular_shifts()|last": 0.022262943855309168
+ },
+ "counts": {
+  "born": {
+   "L0": 1,
+   "L1": 1,
+   "L2": 1,
+   "L3": 1,
+   "L4": 1,
+   "L5": 1,
+   "L6": 1
+  },
+  "stage": 1,
+  "verified_programs": 6
+ },
+ "gate": {
+  "attempts": 1,
+  "items": 2,
+  "stage": 1
+ },
+ "icl_commit": "freeze-6",
+ "note": "",
+ "parent": "v000",
+ "rep": null,
+ "vid": "v001-s1-a0",
+ "weights": {}
+}

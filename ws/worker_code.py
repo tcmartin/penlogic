@@ -50,13 +50,39 @@ def run(code, name, args, timeout=5.0):
         return {"value": None, "error": "unreadable output"}
 
 
+_R6 = []
+
+
+def write6(examples, description, name="f", budget=10.0):
+    """code-freeze-6's full pipeline (candidates, ranker, verifier, calibrated refusal at P(right) 2/3), as in
+    parts/code/run_eval2.py --round6; the tables load on the first call. {'code', 'p_right', 'refused', 'source'}"""
+    import run_eval2, solve2, tasks as T
+    if not _R6:
+        run_eval2._init({"round6": True, "budget": budget, "sketch": 4})
+        _R6.append(True)
+    exs = [T.Example(tuple(args), out) for args, out in examples]
+    arity = len(exs[0].args)
+    params = [f"arg{i}" for i in range(arity)]
+    t = T.Task(bench="mbpp", task_id="chat", split="chat", prompt=description, name=name, params=params,
+               annotations={p: None for p in params}, returns=None, description=description, examples=exs, hidden={})
+    cands = solve2.all_candidates(t, budget=budget, prior=run_eval2._PRIOR, retriever=run_eval2._RETR, sketch_budget=4)
+    cands.sort(key=lambda c: c["code"])
+    best, scored = solve2.choose(t, cands)
+    if best is None:
+        return {"code": None, "refused": True, "n": len(scored)}
+    p = solve2.p_right(t, [best] + [c for c in scored if c is not best])
+    thr = (solve2.abstain_model() or {}).get("__threshold", 2 / 3)
+    return {"code": best["code"], "p_right": p, "refused": p is not None and p < thr, "source": best["source"],
+            "n": len(scored)}
+
+
 def main():
     print(json.dumps({"ready": True, "frozen": frozen}), flush=True)
     for line in sys.stdin:
         req = json.loads(line)
         try:
             m = req.pop("method")
-            out = {"write": write, "run": run}[m](**req)
+            out = {"write": write, "run": run, "write6": write6}[m](**req)
         except (Exception, MemoryError) as e:
             out = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(json.dumps(out), flush=True)

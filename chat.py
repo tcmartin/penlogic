@@ -346,6 +346,18 @@ def _respond(messages, tools_spec=None, state=None):
         if out:
             return out, []
     out, calls = _structured(messages, tools_spec, state)
+    if not calls and not tools_spec and out.startswith("I can't answer") and os.environ.get("PENLOGIC_CORE", "1") != "0":
+        try:
+            _site()
+            from core.facts import answer as fact
+            r = fact(messages)
+        except Exception as e:
+            r = None
+            _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
+        if r:
+            _ROUTE.update(r[1])
+            if r[0]:
+                return r[0], []
     if not calls and not tools_spec and out.startswith("I can't answer"):
         evidence = general(messages)
         if evidence:
