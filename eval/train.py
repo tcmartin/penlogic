@@ -39,7 +39,7 @@ def is_gold(text, answers):
 
 FEATS = ["support", "arts", "rel_support", "prox", "win", "adj", "proxwin", "good_sents", "rank", "bm25", "inq", "lead",
          "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q", "gz_match", "gz_clash", "ctx_person", "first_name", "ctx_place", "demonym", "ev_done", "ev_prox", "ev_adj", "ev_n", "fr_pred", "fr_slot", "fr_agree", "fr_all", "fr_wrong", "fr_done", "fr_q", "lead_title", "lead_cov", "same_name_page", "pp_cov", "sup", "fr_conflict"]
-CONF = ["p1", "margin", "z1", "prox1", "type1", "support1", "win1", "ncand", "gz1", "subj1"]
+CONF = ["p1", "margin", "z1", "prox1", "type1", "support1", "win1", "ncand", "gz1", "subj1", "q_lower", "lead1", "pp1", "fr1"]
 
 
 def collect(out, files):
@@ -89,11 +89,12 @@ def fit(pkls, tune_frac=0.35, seed=0):
     train = [r for r in rows if r["id"] not in tune_ids]
     tune = [r for r in rows if r["id"] in tune_ids]
     # relabel strictly from stored candidate text (collect may have used a looser rule)
-    gold = {}
+    gold, qtext = {}, {}
     for fn in ("dev/dev.jsonl", "dev/synth.jsonl", "dev/set2.jsonl", "dev/set3.jsonl", "dev/tqa_train.jsonl", "dev/nq_train.jsonl"):
         for l in open(fn):
             it = json.loads(l)
             gold[it["id"]] = it["answers"]
+            qtext[it["id"]] = it["question"]
     for r in rows:
         r["cands"] = [(f, int(is_gold(t, gold.get(r["id"], []))), t) for f, _, t in r["cands"]]
     # pairwise (RankSVM-style) logistic: positive minus negatives within a question
@@ -133,7 +134,8 @@ def fit(pkls, tune_frac=0.35, seed=0):
                 o.lab = c[1]
                 cl.append(o)
             rank.softmax_scores(cl)
-            out.append((rank.conf_feats(cl), cl[0].lab))
+            t = qtext.get(r["id"], "")
+            out.append((rank.conf_feats(cl, 0.0 if __import__("re").search(r"[A-Z]", t.strip()[1:]) else 1.0), cl[0].lab))
         return out
     # calibrate on real (hand-written) questions only: synthetic ones are easier and would inflate confidence
     tt = tops([r for r in train if r["id"].startswith(("d", "b2", "b3", "tq", "nq"))] if os.environ.get("CAL_HAND", "1") == "1" else train)

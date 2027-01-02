@@ -60,14 +60,16 @@ def score_cands(cl, qclass="factoid", atype="THING"):
     return softmax_scores(cl)
 
 
-def conf_feats(cl):
+def conf_feats(cl, lower=0.0):
     if not cl:
         return None
     f = cl[0].feats
+    lower = f.get("q_lower", lower)
     z2 = cl[1].feats["z"] if len(cl) > 1 else f["z"] - 5
     return {"p1": f["score"], "margin": min(5.0, f["z"] - z2), "z1": f["z"], "prox1": f.get("prox", 0), "type1": f.get("type", 0),
             "support1": f.get("support", 0), "win1": f.get("win", 0), "ncand": math.log1p(len(cl)),
-            "gz1": f.get("gz_match", 0), "subj1": f.get("subj_prox", 0)}
+            "gz1": f.get("gz_match", 0), "subj1": f.get("subj_prox", 0), "q_lower": lower,
+            "lead1": f.get("lead_title", 0), "pp1": f.get("pp_cov", 0), "fr1": f.get("fr_all", 0)}
 
 
 def confidence(cl, part="conf"):

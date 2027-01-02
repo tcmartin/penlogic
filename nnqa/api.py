@@ -125,6 +125,8 @@ def factoid_core(q):
     if not cl:
         return None, "no candidate of the asked type"
     F.featurize(q, cl, hits, subj, leads)
+    for c in cl:
+        c.feats["q_lower"] = getattr(q, "_lower", 0.0)
     # first pass ranks, then supporting-evidence search for the leaders, then the final rank
     for c in cl:
         c.feats["z"] = rank.zscore({k: v for k, v in c.feats.items() if not k.startswith(("ev_", "fr_"))}, "cand1" if "cand1" in rank.model() else "cand")
@@ -1365,8 +1367,10 @@ def truecase(question):
 
 
 def answer(question, options=None):
+    lower = 0.0 if re.search(r"[A-Z]", question.strip()[1:]) else 1.0
     question = truecase(question)
     q = classify(question)
+    q._lower = lower
     if options:
         q.options = list(options)
         q.qclass = "choice"
