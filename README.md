@@ -1,5 +1,19 @@
 # PenLogic
 
+[Learning from examples, reading and experiments](LEARNING.md)
+
+[Continual learning, targeted feedback and portable v3](CONTINUAL.md)
+
+[Compact Glimmer weights, fast recovery and simulated control](FOLD.md)
+
+[Visual lessons and optional JEPA encoder](VISUAL-LESSONS.md)
+
+[Transferring noun categories to verbs and following user rules](RELATION-TRANSFER.md)
+
+[Learning from Glimmer weights and new examples](GLIMMER.md)
+
+[Offline reading, writing and chat setup](OPEN-CHAT.md)
+
 [Delayed rewards, sacrifice tests, MMLU and ARC-AGI results](HORIZON.md)
 
 [Adaptive chat, strategy, Python and games](ADAPTIVE.md)
