@@ -119,7 +119,7 @@ def core(tin, tout, qs, t0, budget, add, tag=""):
 
 
 PIECES = True
-SWITCH = True
+SWITCH = False   # measured: on, it cost blind set 3 two tasks and the proxy 0.2 (time taken from the depth-3 stage)
 ICLPROG = False   # measured separately (candidate with it on)
 TRANSPOSE = True
 NORM_SHARE = 0.5
