@@ -1,0 +1,10 @@
+training 1269 held out 159 final False
+shorter word broader 60 ties 24
+earlier token broader 102
+aligned input direction 110 parent 70
+aligned old direction 122 parent 101
+aligned all direction 122 parent 113
+direction by channel [110, 119, 88, 106, 103, 103, 99, 92, 109, 106, 105, 112, 109, 106]
+shuffled input direction 81 parent 37
+shuffled old direction 63 parent 33
+shuffled all direction 75 parent 29
