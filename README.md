@@ -1,5 +1,7 @@
 # PenLogic
 
+[Compact Glimmer weights, fast recovery and simulated control](FOLD.md)
+
 [Visual lessons and optional JEPA encoder](VISUAL-LESSONS.md)
 
 [Transferring noun categories to verbs and following user rules](RELATION-TRANSFER.md)

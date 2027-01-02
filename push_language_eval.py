@@ -6,7 +6,7 @@ from push_control import target, array, library, factor
 import chat
 
 
-def main(root):
+def main(root, reset_seed):
     import torch
 
     sys.path.insert(0, str(root / "src"))
@@ -36,7 +36,9 @@ def main(root):
         for t in group.split()
     ]
     trials *= 2
-    s = sim.reset(len(trials), "cpu", torch.Generator().manual_seed(58341)).double()
+    s = sim.reset(
+        len(trials), "cpu", torch.Generator().manual_seed(reset_seed)
+    ).double()
     plans = [[0.0] * 10 for _ in trials]
     intended = torch.tensor(
         [[0.0, 0.0, *goals[c]] for c, t in trials], dtype=torch.float64
@@ -96,4 +98,4 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), int(sys.argv[2]) if len(sys.argv) > 2 else 58341)
