@@ -1,0 +1,6 @@
+words 600 examples 2190
+fit 762 [1.00000000e-04 1.91121303e+00 2.67104358e+00 2.87073695e-01
+ 6.12197280e-01]
+definitions 42888 terms 11306 bytes 1022436
+words 400 examples 1484
+test first, overlap, learned, total 250 319 473 1484

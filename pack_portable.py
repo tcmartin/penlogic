@@ -20,7 +20,7 @@ def pack(model, dest):
     ):
         shutil.copyfile(src / (name + ".py"), dest / "src" / (name + ".py"))
     shutil.copyfile(model, dest / "chat.plc")
-    for suffix in (".neighbors", ".senses"):
+    for suffix in (".neighbors", ".metric", ".senses"):
         source = model.with_suffix(suffix)
         if source.exists():
             shutil.copyfile(source, dest / ("chat" + suffix))
