@@ -164,4 +164,8 @@ Caveat: parts/continual's synthesis grammar already contained outside-in orders.
 | core3 (30af63c): functions, equations, facts | 124 / 15 / 103 = +94 | |
 | core4 (97efac4): uncertain picture labels refused | 123 / 5 / 114 = +113 | |
 | core5 (7870002): defined words, recall from frames, named lists, feedback, pool calibration | 133 / 5 / 104 = +123 | |
-| core6 (ea00e73) = **unified-freeze-1**: workspace ICL through the learner, cleaner function specs | 134 / 5 / 103 = +124 | see below |
+| core6 (ea00e73) = **unified-freeze-1**: workspace ICL through the learner, cleaner function specs | 134 / 5 / 103 = +124 | **120 / 3 / 117 = +114** (scored once) |
+
+unified-freeze-1 on the test half by skill (right / wrong / refused): grid 26/0/1, icl 19/1/6, code 13/0/14,
+image 15/0/12, mixed 12/2/13, facts 11/0/17, multi 11/0/14, ramble 8/0/19, math 5/0/21. The baseline (−38) was
+scored on the previous copy of test.jsonl; the suite's author tightened one image expectation afterwards.
