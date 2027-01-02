@@ -106,6 +106,24 @@ roles.py ── quantity.py: rates (per), durations, proportions, units, each; r
 - Joint tags come out slightly below the tagger's own (EWT UPOS 95.3 vs 95.5), so output POS stays
   the tagger's; the joint model's gain is in the trees.
 
+## structure-freeze-5 (held-out, once): several readings per passage
+
+Blind set 5 test (160 passages): 79.2% of anaphoric mentions linked right, 36.1% of known-quantity
+states exact, 103 candidate answers with 29 right; after the confidence check 1 answered (wrong),
+159 refused, score -2. Greedy: 30 right of 92 candidates, all refused. The beam doesn't help yet.
+
+Round 5 pieces: `passage.py` split into `_reading` (one reading, with constraint penalties and
+reading statistics) and `passage_state` (beam over runner-up trees and pronoun choices, ranked by
+change cost plus penalties; `passage_features`/`passage_confidence`); `corefmodel.OVERRIDE` and
+`pronoun_choices`; tree repairs in `pipeline.py` (distributive double objects, reduced relatives,
+hyphenated number words); `dev/visible_passages.jsonl` + `dev/run_visible.py`.
+
+What fails now: events missed entirely or attached to the wrong thing (65% of gold events found;
+"other thing" is the commonest mismatch: partitive containers, the purchased item versus the
+money, pronouns naming the wrong object); "the rest"/"each of them" links (29%); sentence-level
+time (two events in one sentence when the question asks between them); a per-passage confidence
+that can tell right answers from wrong ones on real, harder text.
+
 ## structure-freeze-4 (held-out, once): passages
 
 Blind set 4 test (160 passages): 81.0% of anaphoric mentions linked right (pronouns 84.6%), 31.6% of

@@ -36,6 +36,62 @@ shipped models carry its non-commercial condition; EWT alone is CC BY-SA.
 
 ## Results
 
+### Round 5: several readings per passage, held-out test at `structure-freeze-5` (scored once)
+
+Full output: [results/structure-freeze-5.txt](results/structure-freeze-5.txt). Blind set 5 was written
+for this round by a separate agent: 240 passages (80 dev / 160 test; 160 quantity, 80 object
+stories), with same-gender pronouns in 97, distributive amounts in 70, number words in 91,
+background numbers in 25, and questions about the end, an intermediate time, the start, an event,
+who and where. A second agent wrote 120 *visible* passages (dev/visible_passages.jsonl), which I
+read to find reading errors; the blind sets I only ever scored.
+
+**What changed:** `passage_state(text, beam=8)` keeps several readings (runner-up tree per
+sentence, second or third antecedent per pronoun, a subject pronoun continuing the previous subject
+made cheap), replays each exactly and ranks them by change cost plus constraint penalties (unused
+stated numbers with ages/years/times/dates/page numbers excluded, negative or fractional counts,
+contradictory totals, objects given by someone who doesn't hold them, events about occasions
+instead of objects, an unanswerable question). A per-passage confidence is calibrated for the
++1 / -2 / 0 utility. Reading fixes found on the visible set: "gave 3 of her neighbours 5 cookies
+each" (a tree repair plus keeping receivers found through partitives), "Each of the 20 children
+ate 2", "the 3 teachers ate one each", "forty-two", "all but 5", "none", "$6 on a ticket and
+$2.50 on a lemonade", purchases that also gain the item, taking from a jar, splitting with a
+cousin, "2 packs with 10 stickers in each", "A box contained 64 crayons" (a reduced-relative
+repair), comparisons scoped to their own clause, question times ("before her uncle gave her the
+$5", "after lunch"), totals ("altogether") and differences ("how many more ... than"). Object
+stories: single items, starting places ("the remote was on the armchair"), people walking to
+rooms, carrying, putting things down where the person is, and who-questions that look through
+containers (the letter is in the bag Dora has).
+
+| blind set 5, test half | beam 8 | greedy (beam 1) | EWT-only, beam 8 |
+|---|---|---|---|
+| anaphoric mentions linked right | **79.2%** (pronouns 79.1%, rest/each/subset 29.0%) | 79.2% | 73.5% |
+| states with a known quantity reproduced exactly | **36.1%** (431/1194) | 35.8% | 32.9% |
+| events found for the right thing | 65.3% | 65.5% | 64.2% |
+| question target: kind / owner / thing / time | 97.5% / 93.8% / 90.6% / 70.6% | same | similar |
+| candidate answers (before the confidence check) | 103, **29 right** | 92, 30 right | 92, 28 right |
+| answered / right / wrong / refused | **1 / 0 / 1 / 159** | 0 / 0 / 0 / 160 | 0 / 0 / 0 / 160 |
+| score, +1 right, -2 wrong, 0 refused | **-2** | 0 | 0 |
+
+With the other confidence model (also fitted on plainer passages) the same test gives 4 right,
+5 wrong, 151 refused, score -6.
+
+**What this shows.** The beam barely changes anything: on these passages the errors are mostly
+missed or misread events, not close calls between two readings, so the runner-up readings rarely
+produce a different consistent answer. Reading quality rose (blind states 31.6% exact on set 4 at
+freeze-4, 36.1% on set 5 now), but a candidate answer is still right only 28% of the time, and
+nothing in the beam summary or the reading separates the right ones well enough to pass the
+2/3 break-even point. So the calibrated default refuses almost everything: honest, but useless on
+blind-style text. On plainer passages the picture is different: on the visible set the beam's
+candidate answers are right 57 of 88 times (greedy 55 of 85), and on my own 51 passages 49 of 50;
+the mixed confidence model answers a third of those at about 90% precision.
+
+**Calibration** (5-fold cross-validated, scripts/train_passage_conf.py). Fitted on blind sets 4
+(dev and the used test half) and 5 (dev), 179 candidate answers, 36 right: calibration error
+0.071, confidence never above 0.7, so at the 2/3 threshold it answers nothing (score 0, against
+-250 if it answered everything). Adding the visible set and my passages (317 candidates, 142
+right): calibration error 0.047; answering above 2/3 scores +29 on mine, +13 on the visible set,
+-4, -13 and -5 on the three blind halves.
+
 ### Round 4: passages, held-out test at `structure-freeze-4` (each scored once)
 
 Full output: [results/structure-freeze-4.txt](results/structure-freeze-4.txt). Blind set 4 was written
