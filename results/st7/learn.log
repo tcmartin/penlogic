@@ -1,0 +1,4 @@
+harvest: 196/290 tasks have a verified program; 89 documents written; 14 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'adapt': 103}
+learned sketches 285
+corpus 83032 {'corpus': 41367, 'conala': 41204, 'verified': 461}

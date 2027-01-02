@@ -24,9 +24,9 @@ ROUND3 = {"PLC_MINED_PRIOR": "data/mined/prior_counts.pkl:0.02", "PLC_MINED_INDE
           "PLC_CODELM": "data/mined/codelm.pkl", "PLC_ALIGN": "data/mined/align.pkl"}
 ROUND7 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_conala01.pkl:0.1",
           "PLC_MINED_INDEX": "data/corpus6/index6.pkl", "PLC_CONALA_INDEX": "data/corpus6/conala_index.pkl",
-          "PLC_ADAPT_CORPUS": "data/corpus6/adapt_corpus7.pkl",
+          "PLC_ADAPT_CORPUS": "data/corpus6/adapt_corpus.pkl",
           "PLC_CODELM": "data/mined4/codelm.pkl", "PLC_ALIGN": "data/mined4/align.pkl",
-          "PLC_SKETCH_LIB": "data/learned_sketches7.jsonl", "PLC_LEARNED_DOCS": "data/learned_docs7.jsonl",
+          "PLC_SKETCH_LIB": "data/learned_sketches6.jsonl", "PLC_LEARNED_DOCS": "data/learned_docs6.jsonl",
           "PLC_ICL_LIB": "/home/trevor/Projects/Research/nonneural-icl-freeze4"}
 ROUND6 = {"PLC_MINED_PRIOR": "data/mined4/prior_counts.pkl:0.02+data/corpus6/counts_conala01.pkl:0.1",
           "PLC_MINED_INDEX": "data/corpus6/index6.pkl", "PLC_CONALA_INDEX": "data/corpus6/conala_index.pkl",
