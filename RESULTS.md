@@ -364,3 +364,36 @@ cost until a verified use in the target domain exists.
 BWT 0, FWT +24; 43 tasks gained, **0 lost, 0 new wrong answers** (round 2: 2 new wrong on "move the fullest row
 to the top"). Grids 45% right, 0% wrong (round 2: 40% right, 10% wrong). The check that stream 3's gains survive
 safe lifting was started and then stopped to give blind stream 4 the CPU; not measured.
+
+## 12. Blind stream 4, scored once at continual-freeze-5 (library mode) against icl-freeze-6 alone
+
+The grammar was frozen (tag continual-grammar-5, 01:04) before stream 4 existed (file written 01:31); its writer
+never saw the grammar and was asked for step kinds unlike streams 2-3. Runs: `runs-stream4/{baseline,library}`.
+
+| | baseline (icl-freeze-6) | continual-freeze-5 (library) |
+|---|---:|---:|
+| ACC (final row) | 14.2% right, 1.7% wrong | **21.7% right, 1.7% wrong** |
+| BWT | 0 | 0.0 |
+| FWT | 0 | +8.0 (strings +20, numbers +20) |
+| online right while observing | 16.1% | 21.7% |
+| tasks gained / lost | - | 9 / 0, no new wrong answer; 0 forgetting events |
+
+Final row per stage: lists 20 -> 20, strings 0 -> 20, numbers 0 -> 20, grids 20 -> 25, words 30 -> 30, mixed 15 -> 15.
+
+- **All 9 gains are lifts of a step icl solved on lists** ("rotate the minimum to the front") to letters and digits,
+  plus one grid task. Same mechanism as streams 1-3, smaller because only one of stream 4's recurring steps was
+  solvable at wake.
+- **The self-extending grammar found none of stream 4's new kinds.** Proposals grew from 872 to 1,085 per sleep as
+  two specs were accepted (both base-grammar specs with support 2: "move the largest to the back" on digits,
+  "split at the minimum and swap" on grid rows, the latter giving the one grid gain), but "one bubble-sort pass",
+  "partition around the first element", "reverse rising runs" and "pairs summing to ten" were not reachable from
+  the combinators and arguments it had. So: on stream 3 (whose misses the combinators were chosen for) the grown
+  grammar covers them; on a stream whose writer never saw it, it added nothing. Composition of accepted specs
+  cannot grow what no combinator can express; a richer base (loops with state, predicates over neighbours) or a
+  real program synthesiser during sleep is what's missing.
+- **Safety held:** no new wrong answers, no forgetting, gate passed at every sleep (one retry at stage 3).
+- **Sleep cost** (profiled): 4-14 minutes per sleep. Re-wake of refused episodes (30-465 s) and evaluating the
+  candidate on the replay items (139-353 s) dominate; synthesis with the grown grammar takes 2-4 s; the old
+  version's gate evaluation is 15-184 s (new items only, the rest cached). Cutting it further means fewer re-wake
+  solves (skip episodes whose kind no new entry can touch) and cheaper replay (smaller per-domain samples once a
+  domain is stable).
