@@ -41,6 +41,8 @@ def stats(row):
 
 
 class Space:
+    widths = WIDTHS
+
     def __init__(self, root):
         self.kernel = (
             json.loads((root / "kernel.json").read_text())
@@ -62,7 +64,7 @@ class Space:
         return [self.index[w] for w in terms if w in self.index]
 
     def vector(self, j, i):
-        n = WIDTHS[j]
+        n = self.widths[j]
         return memoryview(self.maps[j])[i * n : i * n + n].cast("b")
 
     def features(self, q, a):
@@ -85,7 +87,7 @@ class Space:
     def pooled(self, terms, j=4):
         rows = [self.vector(j, i) for i in self.ids(terms)]
         if not rows:
-            return [0.0] * WIDTHS[j]
+            return [0.0] * self.widths[j]
         v = list(map(sum, zip(*rows)))
         length = math.sqrt(sum(t * t for t in v)) or 1
         return [t / length for t in v]
@@ -120,6 +122,27 @@ class Selector(Space):
 @lru_cache(1)
 def selector():
     return Selector(Path(os.environ.get("PENLOGIC_WEIGHTS", ROOT)))
+
+
+@lru_cache(1)
+def label_space():
+    """Share the full-coordinate tables with the relation scorer when installed."""
+    root = Path(os.environ.get("PENLOGIC_WEIGHTS", ROOT))
+    path = root / "wide" / "label-kernel.json"
+    if not path.exists() or os.environ.get("PENLOGIC_COMPACT_LABELS") == "1":
+        return selector()
+    from category_transfer import categories
+
+    model = categories()
+    wide = Space(root)
+    wide.widths = model.widths
+    wide.maps = model.tables
+    wide.kernel = json.loads(path.read_text())
+    if len(wide.kernel) != len(wide.maps) or not all(
+        math.isfinite(w) and w >= 0 for w in wide.kernel
+    ):
+        raise ValueError("Invalid label weights")
+    return wide
 
 
 def choose(text):
@@ -219,7 +242,7 @@ def prompt(text):
             ):
                 raise ValueError
             return (
-                predict_labels(selector(), examples, q)
+                predict_labels(label_space(), examples, q)
                 or "I can't distinguish those labels reliably."
             )
         except OSError:
@@ -284,7 +307,7 @@ def lesson(messages):
     if len(set(memory.values())) < 2:
         return "Give me examples of at least two labels."
     try:
-        model = selector()
+        model = label_space()
     except (OSError, ValueError):
         return "The local weight files are missing."
     if not query:

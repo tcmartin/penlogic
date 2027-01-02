@@ -487,3 +487,16 @@ questions with lettered alternatives. `weight_space.py` maps five local metric
 tables read-only. Label examples stay in user turns. They fit a kernel ridge
 classifier for that conversation. The multiple-choice path uses separate
 association weights and identifies its answer as a guess. See `GLIMMER.md`.
+
+## Category transfer and rule chains
+
+With no tools selected, `conversation.explicit` recognizes requests to compare
+the breadth of two terms, choose among named categories or follow a supplied
+set of single-successor rules. `category_transfer.py` marks inferred links as
+guesses and shows the path. An explicit link takes precedence. These chat
+commands leave the workspace frame reader, arbiter and calibration data alone.
+
+The label classifier now uses two more read-only tables when installed.
+PENLOGIC_COMPACT_LABELS=1 selects the old five-table model. The original
+Glimmer tables and the separate continual learner are unchanged. See
+`RELATION-TRANSFER.md` for the build and comparisons.

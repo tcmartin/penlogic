@@ -148,6 +148,14 @@ def explicit(messages):
     if not messages or messages[-1].get("role") != "user":
         return
     text = textof(messages[-1])
+    if re.match(
+        r"(?i)(?:rules:|links:|which |what |where |is |classify |route )", text
+    ):
+        from category_transfer import handle
+
+        result = handle(messages)
+        if result:
+            return result
     if re.match(r"(?i)(?:learn labels|add labels|classify)\s*:", text):
         from weight_space import lesson
 
