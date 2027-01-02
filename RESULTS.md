@@ -539,3 +539,52 @@ The candidate beats freeze-4 on the weighted score (45.5 vs 34.9), so it is froz
 - Words: letter count as a word 40 -> 93% right (33 -> 7% wrong), positions of value k 40 -> 73%.
 - Losses: count distinct digits 60 -> 53% (wrong 7 -> 13%), double then reverse digits 100 -> 87%.
 - The representation fit answered alone once (wrong).
+
+# Round 7 (Jan 2): learned features, list and sequence mechanisms, hard time stop
+
+## R7.1 Learned feature maps (Trevor's hypothesis, second test; `icl/learnfeat.py`, `bench/learnfeat_eval.py`)
+- Candidate features per grid cell: the one-hot colour of o(input) for each of 263 shape-preserving operations
+  (ours, numpy/scipy-mined, the ARC agent's), plus the fixed round-6 cell features.
+- Learned across tasks ("pretraining"): 662 same-shape training tasks (400 RE-ARC, 262 BARC leak-free, all grids
+  leak-filtered against the sealed hashes; BARC examples read from the file, no generator executed). Each op scored
+  by how much more of the demonstration outputs o(input) explains than the input itself; the top 40 kept
+  (`data/learned_feats.json`: inversion, keep/remove a colour, lines in each direction, erosion and dilation,
+  running maxima, symmetrisation, rotations, ...).
+- In context: ridge from [fixed + 40 x 10 learned features] to the output colour; the fitted map is exportable
+  (`api.fit_representation` -> feature ids, weights, X^T X, X^T Y) for the continual agent.
+
+| | fixed features (round 6) | learned features |
+|---|---|---|
+| 250 held-out RE-ARC/BARC tasks, always answering | 5 right (2.0%) | 8 right (3.2%) |
+| round-6 blind grids (dev), always answering | 2 / 180 right, 163 wrong | 5 / 180 right, 160 wrong |
+| confidence >= 0.2 | never | never |
+| combined with the program search | no change (99 right / 3 wrong) | no change |
+
+Learning which operations to feed the ridge helps a little but not enough: a linear read-out over 700 cell
+features, fitted on 3 demonstrations, does not learn these tasks. A network's in-context ability rests on
+features learned end to end for that read-out; a selection of 40 existing operations is not that. The route stays
+available through `fit_representation`, and is off inside `solve()` (it costs time and never reaches confidence).
+
+## R7.2 Lists and sequences: failure analysis on dev and general mechanisms
+The failing list and sequence families of rounds 2-6 (dev) fell into a few kinds, now covered by grammars:
+- lists: element-wise arithmetic with a list statistic or neighbour (subtract the minimum, multiply by the length,
+  max with the mirror element; 13 statistics x 7 operations), permutations defined by a key (argsort, dense and
+  ordinal ranks, stable partitions by a predicate, rotate min/max to the front, zigzag, swap ends, reverse the
+  middle), and structure (separators, repeat by value, palindromes, histograms, split on 0 with sum/len/max,
+  positions where a predicate holds, next/previous greater element, local extrema, run statistics, k-th distinct
+  values, trimmed sums). 116 of them behave differently from the existing pool.
+- sequences: the naturals that satisfy a predicate from a grammar (residues, multiples of either of two numbers,
+  digit sums, palindromes, primes, composites, digits below k = counting in base k, squares, binary
+  palindromes); more generated library sequences (n^n, reversed n, concatenated counting, k repeated k times,
+  ruler function, look-and-say, cumulative sums of primes/squares/Fibonacci, ...); interleavings of two library
+  sequences; program search safe against int64 overflow up to 10^17.
+Dev check on 435 unused tasks (tasks 5-9) of the list and sequence families of rounds 2-6, against the stored
+results of the version scored on each round: lists 43.6% right / 2.8% wrong -> 92.8% / 0.8%; sequences 63.8% /
+4.3% -> 80.0% / 2.2%. These families were analysed to build the grammars, so this checks the build; only the
+fresh round 7 can say whether the grammars generalise.
+
+## R7.3 Latency
+The 40 s budget is now a hard stop inside the state expansion, every fitter, the decision-list learner and
+leave-one-out. On the 435 dev tasks the slowest took 37 s (round 6: seven tasks over 60 s). Profile of a slow
+grid task (40 s): state expansion 22 s, of which op calls 14 s (the ARC symmetry search alone 6 s); the
+cell-rule learner 18 s. No single operation kind dominates, so a GPU hybrid inside states() is not built.
