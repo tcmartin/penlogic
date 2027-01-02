@@ -520,14 +520,17 @@ handlers swallowed).
 ## R6.2 Fresh blind families, round 6 (690 tasks, 46 families, separate agent), scored once
 Cells: right / wrong / weighted (right - 2 x wrong), %.
 
-| Skill | freeze-4 | cand-6 (= icl-freeze-5) |
-|---|---|---|
-| grids | 23.3 / 1.7 / 20.0 | **55.0 / 1.7 / 51.7** |
-| lists | 30.7 / 0.7 / 29.3 | 34.0 / 0.7 / 32.7 |
-| words | 45.8 / 10.0 / 25.8 | **52.5 / 6.7 / 39.2** |
-| numbers | 57.5 / 1.7 / 54.2 | 55.0 / 2.5 / 50.0 |
-| sequences | 74.2 / 10.0 / 54.2 | 74.2 / 10.0 / 54.2 |
-| **all** | **43.6 / 4.3 / 34.9** | **53.3 / 3.9 / 45.5** |
+| Skill | freeze-4 | working tree at 0.43 (icl-wt043 = cf7e86f) | cand-6 (= icl-freeze-5) |
+|---|---|---|---|
+| grids | 23.3 / 1.7 / 20.0 | 23.3 / 1.7 / 20.0 | **55.0 / 1.7 / 51.7** |
+| lists | 30.7 / 0.7 / 29.3 | 34.0 / 0.7 / 32.7 | 34.0 / 0.7 / 32.7 |
+| words | 45.8 / 10.0 / 25.8 | 52.5 / 6.7 / 39.2 | 52.5 / 6.7 / 39.2 |
+| numbers | 57.5 / 1.7 / 54.2 | 55.0 / 1.7 / 51.7 | 55.0 / 2.5 / 50.0 |
+| sequences | 74.2 / 10.0 / 54.2 | 74.2 / 10.0 / 54.2 | 74.2 / 10.0 / 54.2 |
+| **all** | **43.6 / 4.3 / 34.9** | **45.1 / 3.8 / 37.5** | **53.3 / 3.9 / 45.5** |
+
+The round-5 changes with the 0.43 threshold (middle column) already beat freeze-4 (37.5 vs 34.9): words and lists.
+Round 6's extra gain over that is all grids (20.0 -> 51.7).
 
 The candidate beats freeze-4 on the weighted score (45.5 vs 34.9), so it is frozen as **icl-freeze-5**.
 - The grid gain comes mostly from the ARC agent's transforms (50 of the right grid answers use an `arc:` op) and
