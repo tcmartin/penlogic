@@ -638,6 +638,8 @@ def fit_icl(tin, tout, qs, deadline):
 
 
 USE_ICL_PROGRAMS = True
+ICL_ROOT = "icl_f5"      # third_party copy: icl_f4 (API v1.3) or icl_f5 (API v1.5, representation route)
+N_ICL_OPS = 125
 _ICL_S = None
 
 
@@ -647,7 +649,7 @@ def _icl_solver():
     global _ICL_S
     if _ICL_S is None:
         import os, sys
-        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", "icl_f4")
+        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", ICL_ROOT)
         if root not in sys.path:
             sys.path.insert(0, root)
         if _numpy() is None:
@@ -671,7 +673,7 @@ def _icl_solver():
                     return None
                 return z
             return g
-        S.add_ops({"arc:" + n: ("grid", wrap(f), 0.05) for n, f in TRANSFORMS[:40]})
+        S.add_ops({"arc:" + n: ("grid", wrap(f), 0.05) for n, f in TRANSFORMS[:N_ICL_OPS]})
         _ICL_S = S
     return _ICL_S
 
@@ -688,14 +690,27 @@ def fit_icl_program(tin, tout, qs, deadline):
     preds = []
     progs = []
     strong = True
+    import signal
+    from icl import api
     for q in qs:
         left = deadline - time.process_time()
         if left < 0.3:
             return
         S.budget_s = max(0.3, left / len(qs))
+        api.BUDGET_S = S.budget_s
+        # the library uses its own SIGPROF per-operation limit; keep the caller's task timer intact
+        old_h = signal.getsignal(signal.SIGPROF)
+        old_t = signal.getitimer(signal.ITIMER_PROF)[0]
+        t_in = time.process_time()
         try:
-            a = S.solve(ex, list(map(list, q)))
+            a = api.solve(ex, list(map(list, q)), depth=3, pool=True) if hasattr(api, "THRESHOLDS") else S.solve(ex, list(map(list, q)))
         except Exception:
+            a = None
+        finally:
+            signal.signal(signal.SIGPROF, old_h)
+            if old_t:
+                signal.setitimer(signal.ITIMER_PROF, max(0.01, old_t - (time.process_time() - t_in)))
+        if a is None:
             return
         if a.answer is None:
             return
