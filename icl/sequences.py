@@ -187,7 +187,7 @@ def default_predictors(induction=True, recognition=True, fitting=True, fuzzy=Tru
     if search:
         P += [p_search(7)]
     if extended:  # round 3: OEIS-style library and the wider search grammar (digit sum, reversal, alternation)
-        P += [p_known_affine()]
+        P += [p_known_affine(), p_filtered_naturals(), p_interleave(2, p_known_affine())]
         if search:
             g = p_search(7, unary_ops=True, alt=True, consts=tuple(range(1, 11)))
             g.__name__ = "search7u"
@@ -357,9 +357,11 @@ def search_program(s, max_size=7, ops=("+", "-", "*", "//", "%", "max", "min", "
                 f = _BIN[op]
                 for ln, lv in by_size.get(ls, []):
                     for rn, rv in by_size.get(rs, []):
+                        if op == "*" and int(np.abs(lv).max()) * int(np.abs(rv).max()) > 4 * 10 ** 18:
+                            continue  # round 7: would overflow int64
                         with np.errstate(all="ignore"):
                             v = f(lv, rv)
-                        if np.abs(v).max() > 10 ** 12:
+                        if np.abs(v).max() > 10 ** 17:
                             continue
                         k = v.tobytes()
                         if k in seen:
@@ -451,7 +453,7 @@ def build_library(n_terms=40):
     lib = {}
 
     def add(name, seq):
-        seq = [int(v) for v in seq if abs(int(v)) <= 10 ** 12]
+        seq = [int(v) for v in seq if abs(int(v)) <= 10 ** 15]
         if len(seq) < 10 or len(set(seq[:10])) < 3:
             return
         key = tuple(seq[:14])
@@ -473,6 +475,10 @@ def build_library(n_terms=40):
         closed["lucas"][i] = closed["lucas"][i - 1] + closed["lucas"][i - 2]
     for k, v in closed.items():
         add(k, v)
+    if globals().get("extra_library"):
+        for k, v in extra_library(n_terms).items():
+            v = [int(x) for x in v if abs(int(x)) <= 10 ** 15]
+            lib.setdefault(tuple(v[:14]), (k, v))
     leaves = ["a1", "a2", "t", "1", "2", "3"]
     exprs = {1: leaves}
     for size in (3, 5):
@@ -493,7 +499,7 @@ def build_library(n_terms=40):
             ok = True
             for t in range(2, n_terms):
                 v = eval(code, {}, {"a1": seq[-1], "a2": seq[-2], "t": t})
-                if abs(v) > 10 ** 12:
+                if abs(v) > 10 ** 15:
                     break
                 seq.append(v)
             add(f"a_t={e}, a0,a1={init}", seq)
@@ -541,4 +547,96 @@ def p_known_affine():
 
 
 COST["known_affine"] = 0.03
+COST["filtered_naturals"] = 0.04
 COST["search7u"] = 0.1
+
+
+# ---------------------------------------------------------------- round 7: general sequence mechanisms
+def _is_prime(n):
+    return n > 1 and all(n % p for p in range(2, int(n ** 0.5) + 1))
+
+
+def _dsum(n):
+    return sum(int(c) for c in str(abs(n)))
+
+
+def predicate_grammar():
+    """Predicates on naturals from a small grammar: residues, multiples of either of two numbers, digit sums,
+    palindromes, primes and composites, digits from a restricted set (counting in base k written in decimal)."""
+    P = {}
+    for k in range(2, 13):
+        P[f"x%{k}!=0"] = (lambda k: lambda x: x % k != 0)(k)
+        for r in range(k):
+            P[f"x%{k}=={r}"] = (lambda k, r: lambda x: x % k == r)(k, r)
+    for a in range(2, 10):
+        for b in range(a + 1, 11):
+            P[f"x%{a}==0|x%{b}==0"] = (lambda a, b: lambda x: x % a == 0 or x % b == 0)(a, b)
+    for k in range(1, 40):
+        P[f"dsum=={k}"] = (lambda k: lambda x: _dsum(x) == k)(k)
+    P["palindrome"] = lambda x: str(x) == str(x)[::-1]
+    P["prime"] = _is_prime
+    P["composite"] = lambda x: x > 3 and not _is_prime(x)
+    for k in range(2, 10):
+        P[f"digits<{k}"] = (lambda k: lambda x: all(int(c) < k for c in str(x)))(k)
+    P["square"] = lambda x: int(x ** 0.5) ** 2 == x
+    P["bin_palindrome"] = lambda x: bin(x)[2:] == bin(x)[2:][::-1]
+    return P
+
+
+_PREDS = None
+
+
+def p_filtered_naturals():
+    """The sequence lists, in order, the naturals that satisfy a predicate: every term satisfies it and every
+    number strictly between two consecutive terms does not. Predict the next natural that satisfies it."""
+    def f(s):
+        global _PREDS
+        if not all(isinstance(x, int) for x in s) or len(s) < 4 or any(b <= a for a, b in zip(s, s[1:])) or s[0] < 0:
+            return None
+        if s[-1] - s[0] > 20000:
+            return None
+        if _PREDS is None:
+            _PREDS = predicate_grammar()
+        best = None
+        for name, p in _PREDS.items():
+            try:
+                if not all(p(x) for x in s):
+                    continue
+                if any(p(x) for a, b in zip(s, s[1:]) for x in range(a + 1, b)):
+                    continue
+            except Exception:
+                continue
+            gaps = set(b - a for a, b in zip(s, s[1:]))
+            if len(gaps) == 1 and not name.startswith("x%"):
+                continue  # arithmetic progressions are left to the simpler predictors
+            x = s[-1] + 1
+            while x < s[-1] + 20000 and not p(x):
+                x += 1
+            cand = (len(name), x)
+            if best is None or cand < best:
+                best = cand
+        return None if best is None else best[1]
+    f.__name__ = "filtered_naturals"
+    return f
+
+
+def _look_and_say(n):
+    out, s = [], "1"
+    for _ in range(n):
+        out.append(int(s))
+        s = "".join(str(len(list(g))) + k for k, g in __import__("itertools").groupby(s))
+    return out
+
+
+def extra_library(n_terms=40):
+    """Round 7 additions to the generated sequence library: more closed forms of the index."""
+    n = list(range(1, n_terms))
+    lib = {"n^n": [i ** i for i in range(1, 16)], "reversed_n": [int(str(i)[::-1]) for i in n], "concat_1..n": [int("".join(map(str, range(1, i + 1)))) for i in range(1, 15)],
+           "k_repeated_k": [k for k in range(1, 45) for _ in range(k)][:400], "ruler": [((i & -i).bit_length()) for i in n],
+           "look_and_say": _look_and_say(12), "count_up_blocks": [j for k in range(1, 10) for j in range(k)],
+           "sum_consecutive_primes": (lambda P: [P[i] + P[i + 1] for i in range(len(P) - 1)])(_primes(n_terms + 2)),
+           "n*(n+1)*(n+2)": [i * (i + 1) * (i + 2) for i in n], "2^n+n": [2 ** i + i for i in n], "3^n+n": [3 ** i + i for i in n],
+           "n^2+1": [i * i + 1 for i in n], "cumsum_primes": list(__import__("itertools").accumulate(_primes(n_terms))),
+           "cumsum_squares": list(__import__("itertools").accumulate(i * i for i in n)),
+           "cumsum_fib": list(__import__("itertools").accumulate((lambda f: [f.append(f[-1] + f[-2]) or f[-3] for _ in range(n_terms)])([1, 1]))), "binary_n": [int(bin(i)[2:]) for i in n], "digitsum_n": [_dsum(i) for i in n]}
+    return lib

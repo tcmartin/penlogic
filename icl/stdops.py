@@ -396,3 +396,101 @@ def mined_ops_r4():
             seen.add(sig)
             ops[prefix + n] = v
     return ops
+
+
+# ---------------------------------------------------------------- round 7: list grammar (general mechanisms)
+def _list_grammar():
+    """List operations generated from small grammars rather than written per task:
+    (a) element-wise f(x_i, s) for a list statistic or neighbour s and an arithmetic f;
+    (b) permutations defined by a key (argsort, ranks, stable partitions, rotations, zigzag, swaps);
+    (c) structure (separators, repetition, palindromes, histograms, splits on a value, positions where a
+        predicate holds, next greater element, run statistics, k-th distinct values)."""
+    from collections import Counter
+    C = {}
+    stats = {"min": lambda l, i: min(l), "max": lambda l, i: max(l), "len": lambda l, i: len(l), "sum": lambda l, i: sum(l),
+             "first": lambda l, i: l[0], "last": lambda l, i: l[-1], "i": lambda l, i: i, "i1": lambda l, i: i + 1,
+             "ri": lambda l, i: len(l) - 1 - i, "mirror": lambda l, i: l[len(l) - 1 - i], "prev": lambda l, i: l[i - 1] if i else 0,
+             "next": lambda l, i: l[i + 1] if i + 1 < len(l) else 0, "count": lambda l, i: l.count(l[i])}
+    fs = {"+": lambda a, b: a + b, "-": lambda a, b: a - b, "r-": lambda a, b: b - a, "*": lambda a, b: a * b,
+          "max": max, "min": min, "absdiff": lambda a, b: abs(a - b)}
+    for sn, sf in stats.items():
+        for fn, ff in fs.items():
+            C[f"elem:{fn}({sn})"] = (lambda sf, ff: lambda l: tuple(ff(x, sf(list(l), i)) for i, x in enumerate(l)) if l else None)(sf, ff)
+    # (b) permutations
+    C["perm:argsort"] = lambda l: tuple(sorted(range(len(l)), key=lambda i: (l[i], i)))
+    C["perm:argsort_desc"] = lambda l: tuple(sorted(range(len(l)), key=lambda i: (-l[i], i)))
+    C["perm:rank_dense"] = lambda l: (lambda u: tuple(u.index(x) for x in l))(sorted(set(l)))
+    C["perm:rank_ordinal"] = lambda l: (lambda o: tuple(o.index(i) for i in range(len(l))))(sorted(range(len(l)), key=lambda i: (l[i], i)))
+    preds = {"zero": lambda v: v == 0, "nonzero": lambda v: v != 0, "even": lambda v: v % 2 == 0, "odd": lambda v: v % 2 == 1}
+    for pn, p in preds.items():
+        C[f"perm:{pn}_first"] = (lambda p: lambda l: tuple([x for x in l if p(x)] + [x for x in l if not p(x)]))(p)
+        C[f"pos:{pn}"] = (lambda p: lambda l: tuple(i for i, x in enumerate(l) if p(x)))(p)
+    C["perm:swap_ends"] = lambda l: tuple([l[-1]] + list(l[1:-1]) + [l[0]]) if len(l) > 1 else None
+    C["perm:reverse_middle"] = lambda l: tuple([l[0]] + list(l[1:-1])[::-1] + [l[-1]]) if len(l) > 2 else None
+    C["perm:rotate_min_first"] = lambda l: (lambda k: tuple(l[k:] + l[:k]))(list(l).index(min(l))) if l else None
+    C["perm:rotate_max_first"] = lambda l: (lambda k: tuple(l[k:] + l[:k]))(list(l).index(max(l))) if l else None
+    C["perm:zigzag_minmax"] = lambda l: tuple(_zigzag(sorted(l)))
+    C["perm:zigzag_maxmin"] = lambda l: tuple(_zigzag(sorted(l, reverse=True)))
+    # (c) structure
+    for s in (0, -1):
+        C[f"struct:sep{s}"] = (lambda s: lambda l: tuple(v for x in l for v in (x, s))[:-1] if l else None)(s)
+    C["struct:repeat_by_value"] = lambda l: tuple(x for x in l for _ in range(max(0, x))) if sum(max(0, x) for x in l) < 200 else None
+    for k in (2, 3):
+        C[f"struct:repeat_each{k}"] = (lambda k: lambda l: tuple(x for x in l for _ in range(k)))(k)
+    C["struct:palindrome_odd"] = lambda l: tuple(list(l) + list(l[-2::-1]))
+    C["struct:palindrome_even"] = lambda l: tuple(list(l) + list(l[::-1]))
+    C["struct:histogram"] = lambda l: tuple(list(l).count(v) for v in range(max(l) + 1)) if l and 0 <= min(l) and max(l) < 50 else None
+    for sep in (0,):
+        for rn, rf in (("sum", sum), ("len", len), ("max", max)):
+            C[f"struct:split{sep}_{rn}"] = (lambda sep, rf: lambda l: tuple(rf(g) for g in _split(l, sep) if g))(sep, rf)
+    C["struct:next_greater"] = lambda l: tuple(next((y for y in l[i + 1:] if y > x), -1) for i, x in enumerate(l))
+    C["struct:prev_greater"] = lambda l: tuple(next((y for y in reversed(l[:i]) if y > x), -1) for i, x in enumerate(l))
+    C["pos:local_max"] = lambda l: tuple(i for i in range(1, len(l) - 1) if l[i] > l[i - 1] and l[i] > l[i + 1])
+    C["pos:local_min"] = lambda l: tuple(i for i in range(1, len(l) - 1) if l[i] < l[i - 1] and l[i] < l[i + 1])
+    C["struct:keep_repeated"] = lambda l: (lambda c: tuple(x for x in l if c[x] > 1))(Counter(l))
+    C["struct:keep_unique"] = lambda l: (lambda c: tuple(x for x in l if c[x] == 1))(Counter(l))
+    C["agg:longest_run"] = lambda l: max((len(list(g)) for _, g in itertools.groupby(l)), default=0)
+    C["agg:n_runs"] = lambda l: sum(1 for _ in itertools.groupby(l))
+    C["agg:count_rises"] = lambda l: sum(1 for a, b in zip(l, l[1:]) if b > a)
+    C["agg:count_falls"] = lambda l: sum(1 for a, b in zip(l, l[1:]) if b < a)
+    for k in (1, 2, 3):
+        C[f"agg:kth_largest_distinct{k}"] = (lambda k: lambda l: sorted(set(l))[-k] if len(set(l)) >= k else None)(k)
+        C[f"agg:kth_smallest_distinct{k}"] = (lambda k: lambda l: sorted(set(l))[k - 1] if len(set(l)) >= k else None)(k)
+    C["agg:sum_trimmed"] = lambda l: sum(sorted(l)[1:-1]) if len(l) > 2 else None
+    C["agg:sum_even_pos"] = lambda l: sum(l[::2])
+    C["agg:sum_odd_pos"] = lambda l: sum(l[1::2])
+    C["struct:trim"] = lambda l: tuple(l[1:-1]) if len(l) > 2 else None
+    return C
+
+
+def _zigzag(s):
+    out, i, j = [], 0, len(s) - 1
+    while i <= j:
+        out.append(s[i]); i += 1
+        if i <= j:
+            out.append(s[j]); j -= 1
+    return out
+
+
+def _split(l, sep):
+    g, out = [], []
+    for x in l:
+        if x == sep:
+            out.append(g); g = []
+        else:
+            g.append(x)
+    out.append(g)
+    return out
+
+
+@functools.lru_cache(None)
+def mined_ops_r7():
+    ops = dict(mined_ops_r4())
+    seen = {tuple(freeze(v[1](p)) for p in PROBE_LIST) for k, v in ops.items() if v[0] == "list"}
+    for n, v in _guarded_dedupe(_list_grammar(), PROBE_LIST, "list").items():
+        sig = tuple(freeze(v[1](p)) for p in PROBE_LIST)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        ops["lg:" + n] = v
+    return ops

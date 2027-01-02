@@ -133,7 +133,17 @@ def _outputs(X, names, y):
     return outs
 
 
+DEADLINE = [None]  # round 7: absolute time.time() after which fitting gives up (set by the composition solver)
+
+
+def _past():
+    import time
+    return DEADLINE[0] is not None and time.time() > DEADLINE[0]
+
+
 def fit_declist(pairs, max_rules=8, max_lits=2):
+    if _past():
+        return None
     names, X, y = _table(pairs)
     outs = _outputs(X, names, y)
     # literals: (feature, value) equality tests, only values that occur
@@ -170,6 +180,8 @@ def fit_declist(pairs, max_rules=8, max_lits=2):
                         cand = ((l1,), o, cov1.sum(), m1)
         if max_lits >= 2 and (cand is None or cand[2] < remaining.sum() * 0.2):
             for a in range(len(lits)):
+                if _past():
+                    return None
                 l1, m1 = lits[a]
                 c1 = m1 & remaining
                 if c1.sum() <= (cand[2] if cand else 0):

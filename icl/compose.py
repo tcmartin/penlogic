@@ -490,6 +490,8 @@ class ComposeSolver:
         return self
 
     def _apply(self, fn, vals):
+        if self._deadline is not None and self._late(1.0):
+            return None  # round 7: the time budget is a hard stop
         out = []
         for v in vals:
             try:
@@ -588,6 +590,8 @@ class ComposeSolver:
         n = len(ys)
         h = 0
         for i in range(n):
+            if self._deadline is not None and self._late(1.0):
+                break  # hard stop: the remaining held-out examples count as misses
             tx = xs[:i] + xs[i + 1:]; ty = ys[:i] + ys[i + 1:]
             try:
                 g = fit(list(tx), list(ty))
@@ -600,6 +604,8 @@ class ComposeSolver:
     def solve(self, examples, query):
         import time
         self._deadline = (time.time(), self.budget_s) if self.budget_s else None
+        from . import grids as _grids
+        _grids.DEADLINE[0] = time.time() + self.budget_s if self.budget_s else None
         ex = [(freeze(x), freeze(y)) for x, y in examples]
         q = freeze(query)
         xs = tuple(x for x, _ in ex) + (q,)
@@ -641,6 +647,8 @@ class ComposeSolver:
             if depth <= self.fit_depth and not (reached and depth >= 1) and not (depth >= 1 and self._late(0.9)):
                 for fname, (fit, fc, kinds) in self.fitters.items():
                     fc = self.cost_overrides.get("fit:" + fname, fc)
+                    if self._deadline is not None and self._late(1.0):
+                        break
                     if kinds is not None and any(kind(v) not in kinds for v in key):
                         continue
                     try:

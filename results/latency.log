@@ -1,0 +1,42 @@
+pool build 3.0 1011
+37.1 True 
+40.6 False fit:grid_cells
+5.4 False arc:line_period
+40.5 True 
+19.6 False arc:connect . arc:symall_4
+0.5 False arc:shear0
+Fri Jan  1 20:08:54 2027    /tmp/claude-1001/s/092890535642/scratchpad/icl/lat.prof
+
+         14517289 function calls (12717290 primitive calls) in 39.654 seconds
+
+   Ordered by: cumulative time
+   List reduced from 769 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000   40.554   40.554 {built-in method builtins.exec}
+        1    0.000    0.000   40.554   40.554 <string>:1(<module>)
+        1    0.026    0.026   40.554   40.554 /home/trevor/Projects/Research/nonneural-icl/icl/api.py:129(solve)
+        1    0.045    0.045   40.054   40.054 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:604(solve)
+        1    0.187    0.187   21.587   21.587 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:525(states)
+     2893    0.072    0.000   20.128    0.007 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:492(_apply)
+       14    0.001    0.000   17.595    1.257 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:250(fit_grid_cells)
+       11    6.426    0.584   17.585    1.599 /home/trevor/Projects/Research/nonneural-icl/icl/grids.py:144(fit_declist)
+     9430    0.321    0.000   13.817    0.001 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:357(_guarded_call)
+     4189    0.116    0.000    8.771    0.002 /home/trevor/Projects/Research/nonneural-icl/icl/gridops.py:676(g)
+  1397468    1.318    0.000    8.598    0.000 {method 'all' of 'numpy.ndarray' objects}
+  1652843    8.327    0.000    8.327    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+  1397468    1.024    0.000    7.281    0.000 /home/trevor/anaconda3/envs/cool/lib/python3.9/site-packages/numpy/core/_methods.py:61(_all)
+908598/8675    3.883    0.000    6.285    0.001 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:44(freeze)
+976915/79206    0.981    0.000    6.112    0.000 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:50(<genexpr>)
+      451    4.768    0.011    5.891    0.013 /home/trevor/Projects/Research/nonneural-icl/data/vendor/arcsolve/transforms.py:1618(sym_best)
+      132    0.010    0.000    3.687    0.028 /home/trevor/Projects/Research/nonneural-icl/data/vendor/arcsolve/transforms.py:1662(obj_sym)
+   226552    0.359    0.000    2.192    0.000 {method 'sum' of 'numpy.ndarray' objects}
+   226552    0.173    0.000    1.833    0.000 /home/trevor/anaconda3/envs/cool/lib/python3.9/site-packages/numpy/core/_methods.py:47(_sum)
+  4627386    1.497    0.000    1.544    0.000 {built-in method builtins.isinstance}
+     8035    0.140    0.000    1.540    0.000 /home/trevor/Projects/Research/nonneural-icl/icl/gridops.py:16(T)
+    18860    0.131    0.000    1.282    0.000 /home/trevor/anaconda3/envs/cool/lib/python3.9/signal.py:54(signal)
+    31908    1.116    0.000    1.116    0.000 {built-in method numpy.array}
+   789207    1.057    0.000    1.057    0.000 /home/trevor/Projects/Research/nonneural-icl/data/vendor/arcsolve/transforms.py:1606(_sym_images)
+        1    0.000    0.000    0.872    0.872 /home/trevor/Projects/Research/nonneural-icl/icl/compose.py:589(_loo_fit)
+
+
