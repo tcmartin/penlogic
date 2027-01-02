@@ -494,3 +494,45 @@ handlers swallowed).
   scored 40.9 / 3.9 / 33.0. The working tree now uses 0.43 again; the next fresh round has to decide.
 - The search-space description length and the WordNet sense selection did what they were meant to (no numbers
   wrong; no WordNet wrong answers), but together gained less than the threshold change cost.
+
+# Round 6 (Jan 2): calibration by family, fitting on representations, the ARC library
+
+## R6.1 Changes (icl-cand-6, API v1.5)
+- **Calibration by family** (`bench/calibrate.py`): one threshold per route / fitter kind, tuned with
+  leave-one-family-out cross-validation over rounds 2-5 (365 unused dev tasks, 184 families; utility +1 / -2), with
+  a provenance table so a fitter built against a family is never scored on it while tuning.
+  Result on dev: per-group tuning does *not* generalise across families (LOFO weighted 52.9 against 55.3 for
+  uniform defaults; sequences and words got worse), so the candidate keeps uniform thresholds (0.5 per group,
+  sequences 0.6, word learning 0.43) in `data/thresholds_r6.json`.
+- **Fitting on internal representations** (`icl/repfit.py`, Trevor's hypothesis): fixed feature maps (grid cells:
+  ~300 features from colours, neighbours, rays, mirrors, objects, positions; list elements; numbers; lists), a
+  ridge map from input features to output features fitted on the demonstrations, decoded by argmax/rounding;
+  confidence = leave-one-out x description length (6 bits per effective degree of freedom). Runs next to the
+  program search; agreement raises confidence, a confident disagreement could veto.
+  Measured on dev (168 tasks where it applies): alone and always answering, 20 right / 83 wrong; at confidence
+  >= 0.2, 6 right / 0 wrong. Its answer never agreed with a top program candidate. As a veto it cost 0.8 points,
+  so the veto is off; it answers alone at confidence >= 0.3. So far the hypothesis does not pay in this form:
+  linear maps on hand features learn few of these tasks from 3-5 examples.
+- **The ARC agent's transform library**: the 292 transforms of arcsolve at arc-freeze-4 (copied read-only with
+  `git archive`), 125 of them behaving differently from ours on probe grids, join the grid pool.
+- gpud's typed search was not running during the round, and it does not cover grids or the mined pools.
+
+## R6.2 Fresh blind families, round 6 (690 tasks, 46 families, separate agent), scored once
+Cells: right / wrong / weighted (right - 2 x wrong), %.
+
+| Skill | freeze-4 | cand-6 (= icl-freeze-5) |
+|---|---|---|
+| grids | 23.3 / 1.7 / 20.0 | **55.0 / 1.7 / 51.7** |
+| lists | 30.7 / 0.7 / 29.3 | 34.0 / 0.7 / 32.7 |
+| words | 45.8 / 10.0 / 25.8 | **52.5 / 6.7 / 39.2** |
+| numbers | 57.5 / 1.7 / 54.2 | 55.0 / 2.5 / 50.0 |
+| sequences | 74.2 / 10.0 / 54.2 | 74.2 / 10.0 / 54.2 |
+| **all** | **43.6 / 4.3 / 34.9** | **53.3 / 3.9 / 45.5** |
+
+The candidate beats freeze-4 on the weighted score (45.5 vs 34.9), so it is frozen as **icl-freeze-5**.
+- The grid gain comes mostly from the ARC agent's transforms (50 of the right grid answers use an `arc:` op) and
+  the numpy-mined ops (30): extend segments 0 -> 100%, room fill from a seed 0 -> 100%, shear rows 0 -> 100%,
+  rectangle from corner dots 0 -> 73%.
+- Words: letter count as a word 40 -> 93% right (33 -> 7% wrong), positions of value k 40 -> 73%.
+- Losses: count distinct digits 60 -> 53% (wrong 7 -> 13%), double then reverse digits 100 -> 87%.
+- The representation fit answered alone once (wrong).
