@@ -41,6 +41,16 @@ def numeric(x):
 
 
 def run(rule, x):
+    if rule[0] == "chain":
+        for name, step in rule[1]:
+            x = run(step, x)
+            if not x:
+                return
+        return x
+    if rule[0] == "quantity":
+        from quantity import apply
+
+        return apply(rule, x)
     if rule[0] == "number":
         if integer(x):
             _, key, a, b = rule
@@ -56,10 +66,7 @@ def run(rule, x):
             return value
 
 
-@lru_cache(512)
-def fit(pairs):
-    if len(pairs) < 2:
-        return
+def numbers(pairs):
     if all(integer(x) and integer(y) for x, y in pairs):
         vals = [(dict(numeric(int(x))), int(y)) for x, y in pairs]
         base, y0 = vals[0]
@@ -72,8 +79,17 @@ def fit(pairs):
                     break
                 rule = ("number", key, a, y0 - a * v)
                 if all(run(rule, x) == out for x, out in pairs):
-                    return rule
+                    yield rule
                 break
+
+
+@lru_cache(512)
+def fit(pairs):
+    if len(pairs) < 2:
+        return
+    number = next(numbers(pairs), None)
+    if number:
+        return number
     # Prefer short descriptions, allowing constant wrappers such as an invoice prefix.
     paths = [()] + [(a,) for a in OP] + [(a, b) for a in OP for b in OP if a != b]
     x, y = pairs[0]
@@ -91,10 +107,80 @@ def fit(pairs):
                 continue
             if all(run(rule, a) == b for a, b in pairs):
                 best = (cost, rule)
-    return best and best[1]
+    if best:
+        return best[1]
+    if len(pairs) >= 3:
+        from quantity import infer
+
+        return infer(pairs)
 
 
-def update(previous, body):
+def steps(name, rule):
+    if rule[0] == "chain":
+        return rule[1]
+    return ((name, rule),)
+
+
+@lru_cache(128)
+def combine(pairs, skills):
+    return next(chains(pairs, skills), None)
+
+
+def chains(pairs, skills):
+    # Test short compositions first. Each chain captures an immutable copy of its steps.
+    x, y = pairs[0]
+    for a, first in skills:
+        mid = run(first, x)
+        if not mid:
+            continue
+        for b, second in skills:
+            if run(second, mid) != y:
+                continue
+            path = steps(a, first) + steps(b, second)
+            if len(path) > 6:
+                continue
+            rule = ("chain", path)
+            if all(run(rule, x) == y for x, y in pairs):
+                yield rule
+
+
+def library(book, name):
+    all_rules = tuple((k, r) for k, (_, r) in book.items() if r and k != name)
+    return all_rules if len(all_rules) <= 48 else all_rules[:24] + all_rules[-24:]
+
+
+def probe(book, name):
+    """Request an input that splits consistent candidate programs into different predictions."""
+    from collections import Counter
+    from itertools import chain, islice
+
+    pairs, learned = book.get(name, ((), None))
+    if not learned or not all(integer(a) and integer(b) for a, b in pairs):
+        return
+    options = chain(
+        [learned], numbers(pairs), islice(chains(pairs, library(book, name)), 64)
+    )
+    candidates = [
+        str(x)
+        for x in (-1, 0, 1, -4, 4, -9, 9, -16, 16, 25, -32, 32, 63, 101)
+        if str(x) not in dict(pairs)
+    ]
+    signatures = {tuple(run(rule, x) for x in candidates) for rule in options}
+    best = None
+    for x, values in zip(candidates, zip(*signatures)):
+        counts = Counter(v for v in values if v is not None)
+        if len(counts) < 2:
+            continue
+        # Maximize the number of pairs of hypotheses separated by a single answer.
+        score = sum(counts.values()) ** 2 - sum(n * n for n in counts.values())
+        if not best or score > best[0]:
+            best = (score, x)
+    if best:
+        return best[1]
+
+
+def update(book, name, body):
+    previous, old = book.get(name, ((), None))
     examples = dict(previous)
     for line in body.split(";"):
         pair = [s.strip() for s in line.split("->")]
@@ -107,9 +193,17 @@ def update(previous, body):
     if len(examples) > 48:
         return
     pairs = tuple(examples.items())
-    if len(pairs) > 1 and not fit(pairs):
-        return
-    return pairs
+    rule = fit(pairs)
+    if old and old[0] == "chain" and all(run(old, x) == y for x, y in pairs):
+        rule = old
+    if not rule and len(pairs) >= 2:
+        rule = combine(pairs, library(book, name))
+    if len(pairs) > 1 and not rule:
+        from quantity import pending
+
+        if old or not pending(pairs):
+            return
+    return pairs, rule
 
 
 def events(messages):
@@ -127,7 +221,11 @@ def process(messages):
     teach = TEACH.fullmatch(text)
     apply = APPLY.fullmatch(text)
     again = AGAIN.fullmatch(text)
-    if not (teach or apply or again or text == "/skills"):
+    request = re.fullmatch(rf"(?i)/probe ({NAME})", text)
+    auto = not (teach or apply or again or request or text == "/skills")
+    if auto and (
+        len(text) > 240 or text.startswith("/") or not any(c.isdigit() for c in text)
+    ):
         return
     book = {}
     last = None
@@ -135,7 +233,7 @@ def process(messages):
         lesson = TEACH.fullmatch(t)
         if lesson:
             name = lesson[1].lower().strip()
-            result = update(book.get(name, ()), lesson[2])
+            result = update(book, name, lesson[2])
             if result:
                 book[name] = result
             last = None
@@ -143,15 +241,42 @@ def process(messages):
             last = APPLY.fullmatch(t)[1]
         elif not AGAIN.fullmatch(t):
             last = None
+    if request:
+        name = request[1].lower()
+        ask = probe(book, name)
+        if ask is None:
+            return "I found no distinguishing example in my integer search."
+        return f"What should {name} return for {ask}? Replace Y in ‘Teach {name}: {ask} -> Y’ with the answer."
+    if auto:
+        matches = []
+        for name, (pairs, rule) in book.items():
+            if (
+                rule
+                and rule[0] == "quantity"
+                and any(re.search("[a-z]", part) for part in rule[1])
+            ):
+                result = run(rule, text)
+                if result is not None:
+                    matches.append((name, result))
+        if len(matches) > 1:
+            return "Multiple procedures match. Use Apply with the procedure name."
+        if matches:
+            return matches[0][1]
+        return
     if teach:
         name = teach[1].lower().strip()
-        pairs = update(book.get(name, ()), teach[2])
-        if not pairs:
+        result = update(book, name, teach[2])
+        if not result:
             return (
                 "I couldn't fit those examples together. I kept the previous version."
             )
-        if len(pairs) == 1:
-            return f"I saved one example for {name}. Give me another to learn the rule."
+        pairs, rule = result
+        if not rule:
+            count = "one example" if len(pairs) == 1 else f"{len(pairs)} examples"
+            return f"I saved {count} for {name}. Give me another to learn the rule."
+        if rule[0] == "chain":
+            path = " → ".join(k for k, r in rule[1])
+            return f"I learned {name} by combining {path}."
         return f"I learned {name} from {len(pairs)} examples."
     if text == "/skills":
         return ", ".join(sorted(book)) or "No procedures learned yet."
@@ -173,8 +298,7 @@ def process(messages):
     for name in names:
         if name not in book:
             return f"I haven't learned {name}."
-        pairs = book[name]
-        rule = fit(pairs)
+        pairs, rule = book[name]
         value = dict(pairs).get(value) or (run(rule, value) if rule else None)
         if not value:
             return f"I need more examples for {name}."

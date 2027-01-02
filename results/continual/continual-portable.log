@@ -1,0 +1,11 @@
+initial ["I haven't learned op0."]
+learn 48 48
+first novel inputs 144 144 wall ms 785.0
+new text procedures 32
+conflicts rejected 48
+after novel inputs 144 144 wall ms 668.5
+retained 144 144
+composition ['7--30', '7--44']
+text transfer 32
+stored bytes 3358
+semantic routing ['I have 4 examples for 2 labels in this chat.', '1-SKY', '2-SKY']

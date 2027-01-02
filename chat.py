@@ -489,6 +489,11 @@ def repl():
 
 
 if __name__ == "__main__":
+    if "--compact" in sys.argv:
+        table = HERE.resolve().parent / "fold-v2" / "chat.plc"
+        if not table.is_file():
+            sys.exit("Missing compact table at " + str(table))
+        os.environ["PENLOGIC_FOLD"] = str(table)
     if "--serve" in sys.argv:
         serve(int(sys.argv[sys.argv.index("--serve") + 1]))
     else:

@@ -11,6 +11,7 @@ def pack(model, dest):
     for name in (
         "mini",
         "procedures",
+        "quantity",
         "sense_memory",
         "reader",
         "category_transfer",
