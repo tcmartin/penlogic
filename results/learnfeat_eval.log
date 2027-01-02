@@ -1,0 +1,11 @@
+held-out training tasks {'fixed:right': 5, 'learned:right': 8, 'n': 250} 743
+fixed: alone, always answering: right 2/180 wrong 163
+   conf>=0.2: alone right 0 wrong 0 | combined with programs: right 99 wrong 3 (programs alone: 99 / 3)
+   conf>=0.3: alone right 0 wrong 0 | combined with programs: right 99 wrong 3 (programs alone: 99 / 3)
+   conf>=0.5: alone right 0 wrong 0 | combined with programs: right 99 wrong 3 (programs alone: 99 / 3)
+   agrees with the program answer on 3 tasks; program right on 2 of them
+learned: alone, always answering: right 5/180 wrong 160
+   conf>=0.2: alone right 0 wrong 0 | combined with programs: right 99 wrong 3 (programs alone: 99 / 3)
+   conf>=0.3: alone right 0 wrong 0 | combined with programs: right 99 wrong 3 (programs alone: 99 / 3)
+   conf>=0.5: alone right 0 wrong 0 | combined with programs: right 99 wrong 3 (programs alone: 99 / 3)
+   agrees with the program answer on 3 tasks; program right on 3 of them

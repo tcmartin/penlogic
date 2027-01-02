@@ -144,7 +144,7 @@ def route(ex):
     return None
 
 
-USE_LEARNED = True  # round 7: grid cells use the features learned across tasks (icl.learnfeat) when available
+USE_LEARNED = False  # round 7 (off by default: measured no gain, costs time): grid cells use the features learned across tasks (icl.learnfeat) when available
 
 
 def _fit(r, ex):
@@ -182,7 +182,7 @@ def fit_any(examples, query=None):
             pass
     db = sum(_bits_value(y) for _, y in ex)
     pb = 6.0 * dof
-    conf = (h + 1) / (len(ex) + 2) / (1 + math.exp(-(db - pb + 6.0) / 2.0))
+    conf = (h + 1) / (len(ex) + 2) / (1 + math.exp(max(-50.0, min(50.0, -(db - pb + 6.0) / 2.0))))
     info.update(loo=(h, len(ex)), dof=round(dof, 1), confidence=conf, db=db, pb=pb)
     ans = None
     if query is not None:

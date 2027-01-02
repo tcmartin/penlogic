@@ -1,4 +1,4 @@
-# API of the code-only in-context learner (version 1.5)
+# API of the code-only in-context learner (version 1.6)
 
 For the shared workspace and any other caller. Import from `icl.api` only; everything else is internal and may
 change. Compatible changes bump the minor version (`icl.api.API_VERSION`); a breaking change would bump the
@@ -8,6 +8,14 @@ Python 3.9+, numpy. Word tasks also need `data/wordvec.npz` (rebuild: `python we
 weights only) and the Glimmer head tables in `nonneural-lm/mechanisms-deep/tables` (read-only).
 
 ## `solve(examples, query, skill=None, depth=2, pool=True, ranker=False) -> Answer`
+
+v1.6 (Jan 2, round 7), backward-compatible: the 40 s budget is a hard stop inside searches, fits and
+leave-one-out (no task over 40 s on dev); list pool + 116 operations from a list grammar (element-wise with list
+statistics, permutations by key, structure); sequences gain a predicate-filtered-naturals recogniser and more
+generated library sequences. New `fit_representation(examples, learned=True)` returns an exportable fitted map for
+same-shape grids: `RepMap.predict(grid)` and `RepMap.export()` -> {feature_ids, weights, xtx, xty, lambda, ops};
+features are the fixed cell features plus the one-hot outputs of 40 operations selected across 662 RE-ARC/BARC
+tasks (`data/learned_feats.json`).
 
 v1.5 (Jan 2, round 6), backward-compatible: `solve(..., rep=True)` runs a representation fit (ridge on fixed
 feature maps: grid cells, list elements, numbers, lists; `icl.repfit`) next to the program search; it answers alone
