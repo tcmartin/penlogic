@@ -1,0 +1,162 @@
+"""Stable entry points of the code-only in-context learner (API version 1.0; see API.md).
+
+    from icl import api
+    a = api.solve([("walk", "WALKED"), ("jump", "JUMPED")], "play")   # any skill; examples are (input, output)
+    a.answer, a.confidence, a.refused, a.program, a.kind
+
+    api.predict_next([2, 5, 11, 23, 47])       # sequence continuation
+    api.fit_grid(train_pairs)                  # cell-wise grid rule, with leave-one-pair-out
+    api.induction_copier()(tokens)             # fuzzy induction copy over a token list
+
+Values: str, int, float, list/tuple of scalars, grid (list of lists of ints). Every answer carries a confidence
+from leave-one-out on the examples; .refused is True below the threshold tuned on the dev benchmarks' TUNE
+families. Nothing here calls a neural network.
+"""
+import numpy as np
+from .core import Solver, Result
+from .compose import ComposeSolver, Answer, freeze, thaw, kind
+from . import sequences as _seq
+from . import grids as _grids
+from . import numeric as _num
+
+API_VERSION = "1.3"
+BUDGET_S = 40.0  # round 3: anytime search; solve() returns its best candidate after about this many seconds
+# thresholds tuned on TUNE families (RESULTS.md): recognised answers are reliable, learned ones need support
+T_RECOGNIZE = 0.0
+T_LEARN = 0.43
+T_COMPOSE = 0.4   # round 2: tuned on the ranker's training families (bench/train_ranker.py, LOO+cost rule)
+T_RANKER = 0.74  # tuned on the ranker's training families (bench/train_ranker.py)
+
+_WORD = None
+_COMPOSE = {}
+
+
+def word_solver():
+    """Single-step word solver: known relations (lists, rules, Glimmer heads, stored directions) + word learners."""
+    global _WORD
+    if _WORD is None:
+        from . import words as W
+        L = W.WordOps(lists=True, weights=True, strings=True, compose=True).learners() + W.word_learners()
+        _WORD = Solver(L, threshold=0.0)
+    return _WORD
+
+
+def compose_solver(depth=3, words=True, pool=True, ranker=False):
+    """v1.1: `pool` adds the round-2 operation pools (stdlib-mined ops, grid primitives, ARC-mined macros and
+    costs when data/arc_mined.json exists); `ranker` uses the learned small-k ranker when data/ranker.json
+    exists (its probability is then the confidence)."""
+    import os, json
+    key = (depth, words, pool, ranker)
+    if key not in _COMPOSE:
+        from . import compose as C
+        S = ComposeSolver(max_depth=depth, fit_depth=min(1, max(0, depth - 1)), prefit=depth >= 2, threshold=T_COMPOSE)
+        S.budget_s = BUDGET_S
+        S.mdl = True
+        if words:
+            S.add_ops(C.word_relation_ops())
+        if pool:
+            from .stdops import mined_ops_r4
+            from . import gridops as GO
+            S.add_ops(mined_ops_r4())  # v1.3: + regex/string, int/binary, more_itertools pools
+            mined = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "arc_mined.json")
+            if os.path.exists(mined):
+                m = json.load(open(mined))
+                S.add_ops(GO.as_ops(costs=m.get("costs", {})))
+                S.add_ops(_macros(m))
+            else:
+                S.add_ops(GO.as_ops())
+            S.add_ops(GO.numpy_ops())  # v1.2: grid ops mined from numpy
+            S.add_ops(GO.ndimage_ops())  # v1.3: grid ops mined from scipy.ndimage
+        if ranker:
+            from .ranker import Ranker, DEFAULT
+            if os.path.exists(DEFAULT):
+                S.ranker = Ranker.load(DEFAULT)
+        _COMPOSE[key] = S
+    return _COMPOSE[key]
+
+
+def _macros(m):
+    from . import compose as C, gridops as GO
+    allops = dict(C.base_ops()); allops.update(GO.as_ops())
+    out = {}
+    for prog in m.get("macros", []):
+        parts = [p.strip() for p in prog.split(" . ")]
+        if all(p in allops for p in parts):
+            fns = [allops[p][1] for p in reversed(parts)]
+
+            def f(g, fns=fns):
+                for fn in fns:
+                    g = fn(g)
+                    if g is None:
+                        return None
+                return g
+            out["macro:" + prog] = ("grid", f, 0.03)
+    return out
+
+
+def _from_result(r):
+    t = T_LEARN if r.kind == "learn" else T_RECOGNIZE
+    return Answer(answer=r.answer, confidence=r.confidence, program=r.method, kind=r.kind, loo=r.loo,
+                  refused=r.answer is None or r.confidence < t, candidates=r.ranking)
+
+
+def solve(examples, query, skill=None, depth=3, pool=True, ranker=False):
+    """Answer `query` from (input, output) `examples`, in any skill.
+
+    Order of routes: (1) task recognition (one known operation explains every example), (2) composition of known
+    operations and fitted steps found by dynamic programming over value tuples, (3) fitting a new mapping. All
+    candidates compete on leave-one-out accuracy minus a description-length cost. `skill` is only a hint
+    ('words', 'numbers', 'lists', 'grids'); None infers it from the values.
+    """
+    ex = [(x, y) for x, y in examples]
+    if not ex:
+        # a bare sequence carries its own examples: continue it
+        if isinstance(query, (list, tuple)) and len(query) >= 3:
+            r = predict_next(list(query))
+            return Answer(answer=r.answer, confidence=r.confidence, program=r.method, kind="sequence", loo=r.loo,
+                          refused=r.refused, candidates=r.ranking)
+        return Answer(refused=True)
+    xs = [freeze(x) for x, _ in ex]
+    words_in = all(isinstance(x, str) for x in xs) and isinstance(query, str)
+    S = compose_solver(depth, words=words_in, pool=pool, ranker=ranker)
+    comp = S.solve(ex, query)
+    if comp.answer is not None:
+        if S.ranker is not None:
+            comp.refused = comp.confidence < T_RANKER
+        else:
+            t = T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (T_LEARN if comp.kind == "learn" else T_RECOGNIZE)
+            comp.refused = comp.confidence < t
+    if words_in:
+        w = _from_result(word_solver().solve(ex, query))
+        # prefer the single-step word solver unless the composition explains the examples better
+        if w.answer is not None and (comp.answer is None or w.confidence >= comp.confidence):
+            return w
+    return comp
+
+
+def predict_next(seq, search=True, threshold=0.6, extended=True):
+    """v1.2: `extended` (default on) adds the grammar-generated sequence library and the wider search grammar."""
+    return _seq.predict_next(seq, _seq.default_predictors(search=search, extended=extended), threshold=threshold, agree=extended, budget_s=BUDGET_S if extended else None)
+
+
+def fit_grid(train_pairs):
+    return _grids.fit_cellwise(train_pairs)
+
+
+def fit_function(X, y, boolean=None):
+    """Numeric in-context regression / boolean concept learning; learner chosen by leave-one-out.
+    Returns (name, predictor, loo_score, ranking)."""
+    X = np.asarray(X, float); y = np.asarray(y, float)
+    if boolean is None:
+        boolean = set(np.unique(y)) <= {0.0, 1.0} and set(np.unique(X)) <= {0.0, 1.0}
+    if len(y) <= 5 and not boolean:
+        f = _num.ridge_fit(X, y, 1.0)
+        return "ridge (small sample)", f, None, []
+    return _num.select(X, y, _num.BOOL_LEARNERS if boolean else _num.REG_LEARNERS, classify=boolean)
+
+
+def induction_copier(space="q08", min_cos=0.35):
+    from .induction import FuzzyInduction
+    from . import words as W
+    V = W.vectors()
+    return FuzzyInduction(vec=lambda w: V.vec(space, w), min_cos=min_cos).predict

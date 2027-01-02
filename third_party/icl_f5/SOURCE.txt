@@ -1,0 +1,1 @@
+Copied unchanged from nonneural-icl tag icl-freeze-5 (commit b9085ff, API v1.5): icl/ and data files needed for grids. Read-only copy. data/vendor (their copy of our arcsolve) is not copied: our own transforms are added instead.

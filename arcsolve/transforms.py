@@ -257,6 +257,548 @@ def keep_color_mask(g, rank):
     return tuple(tuple(v if v == c else bg for v in r) for r in g)
 
 
+def frame_objects(g, diag, gap):
+    """Draw the bounding rectangle of each object `gap` cells outside it, on background cells only (PH)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, diag, False)
+    if not obs or len(obs) > 30:
+        return None
+    m = [list(r) for r in g]
+    for o in obs:
+        y0, x0, y1, x1 = o.y0 - gap, o.x0 - gap, o.y1 - 1 + gap, o.x1 - 1 + gap
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if (y in (y0, y1) or x in (x0, x1)) and 0 <= y < h and 0 <= x < w and m[y][x] == bg:
+                    m[y][x] = PH
+    return G(m)
+
+
+def shoot_to_contact(g, max_size=1, big_only=False):
+    """Every small object (<= max_size cells) draws straight lines (4 directions) over background toward
+    any cell of another colour it would hit, stopping at contact; lines take the object's colour. Lines that would run off
+    the grid are not drawn."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, False)
+    if not obs or len(obs) > 40:
+        return None
+    m = [list(r) for r in g]
+    ch = False
+    bigcells = None
+    if big_only:
+        mx = max(o.size for o in obs)
+        bigcells = {p for o in obs if o.size == mx for p in o.pts}
+    for o in obs:
+        if o.size > max_size:
+            continue
+        for y, x in o.pts:
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                a, b = y + dy, x + dx
+                seg = []
+                while 0 <= a < h and 0 <= b < w and g[a][b] == bg:
+                    seg.append((a, b))
+                    a, b = a + dy, b + dx
+                if 0 <= a < h and 0 <= b < w and g[a][b] != o.color and seg and (bigcells is None or (a, b) in bigcells):
+                    for p, q in seg:
+                        m[p][q] = o.color
+                        ch = True
+    return G(m) if ch else None
+
+
+def sweep_pointer(g, away, trail):
+    """Objects with exactly one cell of a minority colour point in a direction (sign of the vector from the
+    object's centre to that cell, or the opposite). trail=False: a line of the minority colour runs from
+    the object's edge to the border; trail=True: the whole object is copied step by step to the border."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 20:
+        return None
+    m = [list(r) for r in g]
+    ch = False
+    for o in obs:
+        cs = o.colors.most_common()
+        if len(cs) != 2 or cs[1][1] != 1:
+            continue
+        mc = cs[1][0]
+        my, mx = [(y, x) for y, x in o.pts if g[y][x] == mc][0]
+        cy = sum(y for y, x in o.pts) / o.size
+        cx = sum(x for y, x in o.pts) / o.size
+        dy = (my > cy + 0.01) - (my < cy - 0.01)
+        dx = (mx > cx + 0.01) - (mx < cx - 0.01)
+        if away:
+            dy, dx = -dy, -dx
+        if not (dy or dx):
+            continue
+        if trail:
+            m[my][mx] = cs[0][0]
+            k = 1
+            while True:
+                moved = [(y + k * dy, x + k * dx) for y, x in o.pts]
+                inside = [(a, b, g[y][x]) for (a, b), (y, x) in zip(moved, o.pts) if 0 <= a < h and 0 <= b < w]
+                if not inside:
+                    break
+                for a, b, v in inside:
+                    if m[a][b] == bg:
+                        m[a][b] = cs[0][0]
+                        ch = True
+                k += 1
+                if k > 30:
+                    break
+        else:
+            pts = set(o.pts)
+            a, b = my, mx
+            while (a, b) in pts or (0 <= a < h and 0 <= b < w and (a, b) in pts):
+                a, b = a + dy, b + dx
+            while 0 <= a < h and 0 <= b < w:
+                if m[a][b] == bg:
+                    m[a][b] = mc
+                    ch = True
+                a, b = a + dy, b + dx
+    return G(m) if ch else None
+
+
+def complete_templates(g, views=False):
+    """Partial copies of a multi-colour template are completed: the largest multi-colour objects are the
+    templates; every other object whose cells all match a template placed at some offset (and, with
+    views=True, under one of the 8 symmetries) gets the template's missing cells."""
+    from .g import VIEWS
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 30:
+        return None
+    tpls = [o for o in obs if len(o.colors) >= 2 and o.size <= 16]
+    if not tpls or len(tpls) > 6 or h * w > 600:
+        return None
+    shapes = []
+    for o in tpls:
+        cells = {(y - o.y0, x - o.x0): g[y][x] for y, x in o.pts}
+        grid = [[bg] * o.w for _ in range(o.h)]
+        for (y, x), v in cells.items():
+            grid[y][x] = v
+        base = tuple(tuple(r) for r in grid)
+        for V in (VIEWS if views else VIEWS[:1]):
+            z = V(base)
+            shapes.append({(y, x): v for y, r in enumerate(z) for x, v in enumerate(r) if v != bg})
+    # candidate placements: every offset where the template overlaps some non-background cells and
+    # agrees with every non-background cell under it; greedy by the number of agreeing cells, a single
+    # agreeing cell only counts if it is the template's unique (core) colour
+    tmpl_cells = {(y, x) for o in tpls for y, x in o.pts}
+    cands = []
+    for T in shapes:
+        from collections import Counter as _C
+        cc = _C(T.values())
+        core = {v for v, n in cc.items() if n == 1}
+        for (ty, tx), tv in T.items():
+            for y in range(h):
+                for x in range(w):
+                    if g[y][x] != tv:
+                        continue
+                    dy, dx = y - ty, x - tx
+                    place = {(a + dy, b + dx): v for (a, b), v in T.items()}
+                    if not all(0 <= a < h and 0 <= b < w for a, b in place):
+                        continue
+                    agree = 0
+                    bad = False
+                    for (a, b), v in place.items():
+                        u = g[a][b]
+                        if u == bg:
+                            continue
+                        if u != v:
+                            bad = True
+                            break
+                        agree += 1
+                    if bad or agree == len(place):
+                        continue
+                    if agree == 1 and tv not in core:
+                        continue
+                    cands.append((-agree, sorted(place.items())))
+    cands.sort()
+    m = [list(r) for r in g]
+    used = set(tmpl_cells)
+    ch = False
+    for neg, place in cands:
+        occupied = [(a, b) for (a, b), v in place if g[a][b] != bg]
+        if any(p in used for p in occupied):
+            continue
+        used.update(occupied)
+        for (a, b), v in place:
+            if m[a][b] == bg:
+                m[a][b] = v
+                ch = True
+    return G(m) if ch else None
+
+
+def cut_through(g):
+    """A single cell of another colour inside a solid band (a hole or a dot) is extended across the band,
+    perpendicular to the band's long side, in the dot's colour."""
+    from .g import color_regions
+    h, w = shape(g)
+    m = [list(r) for r in g]
+    ch = False
+    reg = {}
+    for c, pts in color_regions(g):
+        for p in pts:
+            reg[p] = (c, pts)
+    for y in range(h):
+        for x in range(w):
+            v = g[y][x]
+            nb = [reg.get((y + a, x + b)) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            if any(n is None for n in nb) or len({id(n[1]) for n in nb}) != 1 or nb[0][0] == v:
+                continue
+            c, pts = nb[0]
+            if len(pts) < 6:
+                continue
+            ys = [p[0] for p in pts]
+            xs = [p[1] for p in pts]
+            y0, y1, x0, x1 = min(ys), max(ys), min(xs), max(xs)
+            line = [(yy, x) for yy in range(y0, y1 + 1)] if (x1 - x0) >= (y1 - y0) else [(y, xx) for xx in range(x0, x1 + 1)]
+            for p, q in line:
+                if g[p][q] == c:
+                    m[p][q] = v
+                    ch = True
+    return G(m) if ch else None
+
+
+def stair_bar(g):
+    """A horizontal bar starting at the left edge grows a staircase: rows above get one more cell per row
+    (PH), rows below one fewer (11)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    bars = [y for y in range(h) if g[y][0] != bg]
+    if len(bars) != 1:
+        return None
+    y0 = bars[0]
+    c = g[y0][0]
+    L = 0
+    while L < w and g[y0][L] == c:
+        L += 1
+    if any(g[y][x] != bg for y in range(h) for x in range(w) if not (y == y0 and x < L)):
+        return None
+    m = [list(r) for r in g]
+    for y in range(h):
+        k = L + (y0 - y)
+        for x in range(max(0, min(k, w))):
+            if y != y0:
+                m[y][x] = PH if y < y0 else 11
+    return G(m)
+
+
+def max_objects_columns(g):
+    """The largest objects (all of the maximum size), left to right, as columns of their colour whose
+    height is that size."""
+    bg = bg_of(g)
+    obs = objects(g, bg, False, False)
+    if not obs:
+        return None
+    mx = max(o.size for o in obs)
+    big = sorted((o for o in obs if o.size == mx), key=lambda o: (o.x0, o.y0))
+    if mx > 30 or len(big) > 30:
+        return None
+    return tuple(tuple(o.color for o in big) for _ in range(mx))
+
+
+def fit_into_holes(g):
+    """Free objects move into the hole (a background region enclosed by another object) that has exactly
+    their shape; matched objects are erased from where they were."""
+    from .g import color_regions
+    bg = bg_of(g)
+    h, w = shape(g)
+    holes = []
+    for c, pts in color_regions(g):
+        if c != bg or any(y in (0, h - 1) or x in (0, w - 1) for y, x in pts) or len(pts) > 30:
+            continue
+        y0 = min(y for y, x in pts)
+        x0 = min(x for y, x in pts)
+        holes.append((frozenset((y - y0, x - x0) for y, x in pts), y0, x0))
+    if not holes:
+        return None
+    obs = [o for o in objects(g, bg, False, False) if o.size <= 30]
+    m = [list(r) for r in g]
+    used = set()
+    ch = False
+    for hk, y0, x0 in holes:
+        cands = [(abs(o.y0 - y0) + abs(o.x0 - x0), i, o) for i, o in enumerate(obs) if i not in used and o.shape_key() == hk]
+        if not cands:
+            continue
+        _, i, o = min(cands)
+        used.add(i)
+        for y, x in o.pts:
+            m[y][x] = bg
+        for dy, dx in hk:
+            m[y0 + dy][x0 + dx] = o.color
+        ch = True
+    return G(m) if ch else None
+
+
+def reflect_across_lines(g, keep):
+    """Each object is reflected across the nearest straight segment (3+ cells of one colour in a row or
+    column) whose span covers it; keep=False moves it, keep=True adds the mirror image."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    segs = []
+    for y in range(h):
+        x = 0
+        while x < w:
+            c = g[y][x]
+            x1 = x
+            while x1 < w and g[y][x1] == c:
+                x1 += 1
+            if c != bg and x1 - x >= 3:
+                segs.append(("h", y, x, x1 - 1, c))
+            x = x1
+    for x in range(w):
+        y = 0
+        while y < h:
+            c = g[y][x]
+            y1 = y
+            while y1 < h and g[y1][x] == c:
+                y1 += 1
+            if c != bg and y1 - y >= 3:
+                segs.append(("v", x, y, y1 - 1, c))
+            y = y1
+    if not segs:
+        return None
+    # the mirror colour is the colour of the longest segment; only its segments are mirrors
+    mc = max(segs, key=lambda sg: sg[3] - sg[2])[4]
+    segs = [sg for sg in segs if sg[4] == mc]
+    if len(segs) > 20:
+        return None
+    seg_colors = {mc}
+    obs = [o for o in objects(g, bg, True, False) if o.color not in seg_colors]
+    if not obs or len(obs) > 10:
+        return None
+    m = [list(r) for r in g]
+    ch = False
+    for o in obs:
+        best = None
+        for kind, a, lo, hi, c in segs:
+            if kind == "h" and lo <= o.x0 and o.x1 - 1 <= hi and (o.y1 - 1 < a or o.y0 > a):
+                d = min(abs(y - a) for y, x in o.pts)
+            elif kind == "v" and lo <= o.y0 and o.y1 - 1 <= hi and (o.x1 - 1 < a or o.x0 > a):
+                d = min(abs(x - a) for y, x in o.pts)
+            else:
+                continue
+            if best is None or d < best[0]:
+                best = (d, kind, a)
+        if best is None:
+            continue
+        _, kind, a = best
+        new = [((2 * a - y, x) if kind == "h" else (y, 2 * a - x), g[y][x]) for y, x in o.pts]
+        if not all(0 <= y < h and 0 <= x < w for (y, x), v in new):
+            continue
+        if not keep:
+            for y, x in o.pts:
+                m[y][x] = bg
+        for (y, x), v in new:
+            m[y][x] = v
+        ch = True
+    return G(m) if ch else None
+
+
+def scale_into_frame(g):
+    """Four single cells of one colour mark the corners of a frame. A small multi-colour template outside
+    the frame is scaled by the factor that makes it agree with the (partial) content inside the frame and
+    drawn there; the output is the frame with its corners."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    pos = {}
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] != bg:
+                pos.setdefault(g[y][x], []).append((y, x))
+    frame = None
+    for c, pts in pos.items():
+        if len(pts) == 4:
+            ys = sorted({y for y, x in pts})
+            xs = sorted({x for y, x in pts})
+            if len(ys) == 2 and len(xs) == 2 and ys[1] - ys[0] >= 2 and xs[1] - xs[0] >= 2:
+                frame = (ys[0], xs[0], ys[1], xs[1], c)
+    if frame is None:
+        return None
+    y0, x0, y1, x1, fc = frame
+    inside = lambda y, x: y0 < y < y1 and x0 < x < x1
+    corners = {(y0, x0), (y0, x1), (y1, x0), (y1, x1)}
+    tpl = [o for o in obs if o.size > 1 and not any(inside(y, x) or (y, x) in corners for y, x in o.pts) and len(o.colors) >= 2]
+    if len(tpl) != 1:
+        return None
+    t = tpl[0]
+    tc = [(y - t.y0, x - t.x0, g[y][x]) for y, x in t.pts]
+    content = {(y, x): g[y][x] for y in range(y0 + 1, y1) for x in range(x0 + 1, x1) if g[y][x] != bg}
+    if not content:
+        return None
+    for k in range(1, 6):
+        for oy in range(y0 + 1, y1):
+            for ox in range(x0 + 1, x1):
+                place = {}
+                for a, b, v in tc:
+                    for i in range(k):
+                        for j in range(k):
+                            place[(oy + a * k + i, ox + b * k + j)] = v
+                if not all(inside(y, x) for y, x in place):
+                    continue
+                if all(place.get(p) == v for p, v in content.items()):
+                    out = [[bg] * (x1 - x0 + 1) for _ in range(y1 - y0 + 1)]
+                    for (y, x), v in place.items():
+                        out[y - y0][x - x0] = v
+                    for yy, xx in ((y0, x0), (y0, x1), (y1, x0), (y1, x1)):
+                        out[yy - y0][xx - x0] = fc
+                    return G(out)
+    return None
+
+
+def seed_stripes(g):
+    """Two seed cells of different colours start alternating full lines across the grid: lines run
+    along the shorter side, and repeat forward with period twice the seeds' distance."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    pts = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if len(pts) != 2 or pts[0][2] == pts[1][2]:
+        return None
+    vertical = w >= h          # lines are columns when the grid is wide
+    (y1, x1, c1), (y2, x2, c2) = sorted(pts, key=lambda p: (p[1], p[0]) if vertical else (p[0], p[1]))
+    a, b = (x1, x2) if vertical else (y1, y2)
+    d = b - a
+    if d <= 0:
+        return None
+    m = [[bg] * w for _ in range(h)]
+    n = w if vertical else h
+    k = 0
+    while a + k * 2 * d < n:
+        for pos, c in ((a + k * 2 * d, c1), (b + k * 2 * d, c2)):
+            if pos < n:
+                for i in range(h if vertical else w):
+                    if vertical:
+                        m[i][pos] = c
+                    else:
+                        m[pos][i] = c
+        k += 1
+    return G(m)
+
+
+def scale_to_frame(g):
+    """A hollow rectangular frame and one other object: the object is scaled by the integer factor that
+    makes it fill the frame's interior, and the framed rectangle is the output."""
+    bg = bg_of(g)
+    obs = objects(g, bg, True, False)
+    frames = []
+    for o in obs:
+        if o.h >= 3 and o.w >= 3 and o.size == 2 * (o.h + o.w) - 4 and \
+                all((y in (o.y0, o.y1 - 1) or x in (o.x0, o.x1 - 1)) for y, x in o.pts):
+            frames.append(o)
+    if len(frames) != 1:
+        return None
+    f = frames[0]
+    others = [o for o in objects(g, bg, True, True) if not (set(o.pts) & set(f.pts))]
+    if len(others) != 1:
+        return None
+    t = others[0]
+    ih, iw = f.h - 2, f.w - 2
+    if ih % t.h or iw % t.w or ih // t.h != iw // t.w:
+        return None
+    k = ih // t.h
+    out = [[g[y][x] if (y, x) in set(f.pts) else bg for x in range(f.x0, f.x1)] for y in range(f.y0, f.y1)]
+    for y in range(t.h):
+        for x in range(t.w):
+            v = g[t.y0 + y][t.x0 + x]
+            if v == bg:
+                continue
+            for i in range(k):
+                for j in range(k):
+                    out[1 + y * k + i][1 + x * k + j] = v
+    return G(out)
+
+
+def marker_move(g, away, step):
+    """Objects carrying one cell of a minority colour (a marker) move in the direction the marker points
+    (from the object's centre to the marker, or away): by one cell, by the object's own extent, or until
+    the border or another object. The marker is absorbed (takes the object's main colour)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, True)
+    if not obs or len(obs) > 20:
+        return None
+    m = [list(r) for r in g]
+    plans = []
+    for o in obs:
+        cs = o.colors.most_common()
+        if len(cs) != 2 or cs[1][1] != 1:
+            continue
+        mc, main = cs[1][0], cs[0][0]
+        my, mx = [(y, x) for y, x in o.pts if g[y][x] == mc][0]
+        cy = sum(y for y, x in o.pts) / o.size
+        cx = sum(x for y, x in o.pts) / o.size
+        dy = (my > cy + 0.01) - (my < cy - 0.01)
+        dx = (mx > cx + 0.01) - (mx < cx - 0.01)
+        if away:
+            dy, dx = -dy, -dx
+        if not (dy or dx):
+            continue
+        plans.append((o, main, dy, dx))
+    if not plans:
+        return None
+    for o, main, dy, dx in plans:
+        for y, x in o.pts:
+            m[y][x] = bg
+    for o, main, dy, dx in plans:
+        if step == "one":
+            k = 1
+        elif step == "extent":
+            k = max(o.h if dy else 0, o.w if dx else 0)
+        else:
+            k = 0
+            while all(0 <= y + (k + 1) * dy < h and 0 <= x + (k + 1) * dx < w and m[y + (k + 1) * dy][x + (k + 1) * dx] == bg
+                      for y, x in o.pts):
+                k += 1
+        for y, x in o.pts:
+            a, b = y + k * dy, x + k * dx
+            if not (0 <= a < h and 0 <= b < w):
+                return None
+            m[a][b] = main
+    return G(m)
+
+
+def mirror_copy_largest(g, side, pick="big"):
+    """The largest object gets a mirrored copy right next to it on one side (l, r, u, d)."""
+    bg = bg_of(g)
+    h, w = shape(g)
+    obs = objects(g, bg, True, False)
+    if not obs:
+        return None
+    o = max(obs, key=lambda o: o.size) if pick == "big" else min(obs, key=lambda o: (o.y0, o.x0))
+    m = [list(r) for r in g]
+    for y, x in o.pts:
+        if side == "r":
+            a, b = y, 2 * o.x1 - 1 - x
+        elif side == "l":
+            a, b = y, 2 * o.x0 - 1 - x
+        elif side == "d":
+            a, b = 2 * o.y1 - 1 - y, x
+        else:
+            a, b = 2 * o.y0 - 1 - y, x
+        if not (0 <= a < h and 0 <= b < w):
+            return None
+        m[a][b] = g[y][x]
+    return G(m)
+
+
+def recolor_rank(g, rank):
+    """Every non-background cell takes the rank-th most common non-background colour (ties: none)."""
+    bg = bg_of(g)
+    cs = [(n, c) for c, n in counts(g).most_common() if c != bg]
+    if len(cs) < 2:
+        return None
+    ns = [n for n, c in cs]
+    i = rank if rank >= 0 else len(cs) + rank
+    if ns.count(ns[i]) > 1:
+        return None
+    c = cs[i][1]
+    return tuple(tuple(c if v != bg else v for v in r) for r in g)
+
+
 def remove_color(g, rank):
     bg = bg_of(g)
     cs = [c for c, n in counts(g).most_common() if c != bg]
@@ -1342,6 +1884,29 @@ def up_by_ncolors(g):
     return upscale(g, k) if k >= 2 else None
 
 
+def count_feature(g, what):
+    bg = bg_of(g)
+    if what == "ncol":
+        return len([c for c in counts(g) if c != bg])
+    if what == "nobj":
+        return len(objects(g, bg, True, False))
+    if what == "least":   # cells of the least common non-background colour
+        cs = [n for c, n in counts(g).items() if c != bg]
+        return min(cs) if cs else 0
+    return 0
+
+
+def by_count(g, what, op):
+    """Count-dependent size: tile or scale the grid by k = a count taken from the grid itself."""
+    k = count_feature(g, what)
+    if k < 1 or k > 10:
+        return None
+    if op == "up":
+        return upscale(g, k) if k >= 2 else None
+    a, b = {"tile_h": (1, k), "tile_v": (k, 1), "tile_hv": (k, k)}[op]
+    return tile(g, a, b)
+
+
 def kron_mc(g):
     c = counts(g).most_common(1)[0][0]
     h, w = shape(g)
@@ -1480,7 +2045,50 @@ def build():
         ("in_c1", lambda g: crop_inside_color(g, 1)), ("in_clast", lambda g: crop_inside_color(g, -1)),
     ]
     L += make_obj_picks()
+    L += [("stair_bar", stair_bar), ("max_obj_cols", max_objects_columns)]
+    L += [(f"mmove_{'away' if a else 'to'}_{st}", (lambda a, st: lambda g: marker_move(g, a, st))(a, st))
+          for a in (False, True) for st in ("one", "extent", "wall")]
+    L += [("mcopy_%s_%s" % (pk, sd), (lambda sd, pk: lambda g: mirror_copy_largest(g, sd, pk))(sd, pk))
+          for sd in "lrud" for pk in ("big", "top")]
+    L += [("seed_stripes", seed_stripes), ("scale_to_frame", scale_to_frame)]
+    L += [("into_holes", fit_into_holes), ("reflect_lines", lambda g: reflect_across_lines(g, False)),
+          ("reflect_lines_keep", lambda g: reflect_across_lines(g, True)), ("scale_into_frame", scale_into_frame)]
+    L += [("complete_tpl", lambda g: complete_templates(g, False)), ("complete_tpl8", lambda g: complete_templates(g, True)),
+          ("cut_through", cut_through)]
+    L += [("shoot1", lambda g: shoot_to_contact(g, 1)), ("shoot3", lambda g: shoot_to_contact(g, 3)),
+          ("shoot_big", lambda g: shoot_to_contact(g, 1, True)),
+          ("point_line", lambda g: sweep_pointer(g, False, False)), ("point_line_away", lambda g: sweep_pointer(g, True, False)),
+          ("point_sweep", lambda g: sweep_pointer(g, False, True)), ("point_sweep_away", lambda g: sweep_pointer(g, True, True))]
+    L += [("frame8", lambda g: frame_objects(g, True, 1)), ("frame4", lambda g: frame_objects(g, False, 1)),
+          ("frame8_0", lambda g: frame_objects(g, True, 0))]
+    L += [("recolor_major", lambda g: recolor_rank(g, 0)), ("recolor_minor", lambda g: recolor_rank(g, -1))]
+    L += [(f"cnt_{w}_{o}", (lambda w, o: lambda g: by_count(g, w, o))(w, o))
+          for w in ("ncol", "nobj", "least") for o in ("up", "tile_h", "tile_v", "tile_hv")]
+    L += load_macros(dict(L))
     return L
+
+
+def load_macros(base):
+    """Library learning: frequent sequences from solved (development and generated) tasks become single
+    transforms (arcsolve/macros.json, written by gen/learn.py)."""
+    import json, os
+    p = os.path.join(os.path.dirname(__file__), "macros.json")
+    if not os.path.exists(p):
+        return []
+    out = []
+    for path in json.load(open(p)):
+        fs = [base[n] for n in path if n in base]
+        if len(fs) != len(path):
+            continue
+
+        def f(g, fs=fs):
+            for t in fs:
+                g = t(g)
+                if g is None or not g or len(g) > 30 or len(g[0]) > 30:
+                    return None
+            return g
+        out.append(("m:" + "+".join(path), f))
+    return out
 
 
 TRANSFORMS = build()

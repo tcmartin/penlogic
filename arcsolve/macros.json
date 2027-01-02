@@ -1,0 +1,1 @@
+[["hist", "rot90"], ["sym_lr", "sym_ud"], ["most1", "up3"], ["rot180", "grav_d"], ["grav_d", "rot180"], ["rot180", "grav_d", "rot180"], ["most1", "up2"], ["bbox_fill", "p_nor_bg"], ["rooms", "p_and_bg"], ["pick_big_osc", "rm_sep"], ["crop_nonbg", "left"], ["left", "top"]]

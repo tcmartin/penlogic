@@ -377,38 +377,53 @@ def local_rules(tin, tout, qs, deadline):
 
 def _period_fill(g, unknown):
     """Fill unknown cells using the smallest translation lattice consistent with known cells.
-    Cell class = (y mod py, (x + s*(y div py)) mod px) for a skew s."""
+    Cell class = (y mod py, (x + s*(y div py)) mod px) for a skew s.
+    Candidates are tried in order of lattice area; cheap necessary checks on the two lattice generators
+    (row period px, then the step (py, -s)) reject most candidates before the full class check."""
     h, w = shape(g)
-    best = None
     known = [(y, x, g[y][x]) for y in range(h) for x in range(w) if not unknown(y, x)]
     unk = [(y, x) for y in range(h) for x in range(w) if unknown(y, x)]
     if not unk or not known:
         return None
+    K = [[not unknown(y, x) for x in range(w)] for y in range(h)]
     ky = max(y for y, x, v in known) - min(y for y, x, v in known) + 1
     kx = max(x for y, x, v in known) - min(x for y, x, v in known) + 1
     pys = list(range(1, min(ky, h - 1) + 1)) + [h]
     pxs = list(range(1, min(kx, w - 1) + 1)) + [w]
-    for py in pys:
-        for px in pxs:
-            if best and py * px >= best[0]:
-                continue
-            if py == h and px == w:
-                continue
-            for sk in range(0, px if py < h else 1):
-                cls = {}
-                good = True
+    rowok = {}
+    for px in pxs:
+        good = True
+        for y, x, v in known:
+            if x + px < w and K[y][x + px] and g[y][x + px] != v:
+                good = False
+                break
+        rowok[px] = good
+    combos = sorted(((py * px, py, px) for py in pys for px in pxs if rowok[px] and not (py == h and px == w)))
+    for _, py, px in combos:
+        for sk in range(0, px if py < h else 1):
+            good = True
+            if py < h:
                 for y, x, v in known:
-                    k = (y % py, (x + sk * (y // py)) % px)
-                    if cls.setdefault(k, v) != v:
+                    yy = y + py
+                    if yy >= h:
+                        break
+                    xx = x - sk
+                    if xx < 0:
+                        xx += px
+                    if xx < w and K[yy][xx] and g[yy][xx] != v:
                         good = False
                         break
-                if good and all((y % py, (x + sk * (y // py)) % px) in cls for y, x in unk):
-                    best = (py * px, py, px, sk, cls)
+            if not good:
+                continue
+            cls = {}
+            for y, x, v in known:
+                k = (y % py, (x + sk * (y // py)) % px)
+                if cls.setdefault(k, v) != v:
+                    good = False
                     break
-    if not best:
-        return None
-    _, py, px, sk, cls = best
-    return tuple(tuple(cls[(y % py, (x + sk * (y // py)) % px)] if unknown(y, x) else g[y][x] for x in range(w)) for y in range(h))
+            if good and all((y % py, (x + sk * (y // py)) % px) in cls for y, x in unk):
+                return tuple(tuple(cls[(y % py, (x + sk * (y // py)) % px)] if unknown(y, x) else g[y][x] for x in range(w)) for y in range(h))
+    return None
 
 
 def _sym_fill(g, unknown):
@@ -533,24 +548,418 @@ def constant(tin, tout, qs):
         yield 90, "constant", [tout[0] for _ in qs]
 
 
+def _fit(tin, tout, qs, deadline):
+    from .fit import fit_cells, fit_objects
+    for r in fit_objects(tin, tout, qs, deadline):
+        yield r
+    for r in fit_cells(tin, tout, qs, deadline):
+        yield r
+    from .fit import fit_knn, fit_resize, fit_cells_prog, fit_icl
+    for r in fit_icl(tin, tout, qs, deadline):
+        yield r
+    for r in fit_cells_prog(tin, tout, qs, deadline):
+        yield r
+    for r in fit_knn(tin, tout, qs, deadline):
+        yield r
+    for r in fit_resize(tin, tout, qs, deadline):
+        yield r
+
+
+FAM_TIME = {}
+FAM_SHARE = 0.3  # one family may use at most this share of the family budget (CPU time)
+
+
+class FamTimeout(Exception):
+    pass
+
+
+def _fam_alarm(*a):
+    raise FamTimeout()
+
+
 def run_all(tin, tout, qs, t0, budget):
+    import signal
     deadline = t0 + budget * 0.3
-    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: block_compose(tin, tout, qs),
+    cap = max(0.3, budget * 0.3 * FAM_SHARE)
+    for fam in (lambda: objsel(tin, tout, qs), lambda: pattern_fill(tin, tout, qs), lambda: repair(tin, tout, qs), lambda: extrapolate(tin, tout, qs), lambda: block_compose(tin, tout, qs),
                 lambda: per_object(tin, tout, qs), lambda: slide(tin, tout, qs), lambda: periodic_extend(tin, tout, qs),
                 lambda: block_reduce(tin, tout, qs), lambda: counting(tin, tout, qs), lambda: count_lookup(tin, tout, qs),
                 lambda: stamps(tin, tout, qs), lambda: obj_stamps(tin, tout, qs), lambda: obj_stamps_ref(tin, tout, qs), lambda: rays(tin, tout, qs), lambda: move_toward(tin, tout, qs),
                 lambda: templates(tin, tout, qs), lambda: translate(tin, tout, qs),
                 lambda: panel_tables(tin, tout, qs), lambda: extend_inplace(tin, tout, qs),
                 lambda: remap(tin, tout, qs), lambda: object_tables(tin, tout, qs),
-                lambda: cell_tables(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
-                lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline)):
-        if time.process_time() > deadline:
+                lambda: cell_tables(tin, tout, qs, deadline), lambda: _fit(tin, tout, qs, deadline), lambda: local_rules(tin, tout, qs, deadline), lambda: constant(tin, tout, qs),
+                lambda: panel_lift(tin, tout, qs, deadline), lambda: pre_transformed(tin, tout, qs, deadline),
+                lambda: object_then_cells(tin, tout, qs, deadline), lambda: post_transformed(tin, tout, qs, deadline)):
+        now = time.process_time()
+        if now > deadline:
             break
+        # a family that runs too long is cut (CPU timer), so one slow family on a large grid cannot starve
+        # the rest of the families and the search
+        out = []
+        old = signal.signal(signal.SIGVTALRM, _fam_alarm)
+        signal.setitimer(signal.ITIMER_VIRTUAL, max(0.05, min(cap, deadline - now + 0.05)))
         try:
             for r in fam():
-                yield r
-        except RecursionError:
+                out.append(r)
+        except (RecursionError, FamTimeout):
             pass
+        finally:
+            signal.setitimer(signal.ITIMER_VIRTUAL, 0)
+            signal.signal(signal.SIGVTALRM, old)
+        FAM_TIME[fam.__code__.co_names[0]] = time.process_time() - now
+        for r in out:
+            yield r
+
+
+def object_then_cells(tin, tout, qs, deadline):
+    """Two interacting rules: an object action table (keyed by object features) fixes the objects, then a
+    cell action table fitted on the result fixes the remaining cells (for example lines drawn from the
+    recoloured objects). Only object tables that change something and leave a residual are tried."""
+    if not all(shape(a) == shape(b) for a, b in zip(tin, tout)):
+        return
+    nf = len(OBJ_FEATS)
+    subsets = [()] + [(i,) for i in range(nf)] + [(i, j) for i in range(nf) for j in range(i + 1, nf)]
+    tried = 0
+    seen = set()
+    for diag, multi in ((False, False), (True, False)):
+        data = []
+        for a, b in zip(tin, tout):
+            r = _obj_rows(a, diag, multi)
+            if r is None:
+                break
+            bg, rows = r
+            acts = [_obj_actions(o, b, bg) for o, f in rows]
+            if any(not x for x in acts):
+                break
+            data.append((a, b, bg, rows, acts))
+        if len(data) != len(tin):
+            continue
+        qrows = [_obj_rows(q, diag, multi) for q in qs]
+        if any(r is None for r in qrows):
+            continue
+        for sub in subsets:
+            if time.process_time() > deadline or tried >= 3:
+                return
+            agg = {}
+            for a, b, bg, rows, acts in data:
+                for (o, f), ac in zip(rows, acts):
+                    k = tuple(f[i] for i in sub)
+                    agg[k] = agg[k] & ac if k in agg else set(ac)
+            if any(not v for v in agg.values()) or all(("keep",) in v for v in agg.values()):
+                continue
+            pick = {k: sorted(v)[0] for k, v in agg.items()}
+            mid = [_obj_render(a, bg, [(o, pick[tuple(f[i] for i in sub)]) for o, f in rows]) for a, b, bg, rows, acts in data]
+            if any(m is None for m in mid) or all(m == b for m, b in zip(mid, tout)) or tuple(mid) in seen:
+                continue
+            seen.add(tuple(mid))
+            qmid = []
+            for q, (bg, rows) in zip(qs, qrows):
+                ks = [tuple(f[i] for i in sub) for o, f in rows]
+                if any(k not in pick for k in ks):
+                    qmid = None
+                    break
+                qmid.append(_obj_render(q, bg, [(o, pick[k]) for (o, f), k in zip(rows, ks)]))
+            if not qmid or any(m is None for m in qmid):
+                continue
+            tried += 1
+            for pri, m, preds in cell_tables(mid, list(tout), qmid, deadline):
+                if m.startswith("table:"):
+                    yield pri + 8, f"objcell:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub) + ">" + m, preds
+                    return
+
+
+# ---------------------------------------------------------------- noise-robust repair (majority vote)
+
+def _repair_lattice(g, skip=None, thresh=0.8):
+    """Smallest translation lattice (with skew) on which a per-class majority explains >= thresh of the
+    cells (cells of colour `skip` are treated as unknown); every cell becomes its class majority."""
+    h, w = shape(g)
+    if h * w < 16:
+        return None
+    known = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != skip]
+    if len(known) < 8:
+        return None
+    combos = sorted((py * px, py, px) for py in range(1, min(h, 8) + 1) for px in range(1, min(w, 8) + 1)
+                    if py * px * 3 <= h * w and py * px > 1)
+    limit = (1 - thresh) * len(known)
+    for _, py, px in combos:
+        for sk in range(0, px if py <= 3 else 1):
+            # cheap necessary check: every class holding two different values contains at least one
+            # non-majority cell, so more such classes than allowed errors rules the lattice out
+            first = {}
+            conflicted = set()
+            bad = False
+            for y, x, v in known:
+                k = (y % py, (x + sk * (y // py)) % px)
+                f = first.setdefault(k, v)
+                if f != v and k not in conflicted:
+                    conflicted.add(k)
+                    if len(conflicted) > limit:
+                        bad = True
+                        break
+            if bad or len(first) < py * px:
+                continue
+            cls = {}
+            for y, x, v in known:
+                k = (y % py, (x + sk * (y // py)) % px)
+                c = cls.get(k)
+                if c is None:
+                    c = cls[k] = Counter()
+                c[v] += 1
+            agree = sum(c.most_common(1)[0][1] for c in cls.values())
+            if agree < thresh * len(known):
+                continue
+            # every class needs a clear majority
+            if any(len(c) > 1 and c.most_common(2)[0][1] == c.most_common(2)[1][1] for c in cls.values()):
+                continue
+            maj = {k: c.most_common(1)[0][0] for k, c in cls.items()}
+            out = tuple(tuple(maj[(y % py, (x + sk * (y // py)) % px)] for x in range(w)) for y in range(h))
+            return out if out != g else None
+    return None
+
+
+def _repair_mirror(g, skip=None, thresh=0.8):
+    """Mirror symmetries (left-right, up-down, both diagonals for square grids) with any axis position
+    that agree on >= thresh of the comparable cell pairs; every cell takes the majority over its orbit."""
+    h, w = shape(g)
+    maps = []
+    for a in range(w // 2, w + w // 2):           # x' = a - x
+        maps.append(("lr", a))
+    for b in range(h // 2, h + h // 2):
+        maps.append(("ud", b))
+    bgc = bg_of(g)
+    best = {}
+    for kind, a in maps:
+        agree = tot = 0
+        for y in range(h):
+            for x in range(w):
+                yy, xx = (y, a - x) if kind == "lr" else (a - y, x)
+                if 0 <= yy < h and 0 <= xx < w and (yy, xx) != (y, x):
+                    u, v = g[y][x], g[yy][xx]
+                    if u == skip or v == skip or (u == bgc and v == bgc):
+                        continue
+                    tot += 1
+                    agree += u == v
+        if tot >= max(12, h * w // 6) and agree >= thresh * tot:
+            sc = (agree / tot, tot)
+            if kind not in best or sc > best[kind][0]:
+                best[kind] = (sc, a)
+    good = [(k, v[1]) for k, v in best.items()]
+    if h == w:
+        for kind in ("T", "aT"):
+            agree = tot = 0
+            for y in range(h):
+                for x in range(w):
+                    yy, xx = (x, y) if kind == "T" else (w - 1 - x, h - 1 - y)
+                    if (yy, xx) != (y, x) and g[y][x] != skip and g[yy][xx] != skip:
+                        tot += 1
+                        agree += g[y][x] == g[yy][xx]
+            if tot >= 12 and agree >= thresh * tot:
+                good.append((kind, 0))
+    if not good:
+        return None
+    # keep at most one axis per direction (the best one)
+    out = [list(r) for r in g]
+    for y in range(h):
+        for x in range(w):
+            orbit = {(y, x)}
+            frontier = [(y, x)]
+            while frontier:
+                p, q = frontier.pop()
+                for kind, a in good:
+                    if kind == "lr":
+                        n = (p, a - q)
+                    elif kind == "ud":
+                        n = (a - p, q)
+                    elif kind == "T":
+                        n = (q, p)
+                    else:
+                        n = (w - 1 - q, h - 1 - p)
+                    if 0 <= n[0] < h and 0 <= n[1] < w and n not in orbit:
+                        orbit.add(n)
+                        frontier.append(n)
+            c = Counter(g[p][q] for p, q in orbit if g[p][q] != skip)
+            if not c:
+                return None
+            m = c.most_common(2)
+            if len(m) > 1 and m[0][1] == m[1][1]:
+                if g[y][x] == skip:
+                    return None
+                continue
+            out[y][x] = m[0][0]
+    out = G(out)
+    return out if out != g else None
+
+
+def repair(tin, tout, qs):
+    """Noisy or masked periodic / symmetric pictures, repaired by majority vote. The masked colour (if any)
+    is the input colour that never survives in the output."""
+    same = all(shape(a) == shape(b) for a, b in zip(tin, tout))
+    skips = [None]
+    gone = None
+    for a, b in zip(tin, tout):
+        ca = {v for r in a for v in r}
+        cb = {v for r in b for v in r}
+        gone = (ca - cb) if gone is None else gone & (ca - cb)
+    skips += sorted(gone or [])
+    for fname, fn in (("lattice", _repair_lattice), ("mirror", _repair_mirror)):
+        for sk in skips:
+            outs = []
+            for a in tin:
+                z = fn(a, sk)
+                if z is None:
+                    break
+                outs.append(z)
+            if len(outs) != len(tin):
+                continue
+            if same:
+                if outs != list(tout):
+                    continue
+                preds = [fn(q, sk) for q in qs]
+            else:
+                # output = the repaired content of the masked area
+                def cut(z, a):
+                    pts = [(y, x) for y, r in enumerate(a) for x, v in enumerate(r) if v == sk]
+                    if not pts:
+                        return None
+                    y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts) + 1
+                    x0, x1 = min(p[1] for p in pts), max(p[1] for p in pts) + 1
+                    return crop(z, y0, x0, y1, x1)
+                if sk is None or any(cut(z, a) != b for z, a, b in zip(outs, tin, tout)):
+                    continue
+                preds = []
+                for q in qs:
+                    z = fn(q, sk)
+                    preds.append(cut(z, q) if z is not None else None)
+            if all(p is not None for p in preds):
+                yield 9, f"repair:{fname}:{sk}", preds
+                return
+
+
+def post_transformed(tin, tout, qs, deadline):
+    """Composition the other way round from pre_transformed: a same-size family first, then a whole-grid
+    transform. (1) The output seen through one of the 7 symmetries; (2) the output is a transform of
+    its top-left block of the input's size (tiling, mirroring, scaling of a rule's result)."""
+    from .g import INV_VIEWS
+    from .transforms import TRANSFORMS
+    fams = (lambda a, b, q: cell_tables(a, b, q, deadline), lambda a, b, q: _fit(a, b, q, deadline), lambda a, b, q: object_tables(a, b, q),
+            lambda a, b, q: stamps(a, b, q), lambda a, b, q: rays(a, b, q), lambda a, b, q: templates(a, b, q),
+            lambda a, b, q: move_toward(a, b, q), lambda a, b, q: repair(a, b, q))
+    jobs = []
+    if all(shape(a) == shape(INV_VIEWS[1](b)) or shape(a) == shape(b) for a, b in zip(tin, tout)):
+        for vi in range(1, 8):
+            tgt = [INV_VIEWS[vi](b) for b in tout]
+            if all(shape(a) == shape(t) for a, t in zip(tin, tgt)) and tgt != list(tin):
+                jobs.append((f"view{vi}", tgt, VIEWS[vi]))
+    if all(len(b) >= len(a) and len(b[0]) >= len(a[0]) and (len(b), len(b[0])) != shape(a) for a, b in zip(tin, tout)):
+        blocks = [tuple(r[:len(a[0])] for r in b[:len(a)]) for a, b in zip(tin, tout)]
+        for name, f in TRANSFORMS:
+            if time.process_time() > deadline:
+                return
+            try:
+                if all(f(k) == b for k, b in zip(blocks, tout)):
+                    jobs.append((name, blocks, f))
+                    break
+            except Exception:
+                continue
+    for tag, tgt, after in jobs:
+        for fam in fams:
+            if time.process_time() > deadline:
+                return
+            for pri, m, preds in fam(tin, tgt, qs):
+                try:
+                    out = [after(p) for p in preds]
+                except Exception:
+                    out = None
+                if out and all(o is not None and ok(o) for o in out):
+                    yield pri + 7, f"post:{tag}>{m}", out
+                    break
+
+
+# ---------------------------------------------------------------- sequence extrapolation into a (bigger) output
+
+def _motif_vector(g, bg):
+    """Smallest translation d such that every non-background cell, moved by d, lands on the same colour or
+    on background (the pattern repeats along d and is unfinished), with real overlap."""
+    h, w = shape(g)
+    pts = [(y, x, g[y][x]) for y in range(h) for x in range(w) if g[y][x] != bg]
+    if not pts or len(pts) > 400:
+        return None
+    best = None
+    for dy in range(-6, 7):
+        for dx in range(-6, 7):
+            if (dy, dx) == (0, 0):
+                continue
+            agree = 0
+            ok_ = True
+            for y, x, v in pts:
+                a, b = y + dy, x + dx
+                if 0 <= a < h and 0 <= b < w:
+                    u = g[a][b]
+                    if u == bg:
+                        continue
+                    if u != v:
+                        ok_ = False
+                        break
+                    agree += 1
+            if ok_ and agree >= max(2, len(pts) // 3):
+                key = (-agree, abs(dy) + abs(dx), dy, dx)
+                if best is None or key < best[0]:
+                    best = (key, (dy, dx))
+    return best[1] if best else None
+
+
+def _continue_motif(g, H, W, bg):
+    h, w = shape(g)
+    d = _motif_vector(g, bg)
+    if d is None or H < h or W < w:
+        return None
+    out = [[bg] * W for _ in range(H)]
+    for y in range(h):
+        for x in range(w):
+            out[y][x] = g[y][x]
+    # continue the pattern both ways along d (cells that are still background take the colour one step back)
+    for dy, dx in (d, (-d[0], -d[1])):
+        ys = range(H) if dy >= 0 else range(H - 1, -1, -1)
+        xs = list(range(W)) if dx >= 0 else list(range(W - 1, -1, -1))
+        for y in ys:
+            for x in xs:
+                if out[y][x] == bg:
+                    a, b = y - dy, x - dx
+                    if 0 <= a < H and 0 <= b < W and out[a][b] != bg:
+                        out[y][x] = out[a][b]
+    return G(out)
+
+
+def _corner_sequence(g, H, W, bg):
+    """Colours that depend only on max(row, col) (nested corners): the sequence along the diagonal of the
+    filled part repeats with its own period."""
+    h, w = shape(g)
+    n = 0
+    while n < min(h, w) and all(g[i][n] != bg for i in range(n + 1)) and all(g[n][j] != bg for j in range(n + 1)):
+        n += 1
+    if n < 2:
+        return None
+    seq = [g[i][i] for i in range(n)]
+    if any(g[y][x] != seq[max(y, x)] for y in range(n) for x in range(n)):
+        return None
+    return tuple(tuple(seq[max(y, x) % n] for x in range(W)) for y in range(H))
+
+
+def extrapolate(tin, tout, qs):
+    from .fit import _out_shape_rule
+    rule = _out_shape_rule(tin, tout)
+    if rule is None:
+        return
+    for name, fn in (("motif", _continue_motif), ("corners", _corner_sequence)):
+        if all(fn(a, len(b), len(b[0]), bg_of(a)) == b for a, b in zip(tin, tout)):
+            preds = []
+            for q in qs:
+                H, W = rule(shape(q))
+                preds.append(fn(q, H, W, bg_of(q)) if 0 < H <= 30 and 0 < W <= 30 else None)
+            if all(p is not None for p in preds):
+                yield 11, "extrapolate:" + name, preds
 
 
 def pre_transformed(tin, tout, qs, deadline):
@@ -558,7 +967,7 @@ def pre_transformed(tin, tout, qs, deadline):
     object tables, pattern fill) fitted on (transform(input), output)."""
     from .transforms import TRANSFORMS
     if all(shape(a) == shape(b) for a, b in zip(tin, tout)):
-        pool = TRANSFORMS[:30]
+        pool = TRANSFORMS[:45]
     else:
         pool = TRANSFORMS
     seen = set()
@@ -580,7 +989,7 @@ def pre_transformed(tin, tout, qs, deadline):
         seen.add(key)
         if any(v > 9 for z in ta + tq for r in z for v in r):
             continue
-        for fam in (lambda: cell_tables(ta, tout, tq, deadline), lambda: stamps(ta, tout, tq), lambda: rays(ta, tout, tq),
+        for fam in (lambda: cell_tables(ta, tout, tq, deadline), lambda: _fit(ta, tout, tq, deadline), lambda: stamps(ta, tout, tq), lambda: rays(ta, tout, tq),
                     lambda: object_tables(ta, tout, tq), lambda: pattern_fill(ta, tout, tq)):
             if time.process_time() > deadline:
                 return
@@ -679,6 +1088,38 @@ def per_object(tin, tout, qs):
                 preds = [f(q) for q in qs]
                 if all(p is not None for p in preds):
                     yield 7, f"perobj:view{vi}:{diag}{multi}", preds
+                    return
+    # the same with any whole-grid transform applied to each object's own crop (shape kept, placed back)
+    from .transforms import TRANSFORMS
+    for diag, multi in ((True, True), (False, False), (True, False)):
+        obs_all = [objects(a, bg_of(a), diag, multi) for a in tin]
+        if any(not obs or len(obs) > 30 or any(o.h == len(a) and o.w == len(a[0]) for o in obs) for obs, a in zip(obs_all, tin)):
+            continue
+        if all(o.h * o.w <= 1 for obs in obs_all for o in obs):
+            continue
+        for name, T_ in TRANSFORMS:
+            def f(g, obs=None):
+                bg = bg_of(g)
+                obs = obs if obs is not None else objects(g, bg, diag, multi)
+                if not obs or len(obs) > 30:
+                    return None
+                new = []
+                changed = False
+                for o in obs:
+                    m = o.mask()
+                    try:
+                        z = T_(m)
+                    except Exception:
+                        return None
+                    if z is None or shape(z) != (o.h, o.w) or any(v > 9 for r in z for v in r):
+                        return None
+                    changed = changed or z != m
+                    new.append((o, z))
+                return _obj_place(g, new, bg) if changed else None
+            if all(f(a, obs) == b for a, b, obs in zip(tin, tout, obs_all)):
+                preds = [f(q) for q in qs]
+                if all(p is not None for p in preds):
+                    yield 11, f"perobj:{name}:{diag}{multi}", preds
                     return
 
 
@@ -1602,10 +2043,37 @@ def cell_tables(tin, tout, qs, deadline):
     subsets += [(i, j) for i in range(nf) for j in range(i + 1, nf)]
     subsets += [(0, i, j) for i in range(1, nf) for j in range(i + 1, nf)]
     found = 0
+    found_loo = 0
     seen_preds = []
     consistent = {}
     backoff_done = 0
     FULL = (1 << len(COLOR_FEATS)) - 1
+    demo_of = [i for i, a in enumerate(tin) for _ in range(len(a) * len(a[0]))]
+
+    def loo_table(sub):
+        """Every demonstration must be predicted by the table learned from the other demonstrations."""
+        if len(tin) < 2:
+            return True
+        for j in range(len(tin)):
+            agg = {}
+            for f, yv, m, d in zip(F, Y, M, demo_of):
+                if d == j:
+                    continue
+                k = tuple(f[i] for i in sub)
+                a = agg.get(k)
+                if a is None:
+                    agg[k] = [m, yv]
+                else:
+                    a[0] &= m
+                    if a[1] != yv:
+                        a[1] = None
+            for f, yv, m, d in zip(F, Y, M, demo_of):
+                if d != j:
+                    continue
+                a = agg.get(tuple(f[i] for i in sub))
+                if a is None or not ((a[0] & m) or a[1] == yv):
+                    return False
+        return True
     for si, sub in enumerate(subsets):
         if si % 40 == 0 and time.process_time() > deadline:
             return
@@ -1675,9 +2143,11 @@ def cell_tables(tin, tout, qs, deadline):
                 backoff_done += 1
                 yield 58 + len(sub), "table-backoff:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
                 continue
-            yield 17 + len(sub), "table:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
+            lo = loo_table(sub)
+            yield 17 + len(sub) + (0 if lo else 3), "table:" + pref + ":" + "+".join(FEAT_NAMES[i] for i in sub), preds
             found += 1
-        if found >= 2:
+            found_loo += lo
+        if (found >= 2 and found_loo) or found >= 4:
             return
 
 
@@ -2145,7 +2615,56 @@ def _derived_colors(o, bg):
         m = c.most_common(2)
         if m and (len(m) == 1 or m[0][1] > m[1][1]):
             out[name] = m[0][0]
+    out.update(_relation_colors(o, bg))
     return out
+
+
+_REL_CACHE = {}
+
+
+def _relation_colors(o, bg):
+    """Colours an object could read from its relations to other objects (rules read from the grid):
+    the nearest other object, another object of the same shape (a legend pair), the smallest object whose
+    box contains it."""
+    key = (o.g, bg, o.pts[0], o.size)
+    r = _REL_CACHE.get(key)
+    if r is not None:
+        return r
+    if len(_REL_CACHE) > 4000:
+        _REL_CACHE.clear()
+    others = [p for p in objects(o.g, bg, True, False) if p.pts[0] not in o.pts and p.color != o.color]
+    r = {}
+    if others and len(others) <= 40:
+        ds = []
+        for p in others:
+            d = min(max(abs(a - c), abs(b - e)) for a, b in o.pts for c, e in p.pts) if o.size * p.size <= 400 else \
+                max(abs((o.y0 + o.y1) - (p.y0 + p.y1)), abs((o.x0 + o.x1) - (p.x0 + p.x1))) // 2
+            ds.append((d, p.color))
+        ds.sort()
+        if len(ds) == 1 or ds[0][0] < ds[1][0] or ds[0][1] == ds[1][1]:
+            r["near"] = ds[0][1]
+        sk = o.shape_key()
+        same = {p.color for p in others if p.shape_key() == sk}
+        if len(same) == 1:
+            r["twin"] = same.pop()
+        # a key elsewhere: other objects of my colour, and the colour they touch (a legend entry)
+        g = o.g
+        H, W = len(g), len(g[0])
+        mates = [p for p in objects(g, bg, True, False) if p.color == o.color and p.pts[0] not in o.pts]
+        touch = set()
+        for p in mates:
+            for a, b in p.pts:
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    y, x = a + dy, b + dx
+                    if 0 <= y < H and 0 <= x < W and g[y][x] not in (bg, o.color):
+                        touch.add(g[y][x])
+        if len(touch) == 1:
+            r["key"] = touch.pop()
+        encl = [p for p in others if p.y0 <= o.y0 and p.x0 <= o.x0 and p.y1 >= o.y1 and p.x1 >= o.x1 and p.size > o.size]
+        if encl:
+            r["inside"] = min(encl, key=lambda p: (p.y1 - p.y0) * (p.x1 - p.x0)).color
+    _REL_CACHE[key] = r
+    return r
 
 
 def _obj_actions(o, b, bg):
@@ -2167,6 +2686,27 @@ def _obj_actions(o, b, bg):
             for dx in range(-6, 7):
                 if (dy or dx) and all(0 <= y + dy < H and 0 <= x + dx < W and b[y + dy][x + dx] == o.g[y][x] for y, x in o.pts):
                     acts.add(("move", dy, dx))
+    # slide in a direction until resting against the border or something in the output (stacking),
+    # keeping or changing colour
+    H0, W0 = shape(b)
+    own = set(o.pts)
+    for di, (dy, dx) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        for k in range(1, 31):
+            dst = [(y + k * dy, x + k * dx) for y, x in o.pts]
+            if any(not (0 <= y < H0 and 0 <= x < W0) for y, x in dst):
+                break
+            vals2 = [b[y][x] for y, x in dst]
+            if any(v == bg for v in vals2):
+                continue
+            dset = set(dst)
+            rest = [(y + dy, x + dx) for y, x in dst if (y + dy, x + dx) not in dset]
+            if not all(not (0 <= y < H0 and 0 <= x < W0) or b[y][x] != bg for y, x in rest):
+                continue
+            if all(v == o.g[y][x] for v, (y, x) in zip(vals2, o.pts)):
+                acts.add(("slide", di, None))
+            elif len(set(vals2)) == 1:
+                acts.add(("slide", di, vals2[0]))
+            break
     region = crop(b, o.y0, o.x0, o.y1, o.x1)
     m = o.mask()
     for vi in range(1, 8):
@@ -2177,9 +2717,44 @@ def _obj_actions(o, b, bg):
     return acts
 
 
+def _slide_dist(o, dy, dx, bg):
+    g = o.g
+    H, W = shape(g)
+    own = set(o.pts)
+    k = 0
+    while True:
+        nxt = [(y + (k + 1) * dy, x + (k + 1) * dx) for y, x in o.pts]
+        if any(not (0 <= y < H and 0 <= x < W) or ((y, x) not in own and g[y][x] != bg) for y, x in nxt):
+            return k
+        k += 1
+        if k > 30:
+            return 0
+
+
 def _obj_render(g, bg, plan):
     out = [list(r) for r in g]
     H, W = shape(g)
+    plan = list(plan)
+    sliders = [(o, act) for o, act in plan if act[0] == "slide"]
+    if sliders:
+        # physical stacking: objects nearest the wall move first; each stops at the border or at
+        # anything already in the grid
+        for o, act in sliders:
+            for y, x in o.pts:
+                out[y][x] = bg
+        D = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        def lead(oa):
+            dy, dx = D[oa[1][1]]
+            return -max(y * dy + x * dx for y, x in oa[0].pts)
+        for o, act in sorted(sliders, key=lead):
+            dy, dx = D[act[1]]
+            k = 0
+            while all(0 <= y + (k + 1) * dy < H and 0 <= x + (k + 1) * dx < W and out[y + (k + 1) * dy][x + (k + 1) * dx] == bg
+                      for y, x in o.pts):
+                k += 1
+            for y, x in o.pts:
+                out[y + k * dy][x + k * dx] = g[y][x] if act[2] is None else act[2]
     for o, act in plan:
         if act[0] == "move":
             for y, x in o.pts:
@@ -2218,6 +2793,7 @@ def object_tables(tin, tout, qs):
         return
     nf = len(OBJ_FEATS)
     subsets = [()] + [(i,) for i in range(nf)] + [(i, j) for i in range(nf) for j in range(i + 1, nf)]
+    weak = []
     for diag, multi in ((False, False), (True, False), (True, True)):
         data = []
         okk = True
@@ -2260,8 +2836,29 @@ def object_tables(tin, tout, qs):
                     break
                 preds.append(_obj_render(q, bg, [(o, pick[k]) for (o, f), k in zip(rows, ks)]))
             if preds:
-                yield 16, f"objtable:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
-                return
+                # leave-one-demo-out: each demonstration's objects must be decided by the other demonstrations
+                lo = len(data) >= 2
+                for j in range(len(data)) if lo else ():
+                    aggj = {}
+                    for i, (a, b, bg, rows, acts) in enumerate(data):
+                        if i == j:
+                            continue
+                        for (o, f), ac in zip(rows, acts):
+                            k = tuple(f[i2] for i2 in sub)
+                            aggj[k] = aggj[k] & ac if k in aggj else set(ac)
+                    for (o, f), ac in zip(data[j][3], data[j][4]):
+                        k = tuple(f[i2] for i2 in sub)
+                        if k not in aggj or not (aggj[k] & ac):
+                            lo = False
+                            break
+                    if not lo:
+                        break
+                if lo:
+                    yield 16, f"objtable:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
+                    return
+                if not weak:
+                    weak.append(1)
+                    yield 19, f"objtable-weak:{diag}{multi}:" + "+".join(OBJ_FEATS[i] for i in sub), preds
 
 
 # ---------------------------------------------------------------- panel lift: solve on the grid of panels
