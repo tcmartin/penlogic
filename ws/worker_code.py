@@ -2,8 +2,9 @@
 in the same sandbox style (isolated interpreter, no network, CPU and memory limits)."""
 import ast, json, os, subprocess, sys, tempfile, warnings
 warnings.filterwarnings("ignore")
-CODE = os.environ.get("WS_CODE_DIR") or "/home/trevor/Projects/Research/penlogic-code"   # a pinned export (ws/pin_ext.sh) or the live repo
-FREEZE = "177248f"
+_PIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ext", "code6")   # code-freeze-6 (846b198), ws/pin_ext.sh
+CODE = os.environ.get("WS_CODE_DIR") or (_PIN if os.path.exists(os.path.join(_PIN, "COMMIT")) else "/home/trevor/Projects/Research/penlogic-code")
+FREEZE = "846b198" if CODE == _PIN else "177248f"
 FILES = ["solve.py", "synth.py", "tasks.py", "retrieve.py", "prior.py", "recur.py", "sandbox.py", "checks.py"]
 sys.path.insert(0, CODE)
 os.chdir(CODE)
