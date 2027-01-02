@@ -1,0 +1,1 @@
+runs/nq_test2000.jsonl: n=2000 answered=47 EM-right=25 precision=0.532 accuracy(refusal=wrong)=0.013

@@ -120,9 +120,13 @@ class Multi:
             return self._shift(self.b.search(q, k, must, lo - OFF_P, min(hi - OFF_P, MAXPID), leads))
         if hi <= OFF_P and (lo, hi) != (0, MAXPID):
             return self.a.search(q, k, must, lo, hi, leads)
-        r = self.a.search(q, k, must, 0, MAXPID, leads) + self._shift(self.b.search(q, k, must, 0, MAXPID, leads))
-        r.sort(key=lambda h: -h["s"])
-        return r[:k]
+        ra = self.a.search(q, k, must, 0, MAXPID, leads)
+        rb = self._shift(self.b.search(q, k, must, 0, MAXPID, leads))
+        # the two indexes score on different scales (the supplement's passages are longer chunks, so BM25 length
+        # normalisation pushes them down): keep each index's own best hits instead of one merged top k
+        keep_b = k if leads else max(5, k // 2)
+        r = sorted(ra[:k] + rb[:keep_b], key=lambda h: -h["s"])
+        return r
 
     def title(self, t):
         return self.a.title(t) + self._arts(self.b.title(t))
