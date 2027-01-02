@@ -217,6 +217,19 @@ def known_signatures(lib, tk):
     return _SIGS[tk]
 
 
+ORDER_TOKENS = ("argmax", "argmin", "sortby", "groupby", "sort", "max", "min", '"gt"', '"lt"', "gt_", "lt_", "mean",
+                "is_max", '"value"', "accumulate")
+PROVISIONAL_BITS = 2.0   # round 3: extra description bits for a lifted entry with no verified use in its target domain
+
+
+def compares_elements(entry):
+    """Does the entry order or compare its elements? Then it must not be lifted onto grid rows taken as elements
+    (grid.seq): a tuple of cells has no natural order, and lexicographic order coincides with other rules by chance
+    (stream 2: "move the largest to the front" answered "move the fullest row to the top" wrongly)."""
+    txt = json.dumps(entry.get("parts")) + str(entry.get("fit") or "")
+    return any(t in txt for t in ORDER_TOKENS)
+
+
 def lift(entry, lib, transfer):
     """Lifted variants of a known-op entry through every carrier whose home is the entry's kind, admitted when
     the lifted function runs on the target kind's probes and changes at least one of them."""
@@ -229,6 +242,8 @@ def lift(entry, lib, transfer):
     for cname, (home, tk, wrap) in CARRIERS.items():
         if home != entry["home"]:
             continue
+        if cname == "grid.seq" and compares_elements(entry):
+            continue  # round 3: safe lifting (typing rule)
         g = wrap(base_fn)
         ok, changed = 0, 0
         for p in PROBES[tk]:
@@ -292,6 +307,8 @@ def priors(progs, lib, lib_entries_active, transfer):
             src_e = lib.entries.get(e.get("source") or "", {})
             eb = max(eb, (src_e.get("origin", {}) or {}).get("bits", eb))
             eb += -math.log2(transfer_p(transfer, e["home"], lib.target_kind(e)))
+            if u == 0:
+                eb += PROVISIONAL_BITS  # round 3: provisional until a verified use in the target domain
         if e.get("template"):
             eb += math.log2(len(e["template"]["fillers"]))
         for name in lib.names(e):

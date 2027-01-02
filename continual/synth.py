@@ -275,6 +275,8 @@ def build(spec):
                     return None
             return t
         return f
+    if k in HIGHER:
+        return HIGHER[k](spec)
     return None  # fitted kinds: see build_fitter
 
 
@@ -323,6 +325,9 @@ def _pred(spec):
         return lambda e, i, n, prev, t: e > sum(t) / n
     if p == "lt_mean":
         return lambda e, i, n, prev, t: e < sum(t) / n
+    if p == "key_eq":
+        kf = _key(spec["key"])
+        return lambda e, i, n, prev, t: kf(e, t) == spec["v"]
     if p == "is_max_so_far":
         return lambda e, i, n, prev, t: all(e > x for x in t[:i])
     return lambda e, i, n, prev, t: False
@@ -490,14 +495,14 @@ def _norm(v):
     return freeze(v)
 
 
-def synthesize(episodes, min_episodes=MIN_EPISODES, time_budget=None, log=None):
+def synthesize(episodes, min_episodes=MIN_EPISODES, time_budget=None, log=None, extra=()):
     """episodes: list of dicts with "examples" [[x, y], ...] (refused by wake). Returns a list of
     (spec, view, [episode indices solved]) with at least min_episodes episodes each, best (most episodes) first.
     Grid row-wise / column-wise application comes later through the library's carriers, not here."""
     import time
     t0 = time.time()
     V = views()
-    G = grammar()
+    G = grammar() + list(extra)
     found = {}
     for ei, ep in enumerate(episodes):
         ex = [(_norm(x), _norm(y)) for x, y in ep["examples"]]
@@ -580,3 +585,284 @@ def _solves_fitted(spec, xs, ys, back, ys_view):
         if len(c) != 1:
             return False
     return True
+
+
+# ================================================================ round 3: the grammar grows itself
+# Higher-order combinators take *arguments* that are themselves grammar specs, icl ops, library entries or earlier
+# accepted extensions. Each sleep proposes combinator instances over the current argument pool (composition), plus
+# one-argument variants of every spec it accepted before (anti-unification: keep the rest, free one slot), and
+# keeps only those that solve >= 2 refused episodes under leave-one-out and then pass the replay gate. Accepted
+# specs are appended to library/grammar.jsonl and become arguments in later sleeps, so the grammar deepens with use.
+#
+#   sortby(key, desc)            stable sort by a key
+#   groupby(key, order)          equal-key elements brought together; groups by first appearance or key order
+#   select_apply(pred, f)        apply a sequence function f to the subsequence where pred holds; other positions fixed
+#   blocks(n, f)                 apply f to consecutive blocks of n
+#   pairs(rel)                   number of pairs i < j with rel(t[i], t[j])
+#   mapfold(g, fold)             map an element function g, then fold
+#   mapseq(g)                    map an element function g
+#   then(f, g)                   g after f (two sequence functions)
+# Element keys / functions g: value, count in the sequence, first index, parity, letter code, vowel flag, digit
+# sum, and every one-argument integer op of icl's registry whose name starts with num: (square, factorial, ...).
+
+RESOLVE = {}   # name -> callable, filled by the caller: icl ops ("list:reverse") and library entries ("lib:L5")
+
+
+def _key(name):
+    if name == "value":
+        return lambda e, t: e
+    if name == "count":
+        return lambda e, t: t.count(e)
+    if name == "neg_count":
+        return lambda e, t: -t.count(e)
+    if name == "first_index":
+        return lambda e, t: t.index(e)
+    if name == "parity":
+        return lambda e, t: e % 2 if _is_int(e) else None
+    if name == "code":
+        return lambda e, t: (_code(e) or (None,))[0]
+    if name == "is_vowel":
+        return lambda e, t: int(isinstance(e, str) and e in VOWELS)
+    if name == "digitsum":
+        return lambda e, t: sum(int(c) for c in str(abs(e))) if _is_int(e) else None
+    if name.startswith("op:"):
+        fn = RESOLVE.get(name[3:])
+        return (lambda e, t: fn(e)) if fn else None
+    return None
+
+
+def _keyfn(spec_key):
+    """A key is a name or a list of names (lexicographic)."""
+    names = spec_key if isinstance(spec_key, list) else [spec_key]
+    fs = [_key(n) for n in names]
+    if any(f is None for f in fs):
+        return None
+
+    def kf(e, t):
+        vals = tuple(f(e, t) for f in fs)
+        if any(v is None for v in vals):
+            raise ValueError
+        return vals
+    return kf
+
+
+def _seqfn(arg):
+    """A sequence-function argument: a grammar spec (dict) or a resolvable name (str)."""
+    if isinstance(arg, dict):
+        return build(arg)
+    if isinstance(arg, str):
+        return RESOLVE.get(arg)
+    return None
+
+
+def _h_sortby(spec):
+    kf = _keyfn(spec["key"])
+    if kf is None:
+        return None
+
+    def f(t):
+        if not isinstance(t, tuple) or len(t) < 2:
+            return None
+        try:
+            return tuple(sorted(t, key=lambda e: kf(e, t), reverse=spec.get("desc", False)))
+        except Exception:
+            return None
+    return f
+
+
+def _h_groupby(spec):
+    kf = _keyfn(spec["key"])
+    if kf is None:
+        return None
+
+    def f(t):
+        if not isinstance(t, tuple) or len(t) < 2:
+            return None
+        try:
+            groups = {}
+            for e in t:
+                groups.setdefault(kf(e, t), []).append(e)
+            keys = list(groups)
+            if spec["order"] == "key_asc":
+                keys = sorted(keys)
+            elif spec["order"] == "key_desc":
+                keys = sorted(keys, reverse=True)
+            return tuple(e for k in keys for e in groups[k])
+        except Exception:
+            return None
+    return f
+
+
+def _h_select_apply(spec):
+    pred = _pred(spec["pred"])
+    g = _seqfn(spec["f"])
+    if g is None:
+        return None
+
+    def f(t):
+        if not isinstance(t, tuple) or len(t) < 2:
+            return None
+        try:
+            idx = [i for i, e in enumerate(t) if pred(e, i, len(t), t[i - 1] if i else None, t)]
+        except Exception:
+            return None
+        if len(idx) < 2 or len(idx) == len(t):
+            return None
+        sub = g(tuple(t[i] for i in idx))
+        if not isinstance(sub, tuple) or len(sub) != len(idx):
+            return None
+        out = list(t)
+        for i, v in zip(idx, sub):
+            out[i] = v
+        return tuple(out)
+    return f
+
+
+def _h_blocks(spec):
+    g = _seqfn(spec["f"])
+    n = spec["n"]
+    if g is None:
+        return None
+
+    def f(t):
+        if not isinstance(t, tuple) or len(t) <= n:
+            return None
+        out = []
+        for i in range(0, len(t), n):
+            b = t[i:i + n]
+            r = g(b) if len(b) > 1 else b
+            if not isinstance(r, tuple):
+                return None
+            out.extend(r)
+        return tuple(out)
+    return f
+
+
+REL = {"gt": lambda a, b: a > b, "lt": lambda a, b: a < b, "eq": lambda a, b: a == b}
+
+
+def _h_pairs(spec):
+    rel = REL[spec["rel"]]
+
+    def f(t):
+        if not isinstance(t, tuple) or len(t) < 2:
+            return None
+        try:
+            return sum(1 for i in range(len(t)) for j in range(i + 1, len(t)) if rel(t[i], t[j]))
+        except Exception:
+            return None
+    return f
+
+
+def _h_mapseq(spec):
+    kf = _key(spec["g"])
+    if kf is None:
+        return None
+
+    def f(t):
+        if not isinstance(t, tuple) or not t:
+            return None
+        try:
+            out = tuple(kf(e, t) for e in t)
+        except Exception:
+            return None
+        return None if any(v is None or not _is_int(v) for v in out) else out
+    return f
+
+
+def _h_mapfold(spec):
+    m = _h_mapseq({"g": spec["g"]})
+    red = build({"k": "reduce", "op": spec["fold"]})
+    if m is None:
+        return None
+
+    def f(t):
+        v = m(t)
+        return None if v is None else red(v)
+    return f
+
+
+def _h_then(spec):
+    a, b = _seqfn(spec["f"]), _seqfn(spec["g"])
+    if a is None or b is None:
+        return None
+
+    def f(t):
+        v = a(t)
+        if v is None:
+            return None
+        v = _norm(v)
+        return b(v) if isinstance(v, tuple) else None
+    return f
+
+
+HIGHER = {"sortby": _h_sortby, "groupby": _h_groupby, "select_apply": _h_select_apply, "blocks": _h_blocks,
+          "pairs": _h_pairs, "mapseq": _h_mapseq, "mapfold": _h_mapfold, "then": _h_then}
+
+BASIC_KEYS = ["value", "count", "neg_count", "first_index", "parity", "code", "is_vowel", "digitsum"]
+PRED_ARGS = [{"k": "filter", "p": p} for p in ("vowel", "consonant", "gt_mean", "lt_mean", "unique_in_seq",
+                                               "repeated_in_seq", "not_ends", "is_max_so_far")] + \
+            [{"k": "filter", "p": p, "m": m, "r": r} for p in ("idx_mod",) for m in (2, 3) for r in range(m)] + \
+            [{"k": "filter", "p": "key_eq", "key": "parity", "v": v} for v in (0, 1)]
+
+
+def seq_args(base_names=(), lib_names=(), accepted=()):
+    """Sequence-function arguments for combinators: length-preserving grammar specs, icl list ops, library
+    entries, and specs accepted by earlier sleeps."""
+    args = [{"k": "perm", "a": a, "b": 0, "c": c, "h": 0} for a in (1, -1) for c in (-1, 0, 1) if (a, c) != (1, 0)]
+    args += [{"k": "halves", "odd": "mid", "how": h} for h in ("BA", "rA_rB")]
+    args += [{"k": "outin", "first": "lo"}, {"k": "deilv", "order": "eo"},
+             {"k": "move", "sel": "argmax", "to": "front"}, {"k": "move", "sel": "argmin", "to": "front"},
+             {"k": "swap", "s1": 0, "s2": -1}]
+    args += [{"k": "sortby", "key": "value", "desc": d} for d in (False, True)]
+    args += list(base_names) + list(lib_names) + [a for a in accepted if isinstance(a, dict)]
+    return args
+
+
+def element_ops(base_names=()):
+    return BASIC_KEYS + ["op:" + n for n in base_names]
+
+
+def proposals(base_list_ops=(), base_int_ops=(), lib_names=(), accepted=()):
+    """Combinator instances over the current argument pool, plus one-slot variants of accepted specs."""
+    F = seq_args(base_list_ops, lib_names, accepted)
+    G = element_ops(base_int_ops)
+    P = []
+    for key in BASIC_KEYS + [[k, "first_index"] for k in ("neg_count", "count", "value", "code", "parity")]:
+        for d in (False, True):
+            P.append({"k": "sortby", "key": key, "desc": d})
+        for order in ("first", "key_asc", "key_desc"):
+            P.append({"k": "groupby", "key": key, "order": order})
+    for pred in PRED_ARGS:
+        for f in F:
+            P.append({"k": "select_apply", "pred": pred, "f": f})
+    for n in (2, 3, 4):
+        for f in F:
+            P.append({"k": "blocks", "n": n, "f": f})
+    P += [{"k": "pairs", "rel": r} for r in REL]
+    for g in G:
+        P.append({"k": "mapseq", "g": g})
+        for fold in ("add", "mul", "max", "min"):
+            P.append({"k": "mapfold", "g": g, "fold": fold})
+    # anti-unification: for each accepted spec, free one slot at a time and refill it from the same role's pool
+    for a in accepted:
+        if not isinstance(a, dict):
+            continue
+        for slot, pool in (("f", F), ("pred", PRED_ARGS), ("g", G), ("key", BASIC_KEYS)):
+            if slot in a:
+                for v in pool:
+                    if v != a[slot]:
+                        b = dict(a)
+                        b[slot] = v
+                        P.append(b)
+        # composition depth grows: accepted spec followed by / preceded by each sequence function
+        for f in F[:40]:
+            P.append({"k": "then", "f": a, "g": f})
+            P.append({"k": "then", "f": f, "g": a})
+    seen, out = set(), []
+    for p in P:
+        key = json.dumps(p, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out

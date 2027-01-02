@@ -24,7 +24,7 @@ MODES = ("baseline", "library", "weights", "full")
 
 class ContinualSystem:
     def __init__(self, workdir, mode="full", budget_s=None, rewake=True, verbose=False, synth=True, synth_budget=900.0,
-                 synth_max=24, repmem=True, deep_rewake=False):
+                 synth_max=24, repmem=True, deep_rewake=False, grow=True):
         if mode not in MODES:
             raise ValueError(mode)
         self.mode = mode
@@ -45,6 +45,7 @@ class ContinualSystem:
         # at icl-freeze-5 speeds it costs ~40 min per sleep; re-wake now uses the wake budget (synthesis is the
         # discovery step)
         self.deep_rewake = deep_rewake
+        self.grow = grow
         self.verbose = verbose
         self.version = self.lib.head()
         if self.version is None:
@@ -155,12 +156,18 @@ class ContinualSystem:
         report = {"stage": stage, "mode": self.mode, "from": self.version.vid}
         items = self.replay_items()
         cur_weights = self.weights
+        prof = {}
+        _t = time.time()
         old = self.evaluate(items, self.version, cur_weights)
+        prof["gate_old"] = round(time.time() - _t, 1)
         report["replay_items"] = len(items)
         cand_version = self.version
         new_weights = cur_weights
         if self.mode in ("library", "full"):
+            _t = time.time()
             cand_version, info = self._library_candidate(stage)
+            prof["candidate_total"] = round(time.time() - _t, 1)
+            prof.update({k: v for k, v in info.items() if k.startswith("t_")})
             report["library"] = info
         if self.weights is not None:
             new_weights = self.weights.consolidate(self.store, self.dev, self, cand_version)
@@ -170,7 +177,9 @@ class ContinualSystem:
         dropped = set()
         tried_priors = tried_weights = False
         for attempt in range(8):
+            _t = time.time()
             new = self.evaluate(items, cand_version, new_weights)
+            prof["gate_new_%d" % attempt] = round(time.time() - _t, 1)
             passed, rep, bad, gain = self.gate_compare(old, new)
             attempts.append({"vid": cand_version.vid, "weights": getattr(new_weights, "vid", None), "passed": passed,
                              "gain": gain, "domains": rep, "n_active": len(cand_version.active),
@@ -250,6 +259,7 @@ class ContinualSystem:
                 self.weights = new_weights
         report["to"] = self.version.vid
         report["seconds"] = round(time.time() - t0, 1)
+        report["profile"] = prof
         self.sleeps.append(report)
         if self.verbose:
             print(json.dumps(report)[:2000], flush=True)
@@ -294,9 +304,12 @@ class ContinualSystem:
         info["lifted"] = len(lifted)
         # round 2: synthesis of new primitives over the refused episodes (all stages so far, held-back excluded)
         if self.synth:
+            _t0 = time.time()
             synth_entries = self._synthesize(stage, info)
+            info["t_synth"] = round(time.time() - _t0, 1)
             self._pool += [e["id"] for e in synth_entries if e["id"] not in self._pool]
         v = self._rebuild(cur, exclude=set(), stage=stage, attempt=0)
+        _t0 = time.time()
         if self.rewake:
             # DreamCoder's wake phase again, offline: refused episodes of this stage, re-solved with the candidate
             n_new = 0
@@ -309,10 +322,12 @@ class ContinualSystem:
                                      lib_version=v.vid, seconds=round(sec, 3))
                 n_new += bool(row["verified"])
             info["rewake_verified"] = n_new
+            info["t_rewake"] = round(time.time() - _t0, 1)
             if n_new:
                 return self._library_candidate_round2(stage, info)
         info["active"] = len(v.active)
         info["repmem"] = getattr(self, "_rep_info", None)
+        info["t_repmem_cum"] = round(getattr(self, "_rep_time", 0.0), 1)
         return v, info
 
     def _synthesize(self, stage, info):
@@ -329,7 +344,26 @@ class ContinualSystem:
             if K.episode_key(r["examples"], r["query"]) in verified_keys:
                 continue
             eps.append(r)
-        found = SY.synthesize(eps, time_budget=self.synth_budget, log=(print if self.verbose else None))
+        # round 3: the grammar grows. Combinators over the current argument pool (grammar specs, icl list/num ops,
+        # plain library entries) plus one-slot variants and compositions of specs accepted by earlier sleeps
+        lib.ensure_resolve()
+        base_list = [n for n, v in lib.registry.items() if v[0] == "list" and n.startswith("list:")]
+        base_int = [n for n, v in lib.registry.items() if v[0] == "int" and n.startswith("num:")]
+        lib_names = ["lib:" + eid for eid in self.version.active
+                     if lib.entries[eid].get("home") == "list" and not lib.entries[eid].get("carrier")
+                     and not lib.entries[eid].get("fit") and not lib.entries[eid].get("template")]
+        accepted = []
+        for eid in self.version.active:
+            e = lib.entries[eid]
+            for part in (e.get("parts") or []) + [e.get("fit") or ""]:
+                if part.startswith("synth:"):
+                    sp = _json.loads(part[6:])
+                    if sp not in accepted:
+                        accepted.append(sp)
+        extra = SY.proposals(base_list, base_int, lib_names, accepted) if self.grow else []
+        found = SY.synthesize(eps, time_budget=self.synth_budget, log=(print if self.verbose else None), extra=extra)
+        info["grammar_proposals"] = len(extra)
+        info["grammar_accepted_before"] = len(accepted)
         out = []
         transfer = getattr(self, "_transfer", {})
         for spec, view, solved in found[:self.synth_max]:
@@ -415,10 +449,16 @@ class ContinualSystem:
         born = {k: v for k, v in born.items() if k in active}
         v = Version(lib, vid, parent=cur.vid, active=active, costs=costs, bits=bits,
                     counts={"verified_programs": len(progs), "stage": stage, "born": born}, weights=cur.weights,
-                    rep=self._rep_file(stage) if self.repmem else cur.rep)
+                    rep=self._timed_rep(stage) if self.repmem else cur.rep)
         for i, c in enumerate(v.rep_clusters()):
             v.bits.setdefault("fit:rep%d" % i, 8.0)
         return v
+
+    def _timed_rep(self, stage):
+        _t = time.time()
+        r = self._rep_file(stage)
+        self._rep_time = getattr(self, "_rep_time", 0.0) + time.time() - _t
+        return r
 
     def _rep_file(self, stage):
         """Round 2: consolidated in-context ridge fits (continual.repweights) from every non-held-back stream
@@ -427,11 +467,17 @@ class ContinualSystem:
         if getattr(self, "_rep_cache", (None,))[0] == (stage, len(self.store)):
             return self._rep_cache[1]
         from .repweights import RepMemory
-        M = RepMemory()
-        for r in self.store:
+        # incremental: episodes are added in store order, so this equals a rebuild (round 3: it was rebuilt from
+        # the whole store at every sleep, computing grid-cell features of every stored grid episode again)
+        if getattr(self, "_repmem", None) is None:
+            self._repmem, self._repmem_n = RepMemory(), 0
+        M = self._repmem
+        rows = list(self.store)
+        for r in rows[self._repmem_n:]:
             if r.get("source") != "stream" or K.held_back(r) or len(r["examples"]) < 2:
                 continue
             M.add_episode([tuple(p) for p in r["examples"]])
+        self._repmem_n = len(rows)
         good = M.validated()[:10]
         os.makedirs(os.path.join(self.lib.root, "rep"), exist_ok=True)
         name = "rep-s%d-n%d.pkl" % (stage, len(self.store))

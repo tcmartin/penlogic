@@ -294,9 +294,23 @@ class Library:
         return json.dumps([e.get("parts"), e.get("fit"), e.get("carrier"), e.get("template"), e.get("home"), e.get("view")], sort_keys=True)
 
     # ------------------------------------------------ building functions
+    def ensure_resolve(self):
+        """Fill synth.RESOLVE: icl list ops and num ops by name, and every plain list-home library entry as lib:Lx
+        (grammar specs can take those as arguments)."""
+        from . import synth as SY
+        for n, (k, fn, c) in self.registry.items():
+            if (k == "list" and n.startswith("list:")) or (k == "int" and n.startswith("num:")):
+                SY.RESOLVE.setdefault(n, fn)
+        for eid, e in self.entries.items():
+            if e.get("home") == "list" and not e.get("carrier") and not e.get("fit") and not e.get("template"):
+                if ("lib:" + eid) not in SY.RESOLVE:
+                    SY.RESOLVE["lib:" + eid] = (lambda e=e: (lambda t: (self.entry_fn(e) or (lambda _: None))(t)))()
+        return SY.RESOLVE
+
     def part_fn(self, p):
         if p.startswith("synth:"):
             from .synth import build
+            self.ensure_resolve()
             return build(json.loads(p[6:]))
         if p.startswith("lib:"):
             return self.entry_fn(self.entries[p[4:].split("[")[0]], p)
