@@ -214,6 +214,19 @@ class CategoryLearner:
         S, classes = kernel_ridge_predict(Fs, labels, Fq)
         return [classes[i] for i in S.argmax(1)], S
 
+    def __getstate__(self):
+        # the Glimmer tables (astra's files) are not part of the learned state; versions pickled before this
+        # (freeze-1 .. freeze-3b) carried a 100+ MB copy of them each
+        d = dict(self.__dict__)
+        d.pop("space", None)
+        d["_solved"] = None
+        return d
+
+    def __setstate__(self, d):
+        self.__dict__.update(d)
+        if "space" not in d:
+            self.space = GlimmerSpace.get()
+
     def save(self, path):
         np.savez_compressed(path, mixA=self.mix.A, mixb=self.mix.b, mixn=self.mix.n, Sw=self.scatter.Sw, Sb=self.scatter.Sb,
                             nw=self.scatter.nw, nb=self.scatter.nb, episodes=self.episodes, r=self.r, beta=self.beta)
