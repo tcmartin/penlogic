@@ -2,7 +2,9 @@
 
 PenLogic-Code writes Python functions from a task description. It uses no neural network. It combines search over small Python expressions, retrieval of existing code, and a few word statistics. We tested it on HumanEval and MBPP and compared it with Qwen3.5-0.8B on the same held-out tasks.
 
-**Round 7 (tag `code-freeze-7`, below):** retrieve-and-adapt candidates from all corpora. Dev MBPP best possible 86 -> 91, but top-1 and the weighted score did not move. Blind set 3 (208 tasks): freeze-6 14 right / 4 wrong / 190 refused (+6), freeze-7 22 / 10 / 176 (+2).
+**Round 8 (candidate `cand-8`, not frozen; below):** retrieve-and-adapt kept with round 6's ranker and refusal model (dev +29 against +27). On blind set 4 (246 tasks) it gave exactly freeze-6's answers: 15 right, 6 wrong, 225 refused, +3. **The current system is `code-freeze-6`.**
+
+**Round 7 (tag `code-freeze-7`):** retrieve-and-adapt candidates from all corpora. Dev MBPP best possible 86 -> 91, but top-1 and the weighted score did not move. Blind set 3 (208 tasks): freeze-6 14 right / 4 wrong / 190 refused (+6), freeze-7 22 / 10 / 176 (+2).
 
 **Round 6 (tag `code-freeze-6`):** downloaded corpora (CoNaLa, CodeSearchNet, APPS, CodeContests, Python docs), mutated self-training tasks, recalibrated refusal. Blind set 2 (200 tasks): freeze-5 31 right / 6 wrong / 163 refused (+19), freeze-6 30 / 4 / 166 (+22).
 
@@ -15,6 +17,51 @@ PenLogic-Code writes Python functions from a task description. It uses no neural
 **Round 2 (tag `code-freeze-2`):** verification, statement sketches and self-training were added; held-out MBPP rose from 32/109 to 33/109 and HumanEval from 10/74 to 11/74.
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
+
+## Round 8 (candidate tag `cand-8`)
+
+Round 8 was kept small. The question was whether retrieve-and-adapt can stay in the system without round 7's loss, and what the tasks with no candidate need. A separate agent wrote blind set 4: 246 MBPP-style tasks in `../penlogic-code-blind4/`, sha256 `4bf6f47c…c397235ca`, never read here. Freeze-6 and the round-8 candidate were each scored on it once. The rule was to freeze only if the candidate beat freeze-6.
+
+| blind set 4 (246 tasks) | right | wrong | refused | score (right - 2 x wrong) |
+|---|---:|---:|---:|---:|
+| freeze-6 | 15 | 6 | 225 | +3 |
+| candidate (`cand-8`) | 15 | 6 | 225 | +3 |
+
+**The two versions gave the same answer on every task.** They were right on the same 15, wrong on the same 6, and refused the same 225. An adapted candidate was never the top choice under round 6's ranker. Tasks with no fitting candidate went from 22 to 23, and the search's memory limit was reached 33 and 32 times, with no fatal errors. The candidate does not beat freeze-6, so it was **not frozen**: the workspace stays at `code-freeze-6`, and `cand-8` is kept only as a record.
+
+Blind set 4 is also hard for this system: 21 answers, 15 right, +3. Across blind sets 2-4 freeze-6 scored +22, +6 and +3. It refuses about 85-90% of new MBPP-style tasks, and its answers are right about 70-80% of the time.
+
+The blind-set answer files were deleted after scoring.
+
+### Choosing the candidate on dev
+
+Dev weighted score at threshold 2/3 over the 192 dev tasks with candidates. The freeze-6 refusal model was fitted with the dev pools included, so its rows are in-sample; the comparison between those rows is still fair.
+
+| system | right | wrong | score |
+|---|---:|---:|---:|
+| freeze-6 (round-6 pools, ranker and refusal) | 37 | 5 | +27 |
+| adapt + round-7 ranker + freeze-6 refusal | 40 | 10 | +20 |
+| adapt + round-7 ranker + Platt fitted on a third of the training pools (logistic on the other two thirds) | 40 | 11 | +18 |
+| freeze-7 (adapt, round-7 ranker, no Platt) | 44 | 14 | +16 |
+| **candidate: adapt + freeze-6 ranker and refusal** | **37** | **4** | **+29** |
+
+With the round-7 ranker, adapted candidates win the top spot more often, and the refusal model lets through wrong ones it has never seen. With round 6's ranker they stay in the pool: best possible rises from 86 to 91 on MBPP dev and from 22 to 23 on HumanEval dev. But they are chosen only when they beat everything else on round 6's terms. The Platt fit on a large training split (138 pools, a = 0.63) shrank confidence as much as the dev-half fits did, and scored lower on dev, so the candidate keeps freeze-6's recalibration.
+
+### The real gap: tasks with no fitting candidate (dev only)
+
+On dev, 11 MBPP and 35 HumanEval tasks have no candidate that reproduces the visible example (`gap8.py`). Their reference programs, grouped by what they need:
+
+- **MBPP (11):**
+  - dictionaries and tuples handled as whole values: merge three dicts; keep the dict items above n; drop empty items; join each tuple's elements with a delimiter; the maximum aggregate per key from a list of (key, value) tuples;
+  - nested aggregation: the sum of digits over every number in a list;
+  - formulas with a specific constant or a square root: circumference with 3.1415, the hypotenuse;
+  - recursion or combinatorics: flatten a nested list, all combinations of a list;
+  - a stateful partition: rearrange the first n elements.
+
+  Most are 3-9 line programs the expression search can describe but does not reach in its budget, because they combine two or three operations on dicts or tuples that the operation prior rarely favours.
+- **HumanEval (35):** 14 need a loop with running state, 13 several straight-line statements, 7 three or more conditions, 4 a helper function or recursion, 2 nested loops. These are longer multi-step programs with branches (parse a date, classify file names, interleave a delimiter, group parentheses), well beyond the sketches.
+
+So the gap is not missing data. It is programs of 3-20 statements that combine several operations, with conditions, on structured values. Retrieval rarely finds them whole; adaptation only edits one thing; the search's budget runs out before depth 3-4 on dict and tuple operations. The next lever is a search over statement sequences, which these categories need, not more retrieval.
 
 ## Round 7 (tag `code-freeze-7`)
 
