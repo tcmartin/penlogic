@@ -326,6 +326,13 @@ def respond(messages, tools_spec=None, state=None):
     """One chat turn. Every turn is written to the one episode memory (core/memory.py)."""
     _ROUTE.clear()
     out, calls = _respond(messages, tools_spec, state)
+    plog = os.environ.get("PENLOGIC_PATTERN_LOG")
+    if plog:        # scoring runs: which decision pattern produced each reply (a hash of the reply, no text)
+        import hashlib
+        ev = _ROUTE.get("evidence") or {}
+        with open(plog, "a") as fh:
+            fh.write(json.dumps({"h": hashlib.sha256(str(out).encode()).hexdigest()[:16],
+                                 "pattern": ev.get("pattern") or _ROUTE.get("route") or "chat"}) + "\n")
     if os.environ.get("PENLOGIC_MEMORY", "1") != "0":
         try:
             from core import memory
