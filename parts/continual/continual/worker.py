@@ -52,7 +52,9 @@ def main():
                 ans = S.solve(ex, req["query"], domain=req.get("domain")) if a.readonly else \
                     S.observe(ex, req["query"], domain=req.get("domain"), source="stream")
                 out = {"answer": _plain(ans.answer), "confidence": float(ans.confidence or 0), "refused": bool(ans.refused),
-                       "kind": ans.kind, "program": str(ans.program), "loo": _plain(ans.loo), "version": S.version.vid}
+                       "kind": ans.kind, "program": str(ans.program), "loo": _plain(ans.loo), "version": S.version.vid,
+                       "alts": [[str(c[0]), float(c[1] or 0), _plain(c[2]), _plain(c[3])]
+                                for c in (getattr(ans, "candidates", None) or [])[:6] if len(c) >= 4]}
             elif m == "next":
                 r = icl_api.predict_next(list(req["seq"]))
                 out = {"answer": _plain(r.answer), "confidence": float(r.confidence or 0), "refused": bool(r.refused),
