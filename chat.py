@@ -1,6 +1,6 @@
 """PenLogic chat: a rule-based conversational agent with tool calls. No neural network runs.
 
-    python -S chat.py                 talk in the terminal
+    python -S chat.py                 talk in the terminal ("[image: photo.jpg]" or "[audio: clip.wav]" attaches a file)
     python -S chat.py --serve 18090   OpenAI-compatible /v1/chat/completions
 
 Each user turn goes to the first module that claims it: tool calls, tool results,
@@ -345,10 +345,12 @@ def _structured(messages, tools_spec=None, state=None):
         from commands import command
         return command(text),[]
     if isinstance(last.get("content"),list) or _ws_claims(text):
+        _site()
         out = _workspace(messages, text)       # the shared workspace (ws/): vision, speech, maths, code, ARC
         if out:
             return out, []
     if isinstance(last.get("content"),list) or re.search(r"\b(?:photo|picture|label|image|spoken digit|recording|audio)\b",text,re.I):
+        _site()
         from combine import media, respond as multimodal
         sensed,error=media(messages,text)
         if error:return error,[]
@@ -393,6 +395,15 @@ def _structured(messages, tools_spec=None, state=None):
     return "I can't answer that. I'm a rule-based program without general knowledge, so I only handle the things listed under \"what can you do\".", []
 
 
+def _site():
+    """The core runs with -S (no site-packages) for speed; attachments, grids and solver calls need NumPy,
+    SciPy and Pillow, so turn site-packages on the first time a request needs them."""
+    if sys.flags.no_site and not getattr(_site, "done", False):
+        import site
+        site.main()
+        _site.done = True
+
+
 def _ws_claims(text):
     try:
         from ws.chat_hook import claims
@@ -402,6 +413,7 @@ def _ws_claims(text):
 
 
 def _workspace(messages, text):
+    _site()
     try:
         from ws.chat_hook import respond as ws_respond
     except Exception:
@@ -504,6 +516,27 @@ def serve(port):
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
 
 
+ATTACH = re.compile(r"\[(image|audio):\s*([^\]]+?)\s*\]", re.I)
+
+
+def attach(line):
+    """Terminal chat: "[image: photo.jpg]" or "[audio: clip.wav]" in a line sends that file as an attachment,
+    the same content parts the server accepts (image_url / input_audio)."""
+    import base64
+    found = ATTACH.findall(line)
+    if not found:
+        return line
+    parts = [{"type": "text", "text": ATTACH.sub("", line).strip()}]
+    for kind, path in found:
+        data = base64.b64encode(Path(path).expanduser().read_bytes()).decode()
+        if kind.lower() == "image":
+            mime = "png" if path.lower().endswith(".png") else "jpeg"
+            parts.append({"type": "image_url", "image_url": {"url": f"data:image/{mime};base64,{data}"}})
+        else:
+            parts.append({"type": "input_audio", "input_audio": {"data": data, "format": "wav"}})
+    return parts
+
+
 def repl():
     from procedures import load, save
     path = sys.argv[sys.argv.index("--history")+1] if "--history" in sys.argv else None
@@ -517,7 +550,12 @@ def repl():
             return
         if not line:
             continue
-        history.append({"role": "user", "content": line})
+        try:
+            content = attach(line)
+        except OSError as e:
+            print("penlogic> I couldn't open that file:", e)
+            continue
+        history.append({"role": "user", "content": content})
         text, calls = respond(history, None, state)
         save(path, line, text)
         history.append({"role": "assistant", "content": text})
