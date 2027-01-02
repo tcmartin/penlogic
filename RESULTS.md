@@ -337,3 +337,24 @@ rows lexicographically, not by how full they are. The gate could not stop it: th
 lists stage, and grids had no replay items yet. A lifted entry is only protected in domains already seen; in a new
 domain it can coincide with a different rule. Candidate fix: hold lifted entries to a higher description-length
 cost until a verified use in the target domain exists.
+
+## 11. Round 3 (continual-freeze-5): the grammar grows itself, safe lifting, icl-freeze-6
+
+- **Grammar growth** (continual/synth.py, tag continual-grammar-5, committed before blind stream 4 existed, no
+  grammar change since): higher-order combinators (sortby, groupby, select-then-apply, blocks, pairwise count,
+  map-then-fold, map, then) whose arguments are grammar specs, icl list/num ops, plain library entries and specs
+  accepted by earlier sleeps; each sleep also proposes one-slot variants (anti-unification) and two-step
+  compositions of every accepted spec. About 870 proposals per sleep on top of ~280 base specs; the search over
+  ~100 refused episodes takes 1-10 s. An offline check on stream 3's refused episodes (stream 3 is dev data now)
+  found all four of its misses: group by frequency = sortby([neg_count, first_index]); rotate vowels / odd digits =
+  select_apply(pred, rotate); count inversions = pairs(gt); sum of digit factorials = mapfold(factorial, add).
+  This is tuning to stream 3 in the combinators' choice (the coordinator named them), which is why stream 4 is
+  the test.
+- **Safe lifting** (continual/consolidate.py): ops that order or compare elements are not lifted onto grid rows
+  taken as elements (the stream-2 error: lexicographic row order); a lifted entry with no verified use in its
+  target domain pays 2 extra description bits.
+- **icl-freeze-6 pin**: on 231 matched dev items (streams 2 and 3) its outcomes never got worse than freeze-5's,
+  it solved 20 more on stream 2, and it is faster (14 vs 19 s per call). Re-pinned for continual-freeze-5.
+- **Sleep profile** (now in every sleep report): in a smoke test, gate on the old version 57 s (first evaluation
+  of new items), re-wake 47 s, synthesis 9 s, gate on the candidate 12 s. The ridge memory is now incremental (it
+  had recomputed grid-cell features for the whole store every sleep).
