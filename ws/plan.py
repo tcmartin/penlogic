@@ -352,6 +352,21 @@ class Workspace:
             return None
         from ws import workers
         t = None
+        if on("framereader"):                          # the clause's frame, mapped to an operation's wording (ws/framereader.py)
+            from ws import framereader
+            fr = workers.get("struct").call("frames", timeout=60, text=raw, main_only=True).get("frames")
+            t = framereader.rewrite(raw, fr)
+            if t:
+                self.in_paraphrase = True
+                try:
+                    out = self.flow.clause(t)
+                    self.trace.append(("frame-reader", raw, t))
+                    self.stats["frame_reader"] = self.stats.get("frame_reader", 0) + 1
+                    return out
+                except Fail:
+                    t = None
+                finally:
+                    self.in_paraphrase = False
         if on("paraphrase"):
             w = workers.get("norm")
             if w.info is None or w.info.get("normaliser"):

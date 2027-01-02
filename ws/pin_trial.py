@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 TRIGGER = {"icl": ("icl_calls", "code_icl"), "code": ("code_search", "code_icl", "setup", "icl_calls"),
            "arc": ("arc", "gridread", "grid_setup"), "structure": ("structure", "paraphrase_try"),
-           "maths": ("math_strict", "math_guess", "math_expr")}
+           "maths": ("math_strict", "math_guess", "math_expr"), "framereader": ("paraphrase_try", "settle")}
 POOL = {"heldout6", "wsblind7", "wsblind8"}
 
 

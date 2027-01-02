@@ -96,6 +96,9 @@ def main():
                "scat scarper import supply amount judge measure rate screen enjoin acquire lick larn habituate assess assay "
                "essay weigh score match recite withhold manifold compound unite".split())
     final = {v: next(iter(ops)) for v, ops in lex.items() if len(ops) == 1 and v not in STOP}
+    for op, vs in seeds.items():                            # a seed verb always keeps its own operation
+        for v in vs:
+            final[v] = op
     (HERE / "oplex.json").write_text(json.dumps(dict(sorted(final.items())), indent=0))
     print(len(final), "verbs;", Counter(final.values()))
 
