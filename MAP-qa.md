@@ -408,3 +408,28 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   question copies (dev/tqa_train.jsonl, dev/nq_train.jsonl) were removed from the whole history with
   git filter-branch before the first push; they now live untracked in runs/data/. Tag hashes before round 6
   are unchanged; **qa-freeze-6 is now 414447b** (was dd72ed1; same code and model, minus those two files).
+
+## Round 7 (calibration at scale, reverse lookups, full supplement)
+
+- **Supplement v2:** the Cirrus stream finished: 7,109,861 content pages read, **911,574 kept** (pages absent
+  from the HF dump; 12.8% of English Wikipedia), 4.9 GB of text in 3 shards. Index v2 (911,570 articles, 7.27 M
+  passages, 6.2 M terms) = 1.3 GB at /srv/ai/projects/nonneural-qa-index2/idx_v2; v1 stays unchanged for
+  qa-freeze-6. Together with the main index: 7.32 M articles, 48.3 M passages.
+- **Paraphrase similarity** (nnqa/para.py): exact lemma, the weight-derived neighbour table, and 2.83 M
+  English ConceptNet 5 relations (Synonym/FormOf 0.9, SimilarTo 0.8, DerivedFrom 0.75, IsA 0.6, RelatedTo 0.5
+  …; antonyms block). New candidate features: **pp_cov** (how much of the question an article's opening
+  sentences restate, with paraphrase credit), **sup** (the question's superlatives/ordinals are present),
+  **fr_conflict** (in a frame that matches the question, the asked role is filled by something else: the
+  other spouse, the character rather than the actor). Lead-only retrieval widened to 25 hits.
+- **Not built: a relation index over all opening sentences.** Parsing 7.3 M opening sentences with the
+  structure layer would take ~20 CPU-hours here; frames are computed at query time on the retrieved leads
+  instead.
+- structure-freeze-4 exported; on 358 dev factoids it gives the same question-frame coverage as freeze-3
+  (353 / 321 with wh role), so freeze-3 stays pinned.
+- **Calibration at scale:** features for 1,001 TriviaQA-train + 1,266 NQ-train + 358 dev/set questions
+  (~6 h, 2 processes; stopped there for time). Ranker and calibrator trained on 1,940; thresholds chosen on
+  sets 2–3 plus held-out TriviaQA/NQ-train slices (201 + 266). The calibrator learned a strong penalty for
+  lower-case (NQ-style) questions (q_lower −1.18). On the tune pools: sets 2–3 93/99 right (0.94), TQA slice
+  17/23 (0.74), NQ slice 1/1.
+- TriviaQA/NQ question copies were purged from the git history before the first push (runs/data/).
+- **qa-freeze-7** (0c4562b): main index + supplement v2, protocol 3, structure-freeze-3.
