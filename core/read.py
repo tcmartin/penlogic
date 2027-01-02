@@ -450,7 +450,11 @@ def read_function(text):
             exs.append((list(args), out))
     if len(exs) < 2 or len({len(a) for a, _ in exs}) != 1:
         return None
-    return Task("function", [(_plain(a), _plain(b)) for a, b in exs], None, rest=text, code=name or "f", form="function")
+    # the specification starts at the sentence that asks for the function; chatter before it only confuses retrieval
+    w = WRITE.search(text)
+    start = max(text.rfind(p, 0, w.start()) for p in (". ", "! ", "? ", "\n", ": ", " - "))
+    spec = text[start + 2:] if start >= 0 else text
+    return Task("function", [(_plain(a), _plain(b)) for a, b in exs], None, rest=spec.strip(), code=name or "f", form="function")
 
 
 _BAD = object()

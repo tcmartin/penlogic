@@ -29,9 +29,17 @@ def icl_examples(ws):
 def icl(ws, x, examples=None):
     """nonneural-icl's answer for x from the request's examples: dict with answer/confidence/refused/kind."""
     ex = examples if examples is not None else icl_examples(ws)
-    w = workers.get("icl")
-    limit = 90 if getattr(w, "warm", False) else 420       # the first word task builds tables; later searches get 90 s
-    r = w.call("solve", timeout=limit, examples=ex, query=x)
+    if not on("learner"):
+        w = workers.get("icl")
+        limit = 90 if getattr(w, "warm", False) else 420       # the first word task builds tables; later searches get 90 s
+        r = w.call("solve", timeout=limit, examples=ex, query=x)
+    else:
+        # the learner at the centre (CORE.md): the same ICL search plus the learned library, and the request is
+        # stored as an episode for the next sleep
+        from core import learner
+        w = learner._worker()
+        limit = 90 if getattr(w, "warm", False) else 420
+        r = learner.solve(ex, x, timeout=limit)
     w.warm = r.get("error") != "timeout"
     ws.trace.append(("icl", "solve", {k: r.get(k) for k in ("answer", "confidence", "refused", "kind", "program", "error")}))
     if r.get("confidence") is not None and not r.get("error"):
