@@ -312,8 +312,35 @@ def new_state():
 
 
 def respond(messages, tools_spec=None, state=None):
-    """Let a supplied passage or explicit writing request take priority over parsing its contents."""
+    """One chat turn. Every turn is written to the one episode memory (core/memory.py)."""
+    _ROUTE.clear()
+    out, calls = _respond(messages, tools_spec, state)
+    if os.environ.get("PENLOGIC_MEMORY", "1") != "0":
+        try:
+            from core import memory
+            last = messages[-1] if messages else {}
+            text = last.get("content")
+            if isinstance(text, list):
+                text = " ".join(x.get("text", "") for x in text if isinstance(x, dict)) + " [attachment]"
+            memory.record(role=last.get("role"), text=str(text)[:4000], reply=str(out)[:4000], calls=calls,
+                          turns=len(messages), **_ROUTE)
+        except Exception:
+            pass
+    return out, calls
+
+
+_ROUTE = {}
+
+
+def _respond(messages, tools_spec=None, state=None):
+    """A request given by values goes to the core first; then a supplied passage or explicit writing request takes
+    priority over parsing its contents."""
     from conversation import explicit, general
+    last = messages[-1] if messages else {}
+    if not tools_spec and last.get("role") == "user" and isinstance(last.get("content"), str):
+        core = _core(last["content"])
+        if core:
+            return core, []
     if not tools_spec:
         out = explicit(messages)
         if out:
@@ -341,6 +368,11 @@ def _structured(messages, tools_spec=None, state=None):
     text = last.get("content") or ""
     if isinstance(text, list):
         text = " ".join(x.get("text", "") for x in text if isinstance(x, dict))
+    if re.match(r"^/(?:sleep|library|episodes|ops)\b", text):
+        _site()
+        from core.chat import command as core_command
+        _ROUTE["route"] = "core:command"
+        return core_command(text), []
     if re.match(r"^/(?:infer|ask|grid|choice|boxes|python|shelves|risk19|go19|go|chess)(?: |$)",text):
         from commands import command
         return command(text),[]
@@ -402,6 +434,29 @@ def _site():
         import site
         site.main()
         _site.done = True
+
+
+def _core(text):
+    """The unified core (core/): a request given by values (examples, grids, a sequence, code to run) is read,
+    solved by the learner / grid search / execution and answered only when the decision rule says so."""
+    if os.environ.get("PENLOGIC_CORE", "1") == "0":
+        return None
+    try:
+        from core.read import read
+        task = read(text)
+        if task is None or not task.safe:
+            return None
+        _site()
+        from core.chat import answer
+        r = answer(text)
+    except Exception as e:
+        _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
+        return None
+    if r is None:
+        return None
+    reply, info = r
+    _ROUTE.update(info)
+    return reply
 
 
 def _ws_claims(text):
