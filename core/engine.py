@@ -9,6 +9,7 @@ import time
 from . import decide, grids, learner
 from .execute import run
 from .values import show
+from .read import words_of as _words
 
 
 def rivals(r, ratio=0.9):
@@ -87,7 +88,7 @@ def solve(task):
                 and decide.answer("sequence:icl", 0.85):
             ans = r["answer"]
     elif task.kind == "examples":
-        r = learner.solve(task.examples, task.query)
+        r = learner.solve(task.examples, task.query, text=_words(task.rest))
         ev = {k: r.get(k) for k in ("answer", "confidence", "refused", "program", "kind", "version", "error")}
         ev["rivals"] = rivals(r)
         ev["unidentified"] = unidentified(task.examples, task.query, str(r.get("program")))

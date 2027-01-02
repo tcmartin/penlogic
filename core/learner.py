@@ -26,10 +26,18 @@ def domain_of(v):
     return DOMAIN.get(k, "mixed")
 
 
-def solve(examples, query, timeout=120):
-    """Answer from the library plus ICL; stores the episode. {'answer','confidence','refused','program','kind','version'}"""
+def solve(examples, query, timeout=120, text=None):
+    """Answer from the library plus ICL; stores the episode, with the request's own words when given (the sleep's
+    program synthesiser uses them as a description). {'answer','confidence','refused','program','kind','version'}"""
     # not memoised: the same request can get a better answer after a sleep
-    return _worker()._call("solve", timeout=timeout, examples=examples, query=query, domain=domain_of(query))
+    kw = {"text": text} if text else {}
+    return _worker()._call("solve", timeout=timeout, examples=examples, query=query, domain=domain_of(query), **kw)
+
+
+def note(examples, query, text=None):
+    """Keep a request with examples as an unanswered episode (no search now); the next sleep works on it."""
+    kw = {"text": text} if text else {}
+    return _worker()._call("note", timeout=30, examples=examples, query=query, domain=domain_of(query), **kw)
 
 
 def next_term(seq, timeout=120):

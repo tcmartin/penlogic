@@ -77,11 +77,11 @@ class ContinualSystem:
             self._cache.clear()
         return a, sec
 
-    def observe(self, examples, query, domain=None, source="stream"):
+    def observe(self, examples, query, domain=None, source="stream", text=None):
         ex = [(x, y) for x, y in examples]
         a, sec = self._solve(ex, query, domain=domain)
         self.store.add(ex, query, a, domain=domain, source=source, stage=self.stage,
-                       lib_version=self.version.vid, seconds=round(sec, 3))
+                       lib_version=self.version.vid, seconds=round(sec, 3), text=text)
         return a
 
     def solve(self, examples, query, domain=None):
@@ -389,6 +389,56 @@ class ContinualSystem:
         info["synth_candidates"] = len(found)
         info["synth_entries"] = len(out)
         info["synth_refused_episodes"] = len(eps)
+        solved_by_grammar = {i for _, _, s in found for i in s}
+        out += self._synthesize_code([e for i, e in enumerate(eps) if i not in solved_by_grammar], eps, info)
+        return out
+
+    def _synthesize_code(self, todo, eps, info, max_eps=12):
+        """Unified tree only (CONTINUAL_CODE_SYNTH != 0): parts/code's statement-sequence search (loops, accumulators,
+        dict patterns, helpers, branches) over refused list episodes the grammar didn't solve, with the request's
+        wording as its description when the episode has one. A program becomes an entry only if it solves at least
+        two refused episodes (MIN_EPISODES); lifts and the replay gate then treat it like any other entry."""
+        import json as _json, subprocess
+        from . import synth as SY
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        script, py = os.path.join(root, "core", "synth_code.py"), os.path.join(root, "parts", "code", ".venv", "bin", "python")
+        info["code_synth_episodes"] = info["code_synth_programs"] = info["code_synth_entries"] = 0
+        if os.environ.get("CONTINUAL_CODE_SYNTH", "1") == "0" or not (os.path.exists(script) and os.path.exists(py)):
+            return []
+        todo = [e for e in todo if len(e["examples"]) >= 3 and all(isinstance(x, (list, tuple)) and not any(
+            isinstance(v, (list, tuple)) for v in x) for x, _ in e["examples"])][:max_eps]
+        if not todo:
+            return []
+        try:
+            p = subprocess.run([py, script], input=_json.dumps([{"examples": e["examples"], "text": e.get("text", "")} for e in todo]),
+                               capture_output=True, text=True, timeout=60 + 15 * len(todo))
+            progs = _json.loads(p.stdout or "[]")
+        except (subprocess.TimeoutExpired, ValueError, OSError):
+            progs = []
+        from .library import code_fn
+        from .engine import freeze
+        lib, out, seen = self.lib, [], set()
+        for src in {s for ps in progs for s in ps}:
+            fn = code_fn(src)
+            solved = [i for i, e in enumerate(eps)
+                      if all(fn(freeze(x)) == freeze(y) for x, y in e["examples"]) and fn(freeze(e["query"])) is not None]
+            if len(solved) < SY.MIN_EPISODES:
+                continue
+            sig = tuple(solved)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            origin = {"support": len(solved), "domains": sorted({str(eps[i].get("domain")) for i in solved}),
+                      "synth": "stmt9", "gain": round(8.0 * len(solved), 2)}
+            base = lib.add_entry({"parts": ["code:" + src], "fit": None, "home": "list", "carrier": None, "template": None,
+                                  "origin": origin})
+            out.append(base)
+            for l in K.lift(base, lib, getattr(self, "_transfer", {})):
+                l["origin"]["gain"] = round(origin["gain"] * l["origin"]["p_transfer"], 2)
+                out.append(lib.add_entry(l))
+        info["code_synth_episodes"] = len(todo)
+        info["code_synth_programs"] = len({s for ps in progs for s in ps})
+        info["code_synth_entries"] = len(out)
         return out
 
     def _library_candidate_round2(self, stage, info):

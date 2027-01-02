@@ -8,12 +8,18 @@
 import json, re
 
 from . import memory
-from .read import read
+from .read import read, words_of as _words
 
 
 def answer(text):
     """(reply, info) when the core answers the whole request, else None (chat carries on as before)."""
     task = read(text)
+    if task is not None and not task.safe and task.kind in ("examples", "grid"):
+        try:                      # every request with examples reaches the learner's store, even when others answer it
+            from . import learner
+            learner.note(task.examples, task.query, text=_words(task.rest))
+        except Exception:
+            pass
     if task is None or not task.safe:
         return None
     from .engine import solve

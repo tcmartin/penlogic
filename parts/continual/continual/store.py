@@ -75,7 +75,8 @@ class EpisodeStore(AppendOnlyLog):
     """Episodes: {examples, query, domain, source, stage, answer, refused, confidence, program, kind, loo,
     verified, lib_version, seconds, t}."""
 
-    def add(self, examples, query, answer, domain=None, source="stream", stage=None, lib_version=None, seconds=None, kind="icl"):
+    def add(self, examples, query, answer, domain=None, source="stream", stage=None, lib_version=None, seconds=None, kind="icl",
+            text=None):
         a = answer
         loo = list(getattr(a, "loo", (0, 0)) or (0, 0))
         verified = bool(a is not None and not a.refused and a.answer is not None and loo[1] > 0 and loo[0] == loo[1])
@@ -84,7 +85,7 @@ class EpisodeStore(AppendOnlyLog):
             "stage": stage, "answer": getattr(a, "answer", None), "refused": bool(getattr(a, "refused", True)),
             "confidence": float(getattr(a, "confidence", 0.0) or 0.0), "program": getattr(a, "program", "") or "",
             "akind": getattr(a, "kind", "") or "", "loo": loo, "verified": verified, "lib_version": lib_version,
-            "seconds": seconds, "t": time.time()})
+            "seconds": seconds, "t": time.time(), **({"text": text[:600]} if text else {})})
 
     def verified(self):
         return [r for r in self.rows if r.get("verified")]

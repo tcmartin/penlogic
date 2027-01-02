@@ -474,6 +474,11 @@ MODIFY = re.compile(r"\b(?:double|doubled|twice|triple|half|halve|add|added|plus
                     r"smaller|larger|difference|product|remainder|modulo|percent|average|mean)\b", re.I)
 
 
+def words_of(rest):
+    """The request's own words once its values are taken out (a description for the learner's synthesiser)."""
+    return re.sub(r"(?:(?<=^)|(?<=\s))[,.;:?!-]+(?=\s|$)", " ", " ".join(rest.split())).strip()[:300]
+
+
 def _safe(rest):
     r = re.sub(r"\b(?:example|pair|demo|case)\s*#?\s*\d+\b", " ", rest, flags=re.I)
     r = re.sub(r"\bf\(\s*\)|\s+", " ", r)

@@ -236,6 +236,45 @@ PROBES = {
 }
 
 
+_CODE = {}
+SAFE_BUILTINS = {n: getattr(__import__("builtins"), n) for n in (
+    "abs all any bool chr dict divmod enumerate filter float frozenset int isinstance len list map max min ord "
+    "range reversed round set sorted str sum tuple zip iter next Exception ValueError TypeError IndexError "
+    "KeyError ZeroDivisionError StopIteration").split()}
+
+
+def code_fn(src):
+    """A program from the statement-sequence synthesiser (parts/code stmt9, core/synth_code.py): `def f(arg0)` in
+    plain Python over the standard modules it imports. It runs with a small set of builtins and no I/O; values
+    come in as icl's tuples and go out frozen."""
+    if src not in _CODE:
+        import collections, heapq, itertools, math, re as _re, statistics
+        mods = {"math": math, "collections": collections, "statistics": statistics, "itertools": itertools,
+                "re": _re, "heapq": heapq}
+
+        def _imp(name, *a, **k):
+            if name in mods:
+                return mods[name]
+            raise ImportError(name)
+        g = {"__builtins__": dict(SAFE_BUILTINS, __import__=_imp)}
+        try:
+            exec(compile(src, "<synth>", "exec"), g)
+            fn = g.get("f")
+        except Exception:
+            fn = None
+
+        def run(v, fn=fn):
+            if fn is None:
+                return None
+            try:
+                arg = [list(x) if isinstance(x, tuple) else x for x in v] if isinstance(v, tuple) else v
+                return freeze(fn(arg))
+            except Exception:
+                return None
+        _CODE[src] = run
+    return _CODE[src]
+
+
 def _guard(f):
     """Outputs must be values icl's search can hold: grids must be valid ARC grids, no floats that aren't finite."""
     def g(v):
@@ -308,6 +347,8 @@ class Library:
         return SY.RESOLVE
 
     def part_fn(self, p):
+        if p.startswith("code:"):
+            return code_fn(p[5:])
         if p.startswith("synth:"):
             from .synth import build
             self.ensure_resolve()

@@ -16,11 +16,11 @@ sys.path.insert(0, CODE)
 os.chdir(CODE)
 
 
-def task_of(examples):
+def task_of(examples, description=""):
     import tasks as T
     exs = [T.Example((x,), y) for x, y in examples]
-    return T.Task(bench="mbpp", task_id="sleep", split="sleep", prompt="", name="f", params=["arg0"],
-                  annotations={"arg0": None}, returns=None, description="", examples=exs, hidden={})
+    return T.Task(bench="mbpp", task_id="sleep", split="sleep", prompt=description, name="f", params=["arg0"],
+                  annotations={"arg0": None}, returns=None, description=description, examples=exs, hidden={})
 
 
 def main():
@@ -31,7 +31,7 @@ def main():
     out = []
     for ep in eps:
         try:
-            cs = stmt9.candidates(task_of(ep["examples"]), budget, P, nmax=6)
+            cs = stmt9.candidates(task_of(ep["examples"], ep.get("text") or ""), budget, P, nmax=6)
             out.append([c["code"] for c in cs])
         except Exception:
             out.append([])

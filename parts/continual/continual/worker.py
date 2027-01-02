@@ -50,7 +50,7 @@ def main():
             if m == "solve":
                 ex = [tuple(p) for p in req["examples"]]
                 ans = S.solve(ex, req["query"], domain=req.get("domain")) if a.readonly else \
-                    S.observe(ex, req["query"], domain=req.get("domain"), source="stream")
+                    S.observe(ex, req["query"], domain=req.get("domain"), source="stream", text=req.get("text"))
                 out = {"answer": _plain(ans.answer), "confidence": float(ans.confidence or 0), "refused": bool(ans.refused),
                        "kind": ans.kind, "program": str(ans.program), "loo": _plain(ans.loo), "version": S.version.vid,
                        "alts": [[str(c[0]), float(c[1] or 0), _plain(c[2]), _plain(c[3])]
@@ -59,6 +59,13 @@ def main():
                 r = icl_api.predict_next(list(req["seq"]))
                 out = {"answer": _plain(r.answer), "confidence": float(r.confidence or 0), "refused": bool(r.refused),
                        "program": str(r.method)}
+            elif m == "note":
+                # unified tree: a request with examples that another route handled (or nobody answered), kept as an
+                # unanswered episode so sleep can work on it; nothing is solved now
+                if not a.readonly:
+                    S.store.add([tuple(p) for p in req["examples"]], req["query"], None, domain=req.get("domain"),
+                                source="stream", stage=S.stage, lib_version=S.version.vid, text=req.get("text"))
+                out = {"stored": not a.readonly}
             elif m == "episode":
                 ex = [tuple(p) for p in req["examples"]]
                 S.add_dev(ex, req["query"], req["answer"], domain=req.get("domain"))

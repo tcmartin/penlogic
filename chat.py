@@ -166,6 +166,17 @@ def list_rule(state, text):
             return f"The rule I found is {desc}."
         return f"The rule I found is {desc}. " + " ".join(f"{list(q)} gives {list(recurrence.apply(rule, q))}." for q in queries)
     desc = " + ".join(program)
+    if len(demos) >= 3 and os.environ.get("PENLOGIC_CORE", "1") != "0":
+        # one decision rule (CORE.md 2.5): a rule found from the examples must also be found without each one and
+        # predict it (leave-one-out); otherwise it is likely a coincidence of fragments
+        for i in range(len(demos)):
+            p = fragmented(demos[:i] + demos[i + 1:], TEMPLATES, 6)
+            try:
+                ok = bool(p) and tuple(run(p, demos[i][0])) == tuple(demos[i][1])
+            except Exception:
+                ok = False
+            if not ok:
+                return "I can't tell what the rule is: what fits all of those examples doesn't predict each one from the others."
     if not queries:
         return f"The rule I found is `{desc}` (Python, with x as the input list)."
     return f"Using the rule `{desc}`: " + " ".join(f"{list(q)} gives {list(run(program, q))}." for q in queries)
@@ -483,10 +494,10 @@ def _core(text):
     try:
         from core.read import read
         task = read(text)
-        if task is None or not task.safe:
+        if task is None or not task.safe and task.kind not in ("examples", "grid"):
             return None
         _site()
-        from core.chat import answer
+        from core.chat import answer          # (an unsafe task with examples is only noted for the learner)
         r = answer(text)
     except Exception as e:
         _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
