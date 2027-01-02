@@ -52,3 +52,56 @@ def command(text):
         from . import registry
         return registry.summary()
     return None
+
+
+YES = re.compile(r"^\s*(?:yes|yep|yeah|correct|right|that'?s (?:right|correct)|exactly|good|perfect|nice)\b[\s!.]*$", re.I)
+NO = re.compile(r"^\s*(?:no|nope|wrong|incorrect|that'?s (?:wrong|not right|incorrect))\b[\s,!.:;-]*(?:(?:it'?s|it is|the answer is|should be|it should be|answer:)\s*(?P<v>.+?))?[\s.!]*$", re.I)
+
+
+def feedback(messages):
+    """'That's right' / 'no, it's X' after the core answered a task given by examples: a labelled episode for the
+    learner. It doesn't change any answer now; the next sleep decides, under the same replay gate as everything else."""
+    if len(messages) < 3 or messages[-2].get("role") != "assistant" or messages[-3].get("role") != "user":
+        return None
+    text = messages[-1].get("content")
+    if not isinstance(text, str):
+        return None
+    yes, no = YES.match(text), NO.match(text)
+    if not (yes or no):
+        return None
+    prev = messages[-3].get("content")
+    task = read(prev) if isinstance(prev, str) else None
+    if task is None or task.kind != "examples":
+        return None
+    from . import learner
+    from .read import _lit, literals
+    if yes:
+        label = _value(messages[-2].get("content", ""), task.query)
+    else:
+        v = no.group("v")
+        if not v:
+            return "Thanks. What should the answer be? (Say \"no, it's ...\" and I'll keep it for the next sleep.)"
+        label = _value(v, task.query)
+    if label is None:
+        return None
+    r = learner.teach(task.examples, task.query, label)
+    memory.record(role="feedback", text=text, reply=str(label), route="core:feedback", label=label,
+                  examples=task.examples, query=task.query)
+    if r.get("error"):
+        return f"I couldn't store that: {r['error']}"
+    return ("Noted: " + str(label) + " is the answer there. I'll learn from it at the next sleep, "
+            "and only if it doesn't break anything I already get right.")
+
+
+def _value(s, like):
+    from .read import _lit, literals
+    s = s.strip().rstrip(".")
+    if isinstance(like, list):
+        lit = literals(s)
+        return lit[0][2] if lit else None
+    v = _lit(s)
+    if v is None and isinstance(like, str):
+        v = s.strip("'\"") if re.fullmatch(r"[\w'\- ]{1,40}", s) else None
+    if isinstance(like, (int, float)) and isinstance(v, str):
+        return None
+    return v

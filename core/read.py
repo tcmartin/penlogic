@@ -316,7 +316,7 @@ def _query_after(text, after):
             if m.start() < after:
                 continue
             tok = m.group("v")
-            v = ast.literal_eval(tok) if tok.startswith("[") else _val(tok)
+            v = _lit(tok)
             if v is None or isinstance(v, str) and v.lower() in STOP:
                 continue
             if best is None or m.start() < best[0]:
@@ -355,7 +355,7 @@ def read_examples(text):
     if query is None:
         return None
     qv = query[1]
-    if form == "call":
+    if form == "call" and isinstance(qv, tuple):
         qv = qv[0] if len(qv) == 1 else list(qv)
     if _kindkey(qv) not in ins:
         return None
@@ -477,9 +477,16 @@ def _safe(rest):
 
 
 def read(text):
-    """The task the message gives by values, or None (see the module docstring)."""
+    """The task the message gives by values, or None (see the module docstring). Never raises."""
     if not isinstance(text, str) or len(text) > 20000:
         return None
+    try:
+        return _read(text)
+    except (ValueError, SyntaxError, TypeError, IndexError, KeyError, RecursionError, MemoryError):
+        return None
+
+
+def _read(text):
     t = read_print(text)
     if t:
         t.safe = True

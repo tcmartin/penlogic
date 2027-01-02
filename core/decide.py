@@ -13,7 +13,7 @@ try:
     TABLE = json.load(open(os.path.join(HERE, "calibration.json")))
 except (OSError, ValueError):
     pass
-PRIOR = 2.0       # pseudo-counts for a pattern's own default
+PRIOR = 6.0       # pseudo-counts for a route's own calibrated default (each route was calibrated on hundreds of its own cases)
 
 
 def p_right(pattern, default):

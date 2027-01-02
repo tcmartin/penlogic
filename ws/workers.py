@@ -19,7 +19,7 @@ def _part_python(name):
     return f
 
 
-PYS = {"worker_code.py": _part_python("code")}     # code-freeze-6's pipeline needs Python 3.10+
+PYS = {"worker_code.py": _part_python("code"), "worker_stepper.py": _part_python("math")}     # code-freeze-6's pipeline needs Python 3.10+
 MEMO = {}
 
 

@@ -115,9 +115,48 @@ Nobody who builds reads the blind test half. The test half is scored once per fr
 Branch `unified` (see MAP.md): every part in one tree, workers import live parts, golden 158/168.
 Blind suite dev half: 71 / 19 / 152 = +33 after fixing pictures under `python -S` (was −51).
 
+### Jan 2 — core steps 1-4 (what is built)
+| Piece | File | What it does |
+|---|---|---|
+| Reader | core/read.py | example pairs, grids (any layout), sequences, code to run, functions to write, one-unknown equations; `safe` is False when leftover words could change the task |
+| Learner | core/learner.py | parts/continual (library mode over parts/icl) answers every example-bearing request and stores it, whatever the skill; `/sleep`, `/library` from chat |
+| Grids | core/grids.py | arcsolve checked by leave-one-demo-out, beside the learner; agreement, confirmed search, or the learner's calibrated answer |
+| Execution | core/execute.py | sandboxed "what does this print" |
+| Functions | ws/worker_code.py write6 | code-freeze-6's full pipeline with its calibrated refusal |
+| Equations | core/engine.py | SymPy, implicit multiplication, checked by substitution, unique solution only |
+| Facts | core/facts.py | parts/qa for self-contained questions chat would refuse |
+| Recall | core/recall.py | frames (parts/structure) of the user's statements answer wh-questions about them |
+| Lists | core/lists.py | named lists kept in the conversation (add, remove, read back, count) |
+| Defined words | core/define.py | "to flenk a number, add 7 and then double it": the definition runs through the grammar on the value |
+| Feedback | core/chat.py | "that's right / no, it's X" after a learned answer becomes a labelled episode; only the next sleep (with its replay gate) can act on it |
+| Decision | core/decide.py, core/engine.py | one rule: P(right) > 2/3. Checks: another full-fit program answering differently (rivals), a program term constant on the examples (unidentified), leave-one-demo-out, execution, substitution. Uncertain picture labels are refused |
+| Memory | core/memory.py | every chat turn in one hash-chained log; evaluation uses a throwaway state |
+| Maths steps | ws/worker_stepper.py | parts/math's step model + reranker (perturbation features) as a beam over quantity programs; calibrated on GSM8K dev-check (tools/calibrate_math.py) |
+
+**Calibration** (tools/calibrate.py on the workspace's scored pool: heldout6, ws-blind-7/8/9, text-only cases): only 27
+pool cases reach the core, too few to fit patterns alone: grid:agree 4 right / 2 wrong, examples:recognize 3 / 0,
+equation 0 / 1, function 0 / 1. core/calibration.json holds these counts; each route's own calibrated default counts
+as 6 pseudo-observations (PRIOR in core/decide.py). The pool is the weak point of the decision rule.
+
+**Cross-pollination** (docs/evidence/transfer-outside-in-2027-01-02.md): a fresh learner refused "outside-in
+order" on digits, letters and grid rows; a second learner saw only 8 list requests, slept 27 s, and answered all 7
+digit, letter, grid-row and list requests right through entries synthesised on lists and lifted to the other kinds.
+Caveat: parts/continual's synthesis grammar already contained outside-in orders.
+
+**What didn't work**
+- The maths step model: top-1 right on 3 of 26 dev word problems; its reranked top-answer mass rarely passes
+  calibration (GSM8K dev-check: 1 right of 38 below mass 0.2). Maths stays the largest gap.
+- The learner's wake answers include coincidence programs (a 3-step list program answered one demo request wrong;
+  x² + digit-count fitting x² + 1). The rival and unidentified-term checks catch some of these, not all.
+- QA refuses many simple factual questions (15 of 28 dev facts).
+
 ## 6. Scoreboard (unified-blind; score = right − 2 × wrong)
 
 | System | Dev (242) | Test (240, once per freeze) |
 |---|---|---|
 | unified-a (bb2d880; pictures broken under -S) | 43 / 47 / 152 = −51 | 44 / 41 / 155 = −38 (the baseline; recorded −32 with 2 false matches) |
-| unified-a2 (40bc8f7; pictures fixed) | 71 / 19 / 152 = +33 | not scored (next freeze) |
+| unified-a2 (40bc8f7; pictures fixed) | 71 / 19 / 152 = +33 | not scored |
+| core1 (5791292): reader, learner, execution, memory | 113 / 20 / 109 = +73 | |
+| core2 (322357a): rivals and unidentified-term checks | 111 / 17 / 114 = +77 | |
+| core3 (30af63c): functions, equations, facts | 124 / 15 / 103 = +94 | |
+| core4 (97efac4): uncertain picture labels refused | 123 / 5 / 114 = +113 | |

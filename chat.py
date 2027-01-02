@@ -338,6 +338,21 @@ def _respond(messages, tools_spec=None, state=None):
     from conversation import explicit, general
     last = messages[-1] if messages else {}
     if not tools_spec and last.get("role") == "user" and isinstance(last.get("content"), str):
+        fb = _feedback(messages)
+        if fb:
+            return fb, []
+        dfn = _defined(messages)
+        if dfn:
+            return dfn, []
+        try:
+            from core.lists import answer as list_answer
+            r = list_answer(messages)
+        except Exception as e:
+            r = None
+            _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
+        if r:
+            _ROUTE.update(r[1])
+            return r[0], []
         core = _core(last["content"])
         if core:
             return core, []
@@ -350,7 +365,10 @@ def _respond(messages, tools_spec=None, state=None):
         try:
             _site()
             from core.facts import answer as fact
-            r = fact(messages)
+            from core.recall import answer as recall
+            r = recall(messages)
+            if not (r and r[0]):
+                r = fact(messages) or r
         except Exception as e:
             r = None
             _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
@@ -469,6 +487,46 @@ def _core(text):
     reply, info = r
     _ROUTE.update(info)
     return reply
+
+
+def _defined(messages):
+    """A word the user defined earlier in the conversation, applied now (core/define.py); or the definition itself."""
+    if os.environ.get("PENLOGIC_CORE", "1") == "0" or len(messages) > 40:
+        return None
+    try:
+        from core import define
+        text = messages[-1].get("content") or ""
+        if define.is_definition(text) and not define.use(messages, lambda m: _respond(m)[0]):
+            d = define.definition(text)
+            _ROUTE["route"] = "core:define"
+            return f"Got it: to {d.group(1)}{' a ' + d.group(2) if d.group(2) else ''}, {d.group(3).rstrip('.')}."
+        r = define.use(messages, lambda m: _respond(m)[0])
+    except Exception as e:
+        _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
+        return None
+    if not r:
+        return None
+    _ROUTE.update(r[1])
+    return r[0]
+
+
+def _feedback(messages):
+    """'That's right' / 'no, it's X' after a core answer becomes a labelled episode for the learner."""
+    if os.environ.get("PENLOGIC_CORE", "1") == "0":
+        return None
+    try:
+        from core.chat import YES, NO, feedback
+        t = messages[-1].get("content") or ""
+        if not (YES.match(t) or NO.match(t)):
+            return None
+        _site()
+        r = feedback(messages)
+    except Exception as e:
+        _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
+        return None
+    if r:
+        _ROUTE["route"] = "core:feedback"
+    return r
 
 
 def _ws_claims(text):
