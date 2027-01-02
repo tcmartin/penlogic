@@ -239,3 +239,26 @@ grid rows to act there, and the grid replay sample did not contain that family, 
 Across dev2, dev3, dev4 and both blind streams the checker's net effect is one task gained (blind stream 1, an
 accepted grid answer) against 2-4 right answers refused in each dev run; the library does the real work. Recommendation: run mode "library" (or drop the checker) until the checker has far
 more rows per domain.
+
+**Stream 2 with freeze-3b** (freeze-3 + the library pass outside icl's state cap), runs-stream2-posthoc/
+full-freeze3b: again identical to the baseline in every cell (25.0%, 1.7% wrong, BWT 0, FWT 0). The deeper sleep
+search re-solved 108 refused episodes with 3x the time and state table and verified **none**. Stream 2's
+recurring steps (move the largest element to the front, swap the two halves, insert a separator between
+elements) are not expressible in a few steps of icl's 918-op vocabulary, so more search does not reach them and
+nothing reaches the library. The sleeps cost 2-38 minutes each (grids and words stages most).
+
+## 8. Summary of what holds and what doesn't
+
+- **No forgetting, measured:** 0 forgetting events (a test right when its stage was learned and not right at the
+  end) in every run: dev2, dev3 (library and full), dev4, blind streams 1 and 2, the post-hoc runs. BWT was never
+  negative (+3.1 to +6.2 on dev, +5.0 and 0.0 blind). The weights are exactly sequential = joint (1e-13).
+- **Forgetting that the metric hides:** freeze-1's pruning removed an ability before the stage that needed it
+  (fixed), and an updated checker refused right answers in stages not yet learned (dev2, dev4). Both are
+  invisible to BWT, which only looks at learned stages.
+- **Transfer across domains is real but narrow:** almost every gain is a solved program lifted to another
+  domain's view (letters, digits, grid rows/columns, number ops over elements), including backward transfer
+  (a strings program fixing the earlier lists stage). It only helps when the wake search solved the step at
+  least twice somewhere first: blind stream 1 +14.2 points ACC, blind stream 2 +0.0.
+- **Wrong answers:** never increased in any run (the gate counts them double); dev wrong rate fell 1.6% -> 0.0%.
+- **Weights on astra's Glimmer space:** +0.5 to +3.6 points on few-shot word categories when they help, -1 to
+  -3 on some domains when the learned mixture doesn't fit them; a strict small-dev-set gate froze too early.
