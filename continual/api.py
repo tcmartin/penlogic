@@ -24,7 +24,7 @@ MODES = ("baseline", "library", "weights", "full")
 
 class ContinualSystem:
     def __init__(self, workdir, mode="full", budget_s=None, rewake=True, verbose=False, synth=True, synth_budget=900.0,
-                 synth_max=24, repmem=True):
+                 synth_max=24, repmem=True, deep_rewake=False):
         if mode not in MODES:
             raise ValueError(mode)
         self.mode = mode
@@ -41,6 +41,10 @@ class ContinualSystem:
         self.rewake = rewake
         self.synth, self.synth_budget, self.synth_max = synth, synth_budget, synth_max
         self.repmem = repmem
+        # round 2: the 3x-compute re-search (freeze-3) verified 7 episodes in 6 dev sleeps and 0 of 108 on stream 2,
+        # at icl-freeze-5 speeds it costs ~40 min per sleep; re-wake now uses the wake budget (synthesis is the
+        # discovery step)
+        self.deep_rewake = deep_rewake
         self.verbose = verbose
         self.version = self.lib.head()
         if self.version is None:
@@ -300,7 +304,7 @@ class ContinualSystem:
                 if r.get("source") != "stream" or r.get("stage") != stage or r.get("verified") or K.held_back(r):
                     continue
                 ex = [tuple(p) for p in r["examples"]]
-                a, sec = self.deep.solve(v, ex, r["query"])
+                a, sec = (self.deep if self.deep_rewake else self.engine).solve(v, ex, r["query"])
                 row = self.store.add(ex, r["query"], a, domain=r.get("domain"), source="rewake", stage=stage,
                                      lib_version=v.vid, seconds=round(sec, 3))
                 n_new += bool(row["verified"])
