@@ -25,6 +25,7 @@ expressions.
 | Folder | Was | Brought in at | What it does | Best measured (held-out) |
 |---|---|---|---|---|
 | `flow.py`, `pipeline.py`, `asks.py`, `spot.py`, tables | branch `workspace` + `learn` | learn-frames-freeze-3 merged | the PenLogic value grammar (the 90,000-byte core) and its frame reader | golden 158/168 |
+| `core/` | new (Jan 2) | **the learner-centred core** (CORE.md): one reader, the learner serving every example-bearing request, grids, execution, functions, equations, facts, recall, lists, defined words, feedback, one decision rule, one episode memory | blind dev +124 at unified-freeze-1 |
 | `ws/` | branch `workspace` | workspace-freeze-9 + later | the shared workspace: typed values, operation registry, router, board, chart, arbiter, workers per part | ws-blind-9: 40 / 13 / 223 (+14) |
 | `arcsolve/`, `gen/`, `arc_eval.py` | branch `arc` | 89548af | ARC-AGI-1/2 grid-program search | arc-freeze-4: ARC-AGI-1 30.25%, ARC-AGI-2 2/120 (sealed) |
 | `arc3/` | branch `arc3-r4` | 8ada107 | ARC-AGI-3 game agent (on hold) | arc3-freeze-2: 3-5 of 82 levels |

@@ -149,6 +149,9 @@ Caveat: parts/continual's synthesis grammar already contained outside-in orders.
 - The learner's wake answers include coincidence programs (a 3-step list program answered one demo request wrong;
   x² + digit-count fitting x² + 1). The rival and unidentified-term checks catch some of these, not all.
 - QA refuses many simple factual questions (15 of 28 dev facts).
+- parts/code's statement search (stmt9) as a sleep synthesiser (core/synth_code.py, prototype, not wired): posed
+  as description-less one-argument tasks, it found no program for running maximum or partition-around-the-first
+  element in 6-10 s. Without description words its loop-skeleton prior has nothing to go on.
 
 ## 6. Scoreboard (unified-blind; score = right − 2 × wrong)
 
@@ -160,3 +163,5 @@ Caveat: parts/continual's synthesis grammar already contained outside-in orders.
 | core2 (322357a): rivals and unidentified-term checks | 111 / 17 / 114 = +77 | |
 | core3 (30af63c): functions, equations, facts | 124 / 15 / 103 = +94 | |
 | core4 (97efac4): uncertain picture labels refused | 123 / 5 / 114 = +113 | |
+| core5 (7870002): defined words, recall from frames, named lists, feedback, pool calibration | 133 / 5 / 104 = +123 | |
+| core6 (ea00e73) = **unified-freeze-1**: workspace ICL through the learner, cleaner function specs | 134 / 5 / 103 = +124 | see below |
