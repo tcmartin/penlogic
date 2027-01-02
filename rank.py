@@ -24,7 +24,7 @@ SMT_STATS = {"checked": 0, "refuted": 0}
 
 SOURCES = ["search", "search-drop1", "recurrence", "retrieval-corpus", "retrieval-template1",
            "retrieval-template2", "retrieval-library", "retrieval-stdlib", "retrieval-unchecked", "sketch",
-           "mined", "mined-const", "mined-swap", "mined-splice", "learned", "conala"]
+           "mined", "mined-const", "mined-swap", "mined-splice", "learned", "conala", "adapt"]
 
 
 def src_kind(s):
@@ -214,6 +214,11 @@ def _static(task, c):
     if c["source"] == "recurrence":
         f["cost_rec"] = float(c.get("cost") or 0)
     f["old_score"] = float(c.get("score") or 0)
+    if c.get("edits") is not None:
+        # retrieve-and-adapt: the edit chain (fewer edits, more trust)
+        f["n_edits"] = float(len(c["edits"]))
+        for e in c["edits"]:
+            f["ed_" + e.split(":")[0]] = 1.0
     lm = _codelm()
     if lm is not None:
         bpt = c.get("lm_bpt")

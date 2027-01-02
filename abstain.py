@@ -36,7 +36,7 @@ def pool_features(feats, cands, w, task=None):
          "single": 1.0 if len(order) == 1 else 0.0, "flagged": 1.0 if solve2.flagged(f) else 0.0,
          "log_ncands": math.log(1 + len(feats))}
     for k in ("clu_share", "clu_log", "spec_llr", "err", "const_idx", "magic", "pos_sens", "type_bad",
-              "spec_conf_viol", "lm_bpt", "align_lift", "icl_oracle", "sim", "desc_const_used"):
+              "spec_conf_viol", "lm_bpt", "align_lift", "icl_oracle", "sim", "desc_const_used", "n_edits"):
         if k in f:
             g[k] = float(f[k])
     g["src_" + rank.src_kind(cands[i]["source"]).split("-")[0]] = 1.0
@@ -142,6 +142,7 @@ def main():
     ap.add_argument("cmd")
     ap.add_argument("pools")
     ap.add_argument("--eval", default="")
+    ap.add_argument("--cal", default="")
     ap.add_argument("--weights", default=os.path.join(HERE, "data", "rank_weights4.json"))
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--l2", type=float, default=1.0)
@@ -149,6 +150,33 @@ def main():
     sm = specs.SpecModel.load()
     w = json.load(open(a.weights))
     X, y, keys = dataset(a.pools, w, sm)
+    if a.cmd == "split":
+        # logistic on the training pools; Platt recalibration on a separate split (--cal);
+        # measured on --eval. With --cal == --eval, a 2-fold split by task inside that set is used.
+        model = fit(X, y, a.l2)
+        Xc, yc, kc = dataset(a.cal, w, sm)
+        raw = [prob(model, g) for g in Xc]
+        if a.cal == a.eval:
+            import hashlib
+            half = [int(hashlib.sha1(k.encode()).hexdigest(), 16) % 2 for k in kc]
+            res = [0, 0, 0, 0]
+            for f in (0, 1):
+                ca, cb = calibrate([p for p, hf in zip(raw, half) if hf != f], [t for t, hf in zip(yc, half) if hf != f])
+                ps = [recal(p, ca, cb) for p, hf in zip(raw, half) if hf == f]
+                ys = [t for t, hf in zip(yc, half) if hf == f]
+                for i, v in enumerate(blind_score(ps, ys, 2 / 3)):
+                    res[i] += v
+                print(f"  fold {f}: Platt a={ca:.3f} b={cb:.3f}; held-out half:")
+                for r in table(ps, ys):
+                    print("    ", r)
+            print("dev, Platt fitted on the other half, threshold 2/3: right/wrong/refused/score", tuple(res))
+            print("dev, no recalibration, threshold 2/3:", blind_score(raw, yc, 2 / 3))
+        ca, cb = calibrate(raw, yc)
+        model["__recal"] = [ca, cb]
+        model["__threshold"] = 2 / 3
+        json.dump(model, open(a.out, "w"), indent=1)
+        print(f"final: logistic on training pools, Platt on {a.cal}: a={ca:.3f} b={cb:.3f}")
+        return
     if a.cmd == "cv":
         oof = cross_validate(X, y, keys, a.l2)
         print("out-of-fold calibration (raw):")

@@ -72,12 +72,16 @@ def harvest(pool_paths, out_docs, exclude_families=(), only_synth=True, weights=
                 continue
             n_ver += 1
             # prefer the simplest verified program: search/sketch by cost, then retrieval
+            if os.environ.get("PLC_HARVEST_SOURCES"):  # e.g. "adapt": keep only programs from these sources
+                good = [c for c in good if c["source"].startswith(tuple(os.environ["PLC_HARVEST_SOURCES"].split(",")))]
+                if not good:
+                    continue
             good.sort(key=lambda c: (0 if c["source"].startswith(("search", "sketch")) else 1,
                                      c.get("cost") or 0, -(c.get("score") or 0)))
             best = good[0]
             fam_sources[best["source"].split("-")[0] + ("-" + best["source"].split("-")[1]
                                                           if best["source"].startswith("sketch") else "")] += 1
-            if t.bench != "synth" and (only_synth or not best["source"].startswith(("search", "sketch"))):
+            if t.bench != "synth" and (only_synth or not best["source"].startswith(("search", "sketch", "adapt"))):
                 continue  # MBPP training tasks: only DSL programs add anything to their reference
             if t.bench != "synth" and diff_check and not _agrees_with_reference(t, best["code"]):
                 n_diff_rejected += 1

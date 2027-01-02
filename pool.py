@@ -119,6 +119,12 @@ def _work(job):
         import traceback
         err = traceback.format_exc()[-500:]
         cands = []
+    if os.environ.get("PLC_ADAPT_CORPUS") and not _OPTS.get("only_sketch"):
+        try:
+            import adapt7
+            cands += adapt7.candidates(task, exclude_key=f"{task.bench}/{task.task_id}")
+        except Exception:
+            pass
     if os.environ.get("PLC_CONALA_INDEX") and not _OPTS.get("only_sketch"):
         try:
             import conala_retrieve
@@ -152,7 +158,7 @@ def _work(job):
         if c["code"] in seen:
             continue
         seen.add(c["code"])
-        out.append({k: c.get(k) for k in ("source", "expr", "cost", "sim", "ref", "code", "features", "score")})
+        out.append({k: c.get(k) for k in ("source", "expr", "cost", "sim", "ref", "code", "features", "score", "edits")})
     if task.split in ("train", "dev"):
         for c, ok in zip(out, label(task, [c["code"] for c in out])):
             c["passed"] = ok

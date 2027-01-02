@@ -1,0 +1,31 @@
+train loss 4.344
+  b_adapt            +7.028
+  ed_swap            +5.612
+  ed_pre             +3.090
+  ed_ret             +2.601
+  ed_post            +2.521
+  n_edits            +1.395
+  ed_const           +1.339
+  base_score         +1.000
+  ed_sig             +0.902
+train top1 (new / old): (76, 31, 200) (72, 31, 200)
+results/pools/m7a-mbpp-dev.jsonl top1 new (54, 0, 137) old (40, 0, 137) oracle 91
+results/pools/m7a-he-dev.jsonl top1 new (19, 0, 55) old (15, 0, 55) oracle 23
+results/pools/m7a-mbpp-dev.jsonl top1 weights6 (54, 0, 137) weights7 (54, 0, 137) oracle 91
+results/pools/m7a-he-dev.jsonl top1 weights6 (19, 0, 55) weights7 (19, 0, 55) oracle 23
+  fold 0: Platt a=0.599 b=-0.841; held-out half:
+     [0.00,0.30) n=  53 predicted 0.16 actual 0.23
+     [0.30,0.50) n=  18 predicted 0.39 actual 0.61
+     [0.50,0.67) n=  15 predicted 0.55 actual 0.93
+     [0.67,0.80) n=   7 predicted 0.74 actual 0.71
+     [0.80,0.90) n=   1 predicted 0.81 actual 1.00
+  fold 1: Platt a=0.679 b=-0.060; held-out half:
+     [0.00,0.30) n=  37 predicted 0.18 actual 0.08
+     [0.30,0.50) n=  23 predicted 0.40 actual 0.26
+     [0.50,0.67) n=  16 predicted 0.59 actual 0.25
+     [0.67,0.80) n=  10 predicted 0.72 actual 0.80
+     [0.80,0.90) n=   4 predicted 0.85 actual 1.00
+     [0.90,1.01) n=   8 predicted 0.92 actual 0.62
+dev, Platt fitted on the other half, threshold 2/3: right/wrong/refused/score (23, 7, 162, 9)
+dev, no recalibration, threshold 2/3: (44, 14, 134, 16)
+final: logistic on training pools, Platt on results/pools/m7a-dev.jsonl: a=0.627 b=-0.446
