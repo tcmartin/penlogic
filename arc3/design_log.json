@@ -1,0 +1,362 @@
+{
+ "about": "For every switchable mechanism: the development games looked at while designing or tuning it, and the parameter overrides that switch it off. cv.py plays each game with every mechanism whose games share a fold with it switched off, so a mechanism only counts on games it was not built on. The core (perception, motion, graph explorer, planner, credit, exact-fit targets, undo keys, click memory) was built over rounds 1-2 while looking at all fourteen development games; it cannot be switched off and is the common base of every fold.",
+ "folds": "cv.py: development games sorted by sha256('arc3-cv-v1:' + game), taken two at a time",
+ "mechanisms": {
+  "minimap": {
+   "games": [
+    "ft09"
+   ],
+   "params": {
+    "minimap": false
+   },
+   "since": "arc3-freeze-2"
+  },
+  "slotfill": {
+   "games": [
+    "sb26"
+   ],
+   "params": {
+    "slotfill": false
+   },
+   "since": "arc3-freeze-2"
+  },
+  "dock": {
+   "games": [
+    "cn04"
+   ],
+   "params": {
+    "dock": false
+   },
+   "since": "arc3-freeze-2"
+  },
+  "deadly": {
+   "games": [
+    "tu93"
+   ],
+   "params": {
+    "deadly": false
+   },
+   "since": "arc3-freeze-2"
+  },
+  "indicator": {
+   "games": [
+    "ls20"
+   ],
+   "params": {
+    "indicator": false
+   },
+   "since": "arc3-freeze-2"
+  },
+  "select": {
+   "games": [
+    "ar25",
+    "cn04",
+    "ka59"
+   ],
+   "params": {
+    "select": false
+   },
+   "since": "arc3-freeze-2"
+  },
+  "vol_strict": {
+   "games": [
+    "g50t",
+    "ar25",
+    "dc22",
+    "ka59",
+    "tr87",
+    "sk48"
+   ],
+   "params": {
+    "vol_strict": false
+   },
+   "since": "round 3",
+   "note": "Found by printing which whole rows and columns the volatile mask covered after 120 steps in these six games."
+  },
+  "reset_economy": {
+   "games": [
+    "g50t",
+    "ls20"
+   ],
+   "params": {
+    "reset_cost": 0.0,
+    "reset_fallback": true
+   },
+   "since": "round 3",
+   "note": "g50t spent 108 of 390 actions on RESET; checked on g50t and ls20 (reset counts only)."
+  },
+  "replay": {
+   "games": [],
+   "params": {
+    "replay": false
+   },
+   "since": "round 3",
+   "note": "Designed without looking at any game; smoke-tested for crashes on sb26, tu93 and g50t (level counts seen, nothing tuned)."
+  },
+  "rmatch": {
+   "games": [],
+   "params": {
+    "rmatch": false
+   },
+   "since": "round 3",
+   "note": "priors.RegionMatch, built and tested on synthetic frames only (test_priors.py). Cells separated by gaps were added after the synthetic toggle family showed RegionMatch never fired on gapped grids.",
+   "synthetic": [
+    "toggle"
+   ]
+  },
+  "coincide": {
+   "games": [
+    "ar25",
+    "ka59"
+   ],
+   "params": {
+    "coincide": false
+   },
+   "since": "round 3",
+   "note": "Shape coincidence with companion movers. Designed after looking at ar25 (mirror image must cover an outline) and ka59 (piece and hole)."
+  },
+  "timer": {
+   "games": [
+    "ls20"
+   ],
+   "params": {
+    "timer": false
+   },
+   "since": "round 3",
+   "note": "Two deaths after the same number of actions since reset are a timer, not a place. Motivated by the many deaths (82 resets) in ls20; smoke-tested on ls20 and tu93."
+  },
+  "coarse": {
+   "games": [],
+   "params": {
+    "coarse": false
+   },
+   "since": "round 3",
+   "note": "Curiosity over areas of 2 avatar steps instead of single positions. Designed without looking at any game's frames; the motivation was a decision-count table over all 14 games (walking to unseen positions took 277 of 470 actions in lf52 seed 0)."
+  },
+  "enter_goal": {
+   "games": [],
+   "synthetic": [
+    "keydoor"
+   ],
+   "params": {
+    "enter_goal": false
+   },
+   "since": "round 3",
+   "note": "A walk target counts as reached only when the avatar stands on it (before: any touch, diagonals included). Found by tracing a synthetic keydoor game where the key was 'reached' diagonally and never picked up."
+  },
+  "push": {
+   "games": [],
+   "synthetic": [
+    "push"
+   ],
+   "params": {
+    "push": false
+   },
+   "since": "round 3",
+   "note": "Learn pushed colours from play; breadth-first search over (avatar, object) positions puts the object on a same-size target. Designed on the synthetic push family."
+  },
+  "revisit": {
+   "games": [],
+   "synthetic": [
+    "coins",
+    "keydoor"
+   ],
+   "params": {
+    "revisit": false
+   },
+   "since": "round 3",
+   "note": "When every reachable target has been touched, forget which ones were touched (up to 3 times a level): an exit may only work after the coins are taken. Also: after any target is reached, refused steps into rare colours are forgotten (a key may have opened a door); found on synthetic keydoor."
+  },
+  "ring_floor": {
+   "games": [],
+   "synthetic": [
+    "coins"
+   ],
+   "params": {
+    "ring_floor": false
+   },
+   "since": "round 3",
+   "note": "Motion detection takes the floor colour from the ring around the change. Before, stepping onto a goal tile made the avatar's own colour the 'floor', the move was missed and the goal colour learned as a wall."
+  },
+  "fit_strict": {
+   "games": [],
+   "synthetic": [
+    "energy"
+   ],
+   "params": {
+    "fit_strict": false
+   },
+   "since": "round 3",
+   "note": "Exact-fit targets must not be floor the avatar walks on, wall, or a common colour. In synthetic energy games every avatar-sized pocket of floor was a target and the timer ran out on them."
+  },
+  "learned_targets": {
+   "games": [],
+   "synthetic": [
+    "maze",
+    "keydoor",
+    "coins",
+    "hazard",
+    "energy"
+   ],
+   "params": {
+    "learned_targets": false
+   },
+   "since": "round 3",
+   "note": "Walk-target score w . features, w learned by self-play over 25 rounds x 160 batched synthetic keyboard games (gpu_learn.py, run on the CPU because the GPU had no free memory). On the held-out families switch and mixed, same games: 241 vs 235 levels (seeds 500-539) and 244 vs 214 (seeds 900-939)."
+  },
+  "effect_model": {
+   "games": [],
+   "synthetic": [],
+   "params": {
+    "effect_model": false
+   },
+   "since": "round 3",
+   "note": "priors.EffectModel: an online count model of what happens when the avatar steps into each colour (pass, blocked, vanish, stay, push, die, clear), refit after every step and kept across levels. Walk targets get 0.5 x (expected value + 0.6 / (1 + observations)), so colours whose effect is still unknown are tested first; colours the model says kill are dropped. Designed from the in-context-learning idea, without tracing any game. On held-out families switch+mixed, seeds 900-939: 260 levels vs 244 without it."
+  },
+  "clickmodel": {
+   "games": [
+    "ft09",
+    "tn36"
+   ],
+   "synthetic": [
+    "lights",
+    "cross",
+    "actuator",
+    "marked"
+   ],
+   "params": {
+    "clickmodel": false
+   },
+   "since": "round 4",
+   "note": "priors.ClickModel: online fit of a click stencil (offsets changed, with opportunity counts for edges), a colour cycle and per-button effects; probes an interior tile and untested buttons; solves the board as a linear system mod the cycle length towards a reference picture or a uniform board. Gated in freeze-4 (no avatar; stencil verified on one click) after it took sc25 from 4 to 0 levels. Round 5: tiles drawn with a mark get their own stencil by appearance (tile-dependent stencils, from the marked family, source ft09); untested kinds and plain tiles are probed; goals are retried when new evidence arrives."
+  },
+  "multipush": {
+   "games": [],
+   "synthetic": [
+    "multipush",
+    "push"
+   ],
+   "params": {
+    "multipush": false
+   },
+   "since": "round 4",
+   "note": "Push planning tries every object-target pair, nearest first, with other pushed objects as obstacles."
+  },
+  "mirror_plan": {
+   "games": [
+    "ar25"
+   ],
+   "synthetic": [
+    "mirror2"
+   ],
+   "params": {
+    "mirror_plan": false
+   },
+   "since": "round 4",
+   "note": "Search over (avatar, companion) positions where each can be blocked; capped at 40 calls a level. Off in freeze-4: it cost ar25 five levels and solved no mirror2 game."
+  },
+  "vi_nav": {
+   "games": [],
+   "synthetic": [],
+   "params": {
+    "vi_nav": false
+   },
+   "since": "round 4",
+   "note": "Value iteration over avatar positions on the online effect model (rewards: expected outcome value plus uncertainty bonus of the colours under each position; walls and deadly colours excluded). Tried first (before targets) and as a fallback when no target is left."
+  },
+  "contact_values": {
+   "games": [],
+   "synthetic": [
+    "maze",
+    "keydoor",
+    "push",
+    "coins",
+    "energy",
+    "hazard",
+    "mirror",
+    "toggle",
+    "odd",
+    "cross",
+    "actuator",
+    "multipush",
+    "mirror2",
+    "lights"
+   ],
+   "params": {
+    "contact_values": false
+   },
+   "since": "round 4",
+   "note": "Cross-game prior for the value iteration: Monte-Carlo/TD returns (discounted level clear) of every contact in self-play, regressed on colour-free features. Off: 205 vs 204 levels on held-out families."
+  },
+  "carry": {
+   "games": [],
+   "synthetic": [],
+   "params": {
+    "carry": false
+   },
+   "since": "round 5",
+   "note": "In-context evidence kept from level to level: the volatile mask and the click-response memory by local appearance (position-free). The effect model resets a colour's evidence when a confident prediction fails. (The effect, walk and click models were already game-level.) Designed without tracing any game."
+  },
+  "select_model": {
+   "games": [
+    "ka59",
+    "cn04"
+   ],
+   "synthetic": [
+    "pick"
+   ],
+   "params": {
+    "select_model": false
+   },
+   "since": "round 5",
+   "note": "Click-to-select: pieces are single-colour regions too (touching pieces), any piece with a place of its shape (or the outline of its box) elsewhere can be selected, places' colours are learned and never selected, a placed piece is left and another selected, and the avatar is re-learned after a selection click. Tuned on the pick family (sources ka59, cn04); the select family stays held out."
+  },
+  "theory": {
+   "games": [],
+   "synthetic": [
+    "keydoor",
+    "hazard",
+    "coins",
+    "push",
+    "energy"
+   ],
+   "params": {
+    "theory": false
+   },
+   "since": "round 6",
+   "note": "theory.py: EMPA-style theory learner for keyboard games. Classes are colours at avatar-lattice positions; rules (pass, block, destroy, push, kill, win, toggle other classes) are fitted per (class, agent state) from every contact; passable and blocking rare classes are retested after the agent state changes; a class that won before but not now needs the classes present now (and never at a win) cleared first. Breadth-first search with novelty pruning plans to a predicted win, else the contact the theory cannot predict, else a pick-up. Designed from the paper and traced on synthetic keydoor, hazard, coins, push and energy games; no real game traced. Round 6b: object classes by appearance, agent state with avatar appearance and indicator pictures, budget-aware exploration (voi and exploit modes), click rules recorded in the same theory. Voi: held-out synthetic 82 vs 114; exploit: 116 vs 114 and real dev seeds 0-1 27 vs 27. Off."
+  },
+  "rule_prior": {
+   "games": [],
+   "synthetic": [
+    "maze",
+    "keydoor",
+    "push",
+    "coins",
+    "energy",
+    "hazard",
+    "mirror",
+    "multipush",
+    "mirror2",
+    "pick"
+   ],
+   "params": {
+    "rule_prior": false
+   },
+   "since": "round 6",
+   "note": "Cross-game prior over the first-contact outcome of a class, by colour-free features (rarity rank, number of objects, object size vs avatar), counted from self-play on training families. Orders exploratory contacts (expected value minus path length)."
+  }
+ },
+ "rejected": {
+  "objness": {
+   "games": [],
+   "note": "Penalty 0.25 on clicking a second part of an object already clicked in the same state. Off by default: it stopped tn36 (an unseen game for it) from clearing level 1 in seed 0 (12 actions before, not cleared after)."
+  },
+  "memory": {
+   "games": [],
+   "note": "Cross-game option weights averaged over 160 synthetic games (maze, hazard, odd, toggle): 234 vs 235 levels on the held-out families. No effect, not shipped."
+  }
+ },
+ "about_synthetic": "Since round 3 the agent is also trained and judged on synthetic games (synth.py). Families used to find failures and tune: maze, keydoor, push, coins, energy, hazard, mirror, toggle, odd. Held-out families, never looked at while designing: switch, lights, mixed. Development games are still judged by the fold rule.",
+ "about_synthetic_round4": "Round-4 families (synth4.py) record the real games they copy (synth4.SOURCES). A mechanism designed or tuned on a family inherits those games in 'games', so cv.py switches it off on their folds. Training families: cross (ft09), actuator (ft09, tn36), multipush (none), mirror2 (ar25); round-3 lights (none) also used. Held out, never traced: rowcol, rotkey, select."
+}
