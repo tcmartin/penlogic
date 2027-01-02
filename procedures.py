@@ -316,7 +316,8 @@ def save(path, text, answer):
     if not path:
         return
     if (
-        TEACH.fullmatch(text)
+        (text.startswith("/study ") and answer and answer.startswith("Stored "))
+        or TEACH.fullmatch(text)
         and answer
         and answer.startswith(("I learned ", "I saved "))
         or text.lower().startswith(("learn labels:", "add labels:", "rules:", "links:"))

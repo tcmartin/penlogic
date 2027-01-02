@@ -4,12 +4,18 @@ from pathlib import Path
 import sys, shutil, subprocess
 
 
-def pack(model, dest):
+def pack(model, dest, skills=None):
     src = Path(__file__).resolve().parent
     dest.mkdir()
     (dest / "src").mkdir()
     for name in (
         "mini",
+        "practice",
+        "ask_example",
+        "binding",
+        "meta_icl",
+        "sequence_memory",
+        "trace_school",
         "procedures",
         "quantity",
         "sense_memory",
@@ -20,6 +26,16 @@ def pack(model, dest):
         "folded_space",
     ):
         shutil.copyfile(src / (name + ".py"), dest / "src" / (name + ".py"))
+    shutil.copyfile(src / "selectors.json", dest / "src/selectors.json")
+    if skills:
+        (dest / "skills/machines").mkdir(parents=True)
+        for name in ("binding.bin", "binding.json"):
+            if (skills / name).is_file():
+                shutil.copyfile(skills / name, dest / "skills" / name)
+        for table in skills.glob("*.pls"):
+            shutil.copyfile(table, dest / "skills" / table.name)
+        for graph in (skills / "machines").glob("*.json"):
+            shutil.copyfile(graph, dest / "skills/machines" / graph.name)
     shutil.copyfile(model, dest / "chat.plc")
     for suffix in (".neighbors", ".metric", ".senses"):
         source = model.with_suffix(suffix)
@@ -49,4 +65,4 @@ def pack(model, dest):
 
 
 if __name__ == "__main__":
-    pack(Path(sys.argv[1]), Path(sys.argv[2]))
+    pack(*map(Path, sys.argv[1:]))

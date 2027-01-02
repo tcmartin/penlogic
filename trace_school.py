@@ -145,7 +145,13 @@ def handle(text):
     folder = Path(
         os.environ.get(
             "PENLOGIC_MACHINES",
-            Path(__file__).resolve().parent.parent / "learner-v1/machines",
+            Path(
+                os.getenv(
+                    "PENLOGIC_SKILLS",
+                    Path(__file__).resolve().parent.parent / "learner-v1",
+                )
+            )
+            / "machines",
         )
     )
     try:

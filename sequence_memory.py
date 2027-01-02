@@ -96,6 +96,20 @@ def load(path):
 
 
 def handle(text):
+    root = Path(
+        os.getenv(
+            "PENLOGIC_SKILLS", Path(__file__).resolve().parent.parent / "learner-v1"
+        )
+    )
+    cmd = re.fullmatch(r"/sequence ([a-z0-9_-]{1,40}) ([^\s^$]{1,64})", text)
+    if cmd:
+        try:
+            return (
+                " ".join(load(root / (cmd[1] + ".pls")).predict(cmd[2]))
+                or "No prediction."
+            )
+        except (OSError, ValueError, IndexError, struct.error):
+            return "Unknown sequence skill or unsupported input."
     m = re.fullmatch(
         r"(?i)(?:/say |pronounce |how (?:do (?:i|you)|to) pronounce )([a-z]{1,64})[?.]?",
         text,
@@ -104,7 +118,7 @@ def handle(text):
         path = Path(
             os.environ.get(
                 "PENLOGIC_SEQUENCE",
-                Path(__file__).resolve().parent.parent / "learner-v1/speech.pls",
+                root / "speech.pls",
             )
         )
         try:

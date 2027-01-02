@@ -1,0 +1,7 @@
+order ['equal', 'fixed', 'linear', 'neural']
+iris [147, 163, 161, 161] of 180
+wine_data [151, 161, 159, 159] of 180
+digits [164, 162, 160, 160] of 180
+ending sound [138, 165, 164, 163] of 180
+noun groups [121, 139, 146, 147] of 180
+total [721, 790, 790, 790] of 900

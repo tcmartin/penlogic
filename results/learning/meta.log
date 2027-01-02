@@ -1,0 +1,6 @@
+linear [  7.12829532 -12.          12.           7.29154567   1.9447702
+  -1.24228046  -8.88959721   6.47214893  11.59210014   1.93451498]
+equal validation 305 400
+fixed validation 368 400
+linear validation 376 400
+neural validation 377 400
