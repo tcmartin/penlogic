@@ -19,9 +19,10 @@ owner decides whether to call it. Routing is Trevor's.
 
 ## Per module
 
-**Shared workspace (branch `workspace`)** — any request with examples: call `ContinualSystem.observe(examples,
-query, domain=...)` instead of `icl.api.solve`, and `sleep()` between sessions (it takes minutes: run it at idle
-time). The router and templates: `learned_templates` ("none has two supporting questions, so none is used") is
+**Shared workspace (branch `workspace`)** — round 2: a drop-in worker, `continual/worker.py`, speaks the same
+JSON-lines protocol as ws/worker_icl.py and adds `episode` (tool results / confirmed answers), `guard` (golden and
+calibration items, each its own gate domain) and a two-phase `sleep`/`commit` so golden.py can run against a
+candidate before it goes live. Full instructions in WORKSPACE-PATCH.md. The router and templates: `learned_templates` ("none has two supporting questions, so none is used") is
 exactly the case an episode store fixes: log each development question the chart refuses as an episode
 (`kind="chart"`, `examples` = the question's parse, `program` = the template that would answer it); templates
 then accumulate support across sessions instead of being induced from one batch. Commit a template set through
