@@ -683,3 +683,28 @@ computed in a second pass with the same frozen code; nothing else was rerun.
 
 Reranked top-1 without refusals: heldout6 48 / 400 (12.0%), test 154 / 1,319 (11.7%); the gold
 answer is in the beam for 55% and 53%.
+
+## Round 12: LambdaMART ranker over richer program features (math-freeze-7)
+
+`gsm2/rank12.py` adds a solution-text scorer (each program written as GSM8K-style solution lines and
+scored by a word trigram model built from dev-train worked solutions, plus log P(op | noun of a,
+noun of b) and question-cue × last-op tables from gold steps; all cross-fitted on dev-train halves),
+conjunction features in the linear reranker, and a LightGBM lambdarank model over 30 dense features
+(local score, linear reranker score, answer-level vote mass, perturbation shares, LM scores, answer
+shape). The distilled Qwen GSM8K tables were not used: they were built on every GSM8K train
+solution, including dev-check and tune, so they would leak gold solutions there.
+
+| Set | top-1 freeze-6 | top-1 freeze-7 | gold in beam |
+|---|---|---|---|
+| tune (983) | 107 | 124 | 57% |
+| dev-check (1,490) | 165 | 170 | 53% |
+| reworded 420 | 50 | 56 | 61% |
+| test (1,319) | 154 | 161 | 53% |
+
+Decision (calibrated P > 2/3, readers only when they agree): dev-check 17 / 19 (+13), reworded
+6 / 6 (+6). Scored once at math-freeze-7 (ada1df1):
+
+| Set | Answered | Right | Wrong | Refused | Score (+1/−2) | freeze-4 on the same set |
+|---|---|---|---|---|---|---|
+| heldout7 (400, main number) | 8 | 6 | 2 | 392 | +2 | 21 / 12 / 9, score −6 |
+| GSM8K test (1,319) | 21 | 17 | 4 | 1,298 | +9 | 70 / 39 / 31, score −23 |
