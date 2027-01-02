@@ -40,6 +40,8 @@ GIVE = {"share", "divide", "split", "distribute", "give", "hand", "pass", "send"
 MOVE = {"put", "place", "move", "carry", "take", "bring", "leave", "drop", "set", "hide", "store", "hang", "throw",
         "toss", "send", "pack", "stash", "slip", "lay", "shove", "kick", "roll", "return"}
 PERSON_KINDS = ("PERSON", "NAME", "ORG")
+LOCATED = {"be", "start", "start out", "sit", "lie", "stand", "hang", "rest", "stay", "remain", "lay", "wait", "sit there"}
+PUT_DOWN = {"put", "set", "set down", "put down", "drop", "leave", "place", "lay", "lay down", "dump", "toss", "abandon", "forget"}
 TAKE = {"take", "grab", "remove", "get", "pick", "scoop", "pull", "help", "snatch"}
 CARRY = {"carry", "bring", "take", "haul", "lug", "wheel", "drag", "tote", "ferry"}
 ROOMS = {"kitchen", "garden", "garage", "bedroom", "bathroom", "hallway", "hall", "office", "study", "attic", "basement",
@@ -158,6 +160,10 @@ class Entities:
         mod = self.modifier(f)
         if kind == "thing" and mod:
             name = mod + " " + name
+        elif kind == "place" and mod and mod not in name:
+            T_ = self.tree_of.get(f.get("sent"))
+            if T_ is not None and any(c.deprel == "compound" for c in T_.children(f["i"])):
+                name = mod + " " + name         # "the laundry room" and "the living room" are different rooms
         elif kind == "thing" and name not in self.by_name:
             variants = [e["id"] for e in self.list if e["kind"] == "thing" and _low(e["name"]).endswith(" " + name)]
             if len(variants) == 1:
@@ -207,6 +213,7 @@ def _reading(trees, frames, chains, question, qframe):
     constraint penalties that score how consistent this reading is."""
     E = Entities(chains)
     ants = coref(trees)
+    nonnum = not stated_numbers(trees)        # an object story: every object is a single item
     tree_of = {T.w[0].sent: T for T in trees}
     E.tree_of = tree_of
     events = []
@@ -226,6 +233,16 @@ def _reading(trees, frames, chains, question, qframe):
         T = tree_of[fr["sent"]]
         ro = fr["roles"]
         base = fr["pred"].split()[0]
+        loc0 = ro.get("location") or ro.get("goal")
+        subj0 = ro.get("theme") or ro.get("agent")
+        if not fr["neg"] and loc0 is not None and subj0 is not None and fr["pred"].split()[0] in LOCATED and \
+                not (subj0.get("pron") and subj0.get("type") in PERSON_KINDS) and subj0.get("type") not in PERSON_KINDS:
+            t0 = E.of_filler(subj0)
+            if t0 is not None and E.get(t0)["kind"] == "thing":
+                events.append({"sent": fr["sent"], "pred": fr["pred"], "agent": None, "recipient": E.of_filler(loc0, "place"),
+                               "thing": t0, "amount": Fraction(1), "amount_kind": "number", "type": "moves",
+                               "text": " ".join(w.form.lower() for w in T.w)})
+                continue
         if fr["neg"] or fr.get("kind") == "predication" and fr["event"] not in ("exist",):
             continue
         if fr["i"] <= len(T.w) and (T[fr["i"]].deprel in ("acl:relcl",) or any(
@@ -253,6 +270,9 @@ def _reading(trees, frames, chains, question, qframe):
         th = ro.get("theme")
         am = ro.get("amount")
         goal = ro.get("goal") or (ro.get("location") if base in MOVE else None)
+        if ro.get("goal") and ro.get("location") and base in MOVE and (ro["location"].get("i") or 99) < (ro["goal"].get("i") or 99) \
+                and ro["location"].get("sent") == fr["sent"]:
+            goal = ro["location"]              # "behind the curtain in the living room": the curtain
         qty_f = th if (th and (th.get("num") is not None or th.get("proportion") is not None or
                                _low(th.get("head")) in ("none", "nothing") or
                                re.search(r"\b(rest|remaining|all)\b", _low(th.get("text"))))) else None
@@ -342,6 +362,14 @@ def _reading(trees, frames, chains, question, qframe):
             continue                          # "they collected conkers in the park": no amount, no change we can track
         if pack_mult is not None and val is not None:
             val = val * pack_mult
+        if nonnum and (val is None or akind in ("item", "unknown", "rest")):
+            val, akind = Fraction(1), "number"
+        if nonnum and base in ("use", "read", "fold", "open", "wear", "play", "check", "hold", "keep", "carry", "share", "see",
+                               "look", "watch", "borrow", "find", "search", "notice"):
+            if base in ("hold", "keep", "carry", "find", "borrow") and goal is None:
+                pass
+            elif goal is None:
+                continue                       # "Amy used them first": nothing changes hands
         ev = {"conf": fr.get("confidence"), "sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
               "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None, "factor": factor_used}
         if fr["event"] == "exist":
@@ -358,6 +386,8 @@ def _reading(trees, frames, chains, question, qframe):
             continue
         elif goal is not None and base in MOVE and qty_f is None:
             ev["type"] = "moves"; ev["recipient"] = E.of_filler(goal, "place")
+        elif nonnum and goal is None and not rc and base in PUT_DOWN:
+            ev["type"] = "moves"; ev["recipient"] = None; ev["here"] = True    # "set it down next to the machine"
         elif base in HAVE and not rc:
             ev["type"] = "has"
             if ag is None and fr["i"] <= len(T.w):
@@ -545,6 +575,14 @@ def _reading(trees, frames, chains, question, qframe):
         stock[(o, t)] = expr
         states.append({"after_sent": when, "owner": o, "thing": t, "_expr": expr})
 
+    def location_of(x):
+        """Where a person (or object) is now: the last place that received them."""
+        last = None
+        for key, e_ in stock.items():
+            if key[1] == x and e_ is not None and e_ == const(1) and E.get(key[0])["kind"] in ("place", "thing"):
+                last = key[0]
+        return last
+
     def holder(t, exclude):
         hs = [k[0] for k, e in stock.items() if k[1] == t and k[0] != exclude and e is not None]
         return hs[-1] if hs else None
@@ -623,12 +661,26 @@ def _reading(trees, frames, chains, question, qframe):
                 h = holder(t, r)
                 if h is not None:
                     o = ev["agent"] = h
+        if ev["type"] == "moves" and ev.get("here"):
+            r = location_of(o) if o is not None else None
+            ev["recipient"] = r
         if ev["type"] == "moves":
             for key in [key for key in stock if key[1] == t]:
                 setq(key[0], t, const(0), s_)
             if r is not None:
                 setq(r, t, const(1), s_)
             continue
+        if nonnum and ev["type"] in ("gives", "gains", "loses") and k == "number" and a_ == 1:
+            # an object story: the giver must hold the object (if someone else does, this reading is wrong)
+            holders_ = [key[0] for key, e_ in stock.items() if key[1] == t and e_ is not None and e_ != const(0)]
+            if ev["type"] == "gives" and o is not None and (o, t) not in stock:
+                stock[(o, t)] = const(0) if holders_ else const(1)
+            if ev["type"] == "gains" and o is not None:
+                for key in [key for key in stock if key[1] == t and key[0] != o]:
+                    setq(key[0], t, const(0), s_)
+                setq(o, t, const(1), s_)
+                ev["type"] = "moves"; ev["recipient"] = o
+                continue
         if ev["type"] == "gains" and k == "number" and a_ == 1 and o is not None and \
                 any(key[1] == t and key[0] != o and e_ is not None for key, e_ in stock.items()):
             ev["type"] = "moves"; ev["recipient"] = o; r = o      # "Ben picked up the key": he becomes its holder
@@ -764,7 +816,9 @@ def _reading(trees, frames, chains, question, qframe):
     count_things = {e["id"] for e in E.list if e["kind"] == "thing" and _low(e["name"]) != "dollar"}
     neg = sum(1 for st in states if st["quantity"] is not None and st["quantity"] < 0)
     frac = sum(1 for st in states if st["quantity"] is not None and st["thing"] in count_things and float(st["quantity"]) != int(st["quantity"]))
-    pen = {"unused": len(missing), "negative": neg, "fraction": frac, "contradiction": int(inconsistent),
+    odd = sum(1 for ev in events if ev["type"] in ("moves", "gives") and ev.get("thing") and
+              _low(E.get(ev["thing"])["name"]).split()[-1] in ODD_THINGS)
+    pen = {"odd_thing": odd, "unused": len(missing), "negative": neg, "fraction": frac, "contradiction": int(inconsistent),
            "unanswered": int(q is None or (q.get("answer") is None))}
     check["penalty"] = pen
     if q is not None:
@@ -822,7 +876,9 @@ def stated_numbers(trees):
     return out
 
 
-PENALTY_W = {"unused": 1.5, "negative": 3.0, "fraction": 2.0, "contradiction": 4.0, "unanswered": 2.0}
+ODD_THINGS = {"party", "evening", "morning", "afternoon", "night", "day", "week", "lunch", "breakfast", "dinner", "game",
+              "trip", "school", "time", "turn", "it", "them", "way", "hike", "walk", "break", "recess", "practice"}
+PENALTY_W = {"odd_thing": 1.0, "unused": 1.5, "negative": 3.0, "fraction": 2.0, "contradiction": 4.0, "unanswered": 2.0}
 
 
 def _split(text):
@@ -1122,7 +1178,7 @@ def _one_clause_time(rel, rest, events, sent_texts):
     says_before = re.search(r"\bbefore (the |her |his |their )?%s\b" % t, sent_texts[k])
     says_after = re.search(r"\bafter (the |her |his |their )?%s\b" % t, sent_texts[k])
     if rel in ("after", "by", "by the end of"):
-        return k - 1 if says_after else k
+        return k
     if rel == "before":
         return k if says_before else k - 1
     return k - 1 if says_after else k          # "during lunch", "at recess", "on Tuesday"
@@ -1183,12 +1239,27 @@ def _question(qtext, E, events, states, nsent, f=None, sent_texts=None):
     if low.startswith("who") or wh_role == "agent" and asks.get("type") == "PERSON":
         out["asks"] = "owner"
         out["thing"] = ent_of(th)
-        last = {}
-        for st in states:
-            if st["thing"] == out["thing"] and st["after_sent"] <= out["after_sent"]:
-                last[st["owner"]] = st["quantity"]
-        have = [o for o, q in last.items() if q and E.get(o)["kind"] in ("person", "group")]
-        out["answer"] = have[-1] if have else None
+
+        def holder_at2(x, when):
+            last = {}
+            for st in states:
+                if st["thing"] == x and st["after_sent"] <= when:
+                    last[st["owner"]] = st["quantity"]
+            have = [o for o, q in last.items() if q]
+            return have[-1] if have else None
+        h = holder_at2(out["thing"], out["after_sent"])
+        seen = set()
+        while h is not None and h not in seen and E.get(h)["kind"] == "thing":
+            seen.add(h)
+            h = holder_at2(h, out["after_sent"])    # the letter is in the bag, and Dora has the bag
+        if h is None or E.get(h)["kind"] not in ("person", "group"):
+            last = {}
+            for st in states:
+                if st["thing"] == out["thing"] and st["after_sent"] <= out["after_sent"]:
+                    last[st["owner"]] = st["quantity"]
+            have = [o for o, q in last.items() if q and E.get(o)["kind"] in ("person", "group")]
+            h = have[-1] if have else None
+        out["answer"] = h
         return out
     # quantity or event amount
     thing = None
