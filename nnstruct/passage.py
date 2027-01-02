@@ -40,6 +40,7 @@ GIVE = {"share", "divide", "split", "distribute", "give", "hand", "pass", "send"
 MOVE = {"put", "place", "move", "carry", "take", "bring", "leave", "drop", "set", "hide", "store", "hang", "throw",
         "toss", "send", "pack", "stash", "slip", "lay", "shove", "kick", "roll", "return"}
 PERSON_KINDS = ("PERSON", "NAME", "ORG")
+TAKE = {"take", "grab", "remove", "get", "pick", "scoop", "pull", "help", "snatch"}
 CARRY = {"carry", "bring", "take", "haul", "lug", "wheel", "drag", "tote", "ferry"}
 ROOMS = {"kitchen", "garden", "garage", "bedroom", "bathroom", "hallway", "hall", "office", "study", "attic", "basement",
          "cellar", "porch", "yard", "backyard", "shed", "living", "lounge", "den", "library", "classroom", "park", "school",
@@ -188,6 +189,14 @@ def _amount(f, T, rels, cur_stock):
     if f.get("proportion") is not None:
         return Fraction(str(f["proportion"])).limit_denominator(1000), "proportion"
     txt = _low(f.get("text"))
+    if _low(f.get("head")) in ("none", "nothing") or txt in ("none", "nothing", "no"):
+        return Fraction(0), "number"
+    m = re.search(r"\ball but (\w+)", txt)
+    if m:
+        from .quantity import NUMWORD
+        v = NUMWORD.get(m.group(1)) if not m.group(1).isdigit() else int(m.group(1))
+        if v is not None:
+            return Fraction(v), "allbut"
     if re.search(r"\b(rest|remaining|remainder|leftover|left over|all of them|all of it|everything|all)\b", txt):
         return None, "rest"
     return None, "unknown"
@@ -231,6 +240,12 @@ def _reading(trees, frames, chains, question, qframe):
                            "amount_kind": "proportion" if prop_ else "number",
                            "type": "loses", "text": " ".join(w.form.lower() for w in T.w)})
             continue
+        if ro.get("agent") is None and fr["i"] <= len(T.w) and T[fr["i"]].deprel == "conj":
+            hd = T[fr["i"]].head
+            sj = [c for c in T.children(hd) if c.deprel == "nsubj"] if hd else []
+            if sj:
+                from .roles import mention
+                ro = dict(ro); ro["agent"] = mention(T, sj[0].i, ants)   # "Kemal is 10 and has 3 more books"
         ag = E.of_filler(ro.get("agent"), "person")
         if base in ("share", "divide", "split", "distribute") and "recipient" not in ro and ro.get("beneficiary"):
             ro = dict(ro); ro["recipient"] = ro.pop("beneficiary")       # "shared them among her 4 friends"
@@ -239,6 +254,7 @@ def _reading(trees, frames, chains, question, qframe):
         am = ro.get("amount")
         goal = ro.get("goal") or (ro.get("location") if base in MOVE else None)
         qty_f = th if (th and (th.get("num") is not None or th.get("proportion") is not None or
+                               _low(th.get("head")) in ("none", "nothing") or
                                re.search(r"\b(rest|remaining|all)\b", _low(th.get("text"))))) else None
         if qty_f is None and am is not None and (am.get("kind") == "money" or am.get("proportion") is not None):
             qty_f = am
@@ -280,6 +296,18 @@ def _reading(trees, frames, chains, question, qframe):
             thing = E.last_thing             # "Mila baked 6 more than Sofia"
         elif th is not None and th.get("upos") == "PROPN" and E.get(thing)["kind"] != "thing" and E.last_thing is not None:
             thing = E.last_thing
+        pack_mult = None
+        if th is not None and th.get("num") is not None and th.get("sent") == fr["sent"] and th.get("i") and th["i"] <= len(T.w):
+            for c in T.children(th["i"]):
+                if c.deprel.startswith("nmod") and any(g.form.lower() == "with" for g in T.children(c.i)) and \
+                        re.search(r"\b(each|every)\b", " ".join(w.form.lower() for w in T.w)):
+                    from .roles import mention
+                    inner = mention(T, c.i, ants)
+                    if inner.get("num") is not None:
+                        pack_mult = Fraction(str(th["num"]))
+                        thing = E.of_filler(inner)              # "2 packs with 10 stickers in each"
+                        th = dict(inner)
+                        qty_f = th
         if _low(E.get(thing)["name"]) != "dollar":
             E.last_thing = thing
         val, vkind = _amount(qty_f, T, None, None)
@@ -312,6 +340,8 @@ def _reading(trees, frames, chains, question, qframe):
                 T[th["i"]].xpos == "NNS" and not any(c.deprel in ("det", "nmod:poss", "nummod") for c in T.children(th["i"])) \
                 and base not in MOVE and base not in GIVE and not rc:
             continue                          # "they collected conkers in the park": no amount, no change we can track
+        if pack_mult is not None and val is not None:
+            val = val * pack_mult
         ev = {"conf": fr.get("confidence"), "sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": rc, "thing": thing, "amount": val,
               "text": " ".join(w.form.lower() for w in T.w), "amount_kind": akind, "type": None, "factor": factor_used}
         if fr["event"] == "exist":
@@ -428,6 +458,12 @@ def _reading(trees, frames, chains, question, qframe):
         if ev["type"] == "gains" and _low(E.get(thing)["name"]) == "dollar" and base in ("buy", "purchase", "order", "rent", "get", "pay"):
             ev["type"] = "loses"
         # "shared them equally among her 4 friends": the group receives, each member a share
+        wp = [c for c in T.children(fr["i"]) if c.deprel.startswith("obl") and any(g.form.lower() == "with" for g in T.children(c.i))] \
+            if fr["i"] <= len(T.w) else []
+        if base in ("share", "divide", "split") and wp and ev["recipient"] is None:
+            from .roles import mention
+            ev["type"], ev["recipient"] = "gives", E.of_filler(mention(T, wp[0].i, ants), "person")
+            ev["half"] = True                  # "split all of her oranges evenly with her cousin": half each
         bf = ro.get("recipient")
         if base in ("share", "divide", "split", "distribute") and bf is not None and bf.get("num"):
             ev["share_among"] = int(bf["num"])
@@ -475,7 +511,7 @@ def _reading(trees, frames, chains, question, qframe):
                     cm = mention(T, c.i, ants)
                     if cm.get("num") is not None and not any(e.get("_src") == (fr["sent"], cm.get("i")) for e in events):
                         e2 = dict(ev); e2["amount"] = Fraction(str(cm["num"])); e2["amount_kind"] = "number"
-                        e2["_src"] = (fr["sent"], cm.get("i"))
+                        e2["_src"] = (fr["sent"], cm.get("i")); e2["_conj"] = True
                         if cm.get("kind") != "money" and T[c.i].upos in ("NOUN", "PROPN"):
                             e2["thing"] = E.of_filler(cm)     # "6 red pens and 4 blue pens"
                         events.append(e2)
@@ -567,6 +603,10 @@ def _reading(trees, frames, chains, question, qframe):
                 ev["amount_kind"] = "relative"
                 ev["_amt"] = rel_expr
                 continue
+        if ev["type"] == "has" and ev.get("_conj") and k == "number" and o is not None and (o, t) in stock \
+                and any(st["after_sent"] == s_ and st["owner"] == o and st["thing"] == t for st in states):
+            setq(o, t, add(stock[(o, t)], const(a_)), s_)      # "23 stamps from Canada and 17 from Mexico"
+            continue
         if ev["type"] == "has":
             if o is None:
                 continue
@@ -596,6 +636,11 @@ def _reading(trees, frames, chains, question, qframe):
                 setq(key[0], t, const(0), s_)
             setq(o, t, const(1), s_)
             continue
+        if ev["type"] == "gains" and o is not None and (o, t) not in stock and ev["pred"].split()[0] in TAKE:
+            h = holder(t, o)
+            if h is not None and E.get(h)["kind"] in ("place", "thing"):
+                ev["type"], ev["agent"], ev["recipient"] = "gives", h, o      # "Owen took 18" from the jar
+                o, r = h, ev["recipient"]
         # whose stock changes: a doer without any stock of the thing acts on its holder's ("her sister ate a quarter")
         if ev["type"] in ("loses", "gives") and (o is None or (o, t) not in stock):
             h = holder(t, r)
@@ -613,6 +658,8 @@ def _reading(trees, frames, chains, question, qframe):
             amt = scale(have, Fraction(a_))
         elif k == "rest" and have is not None:
             amt = add(have, const(kept.pop((o, t), 0)), -1)
+        elif k == "allbut" and have is not None:
+            amt = add(have, const(a_), -1)             # "ate all but 5 of them"
         elif k == "number":
             amt = const(Fraction(a_) * ev.get("per_member", 1))
         else:
@@ -624,6 +671,8 @@ def _reading(trees, frames, chains, question, qframe):
             if ev["type"] == "gives" and r is not None:
                 setq(r, t, var(r + t), s_)
             continue
+        if ev.get("half"):
+            amt = scale(amt, Fraction(1, 2))
         ev["_amt"] = amt
         if ev.get("share_among"):
             ev["_each"] = scale(amt, Fraction(1, ev["share_among"]))
@@ -695,6 +744,8 @@ def _reading(trees, frames, chains, question, qframe):
         if ev.get("amount") is not None and ev.get("amount_kind") == "proportion":
             p_ = Fraction(str(ev["amount"])).limit_denominator(1000)
             used += [p_ * 100, p_.numerator, p_.denominator, Fraction(1) / p_ if p_ else 0]
+        if ev.get("amount") is not None and ev.get("amount_kind") == "allbut":
+            used.append(Fraction(str(ev["amount"])))
         if ev.get("factor"):
             used.append(Fraction(ev["factor"]))
         for k in ("per_member", "share_among"):
@@ -1035,13 +1086,22 @@ TIME_WORDS = {"breakfast", "lunch", "lunchtime", "dinner", "supper", "noon", "mi
               "match", "race", "concert", "meeting", "visit", "ride", "hike"}
 
 
+DAY_TIMES = {"breakfast", "lunch", "lunchtime", "dinner", "supper", "noon", "midday", "recess", "break", "morning",
+             "afternoon", "evening", "night", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+             "weekend"}
+
+
 def _clause_time(low, events, sent_texts, nsent):
     """The story time a question asks about, from "before/after/by/during/at X" in the question:
     X is an event ("before her uncle gave her the $5") or a time word ("after lunch", "on Tuesday")."""
-    m = re.search(r"\b(just |right )?(before|after|by the end of|by|during|at|on|in) (.+?)(\?|,|$)", low)
-    if not m:
-        return None
-    rel, rest = m.group(2), m.group(3)
+    for m in re.finditer(r"\b(just |right )?(before|after|by the end of|by|during|at|on|in) (.+?)(?=\?|,|$)", low):
+        t = _one_clause_time(m.group(2), m.group(3), events, sent_texts)
+        if t is not None:
+            return t
+    return None
+
+
+def _one_clause_time(rel, rest, events, sent_texts):
     words = re.findall(r"[a-z']+", rest)
     # an event clause: a word that is the past tense or base form of an event's verb
     from . import lemma as _lem
@@ -1051,7 +1111,7 @@ def _clause_time(low, events, sent_texts, nsent):
             if hits and rel in ("before", "after", "by"):
                 e = hits[-1] if rel != "before" else hits[0]
                 return e["sent"] - 1 if rel == "before" else e["sent"]
-    tw = [w for w in words if w in TIME_WORDS]
+    tw = [w for w in words if w in DAY_TIMES or (w in TIME_WORDS and rel in ("before", "after", "during", "by", "by the end of"))]
     if not tw:
         return None
     t = tw[0]

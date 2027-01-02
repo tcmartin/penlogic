@@ -61,6 +61,9 @@ def verbless_repair(forms, tags, on=True):
         from . import wordnet as wn
         d = min(k for k, l in enumerate(low) if l in ("do", "does", "did"))
         last = len(forms) - 2
+        while last > d + 2 and low[last] in ("altogether", "together", "now", "then", "left", "each", "total", "all", "in",
+                                           "first", "overall", "today", "yesterday", "later", "back", "away"):
+            last -= 1
         if last > d + 1 and up[last] != "VERB" and low[last].isalpha() and wn.morphy(low[last], "v") and \
                 not any(up[k] == "VERB" and k > d + 1 and k < last and not forms[k][:1].isupper() for k in range(len(forms))):
             for k in range(d + 1, last):
@@ -217,6 +220,9 @@ def distributive_repair(ws):
         put(n2, v.i, "obj")
         if n2 + 1 <= n and low[n2] == "each":
             put(n2 + 1, v.i, "advmod")
+            for w in ws:
+                if w.head == n2 + 1 and w.deprel in ("conj", "cc", "punct"):
+                    w.head = v.i          # "... 6 cranes each and hung 10 in her window"
     return ws
 
 
