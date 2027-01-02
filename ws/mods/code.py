@@ -40,6 +40,22 @@ def icl(ws, x, examples=None):
     return r
 
 
+def continual(ws, x, examples=None):
+    """The continual-learning library (opt-in, WS_ON=continual): asked when ICL refuses; its answers are marked
+    'continual' so the arbiter's calibration pool decides whether they may be said."""
+    from ws.settings import on
+    if not on("continual"):
+        return None
+    ex = examples if examples is not None else icl_examples(ws)
+    r = workers.get("continual").call("solve", timeout=60, examples=ex, query=x)
+    ws.trace.append(("continual", "solve", {k: r.get(k) for k in ("answer", "confidence", "refused", "kind", "version", "error")}))
+    ws.stats["continual"] = ws.stats.get("continual", 0) + 1
+    if r.get("error") or r.get("refused") or r.get("answer") is None:
+        return None
+    ws.stats["continual_answered"] = ws.stats.get("continual_answered", 0) + 1
+    return r
+
+
 def program(ws):
     if "program" not in ws.cache:
         ex = ws.inputs.get("examples")
@@ -73,6 +89,9 @@ def run_program(ws, p, x):
     if isinstance(p, ICLProgram):
         r = icl(ws, x)
         if r.get("error") or r.get("refused") or r.get("answer") is None:
+            c = continual(ws, x)
+            if c:
+                return c["answer"]
             raise Fail("icl refused")
         return r["answer"]
     r = workers.get("code").call("run", code=p.code, name=p.name, args=[x])

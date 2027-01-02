@@ -88,61 +88,70 @@
  ],
  "l2": 3.0,
  "threshold": 0.6666666666666666,
- "fitted_on": "r9c",
+ "fitted_on": "r10c",
  "cv_utility": 277,
  "base_utility": 276,
  "veto": {
-  "math_strict": [
-   27,
-   11
-  ],
   "math_guess": [
-   14,
-   8
-  ],
-  "speech_unsure": [
-   5,
-   3
-  ],
-  "settle": [
-   12,
-   6
-  ],
-  "resolved_late": [
-   2,
-   3
-  ],
-  "code_icl": [
-   5,
-   2
-  ],
-  "icl_disagree": [
-   2,
-   2
+   0,
+   0
   ],
   "vote_overrule": [
-   1,
-   1
+   0,
+   0
   ],
-  "knowledge": [
-   4,
-   2
-  ],
-  "knowledge_weak": [
-   1,
-   1
+  "math_strict": [
+   0,
+   0
   ],
   "qa_refused": [
+   0,
+   0
+  ],
+  "icl_disagree": [
+   0,
+   0
+  ],
+  "knowledge_weak": [
+   0,
+   0
+  ],
+  "grid_setup": [
+   0,
+   0
+  ],
+  "settle": [
+   0,
+   0
+  ],
+  "knowledge": [
+   0,
+   0
+  ],
+  "frame_reader": [
+   0,
+   0
+  ],
+  "speech_unsure": [
+   0,
+   0
+  ],
+  "resolved_late": [
+   0,
+   0
+  ],
+  "code_icl": [
    0,
    0
   ]
  },
  "veto_cut": 0.8,
  "veto_fitted_on": "r8b",
- "mode": "veto list chosen by leave-one-set-out on the calibration pool",
+ "mode": "veto list chosen by leave-one-set-out on the pool",
  "pool": [
   "heldout6",
-  "wsblind7"
+  "wsblind7",
+  "wsblind8"
  ],
  "pool_fitted_on": "r9base",
  "policy": "veto s=1",
@@ -151,5 +160,7 @@
  "loso": {
   "heldout6": 4,
   "wsblind7": 10
- }
+ },
+ "choice": "current+frame+grid_setup",
+ "loso_total": 26
 }

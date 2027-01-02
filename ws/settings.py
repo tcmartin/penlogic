@@ -19,13 +19,14 @@ WS_OFF is a comma-separated list of pieces to turn off:
     arbiter central arbitration: refuse unless the calibrated P(right) > 2/3 (ws/arbiter.py, ws/arbiter.json)
     framereader  unread clauses read through their structure frame and the operation lexicon (ws/framereader.py)
     passage unread statements and a quantity question replayed by the structure layer's passage state (freeze-4)
+    continual  (opt-in, WS_ON) the continual-learning library (nonneural-continual continual-freeze-4) when ICL refuses
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
 """
 import os
 
 
-OPT_IN = {"iclfirst"}      # off unless listed in WS_ON: iclfirst = ask nonneural-icl before program search
+OPT_IN = {"iclfirst", "continual"}      # off unless listed in WS_ON: iclfirst = ask nonneural-icl before program search
 
 
 def off(piece):

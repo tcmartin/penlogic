@@ -37,7 +37,7 @@ def main():
         part = "pool" if split in POOL else "dev"
         for l in f.read_text().splitlines():
             r = json.loads(l)
-            if not any(r.get("stats", {}).get(k, 0) for k in TRIGGER[name.split("-")[0]]):
+            if not any(r.get("stats", {}).get(k, 0) for k in TRIGGER[name.split("-")[0].rstrip("0123456789")]):
                 continue
             c = cs[r["id"]]
             text, w, dt = run_case(c, router)
