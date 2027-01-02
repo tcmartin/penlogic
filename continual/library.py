@@ -328,15 +328,19 @@ class Library:
     def target_kind(self, e):
         return CARRIERS[e["carrier"]][1] if e.get("carrier") else e["home"]
 
-    def save_version(self, v):
+    def save_version(self, v, head=True):
         path = os.path.join(self.root, "versions", "%s.json" % v.vid)
         if os.path.exists(path):
             raise ValueError("versions are immutable: " + v.vid)
         with open(path, "w") as f:
             json.dump(v.to_json(), f, indent=1, sort_keys=True)
         self.versions[v.vid] = v
+        if head:
+            self.set_head(v.vid)
+
+    def set_head(self, vid):
         with open(os.path.join(self.root, "HEAD"), "w") as f:
-            f.write(v.vid)
+            f.write(vid)
 
     def head(self):
         p = os.path.join(self.root, "HEAD")
@@ -353,7 +357,8 @@ class Library:
 
 
 class Version:
-    def __init__(self, lib, vid, parent=None, active=(), costs=None, bits=None, counts=None, weights=None, gate=None, note=""):
+    def __init__(self, lib, vid, parent=None, active=(), costs=None, bits=None, counts=None, weights=None, gate=None, note="",
+                 rep=None):
         self.lib, self.vid, self.parent = lib, vid, parent
         self.active = list(active)
         self.costs = dict(costs or {})
@@ -362,17 +367,19 @@ class Version:
         self.weights = dict(weights or {})
         self.gate = dict(gate or {})
         self.note = note
+        self.rep = rep            # round 2: file (under library/rep/) with consolidated ridge clusters, or None
+        self._rep_clusters = None
         self._built = None
 
     def to_json(self):
         return {"vid": self.vid, "parent": self.parent, "active": self.active, "costs": self.costs, "bits": self.bits,
                 "counts": self.counts, "weights": self.weights, "gate": self.gate, "note": self.note,
-                "icl_commit": "b541d14"}
+                "rep": self.rep, "icl_commit": os.environ.get("ICL_COMMIT", "freeze-5")}
 
     @classmethod
     def from_json(cls, lib, d):
         return cls(lib, d["vid"], d.get("parent"), d.get("active", []), d.get("costs"), d.get("bits"), d.get("counts"),
-                   d.get("weights"), d.get("gate"), d.get("note", ""))
+                   d.get("weights"), d.get("gate"), d.get("note", ""), d.get("rep"))
 
     def derive(self, vid, **kw):
         d = self.to_json()
@@ -399,8 +406,21 @@ class Version:
                 fn = self.lib.entry_fn(e, name)
                 if fn is not None:
                     ops[name] = (tk, fn, self.costs.get(name, 0.015))
+        for i, c in enumerate(self.rep_clusters()):
+            from .repweights import RepMemory
+            fitters["rep%d" % i] = (RepMemory().fitter(c), self.costs.get("fit:rep%d" % i, 0.04),
+                                    ({"grid": "grid", "list": "list", "int": "int", "list_int": "list"}[c["route"]],))
         self._built = (ops, fitters)
         return self._built
+
+    def rep_clusters(self):
+        if self._rep_clusters is None:
+            self._rep_clusters = []
+            if self.rep:
+                import pickle
+                with open(os.path.join(self.lib.root, "rep", self.rep), "rb") as f:
+                    self._rep_clusters = pickle.load(f)
+        return self._rep_clusters
 
 
 def synth_fitter(spec, view):

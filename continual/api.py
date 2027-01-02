@@ -24,7 +24,7 @@ MODES = ("baseline", "library", "weights", "full")
 
 class ContinualSystem:
     def __init__(self, workdir, mode="full", budget_s=None, rewake=True, verbose=False, synth=True, synth_budget=900.0,
-                 synth_max=24):
+                 synth_max=24, repmem=True):
         if mode not in MODES:
             raise ValueError(mode)
         self.mode = mode
@@ -40,6 +40,7 @@ class ContinualSystem:
         self.deep = Engine(budget_s=3 * self.engine.budget_s, max_states=12000, beam=150)
         self.rewake = rewake
         self.synth, self.synth_budget, self.synth_max = synth, synth_budget, synth_max
+        self.repmem = repmem
         self.verbose = verbose
         self.version = self.lib.head()
         if self.version is None:
@@ -138,7 +139,9 @@ class ContinualSystem:
         gain = sum(n["ok"] for n in new) - sum(o["ok"] for o in old)
         return passed, rep, bad, gain
 
-    def sleep(self):
+    def sleep(self, commit=True):
+        """Consolidate. commit=False (two-phase, for hosts with their own checks): the gated candidate is saved under
+        library/versions but HEAD stays; call commit(report["candidate"]) after the host's own gate passes."""
         t0 = time.time()
         stage = self.stage
         self.stage += 1
@@ -225,6 +228,12 @@ class ContinualSystem:
             break
         report["attempts"] = attempts
         report["committed"] = committed
+        if committed and not commit and cand_version is not self.version:
+            cand_version.gate = {"stage": stage, "attempts": len(attempts), "items": len(items), "pending": True}
+            self.lib.save_version(cand_version, head=False)
+            report["candidate"] = cand_version.vid
+            committed = False
+            report["committed"] = False
         if committed:
             if cand_version is not self.version:
                 if new_weights is not None:
@@ -241,6 +250,14 @@ class ContinualSystem:
         if self.verbose:
             print(json.dumps(report)[:2000], flush=True)
         return report
+
+    def commit(self, vid):
+        """Second phase of sleep(commit=False): make a saved candidate the live version."""
+        v = self.lib.load_version(vid)
+        self.lib.set_head(vid)
+        self.version = v
+        self.sleeps.append({"stage": self.stage - 1, "mode": self.mode, "committed": True, "to": vid, "note": "host commit"})
+        return v
 
     # ------------------------------------------------------------ library candidates
     def _library_candidate(self, stage):
@@ -291,6 +308,7 @@ class ContinualSystem:
             if n_new:
                 return self._library_candidate_round2(stage, info)
         info["active"] = len(v.active)
+        info["repmem"] = getattr(self, "_rep_info", None)
         return v, info
 
     def _synthesize(self, stage, info):
@@ -392,5 +410,30 @@ class ContinualSystem:
         vid = "v%03d-s%d-a%d" % (int(cur.vid[1:4]) + 1, stage, attempt)
         born = {k: v for k, v in born.items() if k in active}
         v = Version(lib, vid, parent=cur.vid, active=active, costs=costs, bits=bits,
-                    counts={"verified_programs": len(progs), "stage": stage, "born": born}, weights=cur.weights)
+                    counts={"verified_programs": len(progs), "stage": stage, "born": born}, weights=cur.weights,
+                    rep=self._rep_file(stage) if self.repmem else cur.rep)
+        for i, c in enumerate(v.rep_clusters()):
+            v.bits.setdefault("fit:rep%d" % i, 8.0)
         return v
+
+    def _rep_file(self, stage):
+        """Round 2: consolidated in-context ridge fits (continual.repweights) from every non-held-back stream
+        episode, rebuilt from the store at each sleep (exact sums, so rebuilding equals updating)."""
+        import pickle
+        if getattr(self, "_rep_cache", (None,))[0] == (stage, len(self.store)):
+            return self._rep_cache[1]
+        from .repweights import RepMemory
+        M = RepMemory()
+        for r in self.store:
+            if r.get("source") != "stream" or K.held_back(r) or len(r["examples"]) < 2:
+                continue
+            M.add_episode([tuple(p) for p in r["examples"]])
+        good = M.validated()[:10]
+        os.makedirs(os.path.join(self.lib.root, "rep"), exist_ok=True)
+        name = "rep-s%d-n%d.pkl" % (stage, len(self.store))
+        with open(os.path.join(self.lib.root, "rep", name), "wb") as f:
+            pickle.dump(good, f)
+        self._rep_cache = ((stage, len(self.store)), name if good else None)
+        self._rep_info = {"clusters": len(M.clusters), "validated": len(good),
+                          "episodes_in_validated": sum(len(c["episodes"]) for c in good)}
+        return self._rep_cache[1]
