@@ -23,7 +23,8 @@ MODES = ("baseline", "library", "weights", "full")
 
 
 class ContinualSystem:
-    def __init__(self, workdir, mode="full", budget_s=None, rewake=True, verbose=False):
+    def __init__(self, workdir, mode="full", budget_s=None, rewake=True, verbose=False, synth=True, synth_budget=900.0,
+                 synth_max=24):
         if mode not in MODES:
             raise ValueError(mode)
         self.mode = mode
@@ -38,6 +39,7 @@ class ContinualSystem:
         # state table, a wider beam). Wake stays fast; what sleep finds is verified by leave-one-out like any episode.
         self.deep = Engine(budget_s=3 * self.engine.budget_s, max_states=12000, beam=150)
         self.rewake = rewake
+        self.synth, self.synth_budget, self.synth_max = synth, synth_budget, synth_max
         self.verbose = verbose
         self.version = self.lib.head()
         if self.version is None:
@@ -269,6 +271,10 @@ class ContinualSystem:
         self._pool = [e["id"] for e in new_entries + lifted]
         info["new_entries"] = len(new_entries)
         info["lifted"] = len(lifted)
+        # round 2: synthesis of new primitives over the refused episodes (all stages so far, held-back excluded)
+        if self.synth:
+            synth_entries = self._synthesize(stage, info)
+            self._pool += [e["id"] for e in synth_entries if e["id"] not in self._pool]
         v = self._rebuild(cur, exclude=set(), stage=stage, attempt=0)
         if self.rewake:
             # DreamCoder's wake phase again, offline: refused episodes of this stage, re-solved with the candidate
@@ -286,6 +292,48 @@ class ContinualSystem:
                 return self._library_candidate_round2(stage, info)
         info["active"] = len(v.active)
         return v, info
+
+    def _synthesize(self, stage, info):
+        """Search the sequence grammar (continual.synth) over refused stream episodes; a spec that solves at least
+        two of them (leave-one-out for fitted constants) becomes a library entry, plus its lifts to other domains."""
+        import json as _json
+        from . import synth as SY
+        lib = self.lib
+        verified_keys = {K.episode_key(r["examples"], r["query"]) for r in self.store if r.get("verified")}
+        eps = []
+        for r in self.store:
+            if r.get("source") != "stream" or K.held_back(r):
+                continue
+            if K.episode_key(r["examples"], r["query"]) in verified_keys:
+                continue
+            eps.append(r)
+        found = SY.synthesize(eps, time_budget=self.synth_budget, log=(print if self.verbose else None))
+        out = []
+        transfer = getattr(self, "_transfer", {})
+        for spec, view, solved in found[:self.synth_max]:
+            doms = sorted({str(eps[i].get("domain")) for i in solved})
+            origin = {"support": len(solved), "domains": doms, "synth": True, "view": view,
+                      "gain": round(8.0 * len(solved), 2)}
+            name = "synth:" + _json.dumps(spec, sort_keys=True)
+            if SY.is_fitted(spec):
+                tk = SY.views()[view][2]
+                e = lib.add_entry({"parts": [], "fit": name, "home": tk, "carrier": None, "template": None,
+                                   "view": view, "origin": origin})
+                out.append(e)
+                continue
+            base = lib.add_entry({"parts": [name], "fit": None, "home": "list", "carrier": None, "template": None,
+                                  "origin": origin})
+            out.append(base)
+            if view != "list":
+                out.append(lib.add_entry({"parts": [name], "fit": None, "home": "list", "carrier": view, "template": None,
+                                          "source": base["id"], "origin": dict(origin, lifted_from=base["id"], carrier=view)}))
+            for l in K.lift(base, lib, transfer):
+                l["origin"]["gain"] = round(origin["gain"] * l["origin"]["p_transfer"], 2)
+                out.append(lib.add_entry(l))
+        info["synth_candidates"] = len(found)
+        info["synth_entries"] = len(out)
+        info["synth_refused_episodes"] = len(eps)
+        return out
 
     def _library_candidate_round2(self, stage, info):
         lib, cur = self.lib, self.version

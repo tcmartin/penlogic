@@ -169,6 +169,32 @@ def _map_cells(f):
     return g
 
 
+def _as_is(v):
+    """Back-conversion that keeps the home kind's result: a list (tuple of ints) or an int."""
+    if isinstance(v, int) and not isinstance(v, bool):
+        return v
+    if isinstance(v, tuple) and v and all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+        return v
+    return None
+
+
+def _rows_to_list(cols=False):
+    def wrap(f):
+        def g(grid):
+            if not _valid_grid(grid):
+                return None
+            rows = tuple(zip(*grid)) if cols else grid
+            out = []
+            for r in rows:
+                v = f(tuple(r))
+                if not isinstance(v, int) or isinstance(v, bool):
+                    return None
+                out.append(v)
+            return tuple(out)
+        return g
+    return wrap
+
+
 # carrier name -> (home kind, target kind, wrapper(f) -> g)
 def _wrap(to, back):
     def w(f):
@@ -194,6 +220,11 @@ CARRIERS = {
     "int.digitstr": ("str", "int", _wrap(_digitstr, _from_digitstr)),
     "list.row1": ("grid", "list", _wrap(_row1, _from_row1)),
     "list.map": ("int", "list", _map_list),
+    # round 2: carriers that change kind (a list op on a number's digits returns a list; a list -> int op on each
+    # grid row or column returns a list), so lifted steps compose with the target domain's own ops
+    "int.digits>list": ("list", "int", _wrap(_digits, _as_is)),
+    "grid.rows>list": ("list", "grid", _rows_to_list(False)),
+    "grid.cols>list": ("list", "grid", _rows_to_list(True)),
     "grid.cells": ("int", "grid", _map_cells),
 }
 
@@ -260,10 +291,13 @@ class Library:
 
     @staticmethod
     def key(e):
-        return json.dumps([e.get("parts"), e.get("fit"), e.get("carrier"), e.get("template"), e.get("home")], sort_keys=True)
+        return json.dumps([e.get("parts"), e.get("fit"), e.get("carrier"), e.get("template"), e.get("home"), e.get("view")], sort_keys=True)
 
     # ------------------------------------------------ building functions
     def part_fn(self, p):
+        if p.startswith("synth:"):
+            from .synth import build
+            return build(json.loads(p[6:]))
         if p.startswith("lib:"):
             return self.entry_fn(self.entries[p[4:].split("[")[0]], p)
         r = self.registry.get(p)
@@ -369,8 +403,37 @@ class Version:
         return self._built
 
 
+def synth_fitter(spec, view):
+    """A synthesized primitive with a per-task constant, seen through one view (list / letters / digits / rows)."""
+    from .synth import fit_const, _apply_fitted, views
+    to, back, tk = views()[view]
+
+    def fit(xs, ys):
+        xv = [to(freeze(x)) for x in xs]
+        yv = [to(freeze(y)) for y in ys]
+        if any(v is None for v in xv) or any(v is None for v in yv):
+            return None
+        cands = [c for c in fit_const(spec, xv, yv)
+                 if all(back(freeze(_apply_fitted(spec, x, c))) == freeze(y) for x, y in zip(xv, ys)
+                        if _apply_fitted(spec, x, c) is not None)]
+        if len(cands) != 1:
+            return None
+        c = cands[0]
+
+        def predict(q):
+            v = to(freeze(q))
+            if v is None:
+                return None
+            r = _apply_fitted(spec, v, c)
+            return None if r is None else back(freeze(r))
+        return predict
+    return fit
+
+
 def _entry_fitter(lib, e):
     """A path of known ops followed by a fitted step, as one fitter (a macro-fitter)."""
+    if str(e.get("fit", "")).startswith("synth:"):
+        return synth_fitter(json.loads(e["fit"][6:]), e.get("view", "list"))
     base = C.FITTERS.get(e["fit"])
     if base is None:
         return None

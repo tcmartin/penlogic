@@ -59,7 +59,7 @@ def programs_of(rows, lib):
 
 
 def known(p, lib):
-    return p.startswith("lib:") or p in lib.registry
+    return p.startswith(("lib:", "synth:")) or p in lib.registry
 
 
 def mine(progs, lib):
@@ -90,6 +90,8 @@ def template_of(name):
 
 
 def in_kind(lib, p):
+    if p.startswith("synth:"):
+        return "list"
     if p.startswith("lib:"):
         e = lib.entries[p[4:].split("[")[0]]
         return lib.target_kind(e)

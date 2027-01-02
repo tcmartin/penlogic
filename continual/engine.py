@@ -17,7 +17,9 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-ICL_COMMIT = "b541d14"
+# round 2 (freeze-4 of this repo): icl-freeze-5 (API v1.5: cost-ordered DP, representation-fit route, thresholds
+# per route, 0.25 s CPU guard per op). continual-freeze-1..3b used b541d14 (= icl-freeze-4 + hooks).
+ICL_COMMIT = os.environ.get("ICL_COMMIT", "freeze-5")
 ICL_PATH = os.environ.get("ICL_PATH", os.path.join(ROOT, "vendor", "icl-" + ICL_COMMIT))
 if ICL_PATH not in sys.path:
     sys.path.insert(0, ICL_PATH)
@@ -30,19 +32,22 @@ BUDGET_S = float(os.environ.get("CONTINUAL_BUDGET", "40"))
 
 
 class LibFirstSolver(C.ComposeSolver):
-    """icl's ComposeSolver with one change in the DP (freeze-3): every state of every layer gets the library ops,
-    outside the 4,000-state cap and the half-budget cut; base ops then fill the table as before. On blind stream 1
-    the mixed stage needed "a base op, then a library op" (collapse runs, then the lifted swap-ends); the library op
-    was never applied to that state because the state table had filled before icl's loop reached it."""
+    """icl's ComposeSolver with one change in the DP: every state of every layer gets the library ops, outside the
+    state cap and the half-budget cut; then icl's own loop (freeze-5: cheapest states and ops first, with its cap)
+    runs as before. On blind stream 1 the mixed stage needed "a base op, then a library op"; the library op was
+    never applied to that state because the state table had filled before icl's loop reached it."""
 
     def states(self, xs, ys=None):
         layer = {xs[:-1]: (0.0, (), xs)}
         best = dict(layer)
         lib_ops = [(n, v) for n, v in self.ops.items() if n.startswith("lib:")]
-        base_ops = [(n, v) for n, v in self.ops.items() if not n.startswith("lib:")]
+        ops_sorted = sorted(((n, v) for n, v in self.ops.items() if not n.startswith("lib:")),
+                            key=lambda kv: self.cost_overrides.get(kv[0], kv[1][2]))
         for depth in range(1, self.max_depth + 1):
             nxt = {}
-            for key, (cost, path, vals) in layer.items():  # pass A: library ops on every state
+            cap = self.max_states if depth == 1 else max(self.max_states, 60000)
+            ordered = sorted(layer.items(), key=lambda kv: kv[1][0])
+            for key, (cost, path, vals) in ordered:  # pass A: library ops on every state
                 if self._late(0.9):
                     break
                 for name, (k, fn, c) in lib_ops:
@@ -56,10 +61,10 @@ class LibFirstSolver(C.ComposeSolver):
                     if nk in best and best[nk][0] <= nc:
                         continue
                     best[nk] = nxt[nk] = (nc, path + (name,), nv)
-            for key, (cost, path, vals) in layer.items():  # pass B: icl's loop over base ops, with its cap
+            for key, (cost, path, vals) in ordered:  # pass B: icl's loop over base ops, with its cap
                 if self._late(0.5):
                     break
-                for name, (k, fn, c) in base_ops:
+                for name, (k, fn, c) in ops_sorted:
                     if any(kind(v) != k for v in vals[:-1]):
                         continue
                     nv = self._apply(fn, vals)
@@ -70,7 +75,7 @@ class LibFirstSolver(C.ComposeSolver):
                     if nk in best and best[nk][0] <= nc:
                         continue
                     best[nk] = nxt[nk] = (nc, path + (name,), nv)
-                    if len(best) > self.max_states:
+                    if len(best) > cap:
                         break
             layer = nxt
             if ys is not None and tuple(ys) in best:
@@ -78,7 +83,7 @@ class LibFirstSolver(C.ComposeSolver):
             if ys is not None and self.grid_beam and len(layer) > self.grid_beam and all(kind(y) == "grid" for y in ys):
                 top = sorted(layer.items(), key=lambda kv: -self._grid_score(kv[0], ys))[:self.grid_beam]
                 layer = dict(top)
-            elif ys is not None and depth + 1 >= 3 and len(layer) > self.beam:
+            elif ys is not None and depth + 1 >= 2 and len(layer) > self.beam:
                 top = sorted(layer.items(), key=lambda kv: (-C._closeness(kv[0], ys), kv[1][0]))[:self.beam]
                 layer = dict(top)
             if not layer:
@@ -145,36 +150,32 @@ class Engine:
         return self._cache[key]
 
     def solve(self, version, examples, query, extra=None, extra_key=None):
-        """icl.api.solve, with the version's library and priors. Returns (Answer, seconds)."""
+        """icl.api.solve itself (all its routes and thresholds), with this version's solver swapped into icl's solver
+        cache for the duration of the call. Returns (Answer, seconds)."""
         t0 = time.time()
         C.BITS_OVERRIDES.clear()
         if version is not None:
             C.BITS_OVERRIDES.update(version.bits)
         ex = [(x, y) for x, y in examples]
-        if not ex:
-            a = icl_api.solve(ex, query)
-            return a, time.time() - t0
-        xs = [freeze(x) for x, _ in ex]
-        words_in = all(isinstance(x, str) for x in xs) and isinstance(query, str)
-        S = self.solver(version, words_in, extra, extra_key)
         try:
-            comp = S.solve(ex, query)
-        except Exception:
-            comp = Answer(refused=True)
-        if comp.answer is not None:
-            t = icl_api.T_COMPOSE if comp.kind in ("compose", "compose+learn", "learn+compose") else (
-                icl_api.T_LEARN if comp.kind == "learn" else icl_api.T_RECOGNIZE)
-            comp.refused = comp.confidence < t
-        out = comp
-        if words_in:
+            if not ex:
+                return icl_api.solve(ex, query), time.time() - t0
+            xs = [freeze(x) for x, _ in ex]
+            words_in = all(isinstance(x, str) for x in xs) and isinstance(query, str)
+            S = self.solver(version, words_in, extra, extra_key)
+            key = (3, words_in, True, False)
+            icl_api.compose_solver(3, words=words_in, pool=True)  # make sure the original is built and cached
+            orig = icl_api._COMPOSE[key]
+            icl_api._COMPOSE[key] = S
             try:
-                w = icl_api._from_result(icl_api.word_solver().solve(ex, query))
-                if w.answer is not None and (comp.answer is None or w.confidence >= comp.confidence):
-                    out = w
+                a = icl_api.solve(ex, query)
             except Exception:
-                pass
-        C.BITS_OVERRIDES.clear()
-        return out, time.time() - t0
+                a = Answer(refused=True)
+            finally:
+                icl_api._COMPOSE[key] = orig
+            return a, time.time() - t0
+        finally:
+            C.BITS_OVERRIDES.clear()
 
 
 def split_program(prog):
