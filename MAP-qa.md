@@ -404,3 +404,7 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
     NQ 32.6 / TriviaQA 52.4; ORQA 33.3 / 45.0; DPR 41.5 / 56.8. BM25 top-20 retrieval contains the answer
     for 59.1% (NQ) / 66.9% (TriviaQA) of questions.
 - Common list (116) at qa-freeze-6: **50 answered, 49 right (0.98)**, refusal 0.57 (round 5: 42 / 41).
+- 20:40 — Push rule (Trevor): commit at each freeze and run nonneural-lm/jobs/push/push_all.sh. TriviaQA/NQ
+  question copies (dev/tqa_train.jsonl, dev/nq_train.jsonl) were removed from the whole history with
+  git filter-branch before the first push; they now live untracked in runs/data/. Tag hashes before round 6
+  are unchanged; **qa-freeze-6 is now 414447b** (was dd72ed1; same code and model, minus those two files).

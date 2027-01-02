@@ -90,7 +90,7 @@ def fit(pkls, tune_frac=0.35, seed=0):
     tune = [r for r in rows if r["id"] in tune_ids]
     # relabel strictly from stored candidate text (collect may have used a looser rule)
     gold, qtext = {}, {}
-    for fn in ("dev/dev.jsonl", "dev/synth.jsonl", "dev/set2.jsonl", "dev/set3.jsonl", "dev/tqa_train.jsonl", "dev/nq_train.jsonl"):
+    for fn in ("dev/dev.jsonl", "dev/synth.jsonl", "dev/set2.jsonl", "dev/set3.jsonl", "runs/data/tqa_train.jsonl", "runs/data/nq_train.jsonl"):
         for l in open(fn):
             it = json.loads(l)
             gold[it["id"]] = it["answers"]

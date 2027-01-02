@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 idx/*.log
 runs/
+dev/tqa_train.jsonl
+dev/nq_train.jsonl
+*.parquet
