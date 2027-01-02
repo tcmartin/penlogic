@@ -1,5 +1,7 @@
 # PenLogic
 
+[Learning from examples, reading and experiments](LEARNING.md)
+
 [Continual learning, targeted feedback and portable v3](CONTINUAL.md)
 
 [Compact Glimmer weights, fast recovery and simulated control](FOLD.md)

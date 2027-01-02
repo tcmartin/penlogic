@@ -25,10 +25,11 @@ sys.argv=['mini.py','--history','journal']
 runpy.run_path('bundle/src/mini.py',run_name='__main__')
 """
 
-        def run(turns):
+        def run(turns, selector="fixed"):
             return subprocess.check_output(
                 [sys.executable, "-IBS", "-c", wrapper],
                 cwd=root,
+                env={"PENLOGIC_SELECTOR": selector},
                 input="\n".join(turns) + "\n",
                 text=True,
                 timeout=30,
@@ -60,6 +61,34 @@ runpy.run_path('bundle/src/mini.py',run_name='__main__')
             and "financial" in out[4]
             and json.loads(out[5])["label"] == "Q"
         ), out
+        if (root / "bundle/skills/binding.bin").exists():
+            run(
+                [
+                    '/study hue [["red","Q"],["blue","Q"],["piano","L"],["trumpet","L"]]',
+                    '/study sensor [[[1,2],"low"],[[2,1],"low"],[[8,9],"high"],[[9,8],"high"]]',
+                ]
+            )
+            answers = run(
+                [
+                    "/say computer",
+                    "/plan warehouse1 delivered",
+                    "/predict sensor [7,8]",
+                    '/request sensor {"query":[7,8],"pool":[[4,2],[8,8]]}',
+                ]
+            )
+            assert (
+                "ARPAbet" in answers[0]
+                and answers[1].startswith("Predicted actions")
+                and answers[2] == "high"
+                and "label should" in answers[3]
+            ), answers
+            assert run(['/predict hue "green"'], "binding") == ["Q"]
+            assert run(["/predict sensor [7,8]"], "neural") == ["high"]
+            if (root / "bundle/skills/lemma.pls").exists():
+                assert run(["/sequence lemma swimming"]) == ["s w i m"]
+            print(
+                "independent skills, optional binding, neural selector and journal restart passed"
+            )
         print(
             "isolated restart, numeric probe, labels, sentence, ranking, context and simulation passed"
         )
