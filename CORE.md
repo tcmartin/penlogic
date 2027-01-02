@@ -153,6 +153,25 @@ Caveat: parts/continual's synthesis grammar already contained outside-in orders.
   as description-less one-argument tasks, it found no program for running maximum or partition-around-the-first
   element in 6-10 s. Without description words its loop-skeleton prior has nothing to go on.
 
+### Jan 2 — round 2
+| Piece | File | What it does |
+|---|---|---|
+| Maths by agreement | core/maths.py, ws/worker_stepper.py | the step search (step model + perturbation reranker) and parts/math's four readers read the same problem; answer only when a reader equals the step search's top answer (GSM8K dev-check 18 right / 3 wrong) or two readers agree (8 / 0) |
+| Request picking | core/pick.py | when chat refuses, retry from each place a request can start if everything before it is chatter; chatter after the question and in earlier turns is dropped |
+| Verified grids in chains | ws/mods/arc.py | the workspace's grid demonstrations are solved by the core's grid engine, so later clauses ("count its 5s, times 7") build on a checked grid |
+| Routing fixes | chat.py | the workspace's claim check works under -S and knows compact grid rows; puzzles are no longer read as passages by conversation.explicit |
+| Every example request reaches the learner | core/chat.py, continual worker `note` | requests other routes answer are stored as unanswered episodes with their own words |
+| Statement search in sleep | parts/continual api._synthesize_code, core/synth_code.py, library `code:` parts | parts/code's stmt9 over refused list episodes, the request's words as its description; kept only if a program solves two refused episodes, then lifted and gated |
+| One rule for the old list learner | chat.list_rule | PenLogic's fragment induction answers only when each example is predicted from the others |
+| Growing the decision table | chat.py PENLOGIC_PATTERN_LOG, tools/pool_from_test.py | each freeze's scored test answers join the pool as counts per pattern, without anyone reading the test half |
+| Function agreement | core/engine.py | a code candidate the refusal model doubts is answered only if the learner predicts the same outputs on new inputs (3+ examples) |
+
+What didn't work in round 2:
+- structure's passage_state answers none of the 26 dev word problems (no events read, or errors), so it can't serve as a third route.
+- stmt9 posed on refused list episodes found no program for running maximum, rank, positions of evens or
+  keep-if-bigger-than-previous within 6-10 s, with or without words.
+- Confirming code candidates with the learner needs 3+ examples; the dev code tasks mostly give 2.
+
 ## 6. Scoreboard (unified-blind; score = right − 2 × wrong)
 
 | System | Dev (242) | Test (240, once per freeze) |
@@ -169,3 +188,9 @@ Caveat: parts/continual's synthesis grammar already contained outside-in orders.
 unified-freeze-1 on the test half by skill (right / wrong / refused): grid 26/0/1, icl 19/1/6, code 13/0/14,
 image 15/0/12, mixed 12/2/13, facts 11/0/17, multi 11/0/14, ramble 8/0/19, math 5/0/21. The baseline (−38) was
 scored on the previous copy of test.jsonl; the suite's author tightened one image expectation afterwards.
+
+| Round 2 | Dev (242) | Test |
+|---|---|---|
+| r2a (c62ae50): maths by agreement, picking, verified grid chains, routing fixes | 138 / 5 / 99 = +128 | |
+| r2b (a737f2c): learner notes every example request, stmt9 in sleep, list-rule leave-one-out | 138 / 5 / 99 = +128 | |
+

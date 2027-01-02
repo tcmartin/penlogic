@@ -59,6 +59,37 @@ def equation(eq, var):
         return {"value": None, "error": type(e).__name__}
 
 
+def probes(x):
+    """New inputs of the same kind as an example input."""
+    if isinstance(x, list) and len(x) >= 2:
+        return [x[::-1], x[1:] + x[:1], x + x[:1]]
+    if isinstance(x, str) and len(x) >= 2:
+        return [x[::-1], x + x[0], x[1:]]
+    if isinstance(x, int) and not isinstance(x, bool):
+        return [x + 1, 2 * x + 3, abs(x) + 7]
+    return []
+
+
+def agree_on_probes(task, code, need=3):
+    """True when the learner, from the same examples, answers `need` new inputs exactly as the program does."""
+    from ws import workers
+    exs = [(a[0], b) for a, b in task.examples if len(a) == 1]
+    if len(exs) != len(task.examples) or len(exs) < 3:
+        return False                 # with two examples the learner's leave-one-out can't vouch for anything
+    seen = {repr(a) for a, _ in exs}
+    qs = [q for a, _ in exs for q in probes(a) if repr(q) not in seen][:need]
+    if len(qs) < need:
+        return False
+    for q in qs:
+        run_ = workers.get("code").call("run", code=code, name=task.code or "f", args=[q])
+        if run_.get("value") is None:
+            return False
+        r = learner.solve([[a, b] for a, b in exs], q)
+        if r.get("error") or r.get("refused") or r.get("answer") != run_["value"]:
+            return False
+    return True
+
+
 def solve(task):
     """-> {'answer': value|None, 'reply': str|None, 'route': str, 'evidence': {...}}"""
     t0 = time.time()
@@ -74,8 +105,15 @@ def solve(task):
         from ws import workers
         r = workers.get("code")._call("write6", timeout=300, examples=task.examples, description=task.rest, name=task.code)
         ev = {k: r.get(k) for k in ("p_right", "refused", "source", "n", "error")}
-        if r.get("code") and not r.get("refused") and not r.get("error") and decide.answer("function:freeze6", 0.8):
-            ans = "```python\n" + r["code"].replace("\r\n", "\n").strip() + "\n```"
+        if r.get("code") and not r.get("error"):
+            if not r.get("refused") and decide.answer("function:freeze6", 0.8):
+                ans = "```python\n" + r["code"].replace("\r\n", "\n").strip() + "\n```"
+            elif r.get("refused"):
+                # a second, independent synthesiser: the learner must predict the same outputs as the program on new
+                # inputs made from the examples (agreement of two routes on data neither has seen)
+                ev["agree"] = agree_on_probes(task, r["code"])
+                if ev["agree"] and decide.answer("function:agree", 0.85):
+                    ans = "```python\n" + r["code"].replace("\r\n", "\n").strip() + "\n```"
     elif task.kind == "equation":
         r = equation(task.query, task.code)
         ev = r
