@@ -328,3 +328,12 @@ a grid composition 50%), before any of those domains had been seen.
 **Caveats:** the grammar was written after I saw stream 2 (move-to-front, swap halves, insert between) and
 before stream 3 existed; outside-in orderings were in it from the start. One blind stream of 120 tests; each
 family is 4 tests, so family-level numbers are coarse.
+
+**Stream 2 again with continual-freeze-4 (post-hoc, not blind: stream 2 was used to design the grammar)**, runs
+`runs/r2/s2-{baseline,library}-f4`: ACC 25.8% (icl-freeze-5 alone) -> **60.8%**, BWT 0, FWT +23; 43 tasks gained,
+0 forgetting events. But 2 **new wrong answers** (wrong 1.7% -> 3.3%): "move the fullest row to the top" on grids
+was answered by the lists primitive "move the largest element to the front" lifted to grid rows, which compares
+rows lexicographically, not by how full they are. The gate could not stop it: the entry was committed after the
+lists stage, and grids had no replay items yet. A lifted entry is only protected in domains already seen; in a new
+domain it can coincide with a different rule. Candidate fix: hold lifted entries to a higher description-length
+cost until a verified use in the target domain exists.
