@@ -4,7 +4,7 @@ import json, os, subprocess, threading
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIKI_DIR = os.environ.get("NNQA_WIKI", "/srv/ai/projects/nonneural-qa-index")
 # Supplement: articles the Hugging Face 20231101 dump lacks, from Wikimedia's CirrusSearch content dump
-WIKI2_DIR = os.environ.get("NNQA_WIKI2", "/srv/ai/projects/nonneural-qa-index2/idx")
+WIKI2_DIR = os.environ.get("NNQA_WIKI2", "/srv/ai/projects/nonneural-qa-index2/idx_v2")
 OFF_P, OFF_A = 1_000_000_000, 100_000_000
 DOCS_DIR = os.environ.get("NNQA_DOCS", "/srv/ai/projects/nonneural-qa-index/docs")
 MAXPID = 4294967295
