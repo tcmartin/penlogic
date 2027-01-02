@@ -199,6 +199,8 @@ def candidates(q, hits, subj, idf):
     cands = {}
     atype = q.atype
     for hi, h in enumerate(hits):
+        if h["t"].endswith("(disambiguation)") or "may refer to" in h["x"][:300]:
+            continue  # a list of same-name things supports nothing
         text = h["x"]
         lines = text.split("\n")
         if len(lines) > 1 and len(lines[0].strip()) < 90 and not lines[0].strip().endswith((".", ":", "?", "!")):
