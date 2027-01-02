@@ -117,10 +117,18 @@ verified only 24 of 180 episodes; the recurring steps were never solved the firs
 consolidate. This is the main limit of the design: the slow system compresses and spreads solved programs; it
 does not discover new ones. The next lever is discovery during sleep (below).
 
+Tags: continual-freeze-1 (blind 1), continual-freeze-2 (blind 2), continual-freeze-2b (lift-cache fix),
+continual-freeze-3 (deeper sleep search), continual-freeze-3b (library pass outside icl's state cap; current).
+Post-hoc (not blind): freeze-2b on stream 1 reaches 54.2% (freeze-1 51.7%, baseline 37.5%); freeze-3b on stream 2
+is still identical to baseline: the deeper sleep search verified 0 of 108 refused episodes. Recommended mode
+today: "library" (the checker has not earned its place).
+
 Open (in order of expected value):
-- Discovery during sleep: spend the sleep's compute on the refused episodes with a deeper / longer search than
-  wake can afford (re-wake currently uses the wake budget), and on abstraction of *near misses* (programs that
-  fit most examples), so that a step that was never solved in its first domain can still be learned.
+- New primitives, not more search: stream 2's recurring steps (move the largest to the front, swap halves,
+  insert between) aren't short programs over icl's ops. Sleep-time synthesis over a general sequence grammar
+  (index arithmetic, split/concat, interleave), verified on the stored episodes, is the missing discovery step.
+- Discovery during sleep from near misses (programs that fit most examples); freeze-3's deeper re-search alone
+  found almost nothing (dev: 7 episodes over 6 sleeps; stream 2: 0 of 108).
 - Carriers whose output kind differs from the input kind (a list op on a number's digits returning a list), so
   lifted steps compose with the target domain's own ops.
 - The checker is a weak learner here (the gate rejected its update 4 of 6 times on stream 2); it needs far more
