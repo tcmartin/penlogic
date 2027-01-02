@@ -1,0 +1,9 @@
+original CPU FP32, batch 16, scenes/s 16.06
+compact CPU FP32, batch 16, scenes/s 18.28
+mean encoder cosine 0.9999862909317017
+original pusher, block quadrant [143, 125] of 224
+compact pusher, block quadrant [142, 125] of 224
+RGB pixels pusher, block quadrant [67, 203] of 224
+patch pusher, block quadrant [55, 165] of 224
+RGB 4x4 pusher, block quadrant [84, 198] of 224
+wall seconds including imports 53.17

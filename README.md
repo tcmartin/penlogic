@@ -1,5 +1,7 @@
 # PenLogic
 
+[Visual lessons and optional JEPA encoder](VISUAL-LESSONS.md)
+
 [Transferring noun categories to verbs and following user rules](RELATION-TRANSFER.md)
 
 [Learning from Glimmer weights and new examples](GLIMMER.md)
