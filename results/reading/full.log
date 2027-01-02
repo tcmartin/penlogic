@@ -1,0 +1,8 @@
+loaded 32767 words at 33554930 seconds 1.27298
+bytes 67110513 tokens 10403670 known 9862400 rate 779204 elapsed 7.94721 scored 170306 prior 14106 bigram 27212 next 26833 infill 34001 content 6018/95022
+bytes 134221301 tokens 20812391 known 19683966 rate 711729 elapsed 22.7624 scored 170306 prior 14106 bigram 27450 next 27248 infill 34910 content 6404/95022
+bytes 268442749 tokens 41652329 known 39333343 rate 634156 elapsed 55.9843 scored 170306 prior 14106 bigram 27525 next 27840 infill 35825 content 6743/95022
+bytes 536885595 tokens 83308727 known 78620165 rate 807403 elapsed 107.976 scored 170306 prior 14106 bigram 27574 next 28038 infill 36339 content 6999/95022
+bytes 539295549 tokens 83681170 known 78969295 rate 692545 elapsed 108.759 scored 170306 prior 14106 bigram 27581 next 27949 infill 36370 content 7054/95022
+saved ../read-v1/full elapsed 109.944
+elapsed 110.04 CPU 28.64 peak KiB 565420

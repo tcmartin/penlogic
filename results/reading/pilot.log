@@ -1,0 +1,6 @@
+loaded 32767 words at 0 seconds 1.92051
+bytes 8388727 tokens 1304104 known 1283612 rate 582868 elapsed 4.15798 scored 170306 prior 14106 bigram 25582 next 24469 infill 29145 content 4484/95022
+bytes 16777909 tokens 2602872 known 2506561 rate 625120 elapsed 6.53502 scored 170306 prior 14106 bigram 26402 next 25568 infill 31233 content 5198/95022
+bytes 33554930 tokens 5203321 known 4959210 rate 579188 elapsed 11.3136 scored 170306 prior 14106 bigram 26798 next 26343 infill 32854 content 5620/95022
+saved ../read-v1/pilot elapsed 12.2796
+elapsed 12.36 CPU 2.30 peak KiB 569884
