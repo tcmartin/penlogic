@@ -11,9 +11,12 @@ together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC
 | arc-freeze-1 | 102.5/400 = 25.6% | 1/120 = 0.83% | 32.9% |
 | arc-freeze-2 | 117/400 = 29.25% (27.88%) | 2/120 = 1.67% | 34.2% |
 | arc-freeze-3 | 119/400 = 29.75% (28.12%) | 2/120 = 1.67% (same predictions as freeze-2) | 34.9% |
+| arc-freeze-4 | 121/400 = 30.25% (28.62%) | 2/120 = 1.67% (same predictions as freezes 2 and 3) | 36.8% |
 
-The proxy over-predicts ARC-AGI-1 by about 5 points, steadily (4.95 and 5.15). It ranks the freezes
-correctly; the freeze-2 to freeze-3 gain on the proxy (0.7) became 0.5 points on the sealed set.
+The proxy over-predicts ARC-AGI-1 by 5-6.5 points (4.95, 5.15, 6.55). It ranks the freezes correctly, but
+the sealed gains are smaller than the proxy gains (proxy +0.7 -> sealed +0.5; proxy +1.9 -> sealed +0.5):
+about a third to two thirds of each proxy gain is real. No change since freeze-2 has altered a single
+ARC-AGI-2 evaluation answer.
 
 ## Scores at freeze-4 (tag `arc-freeze-4`, commit b4a6300)
 
