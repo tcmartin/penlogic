@@ -123,7 +123,18 @@ Post-hoc (not blind): freeze-2b on stream 1 reaches 54.2% (freeze-1 51.7%, basel
 is still identical to baseline: the deeper sleep search verified 0 of 108 refused episodes. Recommended mode
 today: "library" (the checker has not earned its place).
 
+Round 2, continual-freeze-4 (icl-freeze-5 base, sleep-time synthesis, kind-changing carriers, library pass,
+pooled ridge fits, workspace worker): blind stream 3, written to need new primitives, 12.5% -> 44.2% right,
+wrong 4.2% unchanged, BWT 0, FWT +34, 38 tasks gained and none lost. One synthesised primitive (outside-in order)
+plus two consolidated ones, all found on lists and lifted to letters, digits and grid rows/columns, account for
+nearly all of it. Steps of kinds outside the grammar (stable sort by a computed key, rotating a selected
+subsequence, counting pairs) were not found; pooled ridge fits validated 0 clusters.
+
 Open (in order of expected value):
+- Grammar growth by the same loop: the refused-episode store now tells exactly which steps are missing (stream 3:
+  group by frequency, rotate a selected subsequence, count inversions). Sort-by-computed-key, subsequence
+  rotation and pair counting are natural next grammar families; better, let sleep compose grammar pieces two deep
+  with observational equivalence (the GPU batch path would pay off there).
 - New primitives, not more search: stream 2's recurring steps (move the largest to the front, swap halves,
   insert between) aren't short programs over icl's ops. Sleep-time synthesis over a general sequence grammar
   (index arithmetic, split/concat, interleave), verified on the stored episodes, is the missing discovery step.
