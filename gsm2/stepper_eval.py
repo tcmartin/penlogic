@@ -17,7 +17,7 @@ else:
     items = load(which)
 items = items[a:b]
 M = SP.Model.load(mp)
-PASS = SP.load_passages()
+PASS = SP.load_passages(which)
 NUM = re.compile(r"(?<![\w.])(\$?)(\d+)(?![\w.,]\d)")
 
 

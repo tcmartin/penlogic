@@ -84,10 +84,17 @@ class Item:
         self.t, self.op, self.parents, self.sent = t, op, parents, sent
 
 
-def load_passages():
+def load_passages(which=None):
+    """Passage records by id. Reworded sets reuse the ids of the problems they reword, so they
+    read only their own file; everything else reads the original-text files."""
     import glob, json
     out = {}
-    for path in glob.glob("gsm2/gen_data/pass_*.jsonl"):
+    if which in ("reworded", "heldout5", "heldout6"):
+        paths = ["gsm2/gen_data/pass_%s.jsonl" % which]
+    else:
+        paths = [p for p in glob.glob("gsm2/gen_data/pass_*.jsonl")
+                 if not any(t in p for t in ("reworded", "heldout"))]
+    for path in paths:
         for l in open(path):
             r = json.loads(l)
             out[r["id"]] = r

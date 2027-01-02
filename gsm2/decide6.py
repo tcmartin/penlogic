@@ -63,36 +63,43 @@ def fit(X, y, l2=1.0, iters=500):
     return w
 
 
+PASS_VETO = "--pass-veto" in sys.argv
+
+
 def decide(s, r, w, reader_ok, k=None):
-    """Return (answer, how, prob) or (None, reason, prob)."""
+    """Return (answer, how, prob) or (None, reason, prob).
+    1. The ranker's top answer when its calibrated P(right) > 2/3 and no reader disagrees.
+    2. Otherwise a reader's answer (freeze-4, frameform2) only when it equals the ranker's top
+       answer: on tune freeze-4 is right 13 of 15 times when it agrees and 26 of 40 when it doesn't."""
     pred = s.get("pred") if s else None
     f4 = r.get("f4") if r else None
     ff2 = r.get("ff2") if r else None
     pa = pass_answer(k)
-    if pred is not None:
-        p = 1 / (1 + math.exp(-float(np.dot(w, feats(s, r, k)))))
-        disagree = (f4 is not None and not same(f4, pred)) or (ff2 is not None and not same(ff2, pred)) or \
-            (pa is not None and not same(pa, pred))
-        if not disagree and p > 2 / 3:
-            return pred, "ranker", p
-    else:
-        p = 0.0
-    # readers alone (only if they agree with each other when both speak)
-    if (pa is not None and f4 is not None and not same(pa, f4)) or (pa is not None and ff2 is not None and not same(pa, ff2)):
-        return None, "readers-disagree", p
-    if ff2 is not None and (f4 is None or same(f4, ff2)) and reader_ok.get("ff2", 0) > 2 / 3:
-        return ff2, "ff2", reader_ok["ff2"]
-    if f4 is not None and ff2 is None and reader_ok.get("f4", 0) > 2 / 3:
-        return f4, "f4", reader_ok["f4"]
+    if pred is None:
+        return None, "no-ranker", 0.0
+    p = 1 / (1 + math.exp(-float(np.dot(w, feats(s, r, k)))))
+    disagree = (f4 is not None and not same(f4, pred)) or (ff2 is not None and not same(ff2, pred))
+    if PASS_VETO and pa is not None and not same(pa, pred):
+        disagree = True
+    if disagree:
+        return None, "disagree", p
+    if p > 2 / 3:
+        return pred, "ranker", p
+    if f4 is not None and same(f4, pred):
+        return pred, "f4+ranker", p
+    if ff2 is not None and same(ff2, pred):
+        return pred, "ff2+ranker", p
     return None, "refuse", p
 
 
 def main():
     import glob
-    for path in glob.glob("gsm2/gen_data/pass_*.jsonl"):
-        for l in open(path):
-            x = json.loads(l); PASS[x["id"]] = x
-    ts, tr, ss, sr = (load_many(a) for a in sys.argv[1:5])
+    sys.path.insert(0, "gsm2")
+    import stepper as SP
+    setname = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--set=")), None)
+    PASS.update(SP.load_passages(None))          # tune side (dev-train originals)
+    SETPASS = SP.load_passages(setname)
+    ts, tr, ss, sr = (load_many(a) for a in [x for x in sys.argv[1:] if not x.startswith('--')][:4])
     X, y = [], []
     for k, s in ts.items():
         if s.get("pred") is None:
@@ -107,6 +114,8 @@ def main():
         reader_ok[name] = (sum(vals) + 1) / (len(vals) + 2) if vals else 0.0
     print("calibrator fitted on %d tune problems; reader tune precision %s" % (len(y), {k: round(v, 3) for k, v in reader_ok.items()}))
     for name, S, R in (("tune", ts, tr), ("set", ss, sr)):
+        if name == "set":
+            PASS.clear(); PASS.update(SETPASS)
         a = r_ = 0
         hows = {}
         ids = set(S) | set(R)

@@ -639,3 +639,34 @@ Scored once at math-freeze-5 (b8c9904):
 frameform2 alone was 20/20 on dev-train and 6/7 on dev-check but 3/7 on test and 1/1 on the
 held-out set: its precision did not transfer. The freeze-5 chain adds one right answer and three
 wrong ones on test, so it is worse than freeze-4 under the −2 weighting.
+
+## Round 11: a learned step solver (math-freeze-6)
+
+`gsm2/stepper.py` is a log-linear model over steps: the state is the set of available quantities
+(problem numbers, cued constants, earlier results), a step picks (a, b, op) or STOP, and beam search
+finds programs. It is trained on GSM8K's calculator annotations: each `<<48/2=24>>` is split into
+binary steps whose operands are matched to problem numbers, earlier results or cued constants.
+70.7% of dev-train problems (and their 2,400 rewordings) match (5,230 of 7,400; 19,796 steps;
+2,342 problem numbers never used, which teaches distractors). Features: words around each number,
+sentence cue words, words between two numbers, the asked noun and question words, step position,
+result shape, and structure-freeze-4 `passage_state` links (event type, owner and thing tied to the
+question). `gsm2/rerank.py` reranks whole programs from the beam (cross-fitted on dev-train halves)
+with the local score, unused numbers and their words, op sequence, answer type, and perturbation
+plausibility: each program is re-run on 20 perturbed versions of the numbers, recording how often
+it stays non-negative, integral and of sensible size, plus add/subtract steps that mix nouns.
+`gsm2/decide6.py` answers only where calibrated P(right) > 2/3 (logistic on tune, dev-train
+5000-5983) and no reader (freeze-4, frameform2) disagrees; a reader's answer is given only when it
+equals the ranker's top answer.
+
+| Measure | Value |
+|---|---|
+| step model top-1, dev-check[0:500], trained on 1,000 / 2,000 / 5,000+rw | 8.3% / 8.0% / 8.4% |
+| reranked top-1: tune / dev-check / reworded 420 | 107 / 983, 165 / 1,490, 50 / 420 |
+| gold answer anywhere in the beam: tune / dev-check / reworded | 57% / 53% / 61% |
+| decision on dev-check: answered / right / wrong / score (+1/−2) | 18 / 17 / 1 / +15 (freeze-4: 85 / 63 / 22 / +19) |
+| decision on reworded 420 | 3 / 3 / 0 / +3 (freeze-4: 24 / 13 / 11 / −10) |
+
+Negative results: beam-in-the-loop early-update training made the step model worse (top-1 on
+dev-check[0:500] 45 → 8 with step 0.05, 45 → 41 with 0.005). More annotated data does not raise
+top-1 (flat curve). The passage answer is right only 8 of 61 times on dev-check, so its
+disagreement is not used as a veto (measured: it removes 3 right answers and no wrong ones).

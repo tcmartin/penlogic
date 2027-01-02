@@ -69,6 +69,110 @@ def prog_feats(P, F):
     return f
 
 
+QTEXT = {}
+
+
+def question_of(pid):
+    """Question text by id across the sets (used only to rebuild item values; nothing is printed)."""
+    if not QTEXT:
+        from data import load
+        import os
+        for which in ("train", "check", "test"):
+            for x in load(which):
+                QTEXT[x["id"]] = x["question"]
+        for path in ("gsm2/reworded/reworded.jsonl", "gsm2/heldout6/reworded_test.jsonl"):
+            if os.path.exists(path):
+                for l in open(path):
+                    x = json.loads(l)
+                    QTEXT.setdefault(("rw", path, x["id"]), x["question"])
+    return QTEXT.get(pid)
+
+
+def replay_items(P, steps):
+    S = SP.initial(P)
+    for (i, j, op) in steps:
+        v = SP.combine(S.items[i].val, S.items[j].val, op)
+        if v is None:
+            return None
+        S = SP.apply(P, S, (i, j, op, v), 0.0)
+    return S
+
+
+def perturb_feats(P, steps, rnd, n=20):
+    """Re-run a program on perturbed problem numbers (same size, same integrality) and record how
+    often it stays sensible: non-negative, integral when counting, moderate size; plus how many
+    add/subtract steps mix different nouns."""
+    qs = [k for k, it in enumerate(P["items"]) if it.src == "Q"]
+    base = [float(it.val) for it in P["items"]]
+    ints = [it.val.denominator == 1 for it in P["items"]]
+    nonneg = integ = mag = inter = 0
+    for _ in range(n):
+        vals = list(base)
+        for k in qs:
+            v = base[k]
+            if ints[k] and v >= 1:
+                d = max(1, int(v) // 3)
+                vals[k] = float(max(1, int(v) + rnd.randint(-d, d)))
+            else:
+                vals[k] = v * rnd.uniform(0.7, 1.3)
+        res = []
+        ok = True
+        for (i, j, op) in steps:
+            a, b = (vals + res)[i], (vals + res)[j]
+            if op == "+": r = a + b
+            elif op == "-": r = a - b
+            elif op == "*": r = a * b
+            else:
+                if b == 0:
+                    ok = False; break
+                r = a / b
+            res.append(r)
+        if not ok or not res:
+            continue
+        f = res[-1]
+        nonneg += f >= 0
+        inter += all(r >= 0 for r in res)
+        integ += abs(f - round(f)) < 1e-6
+        lo, hi = min(base[k] for k in qs) if qs else 1, max(base[k] for k in qs) if qs else 1
+        mag += (lo / 1000 <= abs(f) <= hi * 1000)
+    def b(x):
+        return "0" if x == 0 else ("lo" if x < n / 2 else ("hi" if x < n else "all"))
+    f = ["pm_nonneg:" + b(nonneg), "pm_inter:" + b(inter), "pm_mag:" + b(mag), "pm_int:%s|%s" % (b(integ), P["qtype"])]
+    S = replay_items(P, steps)
+    if S is not None:
+        mism = 0
+        for (i, j, op) in steps:
+            if op in "+-":
+                na, nb = S.items[i].noun, S.items[j].noun
+                if na != "-" and nb != "-" and na != nb:
+                    mism += 1
+        f.append("unit_mix:%d" % min(mism, 2))
+    return f
+
+
+def add_perturb(rec):
+    """Add perturbation features to every candidate of a collected record (from its own text)."""
+    q = question_of(rec["id"]) if not rec.get("text_key") else None
+    if q is None:
+        q = rec.get("_q")
+    if q is None:
+        return rec
+    try:
+        P = SP.make_problem(q)
+    except Exception:
+        return rec
+    rnd = random.Random(11)
+    nq = P["nq"]
+    for v in rec["variants"]:
+        if v["nq"] != nq:
+            continue
+        for c in v["cands"]:
+            if not c.get("pm"):
+                c["f"] = c["f"] + perturb_feats(P, [tuple(s) for s in c["steps"]], rnd)
+                c["pm"] = 1
+    return rec
+
+
 def collect(local, which, a, b, out, swaps=2):
     from data import load
     if which == "reworded":
@@ -79,7 +183,7 @@ def collect(local, which, a, b, out, swaps=2):
         items = load(which)
     items = items[a:b]
     M = SP.Model.load(local)
-    PASS = SP.load_passages()
+    PASS = SP.load_passages(which)
     rnd = random.Random(7)
     with open(out, "w") as fh:
         for x in items:
@@ -165,7 +269,17 @@ class RR:
 def read(spec):
     out = []
     for p in spec.split(","):
-        out += [json.loads(l) for l in open(p)]
+        src = None
+        if "reworded" in p:
+            src = "gsm2/reworded/reworded.jsonl"
+        elif "heldout6" in p:
+            src = "gsm2/heldout6/reworded_test.jsonl"
+        texts = {json.loads(l)["id"]: json.loads(l)["question"] for l in open(src)} if src else {}
+        for l in open(p):
+            r = json.loads(l)
+            if src:
+                r["_q"] = texts.get(r["id"]); r["text_key"] = 1
+            out.append(add_perturb(r) if "--pm" in sys.argv else r)
     return out
 
 
