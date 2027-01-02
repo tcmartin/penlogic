@@ -433,3 +433,18 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   17/23 (0.74), NQ slice 1/1.
 - TriviaQA/NQ question copies were purged from the git history before the first push (runs/data/).
 - **qa-freeze-7** (0c4562b): main index + supplement v2, protocol 3, structure-freeze-3.
+- 21:35 — **Blind set 6** (296 fresh questions; 124 of 264 answerable rely only on supplement articles;
+  about half the factoids are reverse lookups), scored once each:
+  **qa-freeze-7 82/90 (0.911), accuracy 0.277** (83/90 = 0.92 by hand); **qa-freeze-6 86/94 (0.915), accuracy
+  0.291** (87/94 = 0.93 by hand). Both refused all 32 unanswerable questions and make the same 7 mistakes.
+  **freeze-7 does not beat freeze-6.** By hand: freeze-7 alone right on 4, freeze-6 alone right on 8.
+  Reverse lookups: freeze-7 17/17 answered right, freeze-6 16/16 (of 53). Forward factoids: 13/16 vs 18/21
+  (of 50). Supplement-only questions: freeze-7 31 of 36 answered (of 124), freeze-6 37 of 42.
+  Diagnosis (blind author): 30 of freeze-7's refused forward factoids name a supplement subject whose own
+  article states the answer in its first paragraph; the refit calibrator/thresholds (pooled with the much
+  harder TriviaQA/NQ slices) are stricter on our kind of question, and the larger index may dilute retrieval.
+  The 7 shared errors: wrong phrase from the right sentence (3), Cirrus page boilerplate taken as a
+  definition ("Wikifunctions has a function…", "Unsolved problem in physics") (2), Tropic of Capricorn for
+  Cancer (1), a definition missing its stripped formula (1).
+  Recommendation: keep the workspace on qa-freeze-6 until a freeze beats it on a fresh set.
+- The blind-set repo (nonneural-qa-blind) must never be pushed: it would expose the questions.

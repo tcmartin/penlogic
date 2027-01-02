@@ -1,0 +1,29 @@
+{"id": "tv00000", "refused": true, "short": "", "conf": 0.0, "route": "yesno", "em": false, "secs": 3.1}
+{"id": "tv00001", "refused": true, "short": "", "conf": 0.1108207802154952, "route": "factoid", "em": false, "secs": 48.6}
+{"id": "tv00002", "refused": true, "short": "", "conf": 0.20769878116471613, "route": "factoid", "em": false, "secs": 10.6}
+{"id": "tv00003", "refused": false, "short": "History Boys", "conf": 0.8621, "route": "factoid", "em": true, "secs": 10.3}
+{"id": "tv00004", "refused": true, "short": "", "conf": 0.19849713724132229, "route": "factoid", "em": false, "secs": 9.5}
+{"id": "tv00005", "refused": true, "short": "", "conf": 0.0, "route": "yesno", "em": false, "secs": 7.7}
+{"id": "tv00006", "refused": true, "short": "", "conf": 0.11184784118028615, "route": "factoid", "em": false, "secs": 4.9}
+{"id": "tv00007", "refused": false, "short": "Tonto", "conf": 0.9488, "route": "factoid", "em": false, "secs": 8.1}
+{"id": "tv00008", "refused": true, "short": "", "conf": 0.21261415483249674, "route": "factoid", "em": false, "secs": 3.0}
+{"id": "tv00009", "refused": true, "short": "", "conf": 0.5594236997643482, "route": "factoid", "em": false, "secs": 22.9}
+{"id": "tv00010", "refused": true, "short": "", "conf": 0.5638926506430954, "route": "factoid", "em": false, "secs": 9.2}
+{"id": "tv00011", "refused": true, "short": "", "conf": 0.14203770047849143, "route": "factoid", "em": false, "secs": 9.5}
+{"id": "tv00012", "refused": true, "short": "", "conf": 0.29588667536514807, "route": "factoid", "em": false, "secs": 4.1}
+{"id": "tv00013", "refused": true, "short": "", "conf": 0.6111635377428145, "route": "factoid", "em": false, "secs": 4.1}
+{"id": "tv00014", "refused": true, "short": "", "conf": 0.14706472278874796, "route": "factoid", "em": false, "secs": 7.2}
+{"id": "tv00015", "refused": false, "short": "wheel arrangement", "conf": 0.8334, "route": "factoid", "em": false, "secs": 5.4}
+{"id": "tv00016", "refused": true, "short": "", "conf": 0.5297086358969396, "route": "factoid", "em": false, "secs": 15.2}
+{"id": "tv00017", "refused": true, "short": "", "conf": 0.22890417527446702, "route": "factoid", "em": false, "secs": 15.9}
+{"id": "tv00018", "refused": true, "short": "", "conf": 0.34953284054147143, "route": "factoid", "em": false, "secs": 11.6}
+{"id": "tv00019", "refused": true, "short": "", "conf": 0.2171005422010955, "route": "factoid", "em": false, "secs": 6.5}
+{"id": "tv00020", "refused": false, "short": "Heriot-Watt University", "conf": 0.9034, "route": "factoid", "em": true, "secs": 10.8}
+{"id": "tv00021", "refused": true, "short": "", "conf": 0.1466998261711273, "route": "factoid", "em": false, "secs": 13.8}
+{"id": "tv00022", "refused": true, "short": "", "conf": 0.06981277297479135, "route": "factoid", "em": false, "secs": 17.6}
+{"id": "tv00023", "refused": true, "short": "", "conf": 0.41953315343286657, "route": "factoid", "em": false, "secs": 3.7}
+{"id": "tv00024", "refused": false, "short": "Cornell University", "conf": 0.7049, "route": "factoid", "em": true, "secs": 19.1}
+{"id": "tv00025", "refused": true, "short": "", "conf": 0.6169530250976517, "route": "factoid", "em": false, "secs": 4.9}
+{"id": "tv00026", "refused": true, "short": "", "conf": 0.4375942450970971, "route": "factoid", "em": false, "secs": 6.0}
+{"id": "tv00027", "refused": true, "short": "", "conf": 0.3309017569857504, "route": "factoid", "em": false, "secs": 15.2}
+{"id": "tv00028", "refused": true, "short": "", "conf": 0.08848340408531034, "route": "factoid", "em": false, "secs": 4.4}
