@@ -22,6 +22,7 @@ WS_OFF is a comma-separated list of pieces to turn off:
     continual  (opt-in, WS_ON) the continual-learning library (nonneural-continual continual-freeze-4) when ICL refuses
     consume consumed-word accounting: reject an operation's reading that leaves content words unread
     ground  rewriting references to inputs in text for text-only modules (word problems)
+    coregrid  grid demonstrations solved by the core's grid engine (verified) instead of arcsolve's first answer
     learner the workspace's in-context learning goes through the learner (parts/continual over parts/icl, core/learner.py)
 """
 import os

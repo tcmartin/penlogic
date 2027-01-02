@@ -15,6 +15,18 @@ def solved(ws):
     key = repr((ws.inputs["grid_demos"], ws.inputs["grid"]))
     if "arc" not in ws.cache and key in MEMO:
         ws.cache["arc"] = MEMO[key]
+    from ws.settings import on
+    if "arc" not in ws.cache and on("coregrid"):
+        # the core's grid engine (core/engine.py): arcsolve checked by leave-one-demo-out beside the learner, one
+        # decision rule; a grid it won't vouch for is not handed on to later clauses ("count its 5s, times 7")
+        from core.read import Task
+        from core.engine import solve as core_solve
+        demos = [(list(map(list, a)), list(map(list, b))) for a, b in ws.inputs["grid_demos"]]
+        out = core_solve(Task("grid", demos, list(map(list, ws.inputs["grid"]))))
+        ws.trace.append(("core", "grid", f"{out['route']} {out['evidence'].get('pattern')}"))
+        ws.stats["core_grid"] = ws.stats.get("core_grid", 0) + 1
+        ws.cache["arc"] = Grid(out["answer"]) if out["answer"] is not None else None
+        MEMO[key] = ws.cache["arc"]
     if "arc" not in ws.cache:
         import os, sys
         pin = os.environ.get("WS_ARC_DIR") or "-"   # default: the unified tree's own arcsolve/ (live arc branch)

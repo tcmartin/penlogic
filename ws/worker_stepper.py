@@ -37,13 +37,53 @@ def solve(question, beam=24, expand=10, top=5):
     return {"answers": out, "nq": P["nq"], "n": len(cands)}
 
 
+_RD = {}
+
+
+def readers(question):
+    """parts/math's independent readers on the problem (as gsm2/run5.py): freeze-4 on the raw text and on the
+    structure layer's canonical rewrite, the structure roleform, and frameform2. Each gives a value or None."""
+    if not _RD:
+        import gzip
+        vend = os.path.join(MATH, "vendor", "nnstruct-freeze2")
+        sys.path.insert(0, os.path.join(vend, "downstream"))
+        import run as R, solver, frameform2, roleform
+        from canon import canonical
+        M4 = json.load(open(os.path.join(MATH, "gsm2", "model_freeze4.json")))
+        solver.OPTS.clear(); solver.OPTS.update(M4["opts"])
+        _RD.update(R=R, M=M4, models=[json.load(gzip.open(f, "rt"))["w"] for f in M4["weights"]], ff2=frameform2,
+                   role=roleform, canonical=canonical)
+
+    def f4(q):
+        try:
+            return _RD["R"].answer_item(q, _RD["M"], _RD["models"]).get("pred")
+        except Exception:
+            return None
+
+    def safe(fn, q):
+        try:
+            v = fn(q)
+            return None if v is None else str(v)
+        except Exception:
+            return None
+    out = {"f4": f4(question)}
+    try:
+        c, n = _RD["canonical"](question)
+    except Exception:
+        c, n = question, 0
+    out["f4c"] = f4(c) if n > 0 and out["f4"] is None else None
+    out["role"] = safe(_RD["role"].forced_value, question)
+    out["ff2"] = safe(_RD["ff2"].forced_value, question)
+    return out
+
+
 def main():
     print(json.dumps({"ready": True, "commit": _parts.version("math")}), flush=True)
     for line in sys.stdin:
         req = json.loads(line)
         try:
             m = req.pop("method")
-            out = {"solve": solve}[m](**req)
+            out = {"solve": solve, "readers": readers}[m](**req)
         except (Exception, MemoryError) as e:
             out = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(json.dumps(out), flush=True)

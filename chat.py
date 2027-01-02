@@ -356,7 +356,8 @@ def _respond(messages, tools_spec=None, state=None):
         core = _core(last["content"])
         if core:
             return core, []
-    if not tools_spec:
+    if not tools_spec and not (isinstance(last.get("content"), str) and _ws_claims(last["content"])):
+        # a request given by grids, examples or a word problem is the workspace's, not a passage to read
         out = explicit(messages)
         if out:
             return out, []
@@ -369,6 +370,9 @@ def _respond(messages, tools_spec=None, state=None):
             r = recall(messages)
             if not (r and r[0]):
                 r = fact(messages) or r
+            if not (r and r[0]) and isinstance(messages[-1].get("content"), str):
+                from core.maths import answer as maths
+                r = maths(messages[-1]["content"]) or r
         except Exception as e:
             r = None
             _ROUTE["core_error"] = f"{type(e).__name__}: {e}"[:200]
@@ -376,6 +380,11 @@ def _respond(messages, tools_spec=None, state=None):
             _ROUTE.update(r[1])
             if r[0]:
                 return r[0], []
+    if not calls and not tools_spec and out.startswith("I can't") and os.environ.get("PENLOGIC_CORE", "1") != "0" \
+            and not _ROUTE.get("picked") and isinstance(messages[-1].get("content"), str):
+        picked = _pick(messages)
+        if picked:
+            return picked, []
     if not calls and not tools_spec and out.startswith("I can't answer"):
         evidence = general(messages)
         if evidence:
@@ -510,6 +519,26 @@ def _defined(messages):
     return r[0]
 
 
+def _pick(messages):
+    """The request inside a rambling message (core/pick.py): retry the turn from each place a request could start,
+    with chatter also removed from earlier turns; the first reply that isn't a refusal is the answer."""
+    from core import pick
+    text = messages[-1]["content"]
+    tries = pick.starts(text)
+    if not tries:
+        return None
+    hist = [dict(m, content=pick.strip(m["content"])) if m.get("role") == "user" else m for m in messages[:-1]]
+    for t in tries:
+        _ROUTE.clear()
+        _ROUTE["picked"] = True
+        out, calls = _respond(hist + [dict(messages[-1], content=t)])
+        if not calls and out and not out.startswith("I can't") and "can't answer" not in out[:60]:
+            _ROUTE.update(route=_ROUTE.get("route") or "chat", picked=t[:80])
+            return out
+    _ROUTE.clear()
+    return None
+
+
 def _feedback(messages):
     """'That's right' / 'no, it's X' after a core answer becomes a labelled episode for the learner."""
     if os.environ.get("PENLOGIC_CORE", "1") == "0":
@@ -530,11 +559,18 @@ def _feedback(messages):
 
 
 def _ws_claims(text):
+    if not re.search(r"\d|->|→|=>", text or ""):
+        return False                      # grids, examples and word problems all carry numbers or arrows
+    _site()                               # the extractors need the workspace's imports (they failed silently under -S)
     try:
         from ws.chat_hook import claims
-        return claims(text)
+        if claims(text):
+            return True
     except Exception:
-        return False
+        pass
+    from core.read import read          # the core's reader knows more layouts (compact grid rows, f(x) = y ...)
+    t = read(text)
+    return t is not None and t.kind in ("grid", "examples", "sequence")
 
 
 def _workspace(messages, text):
