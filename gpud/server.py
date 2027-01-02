@@ -551,6 +551,11 @@ class Server:
             else:
                 results, status, err = None, "error", repr(e)
                 self.log("job_error", kernel=k.name, error=repr(e), trace=traceback.format_exc()[-2000:])
+                if "illegal memory access" in repr(e) or "AcceleratorError" in type(e).__name__:
+                    # a sticky CUDA error poisons this context: answer, then exit non-zero so systemd restarts us
+                    self.log("fatal_cuda_error", error=repr(e)[:300])
+                    notify("gpud: fatal CUDA error, restarting", repr(e)[:200])
+                    threading.Timer(1.0, lambda: os._exit(70)).start()
         results_ok = results is not None
         if ctx.mem.used() > (16 << 20):
             import gc
