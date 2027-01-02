@@ -176,6 +176,8 @@ Cross-module sets. "Plain" is the router with cue words only; "learned" adds the
 | ws-blind-7, freeze-5 code | once | | 11 / 5 / 175 (weighted +1) | |
 | ws-blind-8 (231), written blind by a separate agent | once, at `workspace-freeze-8` (038ce3f) | | 24 / 6 / 201 (weighted +12) | |
 | ws-blind-8, freeze-7 code | once | | 19 / 6 / 206 (weighted +7) | |
+| ws-blind-9 (276), written blind by a separate agent | once, at `workspace-freeze-9` (a1b177d) | | 40 / 13 / 223 (weighted +14) | |
+| ws-blind-9, freeze-8 code | once | | 40 / 15 / 221 (weighted +10) | |
 
 Held-out 4 (scored Jan 1, 2027): freeze-4 8/95 against freeze-3 2/95 on the same questions (+6 right,
 +1 wrong, -7 refused). New passes: 6, each using the new core (board and chart: u23, u88; board and
@@ -446,6 +448,30 @@ qa-freeze-5 (d83207a) with b0f18cf's arithmetic and after-tool-result guard kept
   two refusal categories.
 * **ws-blind-8, scored once each:** freeze-8 24/6/201 (weighted +12), freeze-7 19/6/206 (+7). Five more right
   answers at the same number of wrong ones. ws-blind-8 now joins the calibration pool.
+
+## 8g. Round ten: pins, frame reader, passage state, continual library (workspace-freeze-9)
+
+* **Pins, one at a time** (ws/pin_trial.py reruns only the cases where the component ran, against run r10base =
+  freeze-8; development and pool utility separately, +1/-2/0):
+  ICL freeze-5: development -3, pool +1 (not adopted); ICL freeze-6: development -3, pool +1 (not adopted; ICL
+  stays at freeze-1, with a 90 s limit per warm call); code-freeze-6: 0 and 0 (adopted, ws/ext/code6);
+  arc-freeze-4: development +6, pool 0 (adopted, ws/ext/arc4); structure-freeze-4: 0 and 0 (adopted, needed for
+  passage state). QA stays at qa-freeze-6 (414447b).
+* **Frame reader** (ws/framereader.py, ws/oplex.json): an unread clause's frame -> verb -> operation through a
+  lexicon of seed verbs widened with synonyms WordNet and ConceptNet agree on (64 verbs after a hand stoplist),
+  rewritten in that operation's wording. Precision where it answered: development 3 right / 11 wrong, pool 2 / 12.
+  The arbiter vetoes it. The rewrites lose the roles' modifiers; that is the next thing to fix.
+* **Passage state for statements**: unread statements plus an unread quantity question replayed by
+  structure-freeze-4's passage_state; pool 0 / 2; its answers also involve deferred clauses, which the arbiter
+  vetoes.
+* **Continual library** (continual-freeze-4, ws/worker_continual.py): wired as an opt-in fallback when ICL
+  refuses (WS_ON=continual), marked for the arbiter; not measured on the pool yet, so off in freeze-9.
+* **Arbiter**: veto list chosen by leave-one-set-out over three pool sets (held-out 6, ws-blind-7, ws-blind-8):
+  freeze-8's list plus the frame reader and grid setup (pool utility by set 6 / 10 / 12 in-sample; LOSO total 26).
+* **Candidate full run** (r10c): 351 / 44 / 700 over all development and pool cases before the new list.
+* **ws-blind-9, scored once each:** freeze-9 40 / 13 / 223 (+14), freeze-8 40 / 15 / 221 (+10). Same right answers,
+  two fewer wrong. ws-blind-9 joins the pool. Coverage did not move this round: the new readers were wrong more
+  often than right on fresh data and the arbiter kept them quiet.
 
 ## 9. Gaps
 
