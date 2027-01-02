@@ -88,39 +88,68 @@
  ],
  "l2": 3.0,
  "threshold": 0.6666666666666666,
- "fitted_on": "r9base",
+ "fitted_on": "r9c",
  "cv_utility": 277,
  "base_utility": 276,
  "veto": {
-  "math_guess": [
-   14,
-   7
-  ],
   "math_strict": [
    27,
+   11
+  ],
+  "math_guess": [
+   14,
    8
   ],
-  "icl_disagree": [
-   2,
-   1
-  ],
   "speech_unsure": [
-   4,
+   5,
    3
+  ],
+  "settle": [
+   12,
+   6
   ],
   "resolved_late": [
    2,
+   3
+  ],
+  "code_icl": [
+   5,
+   2
+  ],
+  "icl_disagree": [
+   2,
+   2
+  ],
+  "vote_overrule": [
+   1,
    1
+  ],
+  "knowledge": [
+   4,
+   2
+  ],
+  "knowledge_weak": [
+   1,
+   1
+  ],
+  "qa_refused": [
+   0,
+   0
   ]
  },
  "veto_cut": 0.8,
  "veto_fitted_on": "r8b",
- "mode": "dev precision, pool cut",
+ "mode": "veto list chosen by leave-one-set-out on the calibration pool",
  "pool": [
   "heldout6",
   "wsblind7"
  ],
  "pool_fitted_on": "r9base",
  "policy": "veto s=1",
- "loso_utility": 2
+ "loso_utility": -2,
+ "candidates": "dev-precision lists at cuts 0.75-0.9 (from r9c), with/without qa_refused and knowledge; the freeze-7 list (r8b dev, cut 0.75) with 'QA consulted' replaced by 'QA asked and refused'",
+ "loso": {
+  "heldout6": 4,
+  "wsblind7": 10
+ }
 }
