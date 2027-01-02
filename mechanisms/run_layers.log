@@ -1,0 +1,30 @@
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 27817.72it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[clean] 8.6s
+clean {'loss': 2.9588942527770996, 'acc': 0.4357282502443793, 'loss_bigram_repeat': 2.4497227668762207, 'loss_nonrepeat': 3.130336284637451, 'loss_trigram_repeat': 2.105252265930176, 'loss_copy_correct': 0.35058853030204773, 'acc_copy_correct': 0.9129496402877698, 'syn_2nd_copy_loss': 0.05333087965846062, 'syn_1st_copy_loss': 12.356850624084473}
+0 mixer 10.143 rep 10.684 syn2 15.124 | mlp 3.062
+1 mixer 3.213 rep 2.638 syn2 0.066 | mlp 3.0
+2 mixer 3.067 rep 2.534 syn2 0.058 | mlp 3.05
+3 mixer 2.926 rep 2.421 syn2 0.102 | mlp 3.022
+4 mixer 3.029 rep 2.508 syn2 0.046 | mlp 3.088
+5 mixer 2.979 rep 2.469 syn2 0.051 | mlp 3.067
+6 mixer 3.135 rep 2.626 syn2 0.043 | mlp 3.032
+7 mixer 3.026 rep 2.531 syn2 0.12 | mlp 3.001
+8 mixer 2.985 rep 2.481 syn2 0.054 | mlp 2.975
+9 mixer 2.997 rep 2.492 syn2 0.059 | mlp 2.985
+10 mixer 3.038 rep 2.544 syn2 0.204 | mlp 2.982
+11 mixer 3.006 rep 2.517 syn2 0.102 | mlp 2.989
+12 mixer 3.011 rep 2.507 syn2 0.059 | mlp 2.995
+13 mixer 3.004 rep 2.498 syn2 0.067 | mlp 3.007
+14 mixer 3.058 rep 2.549 syn2 1.014 | mlp 3.169
+15 mixer 3.051 rep 2.562 syn2 2.305 | mlp 3.184
+16 mixer 3.083 rep 2.542 syn2 0.063 | mlp 3.094
+17 mixer 3.041 rep 2.508 syn2 0.056 | mlp 3.083
+18 mixer 3.015 rep 2.487 syn2 0.059 | mlp 3.104
+19 mixer 3.095 rep 2.572 syn2 0.264 | mlp 3.094
+20 mixer 3.061 rep 2.525 syn2 0.057 | mlp 3.072
+21 mixer 3.032 rep 2.507 syn2 0.051 | mlp 3.078
+22 mixer 3.034 rep 2.512 syn2 0.058 | mlp 3.111
+23 mixer 3.146 rep 2.663 syn2 0.082 | mlp 3.886
+[layers] 164.2s
+saved

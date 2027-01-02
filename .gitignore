@@ -1,0 +1,37 @@
+# Whitelist: code, scripts and notes only. Data, model tables, dumps and blind-set copies stay local.
+/*
+!/.gitignore
+!/*.py
+!/*.sh
+!/SYSTEM-MAP.md
+!/evals/
+!/mechanisms/
+# mechanisms-deep is its own repo, pushed separately
+!/jobs/
+/jobs/*
+!/jobs/*.sh
+!/jobs/gpu-watch/
+/jobs/gpu-watch/*.log
+!/jobs/push/
+/jobs/push/*.log
+!/jobs/scoring/
+/jobs/scoring/*
+!/jobs/scoring/*.sh
+!/jobs/scoring/*.py
+!/jobs/downloads/
+*.bin
+*.u32
+*.u16
+*.f16
+*.f32
+*.npy
+*.npz
+*.dump
+*.parquet
+*.pkl
+*.sqlite
+*.gguf
+*.safetensors
+__pycache__/
+/mechanisms-deep/
+/jobs/inventory.sh

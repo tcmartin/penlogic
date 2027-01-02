@@ -1,0 +1,5 @@
+k=1 contexts needed 9560 train matches 106414992 pairs 5645808 found 1.000 t=87s
+k=2 contexts needed 35553 train matches 51975463 pairs 5806583 found 0.953 t=147s
+k=3 contexts needed 51374 train matches 21867863 pairs 2582787 found 0.766 t=203s
+k=4 contexts needed 58370 train matches 10076273 pairs 957659 found 0.529 t=217s
+done 217.0901918411255
