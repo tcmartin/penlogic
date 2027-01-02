@@ -1,0 +1,10 @@
+prefetch /srv/ai/projects/nonneural-lm-data/tables_wiki20g.bin: 4838452 slots, 126 MB kept, 8746 MB read, 36s
+prefetch /srv/ai/projects/nonneural-lm-data/distill/side/softcf6_plain114_b22.bin: 4394841 slots, 141 MB kept, 939 MB read, 11s
+side tables: ["/srv/ai/projects/nonneural-lm-data/distill/side/softcf6_plain114_b22.bin"]
+fuzz inputs: 0
+warmup 200000 1.4402 bpb 80s
+warmup 400000 1.4227 bpb 155s
+warmup 575495 bytes 1.4012 bpb
+eval 200000 1.4350 bpb 71s
+eval 400000 1.3932 bpb 189s
+solo bpb per component: [1.92, 5.407, 7.66, 5.685, 4.493, 4.983, 3.46, 2.551, 3.28, 2.794, 2.568]

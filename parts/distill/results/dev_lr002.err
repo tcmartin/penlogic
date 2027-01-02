@@ -1,0 +1,7 @@
+prefetch /srv/ai/projects/nonneural-lm-data/tables_wiki20g.bin: 4838452 slots, 126 MB kept, 8746 MB read, 30s
+warmup 200000 1.4409 bpb 62s
+warmup 400000 1.4238 bpb 118s
+warmup 575495 bytes 1.4025 bpb
+eval 200000 1.4372 bpb 58s
+eval 400000 1.3953 bpb 152s
+solo bpb per component: [1.92, 5.407, 7.66, 5.685, 4.493, 4.983, 3.46, 2.551, 3.28, 2.794]
