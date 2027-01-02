@@ -9,6 +9,7 @@ if ids:
     rows = [r for r in rows if r["id"] in ids]
 BEAM = int(os.environ.get("BEAM", "8"))
 C = collections.Counter()
+DUMP = open(os.environ["DUMP"], "w") if os.environ.get("DUMP") else None
 
 
 def same(a, g):
@@ -30,6 +31,9 @@ for r in rows:
     cand = a if a is not None else ua
     ok = same(a, r["answer"]); cok = same(cand, r["answer"])
     k = r["asks"]
+    if DUMP is not None and cand is not None:
+        from nnstruct.passage import passage_features
+        DUMP.write(json.dumps({"f": passage_features(st), "right": int(cok), "asks": k, "src": "visible"}) + "\n")
     C["n"] += 1; C["n:" + k] += 1
     C["answered"] += a is not None; C["right"] += ok; C["cand"] += cand is not None; C["cand_right"] += cok
     C["right:" + k] += ok; C["cand_right:" + k] += cok

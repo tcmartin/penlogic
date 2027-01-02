@@ -179,6 +179,18 @@ for p in rows:
         hit = [e for e in st["events"] if e["sent"] == ge["sent"] and e["thing"] == t]
         anyhit = [e for e in st["events"] if e["sent"] == ge["sent"]]
         D["ev %-8s -> %s" % (ge["type"], hit[0]["type"] if hit else ("other thing:" + anyhit[0]["type"]) if anyhit else "nothing")] += 1
+        if not hit and anyhit:
+            gname = next((e["name"] for e in p["entities"] if e["id"] == ge["thing"]), "")
+            onames = {next((e["name"].lower() for e in st["entities"] if e["id"] == x["thing"]), "") for x in anyhit}
+            tname = next((e["name"].lower() for e in st["entities"] if e["id"] == t), None)
+            D["  other-thing: gold thing %s; our event thing %s" % (
+                "unmapped" if t is None else "mapped",
+                "same name as gold" if gname in onames or gname.rstrip("s") in onames else
+                ("a person/place of ours" if any(next((e["kind"] for e in st["entities"] if e["id"] == x["thing"]), "") != "thing" for x in anyhit) else
+                 "shares last word" if any(gname.split()[-1] in o.split() for o in onames) else
+                 "different name (ours is a pronoun/quantity word)" if onames & {"it", "they", "them", "he", "she", "her", "him", "rest", "more", "some", "all", "each", "many", "what", "both", "half", "one", "ones", "other", "others"} else
+                 "different name (gold thing is also one of ours)" if any(e["name"].lower() in (gname, gname.rstrip("s")) for e in st["entities"]) else
+                 "different name (gold thing not ours)"))] += 1
         if hit:
             D["amount %s gold=%s ours=%s" % (ge["type"], "num" if ge["amount"] is not None else "none",
                                              hit[0]["amount_kind"] + ("" if hit[0].get("amount_value") is None else "+val"))] += 1

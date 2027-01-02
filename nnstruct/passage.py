@@ -233,9 +233,13 @@ def _reading(trees, frames, chains, question, qframe):
         T = tree_of[fr["sent"]]
         ro = fr["roles"]
         base = fr["pred"].split()[0]
+        if fr["pred"] == "be" and fr.get("kind") != "predication" and any(
+                f2["sent"] == fr["sent"] and f2.get("event") == "exist" for f2 in frames):
+            continue                          # "There were 40 fish": the existential frame covers it
         loc0 = ro.get("location") or ro.get("goal")
         subj0 = ro.get("theme") or ro.get("agent")
         if not fr["neg"] and loc0 is not None and subj0 is not None and fr["pred"].split()[0] in LOCATED and \
+                subj0.get("num") is None and fr.get("event") != "exist" and \
                 not (subj0.get("pron") and subj0.get("type") in PERSON_KINDS) and subj0.get("type") not in PERSON_KINDS:
             t0 = E.of_filler(subj0)
             if t0 is not None and E.get(t0)["kind"] == "thing":
@@ -484,9 +488,16 @@ def _reading(trees, frames, chains, question, qframe):
                     ev["relative"] = {"type": r_["type"], "value": Fraction(r_["value"]), "other": other,
                                       "inverse": me != subj}
                     break
-        # buying with money: the money is spent ("bought a game for 35 dollars")
+        # buying with money: the money is spent ("bought a game for 35 dollars"), and the thing bought is gained
         if ev["type"] == "gains" and _low(E.get(thing)["name"]) == "dollar" and base in ("buy", "purchase", "order", "rent", "get", "pay"):
             ev["type"] = "loses"
+            if th is not None and qty_f is am and ag is not None and th.get("sent") == fr["sent"]:
+                it = E.of_filler(th)
+                if it is not None and it != thing:
+                    nb = Fraction(str(th["num"])) if th.get("num") is not None else Fraction(1)
+                    events.append({"sent": fr["sent"], "pred": fr["pred"], "agent": ag, "recipient": None, "thing": it,
+                                   "amount": nb, "amount_kind": "number", "type": "gains", "_derived": th.get("num") is None,
+                                   "text": ev["text"]})
         # "shared them equally among her 4 friends": the group receives, each member a share
         wp = [c for c in T.children(fr["i"]) if c.deprel.startswith("obl") and any(g.form.lower() == "with" for g in T.children(c.i))] \
             if fr["i"] <= len(T.w) else []

@@ -262,6 +262,8 @@ def passage_links(trees, a):
     last_by_lemma = {}
     last_name = {}
     recent_plural = []
+    animate = set()
+    from .roles import is_animate
     for T in trees:
         for i, kind in mentions(T):
             w = T[i]
@@ -272,8 +274,16 @@ def passage_links(trees, a):
                   any(g.form.lower() == "of" for g in T.children(c.i))]
             if of and (w.upos == "NUM" or lem in REST or w.upos == "PRON" and low in REST):
                 a[key] = (w.sent, of[0].i)        # the part points to its whole; the whole is linked in turn
-            elif lem in REST and key not in a and recent_plural:
-                a[key] = recent_plural[-1]
+            elif lem in REST and recent_plural:
+                # "the rest" points to the set last counted, "the others"/"both" to the people last counted
+                people = [k2 for k2 in recent_plural if k2 in animate]
+                things = [k2 for k2 in recent_plural if k2 not in animate]
+                if lem in ("other", "others", "both", "each", "all") and people:
+                    a[key] = people[-1]
+                elif things:
+                    a[key] = things[-1]
+                else:
+                    a[key] = recent_plural[-1]
             elif w.upos == "NOUN" and key not in a:
                 mod = _kind_mod(T, i)
                 if (lem, mod) in last_by_lemma:
@@ -299,6 +309,11 @@ def passage_links(trees, a):
                 if (w.xpos == "NNS" or any(c.upos == "NUM" for c in T.children(i))) and \
                         w.deprel.split(":")[0] not in ("nmod", "obl", "iobj"):
                     recent_plural.append(key)      # sets that were counted, not receivers ("to each of the students")
+                    try:
+                        if is_animate(T, i):
+                            animate.add(key)
+                    except Exception:
+                        pass
     return a
 
 
