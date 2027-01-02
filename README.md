@@ -1,5 +1,7 @@
 # PenLogic
 
+[Transferring noun categories to verbs and following user rules](RELATION-TRANSFER.md)
+
 [Learning from Glimmer weights and new examples](GLIMMER.md)
 
 [Offline reading, writing and chat setup](OPEN-CHAT.md)
