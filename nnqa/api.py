@@ -127,6 +127,7 @@ def factoid_core(q):
     F.featurize(q, cl, hits, subj, leads)
     for c in cl:
         c.feats["q_lower"] = getattr(q, "_lower", 0.0)
+        c.feats["q_style"] = getattr(q, "_style", 0.0)
     # first pass ranks, then supporting-evidence search for the leaders, then the final rank
     for c in cl:
         c.feats["z"] = rank.zscore({k: v for k, v in c.feats.items() if not k.startswith(("ev_", "fr_"))}, "cand1" if "cand1" in rank.model() else "cand")
@@ -252,7 +253,8 @@ def factoid(q, want_cands=False):
     if want_cands:
         res["_cands"] = cl
         res["_conf"] = conf
-    if conf < rank.threshold("factoid_" + q.atype, rank.threshold("factoid", 0.5)):
+    key = ("factoid_pub_" if getattr(q, "_style", 0.0) > 0.5 else "factoid_") + q.atype
+    if conf < rank.threshold(key, rank.threshold("factoid_" + q.atype, rank.threshold("factoid", 0.5))):
         r = refuse("factoid", "low confidence", conf, {"best_guess": top.text})
         if want_cands:
             r["_cands"] = cl
@@ -1368,9 +1370,12 @@ def truecase(question):
 
 def answer(question, options=None):
     lower = 0.0 if re.search(r"[A-Z]", question.strip()[1:]) else 1.0
+    from . import style as ST
+    qstyle = ST.prob(question, rank.model())
     question = truecase(question)
     q = classify(question)
     q._lower = lower
+    q._style = qstyle
     if options:
         q.options = list(options)
         q.qclass = "choice"
