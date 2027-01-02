@@ -4,6 +4,26 @@ The solver in `arcsolve/` is plain Python (standard library only). No neural net
 point. It sees the demonstration pairs and the test inputs, never the test outputs. How the parts fit
 together, and the failure taxonomy that guided the work, are in [ARC-MAP.md](ARC-MAP.md).
 
+## Round 5 (no freeze: no candidate beat freeze-4 on both the proxy and blind set 3)
+
+Blind set 3: 31 generators in 11 families (20 combine 2-3 concepts), written by a separate agent, 372 tasks.
+All at 6 CPU-s (holdout) and 2 CPU-s (blind), pass@2.
+
+| Candidate | What changed | Blind set 3 | ARC-AGI-1 holdout raw / proxy | ARC-AGI-2-only holdout raw / proxy |
+|---|---|---:|---:|---:|
+| freeze-4 | baseline | 107 (28.8%) | 48 / 36.8% | 3 / 2.1% |
+| F5 | switch (contextual rule selection), marker moves, mirrored copies, lean indicators, conditional priors (1,339 verified traces) | 107 | 47 / 36.6% | 3 / 2.1% |
+| F5 without conditional priors | ablation | 104 | 48 / 36.1% | 4 / 2.1% |
+| F5 + ICL programs (icl-freeze-4) | library program search with our transforms | 107 | 48 / 36.6% | 4 / 2.1% |
+| F5 + ICL programs (icl-freeze-5) | same on API v1.5 | 108 | 48 / 36.6% | 3 / 2.1% |
+| F5 with switch off | ablation | 109 | 48 / 36.6% | 3 / 2.1% |
+| F6 | switch off, priors from 3,105 verified traces (+ RE-ARC, BARC, 10,698 GPU-searched tasks) | 108 | 48 / 36.1% | 3 / 2.1% |
+
+Reading: the round-5 mechanisms solve the development tasks they target (e.g. 760b3cac through the switch)
+but do not move the held-out measures; the extra ARC-AGI-2 holdout solves from the ICL route and the
+ablation fail leave-one-demo-out. More training data for the search-order priors (RE-ARC, BARC, GPU traces)
+did not help either. Freeze-4 remains the best version.
+
 ## Sealed scores so far (each scored once by the main session, totals only)
 
 | Tag | ARC-AGI-1 evaluation, pass@2 (first) | ARC-AGI-2 evaluation | ARC-AGI-1 proxy at freeze |
