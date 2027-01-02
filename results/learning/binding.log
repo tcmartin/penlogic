@@ -1,0 +1,9 @@
+scanned 13 elapsed 3.82
+scanned 26 elapsed 7.12
+scanned 39 elapsed 10.83
+scanned 52 elapsed 14.14
+top [(0.714181661605835, 23, 19), (0.5935121178627014, 23, 10), (0.584028422832489, 27, 17), (0.5678572058677673, 35, 16), (0.551197350025177, 23, 31)] median (0.031200960278511047, 33, 17) bottom (-0.39183682203292847, 27, 25)
+high same 1024 swapped keys 0 of 1024
+middle same 166 swapped keys 29 of 1024
+low same 0 swapped keys 39 of 1024
+complete 23.3
