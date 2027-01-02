@@ -1,0 +1,8 @@
+{"files": 2097, "unique_files": 2000, "funcs": 4009, "kept": 40, "dup": 3965, "contam_name": 3, "contam_body": 0, "contam_text": 1} 45
+{"files": 4147, "unique_files": 4000, "funcs": 7848, "kept": 79, "dup": 7755, "contam_name": 11, "contam_body": 1, "contam_text": 2} 102
+{"files": 6158, "unique_files": 6000, "funcs": 9988, "kept": 160, "dup": 9806, "contam_name": 18, "contam_body": 2, "contam_text": 2} 157
+{"files": 8174, "unique_files": 8000, "funcs": 12866, "kept": 177, "dup": 12659, "contam_name": 26, "contam_body": 2, "contam_text": 2} 204
+{"files": 10174, "unique_files": 10000, "funcs": 14464, "kept": 177, "dup": 14257, "contam_name": 26, "contam_body": 2, "contam_text": 2} 253
+{"files": 15399, "unique_files": 12000, "funcs": 19190, "kept": 529, "dup": 18623, "contam_name": 34, "contam_body": 2, "contam_text": 2} 382
+{"files": 20006, "unique_files": 14000, "funcs": 22583, "kept": 658, "dup": 21879, "contam_name": 41, "contam_body": 3, "contam_text": 2} 442
+FINAL {"files": 25220, "unique_files": 15597, "funcs": 24575, "kept": 1524, "dup": 22993, "contam_name": 51, "contam_body": 5, "contam_text": 2} 590

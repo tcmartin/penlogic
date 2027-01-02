@@ -1,0 +1,149 @@
+              12 fail retrieval-stdlib sorted
+              14 fail search (arg0 * math.lcm(arg1, arg2))
+              17 PASS retrieval-corpus mbpp-train/716
+              18 PASS search ''.join(x for x in arg0 if (x not in arg1))
+              20 fail search (arg0 != 0)
+              57 fail sketch-first first[value]:(el < pos)|321
+              59 fail search (1 + (2 << arg0))
+              63 fail search len(str(max(arg0)))
+              64 PASS search sorted(arg0, key=lambda x: x[-1])
+              68 PASS retrieval-corpus humaneval/HumanEval/57
+              69 fail retrieval-corpus mbpp-train/878
+              71 PASS retrieval-corpus mbpp-train/516
+              72 fail search (arg0 != 0)
+              77 fail search (arg0 == 0)
+              79 PASS retrieval-template1 mbpp-train/964
+              80 fail search (arg0 * (arg0 | 2))
+              82 fail search (math.log(arg0) ** arg0)
+              85 fail retrieval-template2 mbpp/82
+              87 ----  
+              90 PASS search2 max(len(x) for x in arg0)
+              91 PASS search (arg1 in str(arg0))
+              92 fail search (arg0 != 0)
+              93 PASS search (arg0 ** arg1)
+              94 fail search arg0[-1][0]
+              95 fail search min(max(arg0))
+              96 fail retrieval-stdlib oct
+              98 PASS search (math.prod(arg0) / len(arg0))
+              99 PASS search bin(arg0)[2:]
+             100 fail search (2 + (arg0 / 1))
+             101 fail search (len(arg0) - arg1)
+             102 PASS retrieval-corpus mbpp/411
+             103 fail search (arg0 + arg1)
+             106 PASS search (arg1 + tuple(arg0))
+             108 PASS retrieval-stdlib heapq.merge
+             109 fail search (int(arg0) % arg1)
+             113 fail retrieval-corpus mbpp/92
+             115 fail search (2 == len(arg0[1:]))
+             117 fail sketch-first first[value]:(3 < pos)|[(3.0, 4.0), (1.0, 26.45), (7.32, 8.0), (4.0, 8.0)]
+             118 PASS search arg0.split()
+             120 fail search sum(list(range(sum(x[0] for x in arg0))))
+             126 fail retrieval-template2 mbpp-train/851
+             128 fail search sorted(arg1.split(), reverse=True)[:arg0]
+             129 fail search (0 not in arg0[0])
+             130 fail search arg0[-1]
+             131 fail search arg0
+             138 fail search (arg0 != 0)
+             139 ----  
+             141 PASS search sorted(arg0)
+             142 fail sketch-run run:(2 < x)
+             143 fail search arg0[0][1:][0]
+             161 PASS search sorted((set(arg0) ^ set(arg1)))
+             164 fail retrieval-stdlib math.isclose
+             165 fail retrieval-corpus mbpp-train/776
+             166 fail sketch-fold fold[1]:abs((acc ^ x))
+             171 fail search (arg0 * arg0)
+             172 PASS search arg0.count('std')
+             223 fail retrieval-corpus mbpp-train/550
+             226 PASS search arg0[::2]
+             229 ----  
+             230 PASS search arg1.join(arg0.split())
+             232 PASS retrieval-stdlib heapq.nlargest
+             233 PASS retrieval-template1 mbpp-train/574
+             235 fail retrieval-template1 mbpp-train/957
+             238 fail search len((arg0 + arg0))
+             244 fail search (arg0 + (arg0 / arg0))
+             246 PASS search math.sqrt(arg0)
+             247 fail retrieval-corpus mbpp-train/548
+             248 PASS retrieval-corpus mbpp-train/704
+             249 PASS search [x for x in arg0 if (x in arg1)]
+             251 fail sketch-first first[value]:(2 < pos)|['c', 'Red', 'c', 'Green', 'c', 'Black']
+             253 fail search (2 % len(arg0))
+             255 fail search [tuple(arg0)[i:i + arg1] for i in range(0, len(tuple(arg0)), arg1)]
+             256 fail search len(str((-arg0)))
+             257 PASS search (arg1, arg0)
+             261 fail sketch-scan scan[1]:(2 + (x % acc))
+             264 fail retrieval-stdlib calendar.format
+             265 PASS search [arg0[i::arg1] for i in range(arg1)]
+             266 PASS retrieval-template1 mbpp-train/535
+             268 fail search (1 + (math.factorial(arg0) ** 2))
+             269 PASS search2 sum(ord(x) for x in arg0)
+             271 PASS retrieval-template1 mbpp-train/549
+             272 PASS retrieval-corpus mbpp/424
+             273 fail sketch-first first[value]:(el <= pos)|(8, -1, -13)
+             277 ----  
+             278 PASS search (len(arg0) - 2)
+             279 fail retrieval-template1 mbpp-train/641
+             281 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_ven
+             282 fail sketch-scan scan[1]:(acc % (-x))
+             290 fail search (3, max(arg0))
+             293 ----  
+             296 fail retrieval-stdlib collections.Counter
+             297 ----  
+             299 ----  
+             300 fail retrieval-corpus mbpp-train/545
+             301 fail search (2 + len(arg0))
+             305 PASS search tuple(arg0[0].split())
+             306 fail sketch-first first[value]:(arg3 < pos)|11
+             308 fail sketch-first first[value]:(el == pos)|[60, 54, 50]
+             309 PASS retrieval-corpus mbpp-train/924
+             310 PASS retrieval-corpus mbpp-train/538
+             311 fail search (arg0 | (arg0 + 2))
+             388 fail search len(list(range(2, arg0)))
+             390 fail sketch-first first[value]:(el < pos)|['temp1', 'temp2', 'temp3', 'temp4']
+             391 fail sketch-first first[value]:(len(el) == pos)|[{'S001': {'Adina Park': 85}}, {'S002': {'Leyton M
+             392 fail search int((arg0 * math.log10(arg0)))
+             395 fail retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/accelerate/comm
+             398 ----  
+             405 PASS retrieval-corpus mbpp-train/808
+             407 fail search int(str(arg0)[::-1])
+             408 fail sketch-first first[value]:(el < pos)|[[1, 2], [1, 4]]
+             409 fail search max(min(arg0))
+             411 PASS retrieval-corpus mbpp/102
+             413 fail search [x[0] for x in arg0]
+             414 PASS retrieval-corpus mbpp-train/942
+             415 PASS retrieval-corpus mbpp-train/922
+             417 fail sketch-first first[value]:(2 < pos)|[('x', 'y', 'z'), ('w', 't')]
+             420 fail retrieval-template1 mbpp-train/555
+             421 ----  
+             422 fail search ((arg0 * arg0) + statistics.mean(list(range(arg0))))
+             424 PASS retrieval-corpus mbpp/272
+             426 PASS retrieval-corpus mbpp-train/554
+             427 PASS retrieval-corpus mbpp-train/928
+             428 PASS retrieval-corpus mbpp-train/516
+             433 fail search (arg1 < arg0[0])
+             434 fail retrieval-corpus mbpp/454
+             435 fail search len(str(arg0))
+             436 PASS search [x for x in arg0 if (x <= 2)]
+             437 PASS retrieval-template1 mbpp/226
+             438 fail search (len(arg0) // 2)
+             442 fail retrieval-template1 mbpp-train/530
+             445 fail sketch-first first[value]:(sum(el) < pos)|((6, 21), (12, 45), (2, 9), (7, 30))
+             447 PASS retrieval-template1 mbpp-train/8
+             448 fail retrieval-corpus mbpp/264
+             450 fail search (arg0 + arg0)[arg1:]
+             451 PASS retrieval-corpus mbpp-train/800
+             454 PASS search ('z' in arg0)
+             455 fail retrieval-template1 mbpp-train/762
+             456 PASS search [x[::-1] for x in arg0]
+             457 PASS retrieval-stdlib min
+             458 PASS search (arg0 * arg1)
+             459 PASS search ''.join(x for x in arg0 if x.islower())
+             462 ----  
+             463 fail sketch-first first[value]:(el == pos)|112
+             465 ----  
+             468 fail sketch-first first[value]:(el < pos)|3000
+             470 PASS search tuple([x + y for x, y in zip(arg0, arg0[1:])])
+             473 fail search set(sorted(arg0)[:-1])
+             479 fail search math.gcd(arg0, 2)
+mbpp dev: pass@1 54/148 = 0.365; abstained 11

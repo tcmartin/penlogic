@@ -1,0 +1,11 @@
+documents 60221 words 21437 pairs 431099
+weight 0.0: dev mean AUC 0.8781 over 231 tasks
+weight 0.02: dev mean AUC 0.8987 over 231 tasks
+weight 0.05: dev mean AUC 0.8960 over 231 tasks
+weight 0.1: dev mean AUC 0.8942 over 231 tasks
+weight 0.3: dev mean AUC 0.8875 over 231 tasks
+iteration 1 words 23923
+iteration 2 words 23923
+iteration 3 words 23923
+iteration 4 words 23923
+pairs 74136 fragments 43967

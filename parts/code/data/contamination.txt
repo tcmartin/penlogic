@@ -1,0 +1,20 @@
+files parsed: 12245
+indexed functions: 996
+name collisions with benchmark function names: 5
+  unique (humaneval HumanEval/34) in /usr/lib/python3.12/enum.py
+  add (humaneval HumanEval/85) in /usr/lib/python3.12/operator.py
+  next_power_of_2 (mbpp 167) in /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/torch/_inductor/runtime/runtime_utils.py
+  find (mbpp 292) in /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/geometry/util.py
+  all_unique (mbpp 281) in /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py
+functions sharing an 8-word phrase with a benchmark description: 10
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/torch/_inductor/runtime/runtime_utils.py', 'next_power_of_2', '167', 'power of 2 greater than or equal to')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/multipledispatch/utils.py', 'groupby', 'HumanEval/78', '1 2 3 4 5 6 7 8')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/polys/matrices/dense.py', 'ddm_idet', 'HumanEval/78', '2 3 4 5 6 7 8 9')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py', 'interleave_evenly', 'HumanEval/78', '1 2 3 4 5 6 7 8')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py', 'split_at', 'HumanEval/110', 'there is no limit on the number of')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py', 'split_before', 'HumanEval/78', '0 1 2 3 4 5 6 7')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py', 'split_after', 'HumanEval/78', '0 1 2 3 4 5 6 7')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py', 'split_when', 'HumanEval/110', 'there is no limit on the number of')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/setuptools/_vendor/more_itertools/more.py', 'make_decorator', 'HumanEval/78', '0 1 2 3 4 5 6 7')
+  ('/srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/scipy/sparse/_construct.py', 'matrix_transpose', 'HumanEval/78', '1 2 3 4 5 6 7 8')
+removed 10 functions with phrase overlap; final index 986

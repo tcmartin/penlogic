@@ -1,0 +1,12 @@
+harvest: 275/528 tasks have a verified program; 147 documents written; 79 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 184, 'retrieval': 65, 'sketch-first': 10, 'sketch-run': 5, 'sketch-next': 4, 'sketch-fold': 3, 'sketch-prev': 2, 'sketch-scan': 1, 'recurrence': 1}
+TD over 6558 episodes; 90 operations with values
+  highest: [('counter', 0.92), ('hof:sortkey', 0.482), ('isdigit', 0.419), ('join', 0.355), ('findall', 0.354), ('in', 0.354), ('tuple', 0.313), ('indexof', 0.242), ('lt', 0.21), ('hof:map', 0.205)]
+  lowest:  [('ceil', 0.012), ('rshift', 0.012), ('median', 0.008), ('swapcase', 0.006), ('any', 0.003), ('not', 0.0), ('isspace', 0.0), ('ifelse', 0.0)]
+  sketch families: {'fold': 0.176, 'run': 0.145, 'scan': 0.032, 'next': 0.013, 'prev': 0.007, 'first': 0.0}
+  cost changes: {'len': 2, 'mul': 2, 'pow': 2, 'add': 2, 'sqrt': 3, 'not': 2, 'chr': 3, 'rshift': 3, 'round': 2, 'bin': 3, 'log10': 3, 'log2': 3, 'ceil': 3, 'log': 3, 'and': 2, 'isdigit': 1, 'swapcase': 3, 'indexof': 1, 'any': 3, 'ord': 3, 'isspace': 3, 'median': 3, 'hof:sortkey': 1, 'counter': 1, 'ifelse': 3}
+TD over 7464 episodes; 66 operations with values
+  highest: [('hof:sortkey', 0.513), ('tuple', 0.462), ('join', 0.367), ('in', 0.249), ('lcm', 0.241), ('Tuple', 0.228), ('hof:map', 0.195), ('upper', 0.173), ('indexof', 0.17), ('sorted', 0.145)]
+  lowest:  [('and', 0.034), ('sqrt', 0.034), ('mod', 0.033), ('floordiv', 0.03), ('sub', 0.029), ('band', 0.027), ('ceil', 0.021), ('rshift', 0.019)]
+  sketch families: {'scan': 0.525, 'next': 0.076, 'run': 0.076, 'fold': 0.041, 'first': 0.033, 'prev': 0.025}
+  cost changes: {'band': 3, 'sub': 2, 'rshift': 3, 'floordiv': 2, 'lcm': 1, 'ceil': 3, 'hof:sortkey': 1}

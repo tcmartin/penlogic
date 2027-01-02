@@ -1,0 +1,42 @@
+{
+ "pydocs": {
+  "read": 5162,
+  "kept": 5034,
+  "dup": 127,
+  "dropped_shingle": 1
+ },
+ "conala": {
+  "read": 593891,
+  "kept": 15952,
+  "dup": 2225,
+  "dropped_shingle": 9,
+  "low_prob": 575705
+ },
+ "apps": {
+  "read": 5000,
+  "kept": 4939,
+  "dropped_shingle": 58,
+  "dup": 1,
+  "dropped_text": 2
+ },
+ "codecontests": {
+  "read": 2736,
+  "no_python3": 1070,
+  "dup": 7,
+  "kept": 1655,
+  "dropped_shingle": 4
+ },
+ "codesearchnet": {
+  "read": 412178,
+  "method": 239566,
+  "kept": 122218,
+  "too_long": 34752,
+  "unparsable": 8538,
+  "dropped_name": 853,
+  "no_doc": 3802,
+  "dup": 2291,
+  "dropped_body": 15,
+  "dropped_text": 106,
+  "dropped_shingle": 37
+ }
+}

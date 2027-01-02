@@ -1,0 +1,15 @@
+tasks 141
+answer always:        answered 141, correct 54, precision 0.383
+verifier-gated:       answered 125, correct 48, precision 0.384
+chosen answer flagged by a hard check: wrong 24, right 12
+abstain when flagged: answered 105, correct 42, precision 0.400
+per check, on the chosen answers (wrong flagged / right flagged):
+   crashes on every generated input                        1    0
+   crashes on >20% more inputs than the best candidate     4    1
+   same output for every input                             1    0
+   yes/no task but always the same answer                  0    0
+   output type differs from the example                   11    1
+   violates a property the words predict (p>=0.85)        11    9
+   SMT counterexample to a predicted property              0    0
+   not in the largest behaviour cluster                   34    9
+   fails to load / run                                     3    2

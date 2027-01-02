@@ -1,0 +1,19 @@
+train: tasks 596 right 262
+  threshold 0.00: right/wrong/refused/score (262, 334, 0, -406)
+  threshold 0.50: right/wrong/refused/score (182, 61, 353, 60)
+  threshold 0.67: right/wrong/refused/score (133, 25, 438, 83)
+  threshold 0.75: right/wrong/refused/score (109, 14, 473, 81)
+    src_mined              -2.782
+    src_recurrence         +1.851
+    clu_log                +1.818
+    bias                   -1.477
+    sim                    +1.354
+    src_sketch             -1.304
+    pos_sens               +0.937
+    log_ncands             -0.874
+    magic                  -0.871
+    src_search             +0.630
+    const_idx              +0.592
+    score                  +0.296
+    flagged                -0.263
+    src_retrieval          -0.262

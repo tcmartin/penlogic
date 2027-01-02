@@ -1,0 +1,16 @@
+{"tried": 45, "roundtrip_fail": 7, "no_tests": 8, "kept": 30}
+{"tried": 45, "roundtrip_fail": 7, "no_tests": 8, "kept": 30}
+harvest: 24/30 tasks have a verified program; 24 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 8, 'learned': 7, 'sketch-first': 5, 'retrieval': 4}
+learned sketches 240
+pass 1: new tasks 30, newly verified 24, documents 319, sketches 240
+{"tried": 44, "roundtrip_fail": 8, "no_tests": 6, "kept": 30}
+harvest: 25/30 tasks have a verified program; 25 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 10, 'sketch-first': 9, 'learned': 4, 'retrieval': 2}
+learned sketches 249
+pass 2: new tasks 30, newly verified 25, documents 344, sketches 249
+{"tried": 45, "roundtrip_fail": 6, "no_tests": 9, "kept": 30}
+harvest: 28/30 tasks have a verified program; 28 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'sketch-first': 11, 'search': 9, 'learned': 5, 'retrieval': 3}
+learned sketches 252
+pass 3: new tasks 30, newly verified 28, documents 372, sketches 252

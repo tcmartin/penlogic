@@ -1,0 +1,11 @@
+harvest: 449/1004 tasks have a verified program; 292 documents written; 100 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 286, 'retrieval': 96, 'sketch-first': 27, 'sketch-run': 14, 'sketch-next': 8, 'sketch-prev': 7, 'sketch-fold': 6, 'learned': 3, 'recurrence': 1, 'sketch-scan': 1}
+learned sketches 220
+harvest: 9/77 tasks have a verified program; 3 documents written; 1 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'mined': 4, 'search': 3, 'learned': 2}
+learned sketches 223
+pass 1: new verified 3, documents 295
+harvest: 9/77 tasks have a verified program; 3 documents written; 1 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'mined': 4, 'search': 3, 'learned': 2}
+learned sketches 223
+pass 2: new verified 3, documents 298

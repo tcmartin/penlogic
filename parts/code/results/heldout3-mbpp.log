@@ -1,0 +1,110 @@
+              11 PASS retrieval-corpus mbpp/18
+              16 PASS retrieval-stdlib str.islower
+              19 fail search (0 in arg0)
+              56 fail search (arg0 == 0)
+              58 fail search (arg1 < arg0)
+              61 fail retrieval-stdlib operator.length_hint
+              62 PASS search min(arg0)
+              65 fail search len(str(arg0)[1:])
+              66 fail search abs(sum(arg0))
+              67 fail search math.factorial(arg0)
+              70 fail search (2 == len(arg0))
+              74 PASS search (arg0 == sorted(arg0, reverse=True))
+              75 fail search [min(arg0)]
+              83 fail sketch-first first[value]:(2 < pos)|'f'
+              84 fail search (1 + (arg0 / 2))
+              86 fail recurrence recurrence((1, 1, 0, 1), 1, (0, 1, 4, 4), 0)
+              88 PASS search dict(collections.Counter(arg0))
+              89 PASS search len(list(range(1, arg0)))
+              97 PASS search dict(collections.Counter([y for x in arg0 for y in x]))
+             104 PASS retrieval-corpus mbpp-train/569
+             105 PASS search sum(arg0)
+             111 fail search [statistics.median(x) for x in arg0][1:]
+             116 PASS retrieval-corpus mbpp-train/673
+             119 fail search max(arg0)
+             123 fail search ((arg0 + math.log2(arg0)) // 2)
+             124 ----  
+             125 fail search (2 + arg0.count(max(arg0)))
+             127 PASS search (arg0 * arg1)
+             132 PASS search ''.join(arg0)
+             133 fail search (2 * (-sum(arg0)))
+             135 PASS retrieval-template2 mbpp/279
+             137 fail search (statistics.mean(arg0) / max(arg0))
+             140 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/numpy/ma/extras
+             145 PASS retrieval-corpus mbpp-train/588
+             160 fail search (arg0, (arg2 % arg1))
+             162 fail search2 (arg0 + (arg0 / 1))
+             163 fail search (arg1 * arg1)
+             167 fail retrieval-stdlib math.exp2
+             168 PASS search arg0.count(arg1)
+             170 PASS retrieval-corpus mbpp-train/649
+             222 fail search all(arg0)
+             224 fail search int((arg0 == 2))
+             227 PASS retrieval-stdlib min
+             228 PASS retrieval-template1 mbpp-train/884
+             234 fail retrieval-template1 mbpp/266
+             237 PASS search dict(collections.Counter([tuple(sorted(x)) for x in arg0]))
+             239 fail sketch-prev prev[arg0]:(num <= arg1)
+             240 PASS search (arg0[:-1] + arg1)
+             242 PASS search len(arg0)
+             245 fail sketch-first first[value]:(el < pos)|194
+             250 PASS search arg0.count(arg1)
+             252 fail search2 (arg0, (1 - arg0))
+             259 ----  
+             260 fail retrieval-corpus mbpp-train/529
+             262 ----  
+             267 fail sketch-next next[arg0 + 1]:(2 == len(str(num)))
+             270 fail search (sum(arg0) - len(str(arg0)))
+             274 PASS search ((2 ** arg0) // 2)
+             276 fail retrieval-template1 mbpp-train/574
+             280 ----  
+             283 fail search (arg0 != 0)
+             284 fail search (arg0[0] < arg1)
+             285 PASS search (2 != len(arg0))
+             286 fail sketch-fold fold[0]:(acc + max(x, 0))
+             287 fail retrieval-template1 mbpp-train/962
+             291 fail search (arg0 ** arg1)
+             292 fail retrieval-stdlib math.remainder
+             294 fail search (len(arg0) - 1)
+             295 PASS retrieval-corpus mbpp-train/541
+             304 fail sketch-fold fold[first]:len(list(range(x))[acc:])
+             307 ----  
+             312 fail search (arg1 + (math.log(arg0) ** arg1))
+             389 fail retrieval-template2 mbpp/268
+             393 fail retrieval-corpus mbpp/290
+             394 fail search (2 == len(arg0))
+             396 fail sketch-first first[value]:(3 < pos)|'Valid'
+             397 fail search (arg1 % arg2)
+             399 PASS search tuple((x ^ y) for x, y in zip(arg0, arg1))
+             400 fail search len(arg0[1:])
+             401 ----  
+             404 PASS retrieval-corpus mbpp-train/970
+             406 PASS retrieval-corpus mbpp-train/768
+             410 fail search (2 + (len(arg0) % 2))
+             412 PASS retrieval-template1 mbpp-train/824
+             418 PASS retrieval-stdlib max
+             419 fail retrieval-stdlib str.rjust
+             425 fail search (arg1 + 2)
+             429 fail sketch-first first[value]:(pos in arg0)|(0, 0, 2, 1)
+             430 fail search (2 - (arg2 * 100))
+             431 fail search all(arg0)
+             432 PASS search ((arg0 + arg1) / 2)
+             439 PASS retrieval-corpus mbpp-train/673
+             440 ----  
+             441 PASS retrieval-template1 mbpp-train/535
+             443 PASS search min(arg0)
+             444 ----  
+             446 fail search (len(arg0) - len(arg1))
+             452 fail search (0 / (arg0 - arg1))
+             453 fail retrieval-corpus mbpp/235
+             460 PASS retrieval-template1 mbpp-train/893
+             461 fail search list(range(len(arg0))).count(2)
+             464 ----  
+             471 fail search (arg0[0] // arg1)
+             472 fail search (1 in arg0)
+             474 PASS retrieval-stdlib str.replace
+             475 ----  
+             476 PASS search (max(arg0) + min(arg0))
+             477 PASS search arg0.lower()
+             478 PASS search2 ''.join(x for x in arg0 if x.isupper())
+mbpp heldout: pass@1 40/109 = 0.367; abstained 10

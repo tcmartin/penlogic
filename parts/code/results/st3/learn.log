@@ -1,0 +1,16 @@
+harvest: 44/100 tasks have a verified program; 44 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 36, 'retrieval': 4, 'sketch-first': 4}
+TD over 773 episodes; 25 operations with values
+  highest: [('Name', 0.778), ('add', 0.303), ('Attribute', 0.169), ('str', 0.144), ('list', 0.117), ('slice', 0.107), ('div', 0.104), ('Slice', 0.104), ('max', 0.089), ('mod', 0.077)]
+  lowest:  [('set', 0.031), ('int', 0.028), ('sub', 0.028), ('eq', 0.021), ('pow', 0.014), ('mul', 0.002), ('ne', 0.001), ('le', 0.0)]
+  sketch families: {'scan': 1.0, 'fold': 0.151, 'run': 0.042, 'first': 0.036, 'prev': 0.0}
+  cost changes: {'len': 2, 'sub': 2, 'int': 2, 'eq': 2, 'set': 2, 'ne': 2, 'mul': 2, 'pow': 2, 'le': 2}
+round 0 learned
+harvest: 44/100 tasks have a verified program; 44 documents written; 0 MBPP programs passed the asserts but disagreed with the reference
+  sources of the kept programs: {'search': 36, 'retrieval': 4, 'sketch-first': 4}
+TD over 773 episodes; 25 operations with values
+  highest: [('Name', 0.778), ('add', 0.303), ('Attribute', 0.169), ('str', 0.144), ('list', 0.117), ('slice', 0.107), ('div', 0.104), ('Slice', 0.104), ('max', 0.089), ('mod', 0.077)]
+  lowest:  [('set', 0.031), ('int', 0.028), ('sub', 0.028), ('eq', 0.021), ('pow', 0.014), ('mul', 0.002), ('ne', 0.001), ('le', 0.0)]
+  sketch families: {'scan': 1.0, 'fold': 0.151, 'run': 0.042, 'first': 0.036, 'prev': 0.0}
+  cost changes: {'len': 2, 'sub': 2, 'int': 2, 'eq': 2, 'set': 2, 'ne': 2, 'mul': 2, 'pow': 2, 'le': 2}
+round 1 learned

@@ -1,0 +1,5000 @@
+{
+ "experts": [
+  {
+   "layer": 0,
+   "expert": 205,
+   "code_pref_z": 2.68,
+   "triggers": [
+    "delimited",
+    "sensitive",
+    "bitonic",
+    "brace",
+    "hit",
+    "delimeter"
+   ],
+   "promotes": [
+    "values",
+    "isdigit",
+    "log10",
+    "log2",
+    "log"
+   ]
+  },
+  {
+   "layer": 0,
+   "expert": 184,
+   "code_pref_z": 2.45,
+   "triggers": [
+    "sublist",
+    "classname",
+    "ugly",
+    "numb",
+    "repeating",
+    "rgb"
+   ],
+   "promotes": [
+    "list",
+    "listwrap",
+    "str",
+    "indexof",
+    "lower"
+   ]
+  },
+  {
+   "layer": 0,
+   "expert": 199,
+   "code_pref_z": 2.41,
+   "triggers": [
+    "without",
+    "before",
+    "met",
+    "after",
+    "matrice",
+    "mutiple"
+   ],
+   "promotes": [
+    "band",
+    "int",
+    "hof:any",
+    "any",
+    "indexof"
+   ]
+  },
+  {
+   "layer": 0,
+   "expert": 70,
+   "code_pref_z": 2.06,
+   "triggers": [
+    "lucid",
+    "lambda",
+    "minu",
+    "str",
+    "samepattern",
+    "classe"
+   ],
+   "promotes": [
+    "gcd",
+    "hof:filtertuple",
+    "hof:maptuple",
+    "pair",
+    "tuple"
+   ]
+  },
+  {
+   "layer": 0,
+   "expert": 63,
+   "code_pref_z": 1.9,
+   "triggers": [
+    "whose",
+    "summation",
+    "th",
+    "whassup",
+    "transform",
+    "attribute"
+   ],
+   "promotes": [
+    "endswith",
+    "join",
+    "hof:joinmap",
+    "hof:joinfilter",
+    "sub"
+   ]
+  },
+  {
+   "layer": 0,
+   "expert": 84,
+   "code_pref_z": 1.85,
+   "triggers": [
+    "sublist",
+    "hsv",
+    "spl",
+    "heapq",
+    "cr",
+    "push"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "lcm",
+    "isdigit",
+    "startswith"
+   ]
+  },
+  {
+   "layer": 1,
+   "expert": 210,
+   "code_pref_z": 5.28,
+   "triggers": [
+    "indexe",
+    "index",
+    "true",
+    "false",
+    "order",
+    "ordered"
+   ],
+   "promotes": [
+    "mean",
+    "keys",
+    "title",
+    "first",
+    "drop"
+   ]
+  },
+  {
+   "layer": 1,
+   "expert": 120,
+   "code_pref_z": 3.63,
+   "triggers": [
+    "wordz",
+    "couple",
+    "thet",
+    "kth",
+    "ln",
+    "more"
+   ],
+   "promotes": [
+    "repeat",
+    "mul",
+    "bin",
+    "str",
+    "neg"
+   ]
+  },
+  {
+   "layer": 1,
+   "expert": 32,
+   "code_pref_z": 3.46,
+   "triggers": [
+    "shuffle",
+    "input",
+    "item",
+    "search",
+    "pattern",
+    "mul"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "values",
+    "mean",
+    "list"
+   ]
+  },
+  {
+   "layer": 1,
+   "expert": 176,
+   "code_pref_z": 2.74,
+   "triggers": [
+    "denominator",
+    "system",
+    "way",
+    "first",
+    "addition",
+    "name"
+   ],
+   "promotes": [
+    "count",
+    "indexof",
+    "first",
+    "getkey",
+    "index"
+   ]
+  },
+  {
+   "layer": 1,
+   "expert": 135,
+   "code_pref_z": 2.73,
+   "triggers": [
+    "ab",
+    "abed",
+    "char",
+    "ctr",
+    "recursion",
+    "th"
+   ],
+   "promotes": [
+    "abs",
+    "oct",
+    "count",
+    "ceil",
+    "title"
+   ]
+  },
+  {
+   "layer": 1,
+   "expert": 80,
+   "code_pref_z": 2.3,
+   "triggers": [
+    "dealnnoy",
+    "aaaaaxa",
+    "assert",
+    "recur",
+    "pos",
+    "ix"
+   ],
+   "promotes": [
+    "add",
+    "concat",
+    "div",
+    "isdigit",
+    "hof:filter"
+   ]
+  },
+  {
+   "layer": 2,
+   "expert": 19,
+   "code_pref_z": 2.69,
+   "triggers": [
+    "baa",
+    "scalene",
+    "balance",
+    "line",
+    "lost",
+    "armstrong"
+   ],
+   "promotes": [
+    "hof:joinmap",
+    "join",
+    "hof:joinfilter",
+    "rangelist",
+    "rangelist2"
+   ]
+  },
+  {
+   "layer": 2,
+   "expert": 136,
+   "code_pref_z": 2.48,
+   "triggers": [
+    "definitely",
+    "end",
+    "perfectly",
+    "such",
+    "come",
+    "everything"
+   ],
+   "promotes": [
+    "list",
+    "listwrap",
+    "or",
+    "title",
+    "concat"
+   ]
+  },
+  {
+   "layer": 2,
+   "expert": 76,
+   "code_pref_z": 2.32,
+   "triggers": [
+    "another",
+    "next",
+    "like",
+    "present",
+    "have",
+    "similar"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "rshift",
+    "sqrt",
+    "lshift"
+   ]
+  },
+  {
+   "layer": 2,
+   "expert": 205,
+   "code_pref_z": 2.16,
+   "triggers": [
+    "state",
+    "accept",
+    "considered",
+    "type",
+    "was",
+    "based"
+   ],
+   "promotes": [
+    "rev",
+    "sortedset",
+    "or",
+    "all",
+    "hof:all"
+   ]
+  },
+  {
+   "layer": 2,
+   "expert": 149,
+   "code_pref_z": 2.06,
+   "triggers": [
+    "uranu",
+    "event",
+    "class",
+    "surfacearea",
+    "partition",
+    "according"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "sqrt",
+    "split",
+    "splitby"
+   ]
+  },
+  {
+   "layer": 2,
+   "expert": 78,
+   "code_pref_z": 2.02,
+   "triggers": [
+    "remaining",
+    "dd",
+    "venu",
+    "ks",
+    "pos",
+    "leftover"
+   ],
+   "promotes": [
+    "isspace",
+    "hof:prodof",
+    "prod",
+    "notin",
+    "not"
+   ]
+  },
+  {
+   "layer": 3,
+   "expert": 58,
+   "code_pref_z": 2.26,
+   "triggers": [
+    "magnitude",
+    "score",
+    "factorization",
+    "defined",
+    "value",
+    "polynomial"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "str",
+    "swapcase",
+    "remove"
+   ]
+  },
+  {
+   "layer": 3,
+   "expert": 25,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "ingeger",
+    "where",
+    "st",
+    "beginning",
+    "previou",
+    "ghijklm"
+   ],
+   "promotes": [
+    "str",
+    "gcd",
+    "in",
+    "chr",
+    "hex"
+   ]
+  },
+  {
+   "layer": 3,
+   "expert": 223,
+   "code_pref_z": 2.02,
+   "triggers": [
+    "they",
+    "mango",
+    "radix",
+    "we",
+    "tgst",
+    "recurrence"
+   ],
+   "promotes": [
+    "lower",
+    "int",
+    "mean",
+    "modecount",
+    "mostcommon"
+   ]
+  },
+  {
+   "layer": 3,
+   "expert": 65,
+   "code_pref_z": 1.86,
+   "triggers": [
+    "closest",
+    "fibonacci",
+    "perrin",
+    "partition",
+    "push",
+    "descending"
+   ],
+   "promotes": [
+    "swapcase",
+    "len",
+    "hex",
+    "capitalize",
+    "isupper"
+   ]
+  },
+  {
+   "layer": 3,
+   "expert": 47,
+   "code_pref_z": 1.85,
+   "triggers": [
+    "cylinder",
+    "vice",
+    "tri",
+    "moved",
+    "guarantee",
+    "shuffle"
+   ],
+   "promotes": [
+    "len",
+    "hof:map",
+    "loop",
+    "isdigit",
+    "hof:filter"
+   ]
+  },
+  {
+   "layer": 3,
+   "expert": 221,
+   "code_pref_z": 1.83,
+   "triggers": [
+    "dddddddabc",
+    "url",
+    "boolean",
+    "dddddddabce",
+    "cd",
+    "array"
+   ],
+   "promotes": [
+    "dedup",
+    "set",
+    "setand",
+    "setor",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 4,
+   "expert": 254,
+   "code_pref_z": 3.18,
+   "triggers": [
+    "baa",
+    "aaaaa",
+    "arr",
+    "abcde",
+    "minimun",
+    "array"
+   ],
+   "promotes": [
+    "mostcommon",
+    "modecount",
+    "remove",
+    "replace",
+    "comb"
+   ]
+  },
+  {
+   "layer": 4,
+   "expert": 24,
+   "code_pref_z": 2.9,
+   "triggers": [
+    "nearest",
+    "assert",
+    "input",
+    "fence",
+    "conversion",
+    "eabcd"
+   ],
+   "promotes": [
+    "lower",
+    "isalpha",
+    "log",
+    "log10",
+    "log2"
+   ]
+  },
+  {
+   "layer": 4,
+   "expert": 40,
+   "code_pref_z": 2.62,
+   "triggers": [
+    "inclusive",
+    "rotated",
+    "dll",
+    "closerst",
+    "odd",
+    "ith"
+   ],
+   "promotes": [
+    "dedup",
+    "sublist",
+    "setor",
+    "set",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 4,
+   "expert": 153,
+   "code_pref_z": 2.45,
+   "triggers": [
+    "perrin",
+    "constrain",
+    "lambda",
+    "singleton",
+    "union",
+    "ratio"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "sqrt",
+    "abs",
+    "sub"
+   ]
+  },
+  {
+   "layer": 4,
+   "expert": 248,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "pentagon",
+    "no",
+    "pairwise",
+    "never",
+    "coresspondingnum",
+    "tuplex"
+   ],
+   "promotes": [
+    "isupper",
+    "isalpha",
+    "hof:prodof",
+    "prod",
+    "hex"
+   ]
+  },
+  {
+   "layer": 4,
+   "expert": 137,
+   "code_pref_z": 2.18,
+   "triggers": [
+    "lateralsurface",
+    "lateral",
+    "regardless",
+    "separately",
+    "separate",
+    "before"
+   ],
+   "promotes": [
+    "isalpha",
+    "hex",
+    "find",
+    "evens",
+    "init"
+   ]
+  },
+  {
+   "layer": 5,
+   "expert": 0,
+   "code_pref_z": 3.45,
+   "triggers": [
+    "distance",
+    "till",
+    "fizz",
+    "score",
+    "count",
+    "had"
+   ],
+   "promotes": [
+    "factorial",
+    "lcm",
+    "log",
+    "log2",
+    "log10"
+   ]
+  },
+  {
+   "layer": 5,
+   "expert": 73,
+   "code_pref_z": 2.87,
+   "triggers": [
+    "far",
+    "one",
+    "lessthan",
+    "separately",
+    "out",
+    "down"
+   ],
+   "promotes": [
+    "isalpha",
+    "upper",
+    "sqrt",
+    "sublist",
+    "setand"
+   ]
+  },
+  {
+   "layer": 5,
+   "expert": 16,
+   "code_pref_z": 2.85,
+   "triggers": [
+    "width",
+    "asdfghjkl",
+    "ehllo",
+    "total",
+    "count",
+    "ofway"
+   ],
+   "promotes": [
+    "bor",
+    "floordiv",
+    "remove",
+    "replace",
+    "capitalize"
+   ]
+  },
+  {
+   "layer": 5,
+   "expert": 38,
+   "code_pref_z": 2.45,
+   "triggers": [
+    "out",
+    "supplied",
+    "greater",
+    "fill",
+    "whassup",
+    "overlaping"
+   ],
+   "promotes": [
+    "neg",
+    "sub",
+    "dedup",
+    "setor",
+    "setsub"
+   ]
+  },
+  {
+   "layer": 5,
+   "expert": 231,
+   "code_pref_z": 2.32,
+   "triggers": [
+    "smalest",
+    "xyzxyz",
+    "postive",
+    "indexe",
+    "basi",
+    "bf"
+   ],
+   "promotes": [
+    "upper",
+    "rangelist2",
+    "rangelist",
+    "count",
+    "last"
+   ]
+  },
+  {
+   "layer": 5,
+   "expert": 166,
+   "code_pref_z": 2.21,
+   "triggers": [
+    "may",
+    "xyzxyz",
+    "has",
+    "maximize",
+    "tree",
+    "dnf"
+   ],
+   "promotes": [
+    "upper",
+    "log10",
+    "log",
+    "log2",
+    "find"
+   ]
+  },
+  {
+   "layer": 6,
+   "expert": 45,
+   "code_pref_z": 3.15,
+   "triggers": [
+    "int",
+    "minu",
+    "mean",
+    "max",
+    "constrain",
+    "double"
+   ],
+   "promotes": [
+    "startswith",
+    "endswith",
+    "keys",
+    "round",
+    "round2"
+   ]
+  },
+  {
+   "layer": 6,
+   "expert": 64,
+   "code_pref_z": 2.99,
+   "triggers": [
+    "range",
+    "put",
+    "gregorian",
+    "record",
+    "fix",
+    "pi"
+   ],
+   "promotes": [
+    "float",
+    "or",
+    "mul",
+    "repeat",
+    "max2"
+   ]
+  },
+  {
+   "layer": 6,
+   "expert": 178,
+   "code_pref_z": 2.52,
+   "triggers": [
+    "catalan",
+    "most",
+    "largest",
+    "ehllo",
+    "long",
+    "asdfghjkl"
+   ],
+   "promotes": [
+    "find",
+    "evens",
+    "init",
+    "slice",
+    "take"
+   ]
+  },
+  {
+   "layer": 6,
+   "expert": 219,
+   "code_pref_z": 2.3,
+   "triggers": [
+    "subtract",
+    "less",
+    "sum",
+    "without",
+    "hex",
+    "disjoint"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "dedup",
+    "sublist",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 6,
+   "expert": 159,
+   "code_pref_z": 2.07,
+   "triggers": [
+    "based",
+    "format",
+    "separately",
+    "factorization",
+    "segment",
+    "space"
+   ],
+   "promotes": [
+    "items",
+    "zip",
+    "int",
+    "hof:joinmap",
+    "join"
+   ]
+  },
+  {
+   "layer": 6,
+   "expert": 246,
+   "code_pref_z": 1.99,
+   "triggers": [
+    "rightmost",
+    "inv",
+    "subarray",
+    "closer",
+    "reversed",
+    "equal"
+   ],
+   "promotes": [
+    "find",
+    "upper",
+    "oct",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 7,
+   "expert": 9,
+   "code_pref_z": 2.88,
+   "triggers": [
+    "pairwise",
+    "imagine",
+    "so",
+    "insensitive",
+    "identify",
+    "considered"
+   ],
+   "promotes": [
+    "concat",
+    "add",
+    "sub",
+    "neg",
+    "floordiv"
+   ]
+  },
+  {
+   "layer": 7,
+   "expert": 27,
+   "code_pref_z": 2.79,
+   "triggers": [
+    "fraction",
+    "negative",
+    "made",
+    "baa",
+    "deposit",
+    "hit"
+   ],
+   "promotes": [
+    "bor",
+    "hex",
+    "lower",
+    "any",
+    "hof:any"
+   ]
+  },
+  {
+   "layer": 7,
+   "expert": 69,
+   "code_pref_z": 2.12,
+   "triggers": [
+    "already",
+    "truncate",
+    "aaaaaaa",
+    "th",
+    "rotation",
+    "aaa"
+   ],
+   "promotes": [
+    "items",
+    "hex",
+    "oct",
+    "splitby",
+    "split"
+   ]
+  },
+  {
+   "layer": 7,
+   "expert": 38,
+   "code_pref_z": 2.06,
+   "triggers": [
+    "strlen",
+    "floor",
+    "recur",
+    "circular",
+    "versa",
+    "selecting"
+   ],
+   "promotes": [
+    "chr",
+    "isupper",
+    "islower",
+    "round2",
+    "round"
+   ]
+  },
+  {
+   "layer": 7,
+   "expert": 155,
+   "code_pref_z": 2.01,
+   "triggers": [
+    "spl",
+    "slope",
+    "operator",
+    "tribonacci",
+    "mutiple",
+    "special"
+   ],
+   "promotes": [
+    "values",
+    "gcd",
+    "ord",
+    "div",
+    "keys"
+   ]
+  },
+  {
+   "layer": 7,
+   "expert": 130,
+   "code_pref_z": 1.87,
+   "triggers": [
+    "also",
+    "didn",
+    "parenthese",
+    "cat",
+    "issort",
+    "fibonacci"
+   ],
+   "promotes": [
+    "first",
+    "getkey",
+    "drop",
+    "index",
+    "odds"
+   ]
+  },
+  {
+   "layer": 8,
+   "expert": 122,
+   "code_pref_z": 3.3,
+   "triggers": [
+    "concern",
+    "type",
+    "co",
+    "withp",
+    "entry",
+    "over"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "abs",
+    "ceil",
+    "min2"
+   ]
+  },
+  {
+   "layer": 8,
+   "expert": 175,
+   "code_pref_z": 2.79,
+   "triggers": [
+    "distinct",
+    "adding",
+    "having",
+    "insertion",
+    "elementwise",
+    "extra"
+   ],
+   "promotes": [
+    "add",
+    "concat",
+    "dedup",
+    "setor",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 8,
+   "expert": 167,
+   "code_pref_z": 2.46,
+   "triggers": [
+    "squared",
+    "eeff",
+    "charac",
+    "jerry",
+    "ascii",
+    "flatten"
+   ],
+   "promotes": [
+    "mostcommon",
+    "modecount",
+    "hof:minof",
+    "hof:minkey",
+    "min2"
+   ]
+  },
+  {
+   "layer": 8,
+   "expert": 146,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "except",
+    "sphere",
+    "no",
+    "but",
+    "lamb",
+    "also"
+   ],
+   "promotes": [
+    "capitalize",
+    "rangelist",
+    "rangelist2",
+    "isalpha",
+    "abs"
+   ]
+  },
+  {
+   "layer": 8,
+   "expert": 27,
+   "code_pref_z": 2.16,
+   "triggers": [
+    "single",
+    "intersperse",
+    "eabcd",
+    "eabcdzzzz",
+    "adb",
+    "dbc"
+   ],
+   "promotes": [
+    "mod",
+    "factorial",
+    "isalpha",
+    "all",
+    "hof:all"
+   ]
+  },
+  {
+   "layer": 8,
+   "expert": 42,
+   "code_pref_z": 1.9,
+   "triggers": [
+    "shining",
+    "hungry",
+    "help",
+    "heapq",
+    "cheap",
+    "sery"
+   ],
+   "promotes": [
+    "in",
+    "hof:filter",
+    "ifelse",
+    "mul",
+    "repeat"
+   ]
+  },
+  {
+   "layer": 9,
+   "expert": 204,
+   "code_pref_z": 3.0,
+   "triggers": [
+    "record",
+    "represented",
+    "performing",
+    "implemented",
+    "dimensional",
+    "instance"
+   ],
+   "promotes": [
+    "bin",
+    "rangelist",
+    "rangelist2",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 9,
+   "expert": 252,
+   "code_pref_z": 2.82,
+   "triggers": [
+    "equivalent",
+    "valid",
+    "lateralsuface",
+    "encrypted",
+    "coefficient",
+    "abs"
+   ],
+   "promotes": [
+    "values",
+    "neg",
+    "sub",
+    "band",
+    "div"
+   ]
+  },
+  {
+   "layer": 9,
+   "expert": 72,
+   "code_pref_z": 2.76,
+   "triggers": [
+    "sphere",
+    "noprofit",
+    "smaller",
+    "nine",
+    "comparing",
+    "nnum"
+   ],
+   "promotes": [
+    "add",
+    "concat",
+    "dedup",
+    "set",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 9,
+   "expert": 41,
+   "code_pref_z": 2.61,
+   "triggers": [
+    "shuffle",
+    "rescale",
+    "md",
+    "copy",
+    "bf",
+    "avg"
+   ],
+   "promotes": [
+    "strip",
+    "keys",
+    "concat",
+    "add",
+    "log"
+   ]
+  },
+  {
+   "layer": 9,
+   "expert": 172,
+   "code_pref_z": 2.6,
+   "triggers": [
+    "abundant",
+    "corresponding",
+    "opening",
+    "removed",
+    "reversed",
+    "overlapping"
+   ],
+   "promotes": [
+    "splitby",
+    "split",
+    "hof:minof",
+    "hof:minkey",
+    "min2"
+   ]
+  },
+  {
+   "layer": 9,
+   "expert": 216,
+   "code_pref_z": 2.16,
+   "triggers": [
+    "such",
+    "tuplex",
+    "adding",
+    "every",
+    "attribute",
+    "none"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "splitby",
+    "split",
+    "islower"
+   ]
+  },
+  {
+   "layer": 10,
+   "expert": 66,
+   "code_pref_z": 2.74,
+   "triggers": [
+    "rightangle",
+    "respectively",
+    "separate",
+    "rectangular",
+    "neptune",
+    "irrespective"
+   ],
+   "promotes": [
+    "hex",
+    "startswith",
+    "div",
+    "isalpha",
+    "split"
+   ]
+  },
+  {
+   "layer": 10,
+   "expert": 228,
+   "code_pref_z": 2.5,
+   "triggers": [
+    "minimun",
+    "numerical",
+    "joined",
+    "simen",
+    "format",
+    "fibonacci"
+   ],
+   "promotes": [
+    "isalpha",
+    "comb",
+    "capitalize",
+    "isupper",
+    "round"
+   ]
+  },
+  {
+   "layer": 10,
+   "expert": 252,
+   "code_pref_z": 2.49,
+   "triggers": [
+    "tup",
+    "cumulative",
+    "monotonically",
+    "hash",
+    "banana",
+    "evenly"
+   ],
+   "promotes": [
+    "mostcommon",
+    "modecount",
+    "list",
+    "listwrap",
+    "first"
+   ]
+  },
+  {
+   "layer": 10,
+   "expert": 114,
+   "code_pref_z": 2.22,
+   "triggers": [
+    "studied",
+    "except",
+    "std",
+    "starting",
+    "idea",
+    "thet"
+   ],
+   "promotes": [
+    "first",
+    "getkey",
+    "drop",
+    "index",
+    "odds"
+   ]
+  },
+  {
+   "layer": 10,
+   "expert": 34,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "allowed",
+    "till",
+    "select",
+    "correctly",
+    "full",
+    "type"
+   ],
+   "promotes": [
+    "floordiv",
+    "lshift",
+    "round",
+    "round2",
+    "lt"
+   ]
+  },
+  {
+   "layer": 10,
+   "expert": 15,
+   "code_pref_z": 2.17,
+   "triggers": [
+    "such",
+    "appeare",
+    "straight",
+    "indexe",
+    "matche",
+    "bitonic"
+   ],
+   "promotes": [
+    "evens",
+    "init",
+    "slice",
+    "take",
+    "lower"
+   ]
+  },
+  {
+   "layer": 11,
+   "expert": 175,
+   "code_pref_z": 3.48,
+   "triggers": [
+    "alternating",
+    "indented",
+    "my",
+    "subarray",
+    "cap",
+    "prefixe"
+   ],
+   "promotes": [
+    "or",
+    "in",
+    "add",
+    "concat",
+    "and"
+   ]
+  },
+  {
+   "layer": 11,
+   "expert": 46,
+   "code_pref_z": 2.44,
+   "triggers": [
+    "fence",
+    "music",
+    "tree",
+    "mark",
+    "monotonically",
+    "copy"
+   ],
+   "promotes": [
+    "ord",
+    "add",
+    "concat",
+    "mul",
+    "repeat"
+   ]
+  },
+  {
+   "layer": 11,
+   "expert": 162,
+   "code_pref_z": 2.42,
+   "triggers": [
+    "feeling",
+    "polynomial",
+    "closest",
+    "convertible",
+    "thought",
+    "toggle"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "isupper",
+    "count",
+    "ord"
+   ]
+  },
+  {
+   "layer": 11,
+   "expert": 204,
+   "code_pref_z": 2.22,
+   "triggers": [
+    "parity",
+    "rect",
+    "legend",
+    "alternating",
+    "buzz",
+    "fib"
+   ],
+   "promotes": [
+    "add",
+    "concat",
+    "neg",
+    "sub",
+    "or"
+   ]
+  },
+  {
+   "layer": 11,
+   "expert": 196,
+   "code_pref_z": 2.21,
+   "triggers": [
+    "lobb",
+    "ng",
+    "my",
+    "float",
+    "ghjklm",
+    "max"
+   ],
+   "promotes": [
+    "count",
+    "le",
+    "in",
+    "rshift",
+    "isdigit"
+   ]
+  },
+  {
+   "layer": 11,
+   "expert": 56,
+   "code_pref_z": 2.12,
+   "triggers": [
+    "banana",
+    "node",
+    "mango",
+    "interleave",
+    "ip",
+    "vise"
+   ],
+   "promotes": [
+    "comb",
+    "rshift",
+    "round2",
+    "round",
+    "listwrap"
+   ]
+  },
+  {
+   "layer": 12,
+   "expert": 146,
+   "code_pref_z": 2.58,
+   "triggers": [
+    "sturdy",
+    "hungry",
+    "neighboring",
+    "len",
+    "guessed",
+    "generate"
+   ],
+   "promotes": [
+    "concat",
+    "add",
+    "repeat",
+    "mul",
+    "pow"
+   ]
+  },
+  {
+   "layer": 12,
+   "expert": 229,
+   "code_pref_z": 2.56,
+   "triggers": [
+    "simen",
+    "across",
+    "join",
+    "ratio",
+    "after",
+    "gregorian"
+   ],
+   "promotes": [
+    "list",
+    "listwrap",
+    "title",
+    "sqrt",
+    "pair"
+   ]
+  },
+  {
+   "layer": 12,
+   "expert": 244,
+   "code_pref_z": 2.5,
+   "triggers": [
+    "decagonal",
+    "enam",
+    "except",
+    "consist",
+    "neg",
+    "true"
+   ],
+   "promotes": [
+    "hof:minof",
+    "hof:minkey",
+    "min2",
+    "min",
+    "bin"
+   ]
+  },
+  {
+   "layer": 12,
+   "expert": 134,
+   "code_pref_z": 2.39,
+   "triggers": [
+    "neg",
+    "point",
+    "decoded",
+    "down",
+    "no",
+    "what"
+   ],
+   "promotes": [
+    "values",
+    "ord",
+    "isupper",
+    "last",
+    "keys"
+   ]
+  },
+  {
+   "layer": 12,
+   "expert": 86,
+   "code_pref_z": 1.98,
+   "triggers": [
+    "cdedc",
+    "dimensional",
+    "rd",
+    "cd",
+    "initially",
+    "cde"
+   ],
+   "promotes": [
+    "first",
+    "getkey",
+    "drop",
+    "index",
+    "odds"
+   ]
+  },
+  {
+   "layer": 12,
+   "expert": 239,
+   "code_pref_z": 1.97,
+   "triggers": [
+    "url",
+    "rotated",
+    "form",
+    "key",
+    "matter",
+    "example"
+   ],
+   "promotes": [
+    "hof:joinmap",
+    "join",
+    "hof:joinfilter",
+    "sublist",
+    "setand"
+   ]
+  },
+  {
+   "layer": 13,
+   "expert": 213,
+   "code_pref_z": 2.69,
+   "triggers": [
+    "len",
+    "ascii",
+    "list",
+    "string",
+    "gcd",
+    "count"
+   ],
+   "promotes": [
+    "band",
+    "last",
+    "islower",
+    "concat",
+    "add"
+   ]
+  },
+  {
+   "layer": 13,
+   "expert": 158,
+   "code_pref_z": 2.27,
+   "triggers": [
+    "amicable",
+    "arbitrary",
+    "flattened",
+    "subset",
+    "hexagonal",
+    "format"
+   ],
+   "promotes": [
+    "upper",
+    "lower",
+    "median",
+    "len",
+    "replace"
+   ]
+  },
+  {
+   "layer": 13,
+   "expert": 217,
+   "code_pref_z": 2.27,
+   "triggers": [
+    "unequal",
+    "did",
+    "largest",
+    "search",
+    "longer",
+    "before"
+   ],
+   "promotes": [
+    "bin",
+    "pow",
+    "floor",
+    "rangelist",
+    "rangelist2"
+   ]
+  },
+  {
+   "layer": 13,
+   "expert": 197,
+   "code_pref_z": 2.2,
+   "triggers": [
+    "closest",
+    "distance",
+    "guesse",
+    "remove",
+    "guess",
+    "choose"
+   ],
+   "promotes": [
+    "sublist",
+    "dedup",
+    "setsub",
+    "setxor",
+    "setand"
+   ]
+  },
+  {
+   "layer": 13,
+   "expert": 152,
+   "code_pref_z": 1.9,
+   "triggers": [
+    "paren",
+    "calc",
+    "long",
+    "special",
+    "concat",
+    "restriction"
+   ],
+   "promotes": [
+    "isdigit",
+    "indexof",
+    "not",
+    "notin",
+    "keys"
+   ]
+  },
+  {
+   "layer": 13,
+   "expert": 83,
+   "code_pref_z": 1.75,
+   "triggers": [
+    "open",
+    "fib",
+    "fibbonacci",
+    "fibfib",
+    "fibonacci",
+    "insertion"
+   ],
+   "promotes": [
+    "in",
+    "and",
+    "sub",
+    "neg",
+    "div"
+   ]
+  },
+  {
+   "layer": 14,
+   "expert": 131,
+   "code_pref_z": 3.26,
+   "triggers": [
+    "still",
+    "correct",
+    "decimal",
+    "shall",
+    "specified",
+    "already"
+   ],
+   "promotes": [
+    "floordiv",
+    "sortedset",
+    "round",
+    "round2",
+    "setand"
+   ]
+  },
+  {
+   "layer": 14,
+   "expert": 137,
+   "code_pref_z": 2.35,
+   "triggers": [
+    "hsv",
+    "specified",
+    "xyzxyz",
+    "upto",
+    "wdlor",
+    "xix"
+   ],
+   "promotes": [
+    "add",
+    "concat",
+    "find",
+    "notin",
+    "not"
+   ]
+  },
+  {
+   "layer": 14,
+   "expert": 167,
+   "code_pref_z": 2.26,
+   "triggers": [
+    "level",
+    "indicate",
+    "upto",
+    "flattened",
+    "abundant",
+    "preceding"
+   ],
+   "promotes": [
+    "evens",
+    "init",
+    "slice",
+    "take",
+    "ceil"
+   ]
+  },
+  {
+   "layer": 14,
+   "expert": 142,
+   "code_pref_z": 2.23,
+   "triggers": [
+    "ghjklm",
+    "ghijklm",
+    "ng",
+    "ugly",
+    "cal",
+    "long"
+   ],
+   "promotes": [
+    "float",
+    "notin",
+    "not",
+    "rev",
+    "gcd"
+   ]
+  },
+  {
+   "layer": 14,
+   "expert": 225,
+   "code_pref_z": 2.14,
+   "triggers": [
+    "anti",
+    "till",
+    "separate",
+    "open",
+    "unequal",
+    "remember"
+   ],
+   "promotes": [
+    "rshift",
+    "str",
+    "bor",
+    "lower",
+    "upper"
+   ]
+  },
+  {
+   "layer": 14,
+   "expert": 27,
+   "code_pref_z": 2.07,
+   "triggers": [
+    "strlen",
+    "once",
+    "after",
+    "len",
+    "only",
+    "xor"
+   ],
+   "promotes": [
+    "ifelse",
+    "hof:filter",
+    "isupper",
+    "upper",
+    "isspace"
+   ]
+  },
+  {
+   "layer": 15,
+   "expert": 64,
+   "code_pref_z": 4.09,
+   "triggers": [
+    "model",
+    "record",
+    "cycpattern",
+    "dataset",
+    "structure",
+    "imagine"
+   ],
+   "promotes": [
+    "comb",
+    "argmax",
+    "hof:maxof",
+    "hof:maxkey",
+    "max"
+   ]
+  },
+  {
+   "layer": 15,
+   "expert": 128,
+   "code_pref_z": 2.51,
+   "triggers": [
+    "ccc",
+    "bcd",
+    "noting",
+    "mean",
+    "luca",
+    "frequency"
+   ],
+   "promotes": [
+    "lt",
+    "hof:minof",
+    "min2",
+    "hof:minkey",
+    "min"
+   ]
+  },
+  {
+   "layer": 15,
+   "expert": 71,
+   "code_pref_z": 2.06,
+   "triggers": [
+    "capitalize",
+    "hungry",
+    "removed",
+    "latin",
+    "pairwise",
+    "shuffle"
+   ],
+   "promotes": [
+    "hof:sortkeyrev",
+    "hof:sortkey",
+    "sortedrev",
+    "sorted",
+    "last"
+   ]
+  },
+  {
+   "layer": 15,
+   "expert": 225,
+   "code_pref_z": 2.05,
+   "triggers": [
+    "defined",
+    "bitonic",
+    "up",
+    "based",
+    "first",
+    "std"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "endswith",
+    "gcd",
+    "or"
+   ]
+  },
+  {
+   "layer": 15,
+   "expert": 14,
+   "code_pref_z": 2.02,
+   "triggers": [
+    "numeric",
+    "text",
+    "decimal",
+    "node",
+    "delimited",
+    "zip"
+   ],
+   "promotes": [
+    "rshift",
+    "bor",
+    "comb",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 15,
+   "expert": 68,
+   "code_pref_z": 2.0,
+   "triggers": [
+    "div",
+    "mod",
+    "parse",
+    "kth",
+    "but",
+    "set"
+   ],
+   "promotes": [
+    "ne",
+    "in",
+    "mul",
+    "repeat",
+    "startswith"
+   ]
+  },
+  {
+   "layer": 16,
+   "expert": 204,
+   "code_pref_z": 3.73,
+   "triggers": [
+    "modified",
+    "conseq",
+    "specified",
+    "eabcd",
+    "re",
+    "cdedc"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "keys",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 16,
+   "expert": 255,
+   "code_pref_z": 2.81,
+   "triggers": [
+    "cyclic",
+    "corresponding",
+    "subset",
+    "reversed",
+    "implemented",
+    "set"
+   ],
+   "promotes": [
+    "sub",
+    "neg",
+    "hex",
+    "last",
+    "bor"
+   ]
+  },
+  {
+   "layer": 16,
+   "expert": 32,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "wind",
+    "width",
+    "otherwise",
+    "increasing",
+    "pass",
+    "bf"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "startswith",
+    "keys",
+    "pow"
+   ]
+  },
+  {
+   "layer": 16,
+   "expert": 239,
+   "code_pref_z": 2.12,
+   "triggers": [
+    "arranged",
+    "only",
+    "equation",
+    "shall",
+    "musical",
+    "assumed"
+   ],
+   "promotes": [
+    "islower",
+    "evens",
+    "init",
+    "slice",
+    "take"
+   ]
+  },
+  {
+   "layer": 16,
+   "expert": 50,
+   "code_pref_z": 2.04,
+   "triggers": [
+    "lbs",
+    "multiplied",
+    "multiplying",
+    "carrot",
+    "factorial",
+    "shuffle"
+   ],
+   "promotes": [
+    "len",
+    "isspace",
+    "eq",
+    "indexof",
+    "in"
+   ]
+  },
+  {
+   "layer": 16,
+   "expert": 28,
+   "code_pref_z": 1.89,
+   "triggers": [
+    "disjoint",
+    "fib",
+    "cumulative",
+    "colon",
+    "distinct",
+    "increment"
+   ],
+   "promotes": [
+    "and",
+    "eq",
+    "hof:joinmap",
+    "hof:joinfilter",
+    "join"
+   ]
+  },
+  {
+   "layer": 17,
+   "expert": 31,
+   "code_pref_z": 2.54,
+   "triggers": [
+    "strongest",
+    "strongestextensionname",
+    "fibfib",
+    "deviation",
+    "expression",
+    "fib"
+   ],
+   "promotes": [
+    "endswith",
+    "startswith",
+    "floordiv",
+    "ne",
+    "last"
+   ]
+  },
+  {
+   "layer": 17,
+   "expert": 105,
+   "code_pref_z": 2.37,
+   "triggers": [
+    "search",
+    "closet",
+    "apply",
+    "re",
+    "filter",
+    "solution"
+   ],
+   "promotes": [
+    "find",
+    "values",
+    "drop",
+    "getkey",
+    "index"
+   ]
+  },
+  {
+   "layer": 17,
+   "expert": 146,
+   "code_pref_z": 2.28,
+   "triggers": [
+    "arbitrary",
+    "alter",
+    "obtained",
+    "encoded",
+    "considered",
+    "aware"
+   ],
+   "promotes": [
+    "in",
+    "hof:map",
+    "loop",
+    "log",
+    "log2"
+   ]
+  },
+  {
+   "layer": 17,
+   "expert": 203,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "tasked",
+    "task",
+    "colon",
+    "program",
+    "follow",
+    "sub"
+   ],
+   "promotes": [
+    "title",
+    "items",
+    "mostcommon",
+    "modecount",
+    "splitby"
+   ]
+  },
+  {
+   "layer": 17,
+   "expert": 112,
+   "code_pref_z": 2.02,
+   "triggers": [
+    "was",
+    "joined",
+    "left",
+    "itself",
+    "used",
+    "bottom"
+   ],
+   "promotes": [
+    "indexof",
+    "modecount",
+    "mostcommon",
+    "capitalize",
+    "count"
+   ]
+  },
+  {
+   "layer": 17,
+   "expert": 100,
+   "code_pref_z": 1.93,
+   "triggers": [
+    "date",
+    "known",
+    "diff",
+    "grading",
+    "degree",
+    "positive"
+   ],
+   "promotes": [
+    "isupper",
+    "capitalize",
+    "islower",
+    "isalpha",
+    "startswith"
+   ]
+  },
+  {
+   "layer": 18,
+   "expert": 63,
+   "code_pref_z": 2.57,
+   "triggers": [
+    "repeating",
+    "fifth",
+    "missing",
+    "compare",
+    "follow",
+    "abundant"
+   ],
+   "promotes": [
+    "isalpha",
+    "rshift",
+    "floor",
+    "islower",
+    "ifelse"
+   ]
+  },
+  {
+   "layer": 18,
+   "expert": 183,
+   "code_pref_z": 2.39,
+   "triggers": [
+    "bb",
+    "boredom",
+    "subtract",
+    "max",
+    "md",
+    "chill"
+   ],
+   "promotes": [
+    "list",
+    "listwrap",
+    "bin",
+    "median",
+    "notin"
+   ]
+  },
+  {
+   "layer": 18,
+   "expert": 230,
+   "code_pref_z": 2.34,
+   "triggers": [
+    "double",
+    "int",
+    "hit",
+    "simple",
+    "bcd",
+    "increasing"
+   ],
+   "promotes": [
+    "or",
+    "lt",
+    "abs",
+    "bor",
+    "hof:any"
+   ]
+  },
+  {
+   "layer": 18,
+   "expert": 23,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "triple",
+    "build",
+    "parameter",
+    "perfom",
+    "swap",
+    "tri"
+   ],
+   "promotes": [
+    "items",
+    "median",
+    "lshift",
+    "zip",
+    "sortedrev"
+   ]
+  },
+  {
+   "layer": 18,
+   "expert": 18,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "reversed",
+    "moreover",
+    "did",
+    "bcdf",
+    "decreasing",
+    "centered"
+   ],
+   "promotes": [
+    "bxor",
+    "hof:filter",
+    "ifelse",
+    "float",
+    "gcd"
+   ]
+  },
+  {
+   "layer": 18,
+   "expert": 49,
+   "code_pref_z": 2.1,
+   "triggers": [
+    "noting",
+    "generate",
+    "decreasing",
+    "parity",
+    "proximity",
+    "far"
+   ],
+   "promotes": [
+    "rshift",
+    "lt",
+    "median",
+    "startswith",
+    "and"
+   ]
+  },
+  {
+   "layer": 19,
+   "expert": 172,
+   "code_pref_z": 2.45,
+   "triggers": [
+    "bus",
+    "arc",
+    "cone",
+    "locate",
+    "separately",
+    "aaaaaaa"
+   ],
+   "promotes": [
+    "keys",
+    "values",
+    "hof:all",
+    "all",
+    "bin"
+   ]
+  },
+  {
+   "layer": 19,
+   "expert": 14,
+   "code_pref_z": 2.44,
+   "triggers": [
+    "polygon",
+    "polynomial",
+    "trend",
+    "following",
+    "integer",
+    "right"
+   ],
+   "promotes": [
+    "neg",
+    "sub",
+    "ord",
+    "bin",
+    "mod"
+   ]
+  },
+  {
+   "layer": 19,
+   "expert": 196,
+   "code_pref_z": 2.43,
+   "triggers": [
+    "quotient",
+    "insert",
+    "insensitive",
+    "upper",
+    "both",
+    "numerically"
+   ],
+   "promotes": [
+    "median",
+    "bin",
+    "mean",
+    "rshift",
+    "oct"
+   ]
+  },
+  {
+   "layer": 19,
+   "expert": 165,
+   "code_pref_z": 2.41,
+   "triggers": [
+    "monotonically",
+    "existing",
+    "et",
+    "polynomial",
+    "indexing",
+    "cyclic"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "ord",
+    "comb",
+    "sum"
+   ]
+  },
+  {
+   "layer": 19,
+   "expert": 107,
+   "code_pref_z": 2.41,
+   "triggers": [
+    "evenly",
+    "dd",
+    "len",
+    "factorial",
+    "gregorian",
+    "group"
+   ],
+   "promotes": [
+    "keys",
+    "swapcase",
+    "log",
+    "log2",
+    "log10"
+   ]
+  },
+  {
+   "layer": 19,
+   "expert": 66,
+   "code_pref_z": 1.99,
+   "triggers": [
+    "cannot",
+    "any",
+    "another",
+    "has",
+    "might",
+    "pass"
+   ],
+   "promotes": [
+    "upper",
+    "round",
+    "round2",
+    "capitalize",
+    "lower"
+   ]
+  },
+  {
+   "layer": 20,
+   "expert": 172,
+   "code_pref_z": 2.21,
+   "triggers": [
+    "existing",
+    "exponentiation",
+    "quadratic",
+    "polynomial",
+    "numerically",
+    "monotonically"
+   ],
+   "promotes": [
+    "round",
+    "round2",
+    "zip",
+    "hof:joinmap",
+    "hof:joinfilter"
+   ]
+  },
+  {
+   "layer": 20,
+   "expert": 136,
+   "code_pref_z": 1.99,
+   "triggers": [
+    "nine",
+    "polygon",
+    "bell",
+    "end",
+    "endb",
+    "board"
+   ],
+   "promotes": [
+    "bor",
+    "eq",
+    "ne",
+    "pow",
+    "sqrt"
+   ]
+  },
+  {
+   "layer": 20,
+   "expert": 252,
+   "code_pref_z": 1.99,
+   "triggers": [
+    "my",
+    "blank",
+    "step",
+    "bitwise",
+    "away",
+    "additional"
+   ],
+   "promotes": [
+    "hof:prodof",
+    "prod",
+    "chr",
+    "int",
+    "round2"
+   ]
+  },
+  {
+   "layer": 20,
+   "expert": 224,
+   "code_pref_z": 1.98,
+   "triggers": [
+    "mathematician",
+    "returning",
+    "gregorian",
+    "quotient",
+    "greatest",
+    "backward"
+   ],
+   "promotes": [
+    "counter",
+    "modecount",
+    "mostcommon",
+    "upper",
+    "title"
+   ]
+  },
+  {
+   "layer": 20,
+   "expert": 66,
+   "code_pref_z": 1.89,
+   "triggers": [
+    "greater",
+    "front",
+    "beat",
+    "matter",
+    "numerator",
+    "incr"
+   ],
+   "promotes": [
+    "count",
+    "floor",
+    "find",
+    "hof:joinfilter",
+    "hof:joinmap"
+   ]
+  },
+  {
+   "layer": 20,
+   "expert": 41,
+   "code_pref_z": 1.83,
+   "triggers": [
+    "called",
+    "yes",
+    "lm",
+    "call",
+    "her",
+    "least"
+   ],
+   "promotes": [
+    "floor",
+    "ceil",
+    "bin",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 21,
+   "expert": 238,
+   "code_pref_z": 2.61,
+   "triggers": [
+    "pair",
+    "larg",
+    "must",
+    "high",
+    "starta",
+    "endb"
+   ],
+   "promotes": [
+    "any",
+    "hof:any",
+    "endswith",
+    "capitalize",
+    "mostcommon"
+   ]
+  },
+  {
+   "layer": 21,
+   "expert": 249,
+   "code_pref_z": 2.46,
+   "triggers": [
+    "test",
+    "deviation",
+    "exponentiation",
+    "rearrange",
+    "rearranging",
+    "xyy"
+   ],
+   "promotes": [
+    "repeat",
+    "mul",
+    "log",
+    "log2",
+    "log10"
+   ]
+  },
+  {
+   "layer": 21,
+   "expert": 232,
+   "code_pref_z": 2.3,
+   "triggers": [
+    "shall",
+    "some",
+    "sale",
+    "six",
+    "sqrt",
+    "otherwise"
+   ],
+   "promotes": [
+    "mostcommon",
+    "modecount",
+    "mean",
+    "counter",
+    "swapcase"
+   ]
+  },
+  {
+   "layer": 21,
+   "expert": 244,
+   "code_pref_z": 2.22,
+   "triggers": [
+    "alphanumeric",
+    "radian",
+    "rolling",
+    "total",
+    "stone",
+    "range"
+   ],
+   "promotes": [
+    "band",
+    "sub",
+    "neg",
+    "floordiv",
+    "log"
+   ]
+  },
+  {
+   "layer": 21,
+   "expert": 63,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "minimum",
+    "exe",
+    "separately",
+    "hexadecimal",
+    "circular",
+    "blank"
+   ],
+   "promotes": [
+    "hof:joinmap",
+    "join",
+    "hof:joinfilter",
+    "str",
+    "hof:maptuple"
+   ]
+  },
+  {
+   "layer": 21,
+   "expert": 247,
+   "code_pref_z": 2.1,
+   "triggers": [
+    "dif",
+    "everyone",
+    "rotation",
+    "taking",
+    "multiplying",
+    "rotated"
+   ],
+   "promotes": [
+    "abs",
+    "items",
+    "not",
+    "notin",
+    "bin"
+   ]
+  },
+  {
+   "layer": 22,
+   "expert": 68,
+   "code_pref_z": 2.49,
+   "triggers": [
+    "divide",
+    "pie",
+    "sun",
+    "set",
+    "mango",
+    "versa"
+   ],
+   "promotes": [
+    "sub",
+    "neg",
+    "int",
+    "zip",
+    "chr"
+   ]
+  },
+  {
+   "layer": 22,
+   "expert": 248,
+   "code_pref_z": 2.04,
+   "triggers": [
+    "abab",
+    "partition",
+    "str",
+    "array",
+    "individual",
+    "rencontre"
+   ],
+   "promotes": [
+    "band",
+    "div",
+    "isalpha",
+    "str",
+    "bor"
+   ]
+  },
+  {
+   "layer": 22,
+   "expert": 254,
+   "code_pref_z": 1.95,
+   "triggers": [
+    "multiple",
+    "imagine",
+    "intersperse",
+    "element",
+    "plucked",
+    "versa"
+   ],
+   "promotes": [
+    "ord",
+    "values",
+    "oct",
+    "band",
+    "capitalize"
+   ]
+  },
+  {
+   "layer": 22,
+   "expert": 179,
+   "code_pref_z": 1.76,
+   "triggers": [
+    "exponentiation",
+    "boolean",
+    "bit",
+    "mm",
+    "indexe",
+    "index"
+   ],
+   "promotes": [
+    "count",
+    "floordiv",
+    "neg",
+    "sub",
+    "listwrap"
+   ]
+  },
+  {
+   "layer": 22,
+   "expert": 73,
+   "code_pref_z": 1.68,
+   "triggers": [
+    "frequent",
+    "numerically",
+    "numerical",
+    "strange",
+    "hungry",
+    "bcdf"
+   ],
+   "promotes": [
+    "tuple",
+    "hof:maptuple",
+    "pair",
+    "hof:filtertuple",
+    "startswith"
+   ]
+  },
+  {
+   "layer": 22,
+   "expert": 191,
+   "code_pref_z": 1.62,
+   "triggers": [
+    "trapezium",
+    "shank",
+    "vise",
+    "thk",
+    "descending",
+    "isoscele"
+   ],
+   "promotes": [
+    "or",
+    "and",
+    "splitby",
+    "split",
+    "ord"
+   ]
+  },
+  {
+   "layer": 23,
+   "expert": 254,
+   "code_pref_z": 3.83,
+   "triggers": [
+    "ahead",
+    "ntime",
+    "what",
+    "beat",
+    "withp",
+    "least"
+   ],
+   "promotes": [
+    "bin",
+    "strip",
+    "floor",
+    "split",
+    "splitby"
+   ]
+  },
+  {
+   "layer": 23,
+   "expert": 82,
+   "code_pref_z": 3.57,
+   "triggers": [
+    "step",
+    "postive",
+    "within",
+    "fib",
+    "event",
+    "division"
+   ],
+   "promotes": [
+    "ne",
+    "comb",
+    "eq",
+    "sortedset",
+    "setsub"
+   ]
+  },
+  {
+   "layer": 23,
+   "expert": 120,
+   "code_pref_z": 2.19,
+   "triggers": [
+    "linear",
+    "calc",
+    "zeroe",
+    "decomposed",
+    "catac",
+    "alphanumeric"
+   ],
+   "promotes": [
+    "div",
+    "add",
+    "concat",
+    "int",
+    "floordiv"
+   ]
+  },
+  {
+   "layer": 23,
+   "expert": 76,
+   "code_pref_z": 2.1,
+   "triggers": [
+    "entry",
+    "cumulative",
+    "sd",
+    "many",
+    "know",
+    "stored"
+   ],
+   "promotes": [
+    "list",
+    "listwrap",
+    "dedup",
+    "set",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 23,
+   "expert": 53,
+   "code_pref_z": 1.92,
+   "triggers": [
+    "matche",
+    "match",
+    "toggle",
+    "extra",
+    "step",
+    "kth"
+   ],
+   "promotes": [
+    "values",
+    "str",
+    "rangelist",
+    "rangelist2",
+    "zip"
+   ]
+  },
+  {
+   "layer": 23,
+   "expert": 47,
+   "code_pref_z": 1.86,
+   "triggers": [
+    "sun",
+    "paren",
+    "before",
+    "last",
+    "abs",
+    "dealnnoy"
+   ],
+   "promotes": [
+    "hof:any",
+    "any",
+    "eq",
+    "lt",
+    "endswith"
+   ]
+  },
+  {
+   "layer": 24,
+   "expert": 51,
+   "code_pref_z": 3.97,
+   "triggers": [
+    "aware",
+    "harmonic",
+    "ordered",
+    "allowed",
+    "hasn",
+    "lbs"
+   ],
+   "promotes": [
+    "in",
+    "and",
+    "hof:all",
+    "all",
+    "repeat"
+   ]
+  },
+  {
+   "layer": 24,
+   "expert": 210,
+   "code_pref_z": 2.6,
+   "triggers": [
+    "validate",
+    "parse",
+    "balanced",
+    "thet",
+    "samepattern",
+    "far"
+   ],
+   "promotes": [
+    "div",
+    "comb",
+    "values",
+    "mostcommon",
+    "modecount"
+   ]
+  },
+  {
+   "layer": 24,
+   "expert": 111,
+   "code_pref_z": 2.58,
+   "triggers": [
+    "basi",
+    "validate",
+    "incremented",
+    "rombu",
+    "discriminant",
+    "duplicant"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "splitby",
+    "split",
+    "sum"
+   ]
+  },
+  {
+   "layer": 24,
+   "expert": 177,
+   "code_pref_z": 2.43,
+   "triggers": [
+    "lobb",
+    "endb",
+    "finally",
+    "wind",
+    "month",
+    "adverb"
+   ],
+   "promotes": [
+    "any",
+    "hof:any",
+    "indexof",
+    "upper",
+    "count"
+   ]
+  },
+  {
+   "layer": 24,
+   "expert": 84,
+   "code_pref_z": 2.35,
+   "triggers": [
+    "before",
+    "after",
+    "contain",
+    "first",
+    "include",
+    "lessthan"
+   ],
+   "promotes": [
+    "repeat",
+    "mul",
+    "hof:map",
+    "loop",
+    "sub"
+   ]
+  },
+  {
+   "layer": 24,
+   "expert": 188,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "squared",
+    "delimiter",
+    "factorial",
+    "recur",
+    "positivenum",
+    "flip"
+   ],
+   "promotes": [
+    "ord",
+    "swapcase",
+    "lower",
+    "hof:prodof",
+    "prod"
+   ]
+  },
+  {
+   "layer": 25,
+   "expert": 225,
+   "code_pref_z": 2.71,
+   "triggers": [
+    "bracket",
+    "bracketing",
+    "picking",
+    "eaten",
+    "cap",
+    "indented"
+   ],
+   "promotes": [
+    "endswith",
+    "values",
+    "log10",
+    "log2",
+    "log"
+   ]
+  },
+  {
+   "layer": 25,
+   "expert": 19,
+   "code_pref_z": 2.21,
+   "triggers": [
+    "mini",
+    "mm",
+    "colon",
+    "certain",
+    "intersperse",
+    "basic"
+   ],
+   "promotes": [
+    "lcm",
+    "endswith",
+    "bin",
+    "gcd",
+    "hof:sum"
+   ]
+  },
+  {
+   "layer": 25,
+   "expert": 236,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "copy",
+    "score",
+    "discriminant",
+    "size",
+    "orbit",
+    "diff"
+   ],
+   "promotes": [
+    "floor",
+    "concat",
+    "add",
+    "bin",
+    "frombin"
+   ]
+  },
+  {
+   "layer": 25,
+   "expert": 190,
+   "code_pref_z": 2.03,
+   "triggers": [
+    "tgst",
+    "unbalanced",
+    "among",
+    "monotonically",
+    "positivenum",
+    "polynomial"
+   ],
+   "promotes": [
+    "hof:sortkeyrev",
+    "hof:sortkey",
+    "sortedrev",
+    "sorted",
+    "mostcommon"
+   ]
+  },
+  {
+   "layer": 25,
+   "expert": 181,
+   "code_pref_z": 2.0,
+   "triggers": [
+    "versa",
+    "ceiling",
+    "hexadecimal",
+    "carrot",
+    "directrix",
+    "tasked"
+   ],
+   "promotes": [
+    "and",
+    "ord",
+    "strip",
+    "band",
+    "list"
+   ]
+  },
+  {
+   "layer": 25,
+   "expert": 234,
+   "code_pref_z": 1.95,
+   "triggers": [
+    "only",
+    "hexadecimal",
+    "et",
+    "point",
+    "used",
+    "we"
+   ],
+   "promotes": [
+    "gcd",
+    "comb",
+    "islower",
+    "isspace",
+    "isupper"
+   ]
+  },
+  {
+   "layer": 26,
+   "expert": 201,
+   "code_pref_z": 4.24,
+   "triggers": [
+    "numerator",
+    "roman",
+    "feeling",
+    "unique",
+    "being",
+    "regex"
+   ],
+   "promotes": [
+    "concat",
+    "add",
+    "int",
+    "hof:map",
+    "loop"
+   ]
+  },
+  {
+   "layer": 26,
+   "expert": 16,
+   "code_pref_z": 3.0,
+   "triggers": [
+    "selecting",
+    "reciprocal",
+    "alpha",
+    "select",
+    "alternating",
+    "legend"
+   ],
+   "promotes": [
+    "ceil",
+    "lcm",
+    "ord",
+    "bxor",
+    "hex"
+   ]
+  },
+  {
+   "layer": 26,
+   "expert": 246,
+   "code_pref_z": 2.59,
+   "triggers": [
+    "abbreviate",
+    "slice",
+    "range",
+    "assert",
+    "rearrange",
+    "banana"
+   ],
+   "promotes": [
+    "floor",
+    "endswith",
+    "round",
+    "round2",
+    "bin"
+   ]
+  },
+  {
+   "layer": 26,
+   "expert": 130,
+   "code_pref_z": 2.35,
+   "triggers": [
+    "elem",
+    "super",
+    "collatz",
+    "ab",
+    "basket",
+    "constraint"
+   ],
+   "promotes": [
+    "not",
+    "notin",
+    "band",
+    "div",
+    "bor"
+   ]
+  },
+  {
+   "layer": 26,
+   "expert": 255,
+   "code_pref_z": 2.27,
+   "triggers": [
+    "achieved",
+    "ax",
+    "tri",
+    "neptune",
+    "simultaneously",
+    "appear"
+   ],
+   "promotes": [
+    "evens",
+    "init",
+    "slice",
+    "take",
+    "capitalize"
+   ]
+  },
+  {
+   "layer": 26,
+   "expert": 233,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "sorted",
+    "eeff",
+    "open",
+    "singly",
+    "dd",
+    "tup"
+   ],
+   "promotes": [
+    "abs",
+    "last",
+    "capitalize",
+    "hof:joinmap",
+    "join"
+   ]
+  },
+  {
+   "layer": 27,
+   "expert": 117,
+   "code_pref_z": 2.38,
+   "triggers": [
+    "since",
+    "object",
+    "wordz",
+    "et",
+    "but",
+    "where"
+   ],
+   "promotes": [
+    "islower",
+    "ceil",
+    "isalpha",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 27,
+   "expert": 89,
+   "code_pref_z": 2.32,
+   "triggers": [
+    "symbol",
+    "double",
+    "range",
+    "closest",
+    "overlaping",
+    "randomly"
+   ],
+   "promotes": [
+    "keys",
+    "isspace",
+    "float",
+    "counter",
+    "title"
+   ]
+  },
+  {
+   "layer": 27,
+   "expert": 51,
+   "code_pref_z": 2.2,
+   "triggers": [
+    "trim",
+    "efef",
+    "bit",
+    "multiplying",
+    "coeff",
+    "note"
+   ],
+   "promotes": [
+    "dedup",
+    "set",
+    "setand",
+    "setor",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 27,
+   "expert": 168,
+   "code_pref_z": 2.14,
+   "triggers": [
+    "chunk",
+    "cyclic",
+    "copy",
+    "cone",
+    "rescale",
+    "chunking"
+   ],
+   "promotes": [
+    "or",
+    "mostcommon",
+    "modecount",
+    "strip",
+    "islower"
+   ]
+  },
+  {
+   "layer": 27,
+   "expert": 81,
+   "code_pref_z": 2.08,
+   "triggers": [
+    "venu",
+    "conway",
+    "len",
+    "mod",
+    "chunk",
+    "larg"
+   ],
+   "promotes": [
+    "comb",
+    "items",
+    "capitalize",
+    "hex",
+    "lcm"
+   ]
+  },
+  {
+   "layer": 27,
+   "expert": 100,
+   "code_pref_z": 2.0,
+   "triggers": [
+    "said",
+    "same",
+    "raised",
+    "allowed",
+    "falll",
+    "keep"
+   ],
+   "promotes": [
+    "and",
+    "div",
+    "hof:prodof",
+    "prod",
+    "isdigit"
+   ]
+  },
+  {
+   "layer": 28,
+   "expert": 212,
+   "code_pref_z": 2.74,
+   "triggers": [
+    "like",
+    "have",
+    "sphere",
+    "we",
+    "such",
+    "amicable"
+   ],
+   "promotes": [
+    "bor",
+    "hof:minkey",
+    "hof:minof",
+    "min",
+    "min2"
+   ]
+  },
+  {
+   "layer": 28,
+   "expert": 238,
+   "code_pref_z": 2.72,
+   "triggers": [
+    "indexe",
+    "prefixe",
+    "matche",
+    "zeroe",
+    "base",
+    "between"
+   ],
+   "promotes": [
+    "hof:map",
+    "loop",
+    "concat",
+    "add",
+    "getkey"
+   ]
+  },
+  {
+   "layer": 28,
+   "expert": 220,
+   "code_pref_z": 2.55,
+   "triggers": [
+    "obtain",
+    "numerator",
+    "interchange",
+    "receive",
+    "include",
+    "have"
+   ],
+   "promotes": [
+    "first",
+    "getkey",
+    "drop",
+    "index",
+    "odds"
+   ]
+  },
+  {
+   "layer": 28,
+   "expert": 203,
+   "code_pref_z": 2.27,
+   "triggers": [
+    "so",
+    "check",
+    "know",
+    "until",
+    "radian",
+    "now"
+   ],
+   "promotes": [
+    "last",
+    "lcm",
+    "evens",
+    "init",
+    "slice"
+   ]
+  },
+  {
+   "layer": 28,
+   "expert": 95,
+   "code_pref_z": 1.98,
+   "triggers": [
+    "she",
+    "must",
+    "sorting",
+    "evaluate",
+    "like",
+    "sphere"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "count",
+    "bxor",
+    "mostcommon"
+   ]
+  },
+  {
+   "layer": 28,
+   "expert": 175,
+   "code_pref_z": 1.96,
+   "triggers": [
+    "dictionary",
+    "fence",
+    "rotated",
+    "lowercase",
+    "multiplied",
+    "ks"
+   ],
+   "promotes": [
+    "isspace",
+    "sqrt",
+    "islower",
+    "bin",
+    "items"
+   ]
+  },
+  {
+   "layer": 29,
+   "expert": 6,
+   "code_pref_z": 3.62,
+   "triggers": [
+    "thet",
+    "withp",
+    "starta",
+    "considered",
+    "xix",
+    "sery"
+   ],
+   "promotes": [
+    "str",
+    "chr",
+    "mean",
+    "lshift",
+    "max2"
+   ]
+  },
+  {
+   "layer": 29,
+   "expert": 32,
+   "code_pref_z": 2.56,
+   "triggers": [
+    "smallest",
+    "ith",
+    "numerator",
+    "ln",
+    "perrin",
+    "ll"
+   ],
+   "promotes": [
+    "title",
+    "float",
+    "keys",
+    "startswith",
+    "capitalize"
+   ]
+  },
+  {
+   "layer": 29,
+   "expert": 167,
+   "code_pref_z": 2.56,
+   "triggers": [
+    "modp",
+    "total",
+    "area",
+    "withp",
+    "monthnumb",
+    "directrix"
+   ],
+   "promotes": [
+    "concat",
+    "add",
+    "lshift",
+    "rangelist2",
+    "rangelist"
+   ]
+  },
+  {
+   "layer": 29,
+   "expert": 164,
+   "code_pref_z": 2.34,
+   "triggers": [
+    "algebric",
+    "dominoe",
+    "polar",
+    "alpha",
+    "noprofit",
+    "fibonacci"
+   ],
+   "promotes": [
+    "title",
+    "last",
+    "hof:joinfilter",
+    "hof:joinmap",
+    "join"
+   ]
+  },
+  {
+   "layer": 29,
+   "expert": 173,
+   "code_pref_z": 2.04,
+   "triggers": [
+    "addition",
+    "weight",
+    "selecting",
+    "performing",
+    "remaining",
+    "jacobsthal"
+   ],
+   "promotes": [
+    "str",
+    "comb",
+    "int",
+    "or",
+    "all"
+   ]
+  },
+  {
+   "layer": 29,
+   "expert": 182,
+   "code_pref_z": 2.02,
+   "triggers": [
+    "bf",
+    "log",
+    "load",
+    "cdxxvi",
+    "depth",
+    "long"
+   ],
+   "promotes": [
+    "hof:sum",
+    "hof:sumfilter",
+    "hof:count",
+    "sum",
+    "add"
+   ]
+  },
+  {
+   "layer": 30,
+   "expert": 98,
+   "code_pref_z": 3.16,
+   "triggers": [
+    "delimiter",
+    "ks",
+    "finally",
+    "comma",
+    "lucid",
+    "dd"
+   ],
+   "promotes": [
+    "oct",
+    "any",
+    "hof:any",
+    "and",
+    "items"
+   ]
+  },
+  {
+   "layer": 30,
+   "expert": 154,
+   "code_pref_z": 2.64,
+   "triggers": [
+    "validity",
+    "postfix",
+    "carrot",
+    "cummulative",
+    "cost",
+    "arranged"
+   ],
+   "promotes": [
+    "islower",
+    "bin",
+    "sqrt",
+    "isalpha",
+    "counter"
+   ]
+  },
+  {
+   "layer": 30,
+   "expert": 176,
+   "code_pref_z": 2.49,
+   "triggers": [
+    "problem",
+    "himenss",
+    "validate",
+    "merge",
+    "alphabetically",
+    "planet"
+   ],
+   "promotes": [
+    "hof:map",
+    "loop",
+    "sub",
+    "neg",
+    "mod"
+   ]
+  },
+  {
+   "layer": 30,
+   "expert": 214,
+   "code_pref_z": 2.47,
+   "triggers": [
+    "appeare",
+    "isomorphic",
+    "ignore",
+    "implemented",
+    "re",
+    "occurrence"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "abs",
+    "join",
+    "hof:joinmap"
+   ]
+  },
+  {
+   "layer": 30,
+   "expert": 218,
+   "code_pref_z": 2.31,
+   "triggers": [
+    "immediately",
+    "cylinder",
+    "group",
+    "fixed",
+    "determine",
+    "fill"
+   ],
+   "promotes": [
+    "first",
+    "getkey",
+    "drop",
+    "index",
+    "odds"
+   ]
+  },
+  {
+   "layer": 30,
+   "expert": 220,
+   "code_pref_z": 2.28,
+   "triggers": [
+    "limit",
+    "postive",
+    "heterogeneou",
+    "simen",
+    "orbit",
+    "high"
+   ],
+   "promotes": [
+    "isspace",
+    "isalpha",
+    "isdigit",
+    "hof:filter",
+    "ifelse"
+   ]
+  },
+  {
+   "layer": 31,
+   "expert": 251,
+   "code_pref_z": 3.49,
+   "triggers": [
+    "state",
+    "amicable",
+    "loss",
+    "considered",
+    "object",
+    "studied"
+   ],
+   "promotes": [
+    "gcd",
+    "argmax",
+    "hof:maxof",
+    "hof:maxkey",
+    "max"
+   ]
+  },
+  {
+   "layer": 31,
+   "expert": 119,
+   "code_pref_z": 2.93,
+   "triggers": [
+    "delimeter",
+    "dnf",
+    "amicable",
+    "withp",
+    "shank",
+    "but"
+   ],
+   "promotes": [
+    "isdigit",
+    "all",
+    "hof:all",
+    "hof:map",
+    "loop"
+   ]
+  },
+  {
+   "layer": 31,
+   "expert": 170,
+   "code_pref_z": 2.01,
+   "triggers": [
+    "charac",
+    "sequence",
+    "divisor",
+    "so",
+    "char",
+    "quotient"
+   ],
+   "promotes": [
+    "hof:any",
+    "any",
+    "count",
+    "float",
+    "remove"
+   ]
+  },
+  {
+   "layer": 31,
+   "expert": 202,
+   "code_pref_z": 1.89,
+   "triggers": [
+    "hungry",
+    "total",
+    "amount",
+    "empty",
+    "positive",
+    "more"
+   ],
+   "promotes": [
+    "comb",
+    "keys",
+    "endswith",
+    "bin",
+    "add"
+   ]
+  },
+  {
+   "layer": 31,
+   "expert": 165,
+   "code_pref_z": 1.82,
+   "triggers": [
+    "example",
+    "split",
+    "threshold",
+    "her",
+    "rotate",
+    "print"
+   ],
+   "promotes": [
+    "argmax",
+    "hof:maxkey",
+    "hof:maxof",
+    "max2",
+    "max"
+   ]
+  },
+  {
+   "layer": 31,
+   "expert": 211,
+   "code_pref_z": 1.78,
+   "triggers": [
+    "arbitrary",
+    "numeric",
+    "carrot",
+    "clii",
+    "pi",
+    "hex"
+   ],
+   "promotes": [
+    "lshift",
+    "isdigit",
+    "median",
+    "hof:any",
+    "any"
+   ]
+  },
+  {
+   "layer": 32,
+   "expert": 63,
+   "code_pref_z": 3.25,
+   "triggers": [
+    "newman",
+    "std",
+    "state",
+    "amicable",
+    "matter",
+    "babylonian"
+   ],
+   "promotes": [
+    "list",
+    "listwrap",
+    "hof:maxof",
+    "hof:maxkey",
+    "max"
+   ]
+  },
+  {
+   "layer": 32,
+   "expert": 133,
+   "code_pref_z": 2.6,
+   "triggers": [
+    "teacher",
+    "even",
+    "specialfilter",
+    "otherwise",
+    "initially",
+    "initial"
+   ],
+   "promotes": [
+    "mostcommon",
+    "modecount",
+    "factorial",
+    "log",
+    "log10"
+   ]
+  },
+  {
+   "layer": 32,
+   "expert": 197,
+   "code_pref_z": 2.07,
+   "triggers": [
+    "present",
+    "dissimilar",
+    "stuffed",
+    "lost",
+    "interchange",
+    "disjoint"
+   ],
+   "promotes": [
+    "argmax",
+    "hof:maxkey",
+    "hof:maxof",
+    "max2",
+    "max"
+   ]
+  },
+  {
+   "layer": 32,
+   "expert": 110,
+   "code_pref_z": 1.92,
+   "triggers": [
+    "capitalize",
+    "vow",
+    "uppercase",
+    "assert",
+    "ascending",
+    "take"
+   ],
+   "promotes": [
+    "lower",
+    "eq",
+    "ne",
+    "log10",
+    "log"
+   ]
+  },
+  {
+   "layer": 32,
+   "expert": 83,
+   "code_pref_z": 1.86,
+   "triggers": [
+    "what",
+    "tuple",
+    "combine",
+    "build",
+    "avg",
+    "please"
+   ],
+   "promotes": [
+    "mean",
+    "median",
+    "lt",
+    "hof:any",
+    "any"
+   ]
+  },
+  {
+   "layer": 32,
+   "expert": 147,
+   "code_pref_z": 1.79,
+   "triggers": [
+    "pos",
+    "address",
+    "count",
+    "banana",
+    "depth",
+    "remainder"
+   ],
+   "promotes": [
+    "log10",
+    "log2",
+    "log",
+    "rangelist2",
+    "rangelist"
+   ]
+  },
+  {
+   "layer": 33,
+   "expert": 160,
+   "code_pref_z": 2.4,
+   "triggers": [
+    "thet",
+    "ctr",
+    "had",
+    "trapezium",
+    "exactly",
+    "william"
+   ],
+   "promotes": [
+    "title",
+    "last",
+    "pair",
+    "hof:maptuple",
+    "tuple"
+   ]
+  },
+  {
+   "layer": 33,
+   "expert": 238,
+   "code_pref_z": 2.3,
+   "triggers": [
+    "consisting",
+    "representing",
+    "arr",
+    "several",
+    "now",
+    "circumference"
+   ],
+   "promotes": [
+    "ord",
+    "lower",
+    "hex",
+    "mean",
+    "mul"
+   ]
+  },
+  {
+   "layer": 33,
+   "expert": 131,
+   "code_pref_z": 2.15,
+   "triggers": [
+    "discriminant",
+    "increment",
+    "long",
+    "alphanumeric",
+    "fizz",
+    "none"
+   ],
+   "promotes": [
+    "and",
+    "isdigit",
+    "log10",
+    "log",
+    "log2"
+   ]
+  },
+  {
+   "layer": 33,
+   "expert": 255,
+   "code_pref_z": 1.89,
+   "triggers": [
+    "delimeter",
+    "upto",
+    "pairwise",
+    "even",
+    "being",
+    "must"
+   ],
+   "promotes": [
+    "abs",
+    "startswith",
+    "ceil",
+    "hof:maptuple",
+    "pair"
+   ]
+  },
+  {
+   "layer": 33,
+   "expert": 156,
+   "code_pref_z": 1.85,
+   "triggers": [
+    "third",
+    "sort",
+    "separate",
+    "yyyy",
+    "strlen",
+    "strongest"
+   ],
+   "promotes": [
+    "isalpha",
+    "ord",
+    "round2",
+    "round",
+    "isspace"
+   ]
+  },
+  {
+   "layer": 33,
+   "expert": 162,
+   "code_pref_z": 1.82,
+   "triggers": [
+    "keep",
+    "prefix",
+    "differ",
+    "indicy",
+    "num",
+    "no"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "concat",
+    "add",
+    "sub"
+   ]
+  },
+  {
+   "layer": 34,
+   "expert": 210,
+   "code_pref_z": 2.34,
+   "triggers": [
+    "seven",
+    "tree",
+    "integer",
+    "fourth",
+    "total",
+    "lst"
+   ],
+   "promotes": [
+    "eq",
+    "log2",
+    "log10",
+    "log",
+    "mean"
+   ]
+  },
+  {
+   "layer": 34,
+   "expert": 20,
+   "code_pref_z": 2.26,
+   "triggers": [
+    "did",
+    "state",
+    "had",
+    "fill",
+    "move",
+    "among"
+   ],
+   "promotes": [
+    "evens",
+    "init",
+    "slice",
+    "take",
+    "gcd"
+   ]
+  },
+  {
+   "layer": 34,
+   "expert": 132,
+   "code_pref_z": 2.13,
+   "triggers": [
+    "thet",
+    "after",
+    "withp",
+    "between",
+    "rombu",
+    "starta"
+   ],
+   "promotes": [
+    "neg",
+    "sub",
+    "mul",
+    "repeat",
+    "mod"
+   ]
+  },
+  {
+   "layer": 34,
+   "expert": 172,
+   "code_pref_z": 2.07,
+   "triggers": [
+    "endb",
+    "lps",
+    "lcs",
+    "parity",
+    "grouping",
+    "monthnumb"
+   ],
+   "promotes": [
+    "ifelse",
+    "hof:filter",
+    "first",
+    "getkey",
+    "drop"
+   ]
+  },
+  {
+   "layer": 34,
+   "expert": 136,
+   "code_pref_z": 2.0,
+   "triggers": [
+    "loss",
+    "separated",
+    "depth",
+    "repeat",
+    "width",
+    "increment"
+   ],
+   "promotes": [
+    "oct",
+    "abs",
+    "lt",
+    "le",
+    "div"
+   ]
+  },
+  {
+   "layer": 34,
+   "expert": 177,
+   "code_pref_z": 1.96,
+   "triggers": [
+    "definitely",
+    "william",
+    "queue",
+    "exactly",
+    "except",
+    "had"
+   ],
+   "promotes": [
+    "bin",
+    "round2",
+    "round",
+    "mul",
+    "repeat"
+   ]
+  },
+  {
+   "layer": 35,
+   "expert": 228,
+   "code_pref_z": 2.87,
+   "triggers": [
+    "separated",
+    "initially",
+    "down",
+    "column",
+    "single",
+    "left"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "ord",
+    "float",
+    "floor"
+   ]
+  },
+  {
+   "layer": 35,
+   "expert": 47,
+   "code_pref_z": 2.85,
+   "triggers": [
+    "state",
+    "loss",
+    "alpha",
+    "preserved",
+    "dit",
+    "trajectory"
+   ],
+   "promotes": [
+    "float",
+    "bor",
+    "indexof",
+    "startswith",
+    "isdigit"
+   ]
+  },
+  {
+   "layer": 35,
+   "expert": 8,
+   "code_pref_z": 2.69,
+   "triggers": [
+    "allowed",
+    "queue",
+    "raw",
+    "fizz",
+    "derivative",
+    "quick"
+   ],
+   "promotes": [
+    "lower",
+    "mul",
+    "repeat",
+    "floor",
+    "rangelist"
+   ]
+  },
+  {
+   "layer": 35,
+   "expert": 217,
+   "code_pref_z": 2.16,
+   "triggers": [
+    "substring",
+    "increment",
+    "record",
+    "decimal",
+    "regular",
+    "len"
+   ],
+   "promotes": [
+    "lower",
+    "zip",
+    "prod",
+    "hof:prodof",
+    "band"
+   ]
+  },
+  {
+   "layer": 35,
+   "expert": 22,
+   "code_pref_z": 2.09,
+   "triggers": [
+    "withp",
+    "so",
+    "tiling",
+    "asdfghjkl",
+    "no",
+    "listify"
+   ],
+   "promotes": [
+    "sub",
+    "neg",
+    "argmax",
+    "hof:maxkey",
+    "max2"
+   ]
+  },
+  {
+   "layer": 35,
+   "expert": 7,
+   "code_pref_z": 2.09,
+   "triggers": [
+    "asdfghjkl",
+    "thet",
+    "monthnumb",
+    "obtained",
+    "where",
+    "so"
+   ],
+   "promotes": [
+    "ifelse",
+    "hof:filter",
+    "strip",
+    "isalpha",
+    "hof:any"
+   ]
+  },
+  {
+   "layer": 36,
+   "expert": 170,
+   "code_pref_z": 6.4,
+   "triggers": [
+    "polygon",
+    "diff",
+    "english",
+    "ell",
+    "false",
+    "parallel"
+   ],
+   "promotes": [
+    "title",
+    "floor",
+    "float",
+    "mod",
+    "argmax"
+   ]
+  },
+  {
+   "layer": 36,
+   "expert": 188,
+   "code_pref_z": 3.13,
+   "triggers": [
+    "english",
+    "diff",
+    "regardless",
+    "please",
+    "insensitive",
+    "parallel"
+   ],
+   "promotes": [
+    "lower",
+    "upper",
+    "pair",
+    "hof:maptuple",
+    "tuple"
+   ]
+  },
+  {
+   "layer": 36,
+   "expert": 18,
+   "code_pref_z": 2.38,
+   "triggers": [
+    "listify",
+    "ratio",
+    "sery",
+    "separately",
+    "matche",
+    "ofway"
+   ],
+   "promotes": [
+    "bor",
+    "modecount",
+    "mostcommon",
+    "count",
+    "comb"
+   ]
+  },
+  {
+   "layer": 36,
+   "expert": 34,
+   "code_pref_z": 1.97,
+   "triggers": [
+    "eeff",
+    "less",
+    "lcs",
+    "whitespace",
+    "dd",
+    "before"
+   ],
+   "promotes": [
+    "hof:sum",
+    "hof:sumfilter",
+    "hof:count",
+    "sum",
+    "indexof"
+   ]
+  },
+  {
+   "layer": 36,
+   "expert": 156,
+   "code_pref_z": 1.75,
+   "triggers": [
+    "thet",
+    "withp",
+    "seven",
+    "specific",
+    "thk",
+    "between"
+   ],
+   "promotes": [
+    "hof:joinmap",
+    "join",
+    "hof:joinfilter",
+    "capitalize",
+    "list"
+   ]
+  },
+  {
+   "layer": 36,
+   "expert": 250,
+   "code_pref_z": 1.75,
+   "triggers": [
+    "balance",
+    "encode",
+    "pack",
+    "heapq",
+    "randomly",
+    "indexe"
+   ],
+   "promotes": [
+    "isupper",
+    "title",
+    "capitalize",
+    "isalpha",
+    "mod"
+   ]
+  },
+  {
+   "layer": 37,
+   "expert": 53,
+   "code_pref_z": 3.42,
+   "triggers": [
+    "list",
+    "seq",
+    "position",
+    "score",
+    "sequence",
+    "kata"
+   ],
+   "promotes": [
+    "hof:map",
+    "loop",
+    "round",
+    "round2",
+    "pair"
+   ]
+  },
+  {
+   "layer": 37,
+   "expert": 98,
+   "code_pref_z": 3.02,
+   "triggers": [
+    "thet",
+    "fifth",
+    "every",
+    "they",
+    "exactly",
+    "balanced"
+   ],
+   "promotes": [
+    "isdigit",
+    "values",
+    "float",
+    "int",
+    "hof:maptuple"
+   ]
+  },
+  {
+   "layer": 37,
+   "expert": 224,
+   "code_pref_z": 2.72,
+   "triggers": [
+    "fifth",
+    "five",
+    "three",
+    "post",
+    "validate",
+    "vowel"
+   ],
+   "promotes": [
+    "rangelist2",
+    "rangelist",
+    "list",
+    "listwrap",
+    "values"
+   ]
+  },
+  {
+   "layer": 37,
+   "expert": 89,
+   "code_pref_z": 2.66,
+   "triggers": [
+    "min",
+    "vowel",
+    "numerator",
+    "initially",
+    "help",
+    "space"
+   ],
+   "promotes": [
+    "not",
+    "notin",
+    "str",
+    "div",
+    "comb"
+   ]
+  },
+  {
+   "layer": 37,
+   "expert": 153,
+   "code_pref_z": 2.31,
+   "triggers": [
+    "cal",
+    "log",
+    "parse",
+    "supplied",
+    "split",
+    "psu"
+   ],
+   "promotes": [
+    "add",
+    "concat",
+    "items",
+    "lshift",
+    "band"
+   ]
+  },
+  {
+   "layer": 37,
+   "expert": 255,
+   "code_pref_z": 2.05,
+   "triggers": [
+    "thet",
+    "initially",
+    "was",
+    "musical",
+    "rect",
+    "over"
+   ],
+   "promotes": [
+    "hof:prodof",
+    "prod",
+    "str",
+    "isupper",
+    "mostcommon"
+   ]
+  },
+  {
+   "layer": 38,
+   "expert": 108,
+   "code_pref_z": 3.04,
+   "triggers": [
+    "harmonic",
+    "unit",
+    "tuplex",
+    "xor",
+    "tuple",
+    "space"
+   ],
+   "promotes": [
+    "any",
+    "hof:any",
+    "round",
+    "round2",
+    "init"
+   ]
+  },
+  {
+   "layer": 38,
+   "expert": 58,
+   "code_pref_z": 2.98,
+   "triggers": [
+    "dit",
+    "cheap",
+    "upto",
+    "adverb",
+    "evaluate",
+    "lps"
+   ],
+   "promotes": [
+    "last",
+    "upper",
+    "band",
+    "not",
+    "notin"
+   ]
+  },
+  {
+   "layer": 38,
+   "expert": 63,
+   "code_pref_z": 2.78,
+   "triggers": [
+    "picking",
+    "tuplex",
+    "prod",
+    "dominoe",
+    "unlike",
+    "tuple"
+   ],
+   "promotes": [
+    "keys",
+    "not",
+    "notin",
+    "isalpha",
+    "ifelse"
+   ]
+  },
+  {
+   "layer": 38,
+   "expert": 61,
+   "code_pref_z": 2.44,
+   "triggers": [
+    "bb",
+    "whassup",
+    "nd",
+    "wdlor",
+    "upto",
+    "ord"
+   ],
+   "promotes": [
+    "mean",
+    "median",
+    "len",
+    "keys",
+    "ord"
+   ]
+  },
+  {
+   "layer": 38,
+   "expert": 109,
+   "code_pref_z": 2.16,
+   "triggers": [
+    "sequence",
+    "addition",
+    "far",
+    "pair",
+    "kata",
+    "class"
+   ],
+   "promotes": [
+    "not",
+    "notin",
+    "int",
+    "comb",
+    "indexof"
+   ]
+  },
+  {
+   "layer": 38,
+   "expert": 136,
+   "code_pref_z": 1.92,
+   "triggers": [
+    "deepest",
+    "simultaneously",
+    "sumof",
+    "making",
+    "smalest",
+    "encode"
+   ],
+   "promotes": [
+    "ceil",
+    "str",
+    "round",
+    "round2",
+    "le"
+   ]
+  },
+  {
+   "layer": 39,
+   "expert": 250,
+   "code_pref_z": 4.31,
+   "triggers": [
+    "sector",
+    "ord",
+    "has",
+    "strlen",
+    "et",
+    "issort"
+   ],
+   "promotes": [
+    "not",
+    "notin",
+    "comb",
+    "lower",
+    "div"
+   ]
+  },
+  {
+   "layer": 39,
+   "expert": 81,
+   "code_pref_z": 3.55,
+   "triggers": [
+    "substring",
+    "len",
+    "subtraction",
+    "extract",
+    "record",
+    "detect"
+   ],
+   "promotes": [
+    "int",
+    "band",
+    "div",
+    "or",
+    "setxor"
+   ]
+  },
+  {
+   "layer": 39,
+   "expert": 210,
+   "code_pref_z": 3.29,
+   "triggers": [
+    "we",
+    "radian",
+    "starta",
+    "acdef",
+    "what",
+    "thet"
+   ],
+   "promotes": [
+    "values",
+    "rangelist2",
+    "rangelist",
+    "hof:any",
+    "any"
+   ]
+  },
+  {
+   "layer": 39,
+   "expert": 149,
+   "code_pref_z": 2.79,
+   "triggers": [
+    "fix",
+    "replace",
+    "still",
+    "initially",
+    "least",
+    "multiplied"
+   ],
+   "promotes": [
+    "and",
+    "or",
+    "len",
+    "hof:all",
+    "all"
+   ]
+  },
+  {
+   "layer": 39,
+   "expert": 6,
+   "code_pref_z": 2.72,
+   "triggers": [
+    "jupiter",
+    "decomposed",
+    "flattened",
+    "withp",
+    "corresponding",
+    "them"
+   ],
+   "promotes": [
+    "abs",
+    "keys",
+    "hof:minof",
+    "hof:minkey",
+    "min2"
+   ]
+  },
+  {
+   "layer": 39,
+   "expert": 212,
+   "code_pref_z": 2.29,
+   "triggers": [
+    "conversion",
+    "index",
+    "literal",
+    "perform",
+    "duplic",
+    "inv"
+   ],
+   "promotes": [
+    "not",
+    "notin",
+    "floordiv",
+    "join",
+    "hof:joinmap"
+   ]
+  },
+  {
+   "layer": 40,
+   "expert": 29,
+   "code_pref_z": 3.72,
+   "triggers": [
+    "but",
+    "we",
+    "they",
+    "my",
+    "perform",
+    "mad"
+   ],
+   "promotes": [
+    "and",
+    "ord",
+    "bor",
+    "values",
+    "items"
+   ]
+  },
+  {
+   "layer": 40,
+   "expert": 98,
+   "code_pref_z": 2.26,
+   "triggers": [
+    "including",
+    "such",
+    "include",
+    "satisfy",
+    "consisting",
+    "defined"
+   ],
+   "promotes": [
+    "or",
+    "band",
+    "div",
+    "rangelist2",
+    "rangelist"
+   ]
+  },
+  {
+   "layer": 40,
+   "expert": 83,
+   "code_pref_z": 2.18,
+   "triggers": [
+    "entered",
+    "element",
+    "conversion",
+    "float",
+    "spl",
+    "argument"
+   ],
+   "promotes": [
+    "isdigit",
+    "startswith",
+    "modecount",
+    "mostcommon",
+    "count"
+   ]
+  },
+  {
+   "layer": 40,
+   "expert": 179,
+   "code_pref_z": 2.03,
+   "triggers": [
+    "iscube",
+    "dd",
+    "below",
+    "board",
+    "known",
+    "like"
+   ],
+   "promotes": [
+    "remove",
+    "replace",
+    "title",
+    "log10",
+    "log2"
+   ]
+  },
+  {
+   "layer": 40,
+   "expert": 95,
+   "code_pref_z": 1.75,
+   "triggers": [
+    "entered",
+    "class",
+    "english",
+    "quadratic",
+    "element",
+    "float"
+   ],
+   "promotes": [
+    "lower",
+    "isdigit",
+    "comb",
+    "chr",
+    "lcm"
+   ]
+  },
+  {
+   "layer": 40,
+   "expert": 239,
+   "code_pref_z": 1.7,
+   "triggers": [
+    "incr",
+    "db",
+    "flip",
+    "hex",
+    "sqrt",
+    "fizz"
+   ],
+   "promotes": [
+    "floordiv",
+    "hof:map",
+    "loop",
+    "hof:sortkey",
+    "sortedrev"
+   ]
+  }
+ ],
+ "bracket_heads": [
+  [
+   40,
+   6,
+   3,
+   0.009
+  ],
+  [
+   35,
+   8,
+   3,
+   -0.056
+  ],
+  [
+   40,
+   9,
+   3,
+   -0.097
+  ],
+  [
+   39,
+   5,
+   3,
+   -0.119
+  ]
+ ],
+ "python_heads": [
+  [
+   7,
+   15,
+   2,
+   0.3078
+  ],
+  [
+   39,
+   15,
+   1,
+   0.2819
+  ],
+  [
+   35,
+   9,
+   2,
+   0.2781
+  ],
+  [
+   11,
+   1,
+   0,
+   0.2336
+  ],
+  [
+   3,
+   15,
+   1,
+   0.2312
+  ],
+  [
+   15,
+   9,
+   1,
+   0.2246
+  ],
+  [
+   3,
+   1,
+   1,
+   0.2217
+  ],
+  [
+   3,
+   7,
+   2,
+   0.2149
+  ]
+ ]
+}

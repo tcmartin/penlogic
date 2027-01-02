@@ -1,0 +1,96 @@
+     HumanEval/1 ----  
+     HumanEval/9 fail sketch-scan scan[first]:max(x, abs(acc))
+    HumanEval/10 ----  
+    HumanEval/11 fail search (b + a)[:-1][:-1][1:]
+    HumanEval/12 fail search max(strings, key=lambda x: len(x))
+    HumanEval/14 fail sketch-scan scan[first]:(acc + x)
+    HumanEval/17 ----  
+    HumanEval/18 fail search (len(string) - (1 % len(substring)))
+    HumanEval/19 ----  
+    HumanEval/20 fail search (2, numbers[-1])
+    HumanEval/23 PASS search len(string)
+    HumanEval/26 fail search numbers[::2]
+    HumanEval/27 PASS retrieval-stdlib str.swapcase
+    HumanEval/31 fail search (1 < math.log10(n))
+    HumanEval/32 fail retrieval-unchecked mbpp/138
+    HumanEval/33 ----  
+    HumanEval/34 PASS search sorted(set(l))
+    HumanEval/38 fail retrieval-unchecked humaneval/HumanEval/40
+    HumanEval/41 fail retrieval-unchecked mbpp-train/671
+    HumanEval/44 fail search-drop1 bin(x)[2:]
+    HumanEval/45 PASS retrieval-corpus mbpp-train/814
+    HumanEval/48 PASS retrieval-library /srv/ai/projects/ecogpt-study/.venv/lib/python3.12/site-packages/sympy/utilities
+    HumanEval/49 ----  
+    HumanEval/54 fail search (len(set(s0)) == len(set(s1)))
+    HumanEval/56 fail search (brackets < max(brackets))
+    HumanEval/58 PASS search sorted((set(l1) & set(l2)))
+    HumanEval/64 fail search (2 + s.count(s.upper()))
+    HumanEval/66 PASS search sum(ord(x) for x in s if x.isupper())
+    HumanEval/68 ----  
+    HumanEval/71 fail search (b + (b - (c // 2)))
+    HumanEval/72 PASS search (3 < (w - len(q)))
+    HumanEval/73 fail search ((-len(arr)) % arr[-1])
+    HumanEval/74 ----  
+    HumanEval/75 fail search (a == 30)
+    HumanEval/76 fail retrieval-unchecked humaneval/HumanEval/52
+    HumanEval/82 fail search (1 == (len(string) % 2))
+    HumanEval/83 fail retrieval-unchecked humaneval/HumanEval/131
+    HumanEval/85 fail search lst[1]
+    HumanEval/88 ----  
+    HumanEval/89 ----  
+    HumanEval/90 PASS retrieval-corpus mbpp-train/755
+    HumanEval/92 fail search (x == (z - y))
+    HumanEval/93 ----  
+    HumanEval/94 ----  
+    HumanEval/96 PASS search [x for x in range(n) if (all(x % k for k in range(2, int(x ** 0.5) + 1)) and x >
+    HumanEval/99 fail search (float(value) // 1)
+   HumanEval/100 fail search [x + y for x, y in zip(list(range((n + 2))), list(range((n + 2)))[1:])][1:]
+   HumanEval/102 fail sketch-prev prev[y - 1]:(num != (num % x))
+   HumanEval/104 fail search sorted(sorted(x, reverse=True)[min(x):])
+   HumanEval/109 fail search (2 == arr.index(max(arr)))
+   HumanEval/111 ----  
+   HumanEval/114 fail sketch-first first[value]:(el == 1)|-6
+   HumanEval/115 fail retrieval-unchecked mbpp-train/924
+   HumanEval/117 ----  
+   HumanEval/118 ----  
+   HumanEval/125 ----  
+   HumanEval/126 ----  
+   HumanEval/128 ----  
+   HumanEval/129 fail search [math.comb(2, x) for x in range(k)]
+   HumanEval/132 fail search (string[1] < string)
+   HumanEval/134 fail search (len(txt) == 10)
+   HumanEval/136 ----  
+   HumanEval/138 fail retrieval-corpus humaneval/HumanEval/77
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+Traceback (most recent call last):
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 147, in <module>
+    main()
+  File "/home/trevor/Projects/Research/penlogic-code/run_eval2.py", line 128, in main
+    for rec in ex.map(_work, jobs):
+  File "/usr/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.
+   HumanEval/139 fail recurrence recurrence((3, 3), 0, (3, 4), 0)
+   HumanEval/144 fail retrieval-corpus humaneval/HumanEval/52
+   HumanEval/146 fail search (sum(nums) % 3)
+   HumanEval/150 fail search (x - (n // y))
+   HumanEval/152 ----  
+   HumanEval/153 fail sketch-first first[value]:(len(set(el)) == pos)|'my_class.AA'
+   HumanEval/156 ----  
+   HumanEval/157 fail search (1 < a)
+   HumanEval/159 ----  
+   HumanEval/161 PASS search s.swapcase().replace(s, s[::-1])
+   HumanEval/163 ----  
+humaneval heldout: pass@1 11/74 = 0.149; abstained 23
