@@ -262,3 +262,29 @@ nothing reaches the library. The sleeps cost 2-38 minutes each (grids and words 
 - **Wrong answers:** never increased in any run (the gate counts them double); dev wrong rate fell 1.6% -> 0.0%.
 - **Weights on astra's Glimmer space:** +0.5 to +3.6 points on few-shot word categories when they help, -1 to
   -3 on some domains when the learned mixture doesn't fit them; a strict small-dev-set gate froze too early.
+
+## 9. Round 2 (continual-freeze-4): synthesis of new primitives, kind-changing carriers, icl-freeze-5 base
+
+Changes: icl re-pinned to icl-freeze-5 (icl's own `solve` runs with the version's solver swapped into its solver
+cache, so every route and threshold of v1.5 applies); sleep-time synthesis over a sequence grammar
+(continual/synth.py: permutations, selection, split/merge, insertion, fitted element maps, filters, folds; about
+280 specs x 4 views; a spec becomes an entry only if it solves >= 2 refused episodes with leave-one-out, then the
+replay gate); carriers that change kind (`int.digits>list`, `grid.rows>list`, `grid.cols>list`); the library pass
+outside icl's state cap kept; in-context ridge fits pooled into permanent sufficient statistics
+(continual/repweights.py); two-phase sleep/commit and a workspace worker; re-wake at the wake budget.
+
+**Check on stream 2 (no longer blind; used to develop this), first stage only.** Synthesis on the 20 refused
+lists episodes ran in seconds and found three primitives, each solving 5-6 episodes: move the largest element to
+the front, swap the two halves (middle element kept), insert a fitted separator between elements. With their lifts
+(letters, digits, rows, columns, row sequence) the gate passed (lists replay 2 -> 6 right, 0 wrong). Test accuracy
+after that one sleep, against icl-freeze-5 alone:
+
+| stage's tests (20 each) | baseline (icl-freeze-5) | after sleeping on lists only |
+|---|---:|---:|
+| lists | 4 | **16** |
+| strings (not seen yet) | 1 | **9** |
+| numbers (not seen yet) | 8 | **16** |
+| wrong answers | 0 | 0 |
+
+The strings and numbers gains are forward transfer across domains of primitives that did not exist before the
+sleep. Blind stream 3 (written for this: recurring steps that need new primitives) is the real test (section 10).
