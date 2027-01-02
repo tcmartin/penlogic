@@ -448,3 +448,22 @@ benchmarks. Both systems are scored on the same blind set (eval/astra_wrapper.py
   Cancer (1), a definition missing its stripped formula (1).
   Recommendation: keep the workspace on qa-freeze-6 until a freeze beats it on a fresh set.
 - The blind-set repo (nonneural-qa-blind) must never be pushed: it would expose the questions.
+- **qa-freeze-7 public numbers** (2,000 random questions each, held out until the tag):
+  TriviaQA (rc validation): answered 235, EM 171 → **precision 0.728, accuracy 0.086**; NQ-open test:
+  answered 47, EM 25 → **precision 0.532, accuracy 0.013** (freeze-6 on 500: NQ 0.143 / 0.010, TriviaQA
+  0.726 / 0.090). The lower-case feature made NQ answers rarer and far more precise.
+
+## Round 8 (thresholds by question style, retrieval with v2)
+
+- **Question-style model** (nnqa/style.py): logistic over surface features (lower case, no question mark,
+  length, digits, quotes, "which"/wh opening, pop-culture words, capital ratio), our sets vs TriviaQA/NQ
+  training questions, 0.88 held-out accuracy. Style probability is a calibrator feature, and thresholds are
+  kept per style bucket: **ours** fitted only on sets 2, 3 and 5 (set 5 is dev now), **public** only on the
+  TriviaQA/NQ calibration slices, so the public pool no longer tightens our cuts.
+- **Retrieval recall with v2** (eval/recall.py, set 5 factoids and definitions, gold support article among
+  retrieved passages): main+v1: supplement-only 0.49 (75), old-shard 0.86 (74); main+v2: supplement-only
+  0.67, old-shard 0.81. So v2 adds the later supplement articles but dilutes old-shard retrieval a little,
+  and supplement articles are retrieved far less often than old-shard ones. The misses are mostly reverse
+  lookups whose answer is the supplement article (Tim Berners-Lee, Oxygen, George Washington…): the
+  supplement's long opening paragraphs lose the merged BM25 top-k to shorter main-index passages. Fix:
+  each index keeps its own best hits (all 25 lead hits from each; k/2 passage hits from the supplement).
