@@ -300,7 +300,7 @@ compositions of existing ops. `nonneural-continual-blind/stream3` (sha256 5143b0
 | ACC (final row) | 12.5% right, 4.2% wrong | **44.2% right, 4.2% wrong** |
 | BWT | 0 | 0.0 (no stage dropped) |
 | FWT | 0 | **+34.0** (strings +60, numbers +40, grids +40, mixed +30) |
-| online right while observing | 20.6% | 41.7% |
+| online right while observing | 13.9% | 41.7% |
 | forgetting events | - | 0 |
 | tasks gained / lost vs baseline | - | 38 / 0, no new wrong answer |
 
