@@ -14,3 +14,5 @@ pred_model_freeze4_*.jsonl
 varf_*.jsonl
 mine0_*.jsonl
 !lexicon_exp.json
+*.jsonl
+*.rounds
