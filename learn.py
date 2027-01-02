@@ -81,7 +81,7 @@ def harvest(pool_paths, out_docs, exclude_families=(), only_synth=True, weights=
             best = good[0]
             fam_sources[best["source"].split("-")[0] + ("-" + best["source"].split("-")[1]
                                                           if best["source"].startswith("sketch") else "")] += 1
-            if t.bench != "synth" and (only_synth or not best["source"].startswith(("search", "sketch", "adapt"))):
+            if t.bench != "synth" and (only_synth or not best["source"].startswith(("search", "sketch", "adapt", "stmt"))):
                 continue  # MBPP training tasks: only DSL programs add anything to their reference
             if t.bench != "synth" and diff_check and not _agrees_with_reference(t, best["code"]):
                 n_diff_rejected += 1

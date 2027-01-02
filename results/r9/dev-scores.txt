@@ -1,0 +1,18 @@
+Round 9 dev measurement (freeze-6 ranker data/rank_weights6.json and refusal model data/abstain6.json, threshold 2/3;
+the refusal model was fitted with dev pools included, so all rows are in-sample, the comparison between rows is fair)
+
+pools                                              right wrong refused score  tasks with candidates
+base = freeze-6 dev pools (m6c), re-measured          37     6     149   +25   192
+  (README round 8 reported +27 / 37 right 5 wrong for the same pools; HumanEval behaviour was recomputed here)
++ all statement candidates (source "stmt")            35     5     168   +25   208
++ all statement candidates (source "sketch-stmt")     31     5     172   +21   208
++ statement candidates only where base pool empty     37     6     165   +25   208   (cheapest 1, 3 or all: same)
++ cheapest 3 statement candidates per task            37     5     166   +27   208
+
+best possible (some candidate passes the hidden tests), no-candidate tasks
+                          MBPP dev (148)          HumanEval dev (90)
+base (freeze-6)           86, no candidate 11     22, no candidate 35
++ all stmt candidates     98, no candidate 4      29, no candidate 26
++ cheapest 3 stmt         96, no candidate 4      27, no candidate 26
+
+top-1 right (ranker only, no refusal): base 72, + all stmt 75, + cheapest 3 stmt 75 (stmt chosen 20 times, 3 right)

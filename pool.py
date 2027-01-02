@@ -153,6 +153,13 @@ def _work(job):
         except Exception:
             import traceback
             err = (err or "") + traceback.format_exc()[-500:]
+    if os.environ.get("PLC_STMT9") and not _OPTS.get("only_sketch"):
+        try:
+            import stmt9
+            cands += stmt9.candidates(task, float(os.environ["PLC_STMT9"]), _PRIOR)
+        except Exception:
+            import traceback
+            err = (err or "") + traceback.format_exc()[-300:]
     seen, out = set(), []
     for c in cands:
         if c["code"] in seen:

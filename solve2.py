@@ -108,6 +108,20 @@ def all_candidates(task, budget=10.0, prior=None, retriever=None, sketch_budget=
             memwatch.hit("sketch")
         except Exception:
             pass
+    if os.environ.get("PLC_STMT9"):
+        # round 9: statement-sequence search (stmt9.py), budget in CPU seconds
+        try:
+            import stmt9
+            sc = stmt9.candidates(task, float(os.environ["PLC_STMT9"]), prior)
+            src = os.environ.get("PLC_STMT9_SOURCE", "stmt")
+            for c in sc:
+                c["source"] = src
+            cands += sc
+        except MemoryError:
+            import memwatch
+            memwatch.hit("stmt")
+        except Exception:
+            pass
     seen, out = set(), []
     for c in cands:
         if c["code"] in seen:

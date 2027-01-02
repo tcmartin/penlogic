@@ -18,6 +18,37 @@ PenLogic-Code writes Python functions from a task description. It uses no neural
 
 **Round 1 short answer:** on held-out tasks it solved 29% of MBPP (32/109) and 14% of HumanEval (10/74). On the 85 held-out MBPP tasks where we have Qwen3.5-0.8B outputs, the two are close: Qwen 29/85, PenLogic-Code 27/85. On HumanEval it is clearly weaker; a published third-party figure puts Qwen3.5-0.8B at about 32% there.
 
+## Round 9 (in progress; not frozen, not blind-scored)
+
+Round 9 adds a search over statement sequences (`stmt9.py`): loops with a running list, count, sum, string, set
+or dict (get/setdefault/per-key max), filters inside the loop, first match, arg-max/arg-min, helper statements
+(recursive flatten, all combinations, digits, divisors, prime factors), a second loop over the best statement
+values, then an expression search over the parameters plus the statement values, and if/else branches when
+there are two or more examples. Values are vectors over the example plus generated inputs, so equal behaviour is
+kept once (observational equivalence). Loop skeletons are ordered by a table mined from the local corpora
+(`data/stmt9_prior.json`). Candidates are checked in the sandbox on the visible example and then go to
+freeze-6's ranker and refusal model (`run_eval2.py --round9`, `PLC_STMT9=<seconds>`).
+
+Dev only (`results/r9/dev-scores.txt`, `score9.py`):
+
+| dev | freeze-6 | + statement candidates |
+|---|---:|---:|
+| MBPP best possible (148) | 86 | **98** |
+| MBPP tasks with no fitting candidate | 11 | **4** |
+| HumanEval best possible (90) | 22 | **29** |
+| HumanEval tasks with no fitting candidate | 35 | **26** |
+| top-1 right, ranker only | 72 | 75 |
+| weighted score at 2/3, all statement candidates | +25 (37 right, 6 wrong) | +25 (35 right, 5 wrong) |
+| weighted score at 2/3, cheapest 3 per task | +25 | +27 (37 right, 5 wrong) |
+
+The search finds real multi-statement programs (merge three dicts, per-key sums then arg-max, drop empty dict
+items, flatten, join with a delimiter, number of divisors), but the frozen refusal model gives them low
+P(right) (0.07-0.5), and every extra candidate lowers P(right) for the whole pool (its `log_ncands` weight is
+negative). So best possible rises a lot and the weighted score barely moves. Not done: self-training with
+verified statement programs (`selftrain9.sh` written, not run), the blind-set comparison and a freeze. Blind set 5
+(219 tasks, `../penlogic-code-blind5/`, sha256 `50ef7d93…ec720`) was written by a separate agent and is unused and
+unread. The work stopped here because the project is being merged into one system (tcmartin/penlogic).
+
 ## Round 8 (candidate tag `cand-8`)
 
 Round 8 was kept small. The question was whether retrieve-and-adapt can stay in the system without round 7's loss, and what the tasks with no candidate need. A separate agent wrote blind set 4: 246 MBPP-style tasks in `../penlogic-code-blind4/`, sha256 `4bf6f47c…c397235ca`, never read here. Freeze-6 and the round-8 candidate were each scored on it once. The rule was to freeze only if the candidate beat freeze-6.
