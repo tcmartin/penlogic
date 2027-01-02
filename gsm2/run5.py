@@ -15,8 +15,8 @@ from data import load
 which, a, b, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 if which == "reworded":
     items = [json.loads(l) for l in open("gsm2/reworded/reworded.jsonl")]
-elif which == "heldout5":
-    items = [json.loads(l) for l in open("gsm2/heldout5/reworded_test.jsonl")]
+elif which.startswith("heldout"):
+    items = [json.loads(l) for l in open("gsm2/%s/reworded_test.jsonl" % which)]
 else:
     items = load(which)
 items = items[a:b]

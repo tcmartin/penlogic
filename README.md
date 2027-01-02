@@ -670,3 +670,16 @@ Negative results: beam-in-the-loop early-update training made the step model wor
 dev-check[0:500] 45 → 8 with step 0.05, 45 → 41 with 0.005). More annotated data does not raise
 top-1 (flat curve). The passage answer is right only 8 of 61 times on dev-check, so its
 disagreement is not used as a veto (measured: it removes 3 right answers and no wrong ones).
+
+Scored once at math-freeze-6 (f3154c3). heldout6 is 400 new GSM8K test problems, reworded by a
+separate agent, with no overlap with heldout5; this is the main number. The reader runner did not
+know the name heldout6 at first (it returned no rows), so its freeze-4/frameform2 outputs were
+computed in a second pass with the same frozen code; nothing else was rerun.
+
+| Set | Answered | Right | Wrong | Refused | Score (+1/−2) | freeze-4 on the same set |
+|---|---|---|---|---|---|---|
+| heldout6 (400) | 4 | 4 | 0 | 396 | +4 | 19 / 15 / 4, score +7 |
+| GSM8K test (1,319) | 19 | 14 | 5 | 1,300 | +4 | 70 / 39 / 31, score −23 |
+
+Reranked top-1 without refusals: heldout6 48 / 400 (12.0%), test 154 / 1,319 (11.7%); the gold
+answer is in the beam for 55% and 53%.
