@@ -175,7 +175,7 @@ def gather(q, k=40):
                     seen.add(h["pid"])
     # DeepQA's title-oriented source: search opening paragraphs only; the article title is a candidate
     seen = {h["pid"] for h in hits}
-    for h in W.search(qs + " " + boost, k=12, leads=True):
+    for h in W.search(qs + " " + boost, k=25, leads=True):
         h = dict(h, lead_hit=True)
         if h["pid"] not in seen:
             hits.append(h)
@@ -289,6 +289,14 @@ def featurize(q, cl, hits, subj, leads):
         lead_titles = {title_key(o[6]["t"]) for o in c.occ if o[6].get("lead_hit")}
         f["lead_title"] = 1.0 if c.key in lead_titles else 0.0
         f["lead_cov"] = max((o[2] for o in c.occ if o[6].get("lead_hit") and title_key(o[6]["t"]) == c.key), default=0.0)
+        lead_occ = [o for o in c.occ if o[6].get("lead_hit") and title_key(o[6]["t"]) == c.key]
+        if lead_occ:
+            from . import para
+            lt = " ".join(sentences(lead_occ[0][6]["x"])[:2])
+            f["pp_cov"] = para.coverage([t for t in q.terms if t not in c.key.split()], getattr(q, "_idfw", {}), lt)
+            f["sup"] = para.superlative_match(q.stem, lt)
+        else:
+            f["pp_cov"], f["sup"] = 0.0, 0.0
         f["same_name_page"] = 1.0 if any(re.search(r"\((?:disambiguation|band|album|song|film|TV series|novel|surname|given name)\)", o[6]["t"]) and title_key(o[6]["t"]) == c.key for o in c.occ) else 0.0
         f["ntok"] = min(len(c.key.split()), 5) / 5
         ld = leads.get(c.key)

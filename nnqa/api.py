@@ -120,6 +120,7 @@ def factoid_core(q):
     if q.atype in ("PERSON", "PLACE", "ORG", "WORK", "THING"):
         for c, t in zip(cl, F.lookup_types([c.text for c in cl])):
             c.gz = t
+    q._idfw = idf()(q.terms) if q.terms else {}
     cl = type_filter(q, cl, leads)
     if not cl:
         return None, "no candidate of the asked type"
@@ -150,7 +151,7 @@ def factoid_core(q):
                         break
             c.feats["fr_done"] = 1.0
         else:
-            c.feats.update({"fr_pred": 0.0, "fr_slot": 0.0, "fr_agree": 0.0, "fr_all": 0.0, "fr_wrong": 0.0, "fr_done": 0.0})
+            c.feats.update({"fr_pred": 0.0, "fr_slot": 0.0, "fr_agree": 0.0, "fr_all": 0.0, "fr_wrong": 0.0, "fr_conflict": 0.0, "fr_done": 0.0})
         c.feats["fr_q"] = 1.0 if qf is not None else 0.0
     for c in cl:
         c.feats.pop("z", None)

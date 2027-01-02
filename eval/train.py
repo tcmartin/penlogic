@@ -38,7 +38,7 @@ def is_gold(text, answers):
     return False
 
 FEATS = ["support", "arts", "rel_support", "prox", "win", "adj", "proxwin", "good_sents", "rank", "bm25", "inq", "lead",
-         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q", "gz_match", "gz_clash", "ctx_person", "first_name", "ctx_place", "demonym", "ev_done", "ev_prox", "ev_adj", "ev_n", "fr_pred", "fr_slot", "fr_agree", "fr_all", "fr_wrong", "fr_done", "fr_q", "lead_title", "lead_cov", "same_name_page"]
+         "subj", "lead_subj", "subj_prox", "title", "ntok", "has_article", "type", "lat_near", "has_lat", "unit_q", "gz_match", "gz_clash", "ctx_person", "first_name", "ctx_place", "demonym", "ev_done", "ev_prox", "ev_adj", "ev_n", "fr_pred", "fr_slot", "fr_agree", "fr_all", "fr_wrong", "fr_done", "fr_q", "lead_title", "lead_cov", "same_name_page", "pp_cov", "sup", "fr_conflict"]
 CONF = ["p1", "margin", "z1", "prox1", "type1", "support1", "win1", "ncand", "gz1", "subj1"]
 
 

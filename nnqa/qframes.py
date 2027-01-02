@@ -96,7 +96,7 @@ def _pred_sim(a, b, soft):
 
 def cand_feats(qf, wh, cand_text, sentences, soft):
     """Best frame evidence for one candidate over its support sentences."""
-    out = {"fr_pred": 0.0, "fr_slot": 0.0, "fr_agree": 0.0, "fr_all": 0.0, "fr_wrong": 0.0}
+    out = {"fr_pred": 0.0, "fr_slot": 0.0, "fr_agree": 0.0, "fr_all": 0.0, "fr_wrong": 0.0, "fr_conflict": 0.0}
     if qf is None:
         return out
     cn = _norm(cand_text)
@@ -137,6 +137,13 @@ def cand_feats(qf, wh, cand_text, sentences, soft):
                     out["_sent"] = sent
             if wrong and ps >= 0.7 and not slot:
                 out["fr_wrong"] = 1.0
+            # the asked role is filled by something else in a frame that matches the question (the other spouse,
+            # the character rather than the actor)
+            if ps >= 0.7 and agree >= 0.5 and not slot:
+                for r in wh:
+                    fil = f["roles"].get(r)
+                    if fil and (fil.get("text") or "").strip() and not any((" " + t + " ") in _norm(fil.get("text") or "") for t in ctoks):
+                        out["fr_conflict"] = 1.0
     return out
 
 
