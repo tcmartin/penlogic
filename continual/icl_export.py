@@ -1,5 +1,9 @@
 """Consolidating the icl agent's exported ridge fits into permanent weights (for its round 7).
 
+icl-freeze-6 (API v1.6) provides it: icl.api.fit_representation(examples) -> (RepMap, info); RepMap.export() ->
+{"feature_ids", "weights", "xtx", "xty", "lambda", "ops"} (grid tasks with learned features only). Both that
+form and the one below are read. Caveat from the icl agent: these linear fits rarely succeed alone (~3% of
+held-out grid tasks), so pooled clusters go live only through the replay gate.
 Expected export, one JSON line per fitted request (the format proposed in INTEGRATION.md; adjust here if the
 icl agent's differs):
     {"route": "grid"|"list"|"int"|"list_int", "feature_ids": [...], "lam": 1.0,
@@ -31,12 +35,14 @@ def load(path):
 def pool(fits):
     groups = {}
     for r in fits:
-        key = (r["route"], tuple(r["feature_ids"]))
-        A = np.asarray(r["XtX"], float)
-        B = np.asarray(r["XtY"], float)
+        # icl-freeze-6's RepMap.export() uses xtx / xty / lambda (and grid only, route implied)
+        route = r.get("route", "grid")
+        key = (route, tuple(r["feature_ids"]))
+        A = np.asarray(r.get("XtX", r.get("xtx")), float)
+        B = np.asarray(r.get("XtY", r.get("xty")), float)
         if B.ndim == 1:
             B = B[:, None]
-        lam = float(r.get("lam", 1.0))
+        lam = float(r.get("lam", r.get("lambda", 1.0)))
         W = np.linalg.solve(A + lam * np.eye(len(A)), B)
         placed = False
         for g in groups.setdefault(key, []):
@@ -49,7 +55,7 @@ def pool(fits):
                 placed = True
                 break
         if not placed:
-            groups[key].append({"route": r["route"], "feature_ids": list(key[1]), "lam": lam, "A": A, "B": B,
+            groups[key].append({"route": route, "feature_ids": list(key[1]), "lam": lam, "A": A, "B": B,
                                 "Ws": [W], "ids": [r.get("id")]})
     return [g for gs in groups.values() for g in gs]
 
