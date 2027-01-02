@@ -272,3 +272,28 @@ the 46 cheap ops would cover 3%. Not done this round: no ICL integration yet. Pl
 transforms op by op); (2) a hybrid DP in the service: GPU ops applied to whole layers with the fused kernel
 giving hashes, reach and closeness, CPU ops applied by the client, merged in the DP's order with its costs, the
 20-state grid beam chosen on the GPU; (3) fitting, leave-one-out and MDL stay on the CPU. Strings stay on the CPU.
+
+## Round 4 (Jan 1, night)
+
+**Ported ICL grid ops** (`gpud/kernels/symops.py`, kernel `grids.icl_apply`): batched sym_best
+(arc:symbest_lr, symbest_4, symbest_8, symbest_rot; also the ud and rotph variants, which ICL's pool dedupes
+away) and majority3 (arc:maj3). Identical to ICL's own callables (gridops.arc_ops wrappers over the vendored
+transforms, including every None) on 270 grids on the CPU and on 330 grids (all inputs and outputs of the
+40-task profile) on the GPU. They cover 24% of the profile's op time (102.6 s of 423 s). **But on the GPU they
+are slower than ICL's CPU callables at this size**: 0.45-1.8 s of service run time against 0.23-0.91 CPU-s for
+330 grids (0.42-0.58x). The candidate-centre search holds [rows, 169, 900] int64 temporaries, so a chunk takes
+only ~9 grids and the job is launch-bound. To pay, it needs a lean formulation (int16 coordinates, one fused
+kernel per grid over the 169 centres) and whole DP layers per call. Not ported: objsym8/4/rot (27% of op time;
+needs arcsolve's objects() with its ordering) and mono_rect (3%).
+
+**Hybrid DP: not started.** It is the piece that would let any of this reach ICL's search time, and it needs a
+faithful re-implementation of ComposeSolver.states() (costs, the 20-state grid beam and the 80-state depth-3
+beam, anytime budget, pre-fit route) split between GPU layers and CPU ops. I ran out of room to do it with
+proper verification this round; it is the next step for a fresh agent or the ICL agent, building on
+grids.icl_apply and the fused kernel's ICL mode (hash, reach, closeness).
+
+**Graph path with the fused kernel inside: failed on the GPU** with an illegal memory access on its first
+workload (it had passed only the tensor-path identity test, not the interpreter, which was too slow). It stays
+off by default (`graph=False`). A sticky CUDA error poisons the context, so the service now exits with status
+70 after answering, and systemd restarts it through gpu_run with backoff. The fused eager path, re-measured in
+the same window after the restart: 60 training tasks depth 3 18.6 s, 200 generated depth 3 34.1 s, identical.
