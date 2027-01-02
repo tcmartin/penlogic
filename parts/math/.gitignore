@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+data/*.jsonl
+data/*.parquet
+*.log
+STOP
+qwen_outputs/qual_*.jsonl
+vendor/
+gsm2/heldout5/
+gsm2/heldout6/
+gsm2/heldout7/
+gsm2/reworded/*.jsonl
+normalise/data/*.jsonl
+normalise/heldout_items.jsonl
+qwen_outputs/*.jsonl

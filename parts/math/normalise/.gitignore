@@ -1,0 +1,5 @@
+models/*.json
+data/gsm_canon.txt
+data/gsm_pairs.jsonl
+*.log
+__pycache__/
